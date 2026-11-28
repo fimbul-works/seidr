@@ -48,29 +48,6 @@
   border: 1px solid var(--border-subtle, #2e2e38);
 }
 
-.tooltip-icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  background: transparent;
-  border: none;
-  border-radius: 6px;
-  color: var(--text-primary, #e2e8f0);
-  font-size: 1.15rem;
-  cursor: pointer;
-  transition:
-    background 0.15s ease,
-    color 0.15s ease;
-}
-
-.tooltip-icon-btn:hover,
-.tooltip-icon-btn:focus-visible {
-  background: var(--bg-hover, #2d2d38);
-  outline: none;
-}
-
 .tooltip-scroll-container {
   max-height: 140px;
   overflow: hidden;
@@ -111,6 +88,25 @@
 [data-component="Tooltip"][data-part="Trigger"]:focus-visible {
   outline: 2px solid var(--accent, #6366f1);
   outline-offset: 2px;
+}
+
+.tooltip-toolbar [data-component="Tooltip"][data-part="Trigger"] {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: var(--text-primary, #e2e8f0);
+  font-size: 1.15rem;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.tooltip-toolbar [data-component="Tooltip"][data-part="Trigger"]:hover,
+.tooltip-toolbar [data-component="Tooltip"][data-part="Trigger"]:focus-visible {
+  background: var(--bg-hover, #2d2d38);
+  outline: none;
 }
 
 [data-component="Tooltip"][data-part="Positioner"] {

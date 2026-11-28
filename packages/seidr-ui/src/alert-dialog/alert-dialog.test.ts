@@ -1,7 +1,8 @@
-import { createComponent, mount, type SeidrChild } from "@fimbul-works/seidr";
+import { createComponent, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import * as AlertDialogExports from "./index.js";
 import { AlertDialog, createAlertDialog } from "./index.js";
 
 describeDualMode("AlertDialog", ({ getDocument, isSSR }) => {
@@ -23,6 +24,12 @@ describeDualMode("AlertDialog", ({ getDocument, isSSR }) => {
     target?.remove();
   });
 
+  it("exports strictly Two-Tier public API without AlertDialogFactory leak", () => {
+    expect("AlertDialog" in AlertDialogExports).toBe(true);
+    expect("createAlertDialog" in AlertDialogExports).toBe(true);
+    expect("AlertDialogFactory" in AlertDialogExports).toBe(false);
+  });
+
   it("renders default structure, role='alertdialog', and semantic data attributes (Tier 1)", () => {
     const root = setup(() =>
       AlertDialog({
@@ -41,27 +48,31 @@ describeDualMode("AlertDialog", ({ getDocument, isSSR }) => {
     expect(triggerEl.getAttribute("aria-haspopup")).toBe("dialog");
     expect(triggerEl.getAttribute("aria-expanded")).toBe("true");
 
-    const contentEl = (isSSR ? root : getDocument()).querySelector(
-      "[data-component='AlertDialog'][data-part='Content']",
-    ) as HTMLElement;
+    if (isSSR) {
+      // Option A client-only Portal skips portaled overlay/content on SSR
+      expect(root.querySelector("[data-component='AlertDialog'][data-part='Content']")).toBeNull();
+      expect(root.querySelector("[data-component='AlertDialog'][data-part='Overlay']")).toBeNull();
+      return;
+    }
+
+    expect(triggerEl.getAttribute("aria-controls")).toBe("test-alert-dialog-content");
+
+    const contentEl = getDocument().querySelector("[data-component='AlertDialog'][data-part='Content']") as HTMLElement;
     expect(contentEl).not.toBeNull();
     expect(contentEl.getAttribute("role")).toBe("alertdialog");
     expect(contentEl.getAttribute("id")).toBe("test-alert-dialog-content");
     expect(String(contentEl.getAttribute("tabindex"))).toBe("-1");
+    expect(contentEl.getAttribute("aria-modal")).toBe("true");
     expect(contentEl.getAttribute("aria-labelledby")).toBe("test-alert-dialog-title");
     expect(contentEl.getAttribute("aria-describedby")).toBe("test-alert-dialog-description");
 
-    const overlayEl = (isSSR ? root : getDocument()).querySelector(
-      "[data-component='AlertDialog'][data-part='Overlay']",
-    ) as HTMLElement;
+    const overlayEl = getDocument().querySelector("[data-component='AlertDialog'][data-part='Overlay']") as HTMLElement;
     expect(overlayEl).not.toBeNull();
     expect(overlayEl.getAttribute("aria-hidden")).toBe("true");
 
-    if (!isSSR) {
-      expect(contentEl.parentElement).toBe(getDocument().body);
-      expect(overlayEl.parentElement).toBe(getDocument().body);
-      expect(root.contains(contentEl)).toBe(false);
-    }
+    expect(contentEl.parentElement).toBe(getDocument().body);
+    expect(overlayEl.parentElement).toBe(getDocument().body);
+    expect(root.contains(contentEl)).toBe(false);
 
     const titleEl = contentEl.querySelector("[data-part='Title']") as HTMLElement;
     expect(titleEl).not.toBeNull();
@@ -76,6 +87,43 @@ describeDualMode("AlertDialog", ({ getDocument, isSSR }) => {
     const closeBtn = contentEl.querySelector("[data-part='CloseButton']") as HTMLElement;
     expect(closeBtn).not.toBeNull();
     expect(closeBtn.getAttribute("aria-label")).toBe("Close");
+  });
+
+  it("renders inline inside root in both SSR and Browser when portal is false", () => {
+    const root = setup(() =>
+      AlertDialog({
+        id: "inline-alert",
+        defaultOpen: true,
+        portal: false,
+        trigger: "Delete",
+        title: "Confirm",
+        content: "Inline alert body",
+      }),
+    );
+
+    const contentEl = root.querySelector("[data-component='AlertDialog'][data-part='Content']") as HTMLElement;
+    expect(contentEl).not.toBeNull();
+    expect(contentEl.getAttribute("role")).toBe("alertdialog");
+    expect(root.contains(contentEl)).toBe(true);
+  });
+
+  it("forwards rootProps and extra root attributes on Tier-1 AlertDialog", () => {
+    const root = setup(() =>
+      AlertDialog({
+        id: "root-props-alert",
+        className: "custom-alert-root",
+        dataTestId: "alert-root-test",
+        rootProps: { dir: "rtl" },
+        trigger: "Open",
+        content: "Body",
+      }),
+    );
+
+    const rootEl = root.querySelector("[data-component='AlertDialog'][data-part='Root']") as HTMLElement;
+    expect(rootEl).not.toBeNull();
+    expect(rootEl.className).toBe("custom-alert-root");
+    expect(rootEl.getAttribute("data-test-id")).toBe("alert-root-test");
+    expect(rootEl.getAttribute("dir")).toBe("rtl");
   });
 
   it("supports fine-grained composition via createAlertDialog (Tier 2)", () => {
@@ -97,7 +145,12 @@ describeDualMode("AlertDialog", ({ getDocument, isSSR }) => {
     const triggerEl = root.querySelector("#alert-trigger") as HTMLElement;
     expect(triggerEl).not.toBeNull();
 
-    const contentEl = (isSSR ? root : getDocument()).querySelector("#alert-content") as HTMLElement;
+    if (isSSR) {
+      expect(root.querySelector("#alert-content")).toBeNull();
+      return;
+    }
+
+    const contentEl = getDocument().querySelector("#alert-content") as HTMLElement;
     expect(contentEl).not.toBeNull();
     expect(contentEl.getAttribute("role")).toBe("alertdialog");
     expect(contentEl.getAttribute("data-component")).toBe("AlertDialog");
@@ -119,21 +172,26 @@ describeDualMode("AlertDialog", ({ getDocument, isSSR }) => {
         const trigger = root.querySelector("[data-part='Trigger']") as HTMLButtonElement;
         expect(getDocument().querySelector("[data-component='AlertDialog'][data-part='Content']")).toBeNull();
         expect(trigger.getAttribute("aria-expanded")).toBe("false");
+        expect(trigger.getAttribute("aria-controls")).toBeNull();
 
         trigger.click();
         expect(getDocument().querySelector("[data-component='AlertDialog'][data-part='Content']")).not.toBeNull();
         expect(trigger.getAttribute("aria-expanded")).toBe("true");
+        expect(trigger.getAttribute("aria-controls")).toBe("interactive-alert-content");
 
         trigger.click();
         expect(getDocument().querySelector("[data-component='AlertDialog'][data-part='Content']")).toBeNull();
         expect(trigger.getAttribute("aria-expanded")).toBe("false");
+        expect(trigger.getAttribute("aria-controls")).toBeNull();
       });
 
-      it("closes when pressing Escape key", () => {
+      it("closes when pressing Escape key and respects closeOnEscapeKeyDown", () => {
+        const closeOnEscape = createValue(false);
         setup(() =>
           AlertDialog({
             id: "escape-alert",
             defaultOpen: true,
+            closeOnEscapeKeyDown: closeOnEscape,
             trigger: "Trigger",
             content: "Content",
           }),
@@ -141,6 +199,10 @@ describeDualMode("AlertDialog", ({ getDocument, isSSR }) => {
 
         expect(getDocument().querySelector("[data-component='AlertDialog'][data-part='Content']")).not.toBeNull();
 
+        getDocument().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        expect(getDocument().querySelector("[data-component='AlertDialog'][data-part='Content']")).not.toBeNull();
+
+        closeOnEscape(true);
         getDocument().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
         expect(getDocument().querySelector("[data-component='AlertDialog'][data-part='Content']")).toBeNull();
       });
@@ -190,6 +252,58 @@ describeDualMode("AlertDialog", ({ getDocument, isSSR }) => {
         } finally {
           outsideTarget.remove();
         }
+      });
+
+      it("portals once to custom portalTarget without double-portaling", () => {
+        const portalHost = getDocument().createElement("div");
+        getDocument().body.appendChild(portalHost);
+
+        try {
+          setup(() =>
+            AlertDialog({
+              id: "portal-target-alert",
+              defaultOpen: true,
+              portalTarget: portalHost,
+              trigger: "Open",
+              content: "Portaled Alert",
+            }),
+          );
+
+          const contents = getDocument().querySelectorAll("[data-component='AlertDialog'][data-part='Content']");
+          expect(contents.length).toBe(1);
+          expect(contents[0].parentElement).toBe(portalHost);
+        } finally {
+          portalHost.remove();
+        }
+      });
+
+      it("supports controlled open without desync and omits dangling ARIA when Title/Description are absent", () => {
+        const openSource = createValue(false);
+        const derivedOpen = openSource.as((v) => v);
+        const onOpenChange = vi.fn();
+
+        const root = setup(() =>
+          AlertDialog({
+            id: "controlled-alert",
+            open: derivedOpen,
+            onOpenChange,
+            trigger: "Open",
+            content: "Alert body only",
+            contentProps: { ariaLabel: "Critical action" },
+          }),
+        );
+
+        const trigger = root.querySelector("[data-part='Trigger']") as HTMLButtonElement;
+        trigger.click();
+        expect(onOpenChange).toHaveBeenCalledWith(true);
+        expect(getDocument().querySelector("#controlled-alert-content")).toBeNull();
+
+        openSource(true);
+        const contentEl = getDocument().querySelector("#controlled-alert-content") as HTMLElement;
+        expect(contentEl).not.toBeNull();
+        expect(contentEl.getAttribute("aria-label")).toBe("Critical action");
+        expect(contentEl.getAttribute("aria-labelledby")).toBeNull();
+        expect(contentEl.getAttribute("aria-describedby")).toBeNull();
       });
 
       it("prevents body scroll while open and restores when closed", () => {

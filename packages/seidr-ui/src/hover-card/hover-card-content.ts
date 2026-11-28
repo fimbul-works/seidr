@@ -1,9 +1,14 @@
-import { isFn, isObj } from "@fimbul-works/hvat";
 import {
   $,
+  composeRefs,
   createRef,
   type DerivedValue,
-  Portal,
+  getComponentScope,
+  isRef,
+  mergeStyleProps,
+  onUnmounted,
+  type ReactiveStyleDeclaration,
+  type ReactiveValue,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -15,10 +20,14 @@ import { DATA_COMPONENT_HOVER_CARD, DATA_PART_CONTENT } from "../constants.js";
 import { useEscapeKeyDown } from "../hooks/use-escape-keydown.js";
 import { useInteractOutside } from "../hooks/use-interact-outside.js";
 import { PopperPositioner } from "../popper/popper-positioner.js";
+import { composeEventHandlers } from "../utils/events.js";
+import { mapReactive, orReactive } from "../utils/reactive.js";
 import type { HoverCardContentProps } from "./types.js";
 
 /**
  * Floating content container element for a HoverCard.
+ * Under Option A portal ownership, `HoverCardContent` never portals itself directly;
+ * wrap it in `instance.Portal(...)` when portaling is desired.
  */
 export function HoverCardContent<T extends keyof SeidrElementTagNameMap = "div">(
   props: HoverCardContentProps<T> = {} as HoverCardContentProps<T>,
@@ -28,14 +37,13 @@ export function HoverCardContent<T extends keyof SeidrElementTagNameMap = "div">
     as = "div" as T,
     instance: hoverCard,
     dataComponent = DATA_COMPONENT_HOVER_CARD,
-    portalTarget,
+    forceMount: contentForceMount,
     onEscapeKeyDown,
     onPointerDownOutside,
-    ariaLabel,
-    ariaLabelledBy,
-    ariaDescribedBy,
     ref: userRef,
     style: userStyle,
+    onfocusin: userOnFocusIn,
+    onfocusout: userOnFocusOut,
     ...rest
   } = props;
 
@@ -43,7 +51,7 @@ export function HoverCardContent<T extends keyof SeidrElementTagNameMap = "div">
     throw new SeidrError("HoverCardContent requires an instance coordinator");
   }
 
-  const isClosed = hoverCard.isOpen.as((open) => !open);
+  const isClosed = mapReactive(hoverCard.isOpen, (open) => !open);
 
   useEscapeKeyDown({
     isDisabled: isClosed,
@@ -66,34 +74,87 @@ export function HoverCardContent<T extends keyof SeidrElementTagNameMap = "div">
     },
   });
 
-  const renderContent = (): SeidrElementTagNameMap[T] => {
+  const handleFocusIn = composeEventHandlers<FocusEvent>(
+    userOnFocusIn,
+    () => {
+      hoverCard.cancelClosing();
+    },
+    { checkDefaultPrevented: true },
+  );
+
+  const handleFocusOut = composeEventHandlers<FocusEvent>(
+    userOnFocusOut,
+    (e) => {
+      hoverCard.cancelOpening();
+
+      const relatedTarget = e.relatedTarget instanceof Node ? e.relatedTarget : null;
+      if (hoverCard.isTargetOnHoverCard(relatedTarget)) {
+        return;
+      }
+
+      if (hoverCard.isOpen()) {
+        hoverCard.closeWithDelay();
+      }
+    },
+    { checkDefaultPrevented: true },
+  );
+
+  const handleFocusInEvent: EventListener = (e) => {
+    handleFocusIn(e as FocusEvent);
+  };
+
+  const handleFocusOutEvent: EventListener = (e) => {
+    handleFocusOut(e as FocusEvent);
+  };
+
+  const shouldMount = wrapValue(orReactive(contentForceMount, hoverCard.forceMount, hoverCard.isOpen));
+
+  const renderContent = (): SeidrChild => {
     const internalRef = createRef<SeidrElementTagNameMap[T]>();
+    const mergedRef = isRef(userRef) ? composeRefs(internalRef, userRef) : internalRef;
+
+    let attachedEl: EventTarget | null = null;
 
     internalRef.bind((el) => {
-      if (userRef && el && isFn(userRef)) {
-        Reflect.apply(userRef, null, [el]);
+      if (attachedEl) {
+        attachedEl.removeEventListener("focusin", handleFocusInEvent);
+        attachedEl.removeEventListener("focusout", handleFocusOutEvent);
       }
-      hoverCard.contentRef(el as unknown as HTMLElement);
+      attachedEl = el;
+      if (el) {
+        el.addEventListener("focusin", handleFocusInEvent);
+        el.addEventListener("focusout", handleFocusOutEvent);
+      }
+      hoverCard.contentRef(el);
     });
 
-    const baseStyle: Record<string, string | number> = {
+    if (getComponentScope()) {
+      onUnmounted(() => {
+        if (attachedEl) {
+          attachedEl.removeEventListener("focusin", handleFocusInEvent);
+          attachedEl.removeEventListener("focusout", handleFocusOutEvent);
+          attachedEl = null;
+        }
+        hoverCard.contentRef(null);
+        if (isRef(userRef)) {
+          userRef(null);
+        }
+      });
+    }
+
+    const baseStyle: ReactiveStyleDeclaration & Record<`--${string}`, ReactiveValue<string | undefined>> = {
       position: "relative",
       "--seidr-hovercard-content-transform-origin": "var(--seidr-popper-content-transform-origin)",
     };
-    const combinedStyle = isObj(userStyle) ? { ...baseStyle, ...userStyle } : baseStyle;
 
     const contentEl = $(
       as,
       {
-        ref: internalRef,
-        "aria-label": ariaLabel,
-        "aria-labelledby": ariaLabelledBy,
-        "aria-describedby": ariaDescribedBy,
+        ref: mergedRef,
         dataComponent,
         dataPart: DATA_PART_CONTENT,
-        dataExpanded: hoverCard.isOpen.as((o) => (o ? "" : undefined)),
-        dataClosed: hoverCard.isOpen.as((o) => (!o ? "" : undefined)),
-        style: combinedStyle,
+        ...hoverCard.dataset,
+        style: mergeStyleProps(baseStyle as ReactiveStyleDeclaration, userStyle),
         ...rest,
       } as SeidrElementProps<T>,
       children,
@@ -105,20 +166,8 @@ export function HoverCardContent<T extends keyof SeidrElementTagNameMap = "div">
         dataComponent,
       },
       contentEl,
-    ) as unknown as SeidrElementTagNameMap[T];
+    );
   };
 
-  const renderMaybePortaled = (): SeidrElementTagNameMap[T] => {
-    const target = portalTarget ?? hoverCard.portalTarget;
-    if (target) {
-      return Portal(target, renderContent, "HoverCardPortal") as unknown as SeidrElementTagNameMap[T];
-    }
-    return renderContent();
-  };
-
-  if (hoverCard.forceMount) {
-    return wrapValue(renderMaybePortaled()) as unknown as DerivedValue<SeidrElementTagNameMap[T] | null>;
-  }
-
-  return Show(hoverCard.isOpen, renderMaybePortaled) as DerivedValue<SeidrElementTagNameMap[T] | null>;
+  return Show(shouldMount, renderContent) as DerivedValue<SeidrElementTagNameMap[T] | null>;
 }

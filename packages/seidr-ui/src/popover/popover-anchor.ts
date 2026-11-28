@@ -1,7 +1,10 @@
-import { isFn } from "@fimbul-works/hvat";
 import {
   $,
+  composeRefs,
   createRef,
+  getComponentScope,
+  isRef,
+  onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -23,23 +26,29 @@ export function PopoverAnchor<T extends keyof SeidrElementTagNameMap = "div">(
     throw new SeidrError("PopoverAnchor requires an instance coordinator");
   }
 
-  const internalRef = createRef<SeidrElementTagNameMap[T]>();
+  const internalRef = createRef<HTMLElement>();
+  const mergedRef = isRef(userRef) ? composeRefs(internalRef, userRef) : internalRef;
 
   internalRef.bind((el) => {
-    if (userRef && el && isFn(userRef)) {
-      Reflect.apply(userRef, null, [el]);
-    }
-    popover.anchorRef(el as unknown as HTMLElement);
+    popover.anchorRef(el);
   });
+
+  if (getComponentScope()) {
+    onUnmounted(() => {
+      popover.anchorRef(null);
+      if (isRef(userRef)) {
+        userRef(null);
+      }
+    });
+  }
 
   return $(
     as,
     {
-      ref: internalRef,
+      ref: mergedRef,
       dataComponent,
       dataPart: DATA_PART_ANCHOR,
-      dataExpanded: popover.isOpen.as((o) => (o ? "" : undefined)),
-      dataClosed: popover.isOpen.as((o) => (!o ? "" : undefined)),
+      ...popover.dataset,
       ...rest,
     } as SeidrElementProps<T>,
     children,

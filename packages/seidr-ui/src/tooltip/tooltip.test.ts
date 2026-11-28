@@ -1,7 +1,8 @@
-import { createComponent, mount, type SeidrChild } from "@fimbul-works/seidr";
+import { createComponent, createRef, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import * as TooltipExports from "./index.js";
 import { createTooltip, Tooltip } from "./index.js";
 import { resetTooltipGlobalState } from "./use-tooltip.js";
 
@@ -29,7 +30,7 @@ describeDualMode("Tooltip", ({ getDocument, isSSR }) => {
     resetTooltipGlobalState();
   });
 
-  it("renders default structure, roles, and semantic data attributes (Tier 1)", () => {
+  it("renders default structure, roles, root id, and semantic data attributes (Tier 1)", () => {
     const root = setup(() =>
       Tooltip({
         id: "test-tooltip",
@@ -41,7 +42,9 @@ describeDualMode("Tooltip", ({ getDocument, isSSR }) => {
 
     const rootEl = root.querySelector("[data-component='Tooltip'][data-part='Root']") as HTMLElement;
     expect(rootEl).not.toBeNull();
+    expect(rootEl.id).toBe("test-tooltip");
     expect(rootEl.hasAttribute("data-expanded")).toBe(true);
+    expect(rootEl.hasAttribute("data-closed")).toBe(false);
 
     const triggerEl = root.querySelector("[data-component='Tooltip'][data-part='Trigger']") as HTMLElement;
     expect(triggerEl).not.toBeNull();
@@ -56,24 +59,132 @@ describeDualMode("Tooltip", ({ getDocument, isSSR }) => {
     expect(contentEl.textContent).toContain("Helpful hint");
   });
 
+  it("supports props.children in Tier 1 and does not leak TooltipFactory from public exports", () => {
+    expect("TooltipFactory" in TooltipExports).toBe(false);
+
+    const root = setup(() =>
+      Tooltip({
+        id: "children-tooltip",
+        defaultOpen: true,
+        trigger: "Trigger",
+        children: "Body via children prop",
+      }),
+    );
+
+    const contentEl = root.querySelector("[data-part='Content']") as HTMLElement;
+    expect(contentEl).not.toBeNull();
+    expect(contentEl.textContent).toContain("Body via children prop");
+  });
+
   it("supports fine-grained composition via createTooltip (Tier 2)", () => {
     const root = setup(() => {
       const tip = createTooltip({ id: "tier2-tooltip", defaultOpen: true });
       return tip.Root({}, [tip.Trigger({}, "Button Trigger"), tip.Content({}, ["Custom tooltip body", tip.Arrow()])]);
     });
 
+    const rootEl = root.querySelector("[data-part='Root']") as HTMLElement;
     const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
     const contentEl = root.querySelector("[data-part='Content']") as HTMLElement;
     const arrowEl = root.querySelector("[data-part='Arrow']") as HTMLElement;
 
+    expect(rootEl.id).toBe("tier2-tooltip");
     expect(triggerEl).not.toBeNull();
     expect(contentEl).not.toBeNull();
     expect(arrowEl).not.toBeNull();
     expect(contentEl.textContent).toContain("Custom tooltip body");
   });
 
+  it("preserves user style alongside CSS transform-origin custom property in TooltipContent", () => {
+    const root = setup(() =>
+      Tooltip({
+        id: "styled-tooltip",
+        defaultOpen: true,
+        trigger: "Styled",
+        content: "Styled body",
+        contentProps: {
+          style: { maxWidth: "240px", padding: "8px" },
+        },
+      }),
+    );
+
+    const contentEl = root.querySelector("[data-part='Content']") as HTMLElement;
+    expect(contentEl).not.toBeNull();
+    expect(contentEl.style.maxWidth).toBe("240px");
+    expect(contentEl.style.padding).toBe("8px");
+    expect(contentEl.style.position).toBe("relative");
+    expect(contentEl.style.getPropertyValue("--seidr-tooltip-content-transform-origin")).toBe(
+      "var(--seidr-popper-content-transform-origin)",
+    );
+  });
+
   if (!isSSR) {
     describe("Browser Interactivity", () => {
+      it("disabled Tooltip leaves trigger button enabled and clickable while suppressing the tooltip popup", () => {
+        const onClick = vi.fn();
+        const tooltipDisabled = createValue(true);
+
+        const root = setup(() =>
+          Tooltip({
+            id: "disabled-tooltip",
+            disabled: tooltipDisabled,
+            openDelay: 0,
+            trigger: "Clickable Action",
+            triggerProps: { onclick: onClick },
+            content: "Suppressed Tooltip",
+          }),
+        );
+
+        const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLButtonElement;
+        expect(triggerEl).not.toBeNull();
+        expect(triggerEl.disabled).toBe(false);
+        expect(triggerEl.hasAttribute("disabled")).toBe(false);
+        expect(triggerEl.hasAttribute("aria-disabled")).toBe(false);
+        expect(triggerEl.hasAttribute("data-disabled")).toBe(false);
+
+        // Trigger button remains clickable!
+        triggerEl.click();
+        expect(onClick).toHaveBeenCalledTimes(1);
+
+        // Hover and focus do NOT open the disabled tooltip
+        triggerEl.dispatchEvent(new PointerEvent("pointerenter", { bubbles: true, pointerType: "mouse" }));
+        expect(root.querySelector("[data-part='Content']")).toBeNull();
+
+        triggerEl.dispatchEvent(new FocusEvent("focus"));
+        expect(root.querySelector("[data-part='Content']")).toBeNull();
+
+        // Re-enabling tooltip allows it to open again
+        tooltipDisabled(false);
+        triggerEl.dispatchEvent(new FocusEvent("focus"));
+        expect(root.querySelector("[data-part='Content']")).not.toBeNull();
+      });
+
+      it("local disabled prop on TooltipTrigger disables button or sets aria-disabled on non-button tags", () => {
+        const root = setup(() => {
+          const btnTip = createTooltip({ id: "local-btn-tip", openDelay: 0 });
+          const spanTip = createTooltip({ id: "local-span-tip", openDelay: 0 });
+          return btnTip.Root({}, [
+            btnTip.Trigger({ id: "local-btn", disabled: true }, "Disabled Button"),
+            btnTip.Content({}, "Btn tip"),
+            spanTip.Trigger({ as: "span", id: "local-span", disabled: true }, "Disabled Span"),
+            spanTip.Content({}, "Span tip"),
+          ]);
+        });
+
+        const btnEl = root.querySelector("#local-btn") as HTMLButtonElement;
+        expect(btnEl.disabled).toBe(true);
+        expect(btnEl.hasAttribute("data-disabled")).toBe(true);
+        expect(btnEl.hasAttribute("aria-disabled")).toBe(false);
+
+        const spanEl = root.querySelector("#local-span") as HTMLSpanElement;
+        expect(spanEl.hasAttribute("disabled")).toBe(false);
+        expect(spanEl.getAttribute("aria-disabled")).toBe("true");
+        expect(spanEl.hasAttribute("data-disabled")).toBe(true);
+
+        // Disabled span trigger suppresses tooltip popup
+        spanEl.dispatchEvent(new PointerEvent("pointerenter", { bubbles: true, pointerType: "mouse" }));
+        expect(root.querySelector("[data-part='Content']")).toBeNull();
+      });
+
       it("opens after openDelay on pointerenter and closes after closeDelay on pointerleave", () => {
         vi.useFakeTimers();
         try {
@@ -158,15 +269,6 @@ describeDualMode("Tooltip", ({ getDocument, isSSR }) => {
       it("skips openDelay when moving between multiple tooltips within skipDelayDuration", () => {
         vi.useFakeTimers();
         try {
-          const root = setup(() => {
-            const t1 = createTooltip({ id: "t1", openDelay: 600, closeDelay: 200, skipDelayDuration: 300 });
-            const t2 = createTooltip({ id: "t2", openDelay: 600, closeDelay: 200, skipDelayDuration: 300 });
-            return getDocument().createElement("div");
-          });
-
-          unmount?.();
-          target?.remove();
-
           const container = setup(() => {
             const t1 = createTooltip({ id: "t1", openDelay: 600, closeDelay: 200, skipDelayDuration: 300 });
             const t2 = createTooltip({ id: "t2", openDelay: 600, closeDelay: 200, skipDelayDuration: 300 });
@@ -185,6 +287,7 @@ describeDualMode("Tooltip", ({ getDocument, isSSR }) => {
           btn1.dispatchEvent(new PointerEvent("pointerenter", { bubbles: true, pointerType: "mouse" }));
           vi.advanceTimersByTime(600);
           expect(container.querySelector("#cnt-1")).not.toBeNull();
+          expect(btn1.getAttribute("aria-describedby")).toBe("cnt-1");
 
           // Move to second tooltip -> opens immediately (0ms) and closes first tooltip!
           btn1.dispatchEvent(new PointerEvent("pointerleave", { bubbles: true, pointerType: "mouse" }));
@@ -192,12 +295,177 @@ describeDualMode("Tooltip", ({ getDocument, isSSR }) => {
 
           expect(container.querySelector("#cnt-1")).toBeNull();
           expect(container.querySelector("#cnt-2")).not.toBeNull();
+          expect(btn2.getAttribute("aria-describedby")).toBe("cnt-2");
         } finally {
           vi.useRealTimers();
         }
       });
 
-      it("supports portaling tooltip content via portalTarget", () => {
+      it("cleans up all warmup, cooldown, skip-delay, and close timers on unmount", () => {
+        vi.useFakeTimers();
+        try {
+          const onOpenChange = vi.fn();
+          const root = setup(() =>
+            Tooltip({
+              id: "timer-leak-tooltip",
+              openDelay: 500,
+              closeDelay: 300,
+              skipDelayDuration: 400,
+              onOpenChange,
+              trigger: "Hover Target",
+              content: "Leaked Timer Check",
+            }),
+          );
+
+          const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
+
+          // Case 1: Unmount while warmup timer is pending
+          triggerEl.dispatchEvent(new PointerEvent("pointerenter", { bubbles: true, pointerType: "mouse" }));
+          expect(vi.getTimerCount()).toBeGreaterThan(0);
+
+          unmount?.();
+          unmount = undefined;
+          target.remove();
+
+          expect(vi.getTimerCount()).toBe(0);
+          vi.advanceTimersByTime(1000);
+          expect(onOpenChange).not.toHaveBeenCalled();
+
+          // Case 2: Open, then leave (schedules close + cooldown + skip-delay), then unmount
+          const root2 = setup(() =>
+            Tooltip({
+              id: "timer-leak-tooltip-2",
+              openDelay: 100,
+              closeDelay: 300,
+              skipDelayDuration: 400,
+              onOpenChange,
+              trigger: "Hover Target 2",
+              content: "Leaked Timer Check 2",
+            }),
+          );
+
+          const triggerEl2 = root2.querySelector("[data-part='Trigger']") as HTMLElement;
+          triggerEl2.dispatchEvent(new PointerEvent("pointerenter", { bubbles: true, pointerType: "mouse" }));
+          vi.advanceTimersByTime(100);
+          expect(onOpenChange).toHaveBeenCalledWith(true);
+
+          triggerEl2.dispatchEvent(new PointerEvent("pointerleave", { bubbles: true, pointerType: "mouse" }));
+          expect(vi.getTimerCount()).toBeGreaterThan(0);
+
+          unmount?.();
+          unmount = undefined;
+          target.remove();
+
+          expect(vi.getTimerCount()).toBe(0);
+          vi.advanceTimersByTime(1000);
+          expect(onOpenChange).toHaveBeenCalledTimes(1);
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+
+      it("supports controlled open state (writable Value and read-only DerivedValue) without desync", () => {
+        const onOpenChange = vi.fn();
+        const controlledSource = createValue(false);
+        const derivedOpen = controlledSource.as((v) => v);
+
+        const root = setup(() =>
+          Tooltip({
+            id: "controlled-tooltip",
+            open: derivedOpen,
+            onOpenChange,
+            trigger: "Controlled Trigger",
+            content: "Controlled Body",
+          }),
+        );
+
+        const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
+        expect(root.querySelector("[data-part='Content']")).toBeNull();
+
+        // Focus requests open via onOpenChange without mutating read-only DerivedValue
+        triggerEl.dispatchEvent(new FocusEvent("focus"));
+        expect(onOpenChange).toHaveBeenCalledWith(true);
+        expect(root.querySelector("[data-part='Content']")).toBeNull();
+
+        // Updating source opens the tooltip
+        controlledSource(true);
+        expect(root.querySelector("[data-part='Content']")).not.toBeNull();
+        expect(triggerEl.getAttribute("aria-describedby")).toBe("controlled-tooltip-content");
+
+        // Blur requests close via onOpenChange
+        triggerEl.dispatchEvent(new FocusEvent("blur"));
+        expect(onOpenChange).toHaveBeenCalledWith(false);
+        expect(root.querySelector("[data-part='Content']")).not.toBeNull();
+
+        controlledSource(false);
+        expect(root.querySelector("[data-part='Content']")).toBeNull();
+        expect(triggerEl.getAttribute("aria-describedby")).toBeNull();
+      });
+
+      it("supports forceMount and only syncs aria-describedby while open, combining user ariaDescribedBy", () => {
+        const root = setup(() =>
+          Tooltip({
+            id: "force-tooltip",
+            forceMount: true,
+            trigger: "Force Trigger",
+            triggerProps: { ariaDescribedBy: "external-help" },
+            contentProps: { id: "custom-force-id" },
+            content: "Always mounted body",
+          }),
+        );
+
+        const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
+        const contentEl = root.querySelector("[data-part='Content']") as HTMLElement;
+
+        // Content is mounted while closed, but aria-describedby only contains user's external ID
+        expect(contentEl).not.toBeNull();
+        expect(contentEl.id).toBe("custom-force-id");
+        expect(contentEl.hasAttribute("data-closed")).toBe(true);
+        expect(triggerEl.getAttribute("aria-describedby")).toBe("external-help");
+
+        // Opening attaches custom content ID alongside external ID
+        triggerEl.dispatchEvent(new FocusEvent("focus"));
+        expect(contentEl.hasAttribute("data-expanded")).toBe(true);
+        expect(triggerEl.getAttribute("aria-describedby")).toBe("custom-force-id external-help");
+
+        // Closing removes tooltip content ID while keeping external ID
+        triggerEl.dispatchEvent(new FocusEvent("blur"));
+        expect(triggerEl.getAttribute("aria-describedby")).toBe("external-help");
+      });
+
+      it("forwards user refs via composeRefs and clears them on unmount", () => {
+        const triggerRef = createRef<HTMLButtonElement>();
+        const contentRef = createRef<HTMLDivElement>();
+
+        const root = setup(() =>
+          Tooltip({
+            id: "ref-tooltip",
+            defaultOpen: true,
+            trigger: "Ref Trigger",
+            triggerProps: { ref: triggerRef },
+            content: "Ref Content",
+            contentProps: { ref: contentRef },
+          }),
+        );
+
+        const triggerEl = root.querySelector("[data-part='Trigger']");
+        const contentEl = root.querySelector("[data-part='Content']");
+
+        expect(triggerRef()).toBe(triggerEl);
+        expect(contentRef()).toBe(contentEl);
+
+        // Close tooltip -> contentRef clears to null while triggerRef stays mounted
+        triggerEl?.dispatchEvent(new FocusEvent("blur"));
+        expect(contentRef()).toBeNull();
+        expect(triggerRef()).toBe(triggerEl);
+
+        // Unmount -> triggerRef clears to null
+        unmount?.();
+        unmount = undefined;
+        expect(triggerRef()).toBeNull();
+      });
+
+      it("supports portaling tooltip content via Tier 1 portalTarget and Tier 2 Portal without mutating portalTarget", () => {
         const portalHost = getDocument().createElement("div");
         getDocument().body.appendChild(portalHost);
 
@@ -217,6 +485,31 @@ describeDualMode("Tooltip", ({ getDocument, isSSR }) => {
           expect(root.querySelector("[data-part='Content']")).toBeNull();
           expect(portalHost.querySelector("[data-part='Content']")).not.toBeNull();
           expect(portalHost.querySelector("[data-part='Content']")?.textContent).toContain("Portaled Tooltip Text");
+
+          unmount?.();
+          unmount = undefined;
+          target.remove();
+
+          // Tier 2 Option A Portal ownership check
+          let capturedInstance: ReturnType<typeof createTooltip> | undefined;
+          const tier2Root = setup(() => {
+            const tip = createTooltip({ id: "tier2-portal", portalTarget: portalHost });
+            capturedInstance = tip;
+            return tip.Root({}, [
+              tip.Trigger({}, "Tier 2 Portaled"),
+              tip.Portal({}, tip.Content({}, "Tier 2 Portal Body")),
+            ]);
+          });
+
+          expect(capturedInstance?.portalTarget).toBe(portalHost);
+          expect(portalHost.querySelector("[data-part='Content']")).toBeNull();
+
+          const tier2Trigger = tier2Root.querySelector("[data-part='Trigger']") as HTMLElement;
+          tier2Trigger.dispatchEvent(new FocusEvent("focus"));
+
+          expect(tier2Root.querySelector("[data-part='Content']")).toBeNull();
+          expect(portalHost.querySelector("[data-part='Content']")?.textContent).toContain("Tier 2 Portal Body");
+          expect(capturedInstance?.portalTarget).toBe(portalHost);
         } finally {
           portalHost.remove();
         }

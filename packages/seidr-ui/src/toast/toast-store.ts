@@ -26,17 +26,22 @@ function update(id: number, toast: ToastConfig): void {
 }
 
 function dismiss(id: number): void {
-  const state = getToastsValue();
-  state((prev) => prev.map((toast) => (toast.id === id ? { ...toast, dismiss: true } : toast)));
+  remove(id);
 }
 
 function remove(id: number): void {
   const state = getToastsValue();
-  state((prev) => prev.filter((toast) => toast.id !== id));
+  state((prev) => {
+    const next = prev.filter((toast) => toast.id !== id);
+    return next.length === prev.length ? prev : next;
+  });
 }
 
 function clear(): void {
-  getToastsValue()([]);
+  const state = getToastsValue();
+  if (state().length > 0) {
+    state([]);
+  }
 }
 
 export const toastStore = {

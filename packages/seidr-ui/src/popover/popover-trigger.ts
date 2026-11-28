@@ -1,14 +1,20 @@
-import { isFn } from "@fimbul-works/hvat";
 import {
   $,
+  composeRefs,
   createRef,
+  getComponentScope,
+  isRef,
+  onUnmounted,
+  type ReactiveValue,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
-  wrapValue,
+  unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_POPOVER, DATA_PART_TRIGGER } from "../constants.js";
+import { composeEventHandlers } from "../utils/events.js";
+import { combineReactive, mapReactive, toARIABool, toARIABoolStrict, toDataAttr } from "../utils/reactive.js";
 import type { PopoverTriggerProps } from "./types.js";
 
 /**
@@ -23,12 +29,9 @@ export function PopoverTrigger<T extends keyof SeidrElementTagNameMap = "button"
     instance: popover,
     dataComponent = DATA_COMPONENT_POPOVER,
     type,
-    disabled: triggerDisabledProp,
-    ariaLabel,
-    ariaLabelledBy,
+    disabled: disabledProp,
     ref: userRef,
     onclick: userOnClick,
-    onpointerdown: userOnPointerDown,
     ...rest
   } = props;
 
@@ -36,53 +39,58 @@ export function PopoverTrigger<T extends keyof SeidrElementTagNameMap = "button"
     throw new SeidrError("PopoverTrigger requires an instance coordinator");
   }
 
-  const internalRef = createRef<SeidrElementTagNameMap[T]>();
+  const internalRef = createRef<HTMLElement>();
+  const mergedRef = isRef(userRef) ? composeRefs(internalRef, userRef) : internalRef;
 
   internalRef.bind((el) => {
-    if (userRef && el && isFn(userRef)) {
-      Reflect.apply(userRef, null, [el]);
-    }
-    popover.triggerRef(el as unknown as HTMLElement);
+    popover.triggerRef(el);
   });
 
-  const isTriggerDisabled = wrapValue(triggerDisabledProp ?? false).as((d) => Boolean(d));
+  if (getComponentScope()) {
+    onUnmounted(() => {
+      popover.triggerRef(null);
+      if (isRef(userRef)) {
+        userRef(null);
+      }
+    });
+  }
 
-  const handleClick = (e: MouseEvent) => {
-    if (isFn(userOnClick)) {
-      Reflect.apply(userOnClick, e.currentTarget, [e]);
+  const isDisabled: ReactiveValue<boolean> = disabledProp === undefined ? false : mapReactive(disabledProp, Boolean);
+
+  const composedClick = composeEventHandlers<PointerEvent>(
+    userOnClick,
+    () => {
+      popover.toggle();
+    },
+    { checkDefaultPrevented: true },
+  );
+
+  const handleClick = (e: PointerEvent) => {
+    if (unwrapValue(isDisabled)) {
+      e.preventDefault();
+      return;
     }
-    if (isTriggerDisabled() || e.defaultPrevented) return;
-    popover.toggle();
+    composedClick(e);
   };
 
-  const handlePointerDown = (e: PointerEvent) => {
-    if (isFn(userOnPointerDown)) {
-      Reflect.apply(userOnPointerDown, e.currentTarget, [e]);
-    }
-    // Prevent double toggle when trigger is inside an existing overlay/safari focus sequence
-    e.preventDefault();
-  };
-
-  const computedARIAControls = popover.isOpen.as((open) => (open ? popover.contentId() : undefined));
+  const ariaControls = combineReactive([popover.isOpen, popover.contentId], () =>
+    popover.isOpen() ? popover.contentId() : undefined,
+  );
 
   return $(
     as,
     {
-      ref: internalRef,
+      ref: mergedRef,
       type: as === "button" ? (type ?? "button") : type,
-      disabled: as === "button" ? isTriggerDisabled : undefined,
-      "aria-haspopup": "dialog",
-      "aria-expanded": popover.isOpen.as((o) => String(o)),
-      "aria-controls": computedARIAControls,
-      "aria-label": ariaLabel,
-      "aria-labelledby": ariaLabelledBy,
+      ...(as === "button" ? { disabled: isDisabled } : { ariaDisabled: toARIABool(isDisabled) }),
+      ariaHasPopup: "dialog",
+      ariaExpanded: toARIABoolStrict(popover.isOpen),
+      ariaControls,
       dataComponent,
       dataPart: DATA_PART_TRIGGER,
-      dataExpanded: popover.isOpen.as((o) => (o ? "" : undefined)),
-      dataClosed: popover.isOpen.as((o) => (!o ? "" : undefined)),
-      dataDisabled: isTriggerDisabled.as((d) => (d ? "" : undefined)),
+      ...popover.dataset,
+      dataDisabled: toDataAttr(isDisabled),
       onclick: handleClick,
-      onpointerdown: handlePointerDown,
       ...rest,
     } as SeidrElementProps<T>,
     children,

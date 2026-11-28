@@ -5,7 +5,6 @@ import type {
   SeidrChild,
   SeidrElementProps,
   SeidrElementTagNameMap,
-  Value,
 } from "@fimbul-works/seidr";
 
 /** Base side placement. */
@@ -22,16 +21,23 @@ export interface AnchorRect {
   height?: number;
 }
 
+/** Supported ref, reactive observable, or getter for resolving a Popper element. */
+export type PopperElementRef =
+  | Ref<HTMLElement>
+  | ObservableValue<HTMLElement | null | undefined>
+  | ObservableValue<HTMLElement | null>
+  | (() => HTMLElement | null | undefined);
+
 /** Options for configuring `usePopper`. */
 export interface UsePopperOptions {
   /** Optional custom ID. */
   id?: string;
 
-  /** A ref or element getter for the anchor element. */
-  anchorRef?: Ref<HTMLElement> | (() => HTMLElement | null | undefined);
+  /** A ref, reactive observable, or element getter for the anchor element. */
+  anchorRef?: PopperElementRef;
 
-  /** A ref or element getter for the floating content element. */
-  contentRef?: Ref<HTMLElement> | (() => HTMLElement | null | undefined);
+  /** A ref, reactive observable, or element getter for the floating content element. */
+  contentRef?: PopperElementRef;
 
   /**
    * Custom function returning the anchor's DOMRect.
@@ -125,11 +131,11 @@ export interface UsePopperResult {
   /** Identifier of the popper instance. */
   id: string;
 
-  /** Configured preferred placement (reactive observable). */
-  placement: ObservableValue<Placement>;
+  /** Configured preferred placement (static or reactive observable). */
+  placement: ReactiveValue<Placement>;
 
-  /** Reactive observable of current placement. */
-  currentPlacement: Value<Placement>;
+  /** Read-only reactive observable of the current effective placement. */
+  currentPlacement: ObservableValue<Placement>;
 
   /** Ref for the anchor/reference element. */
   anchorRef: Ref<HTMLElement>;
@@ -208,6 +214,10 @@ export interface PopperOptions<T extends keyof SeidrElementTagNameMap = "div"> e
   positionerProps?: Omit<PopperPositionerProps<"div">, "instance">;
   arrowProps?: Omit<PopperArrowProps<"div">, "instance">;
   showArrow?: boolean;
+  /** Floating content rendered inside the Popper positioner. */
+  children?: SeidrChild;
+  /** Alias for `children` when passing floating content as a named prop. */
+  content?: SeidrChild;
 }
 
 export type PopperProps<T extends keyof SeidrElementTagNameMap = "div"> = PopperOptions<T> &

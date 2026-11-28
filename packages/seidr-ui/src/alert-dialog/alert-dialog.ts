@@ -1,8 +1,13 @@
-import { isArr } from "@fimbul-works/hvat";
+import { isArr, isUndef } from "@fimbul-works/hvat";
 import { createComponent, type SeidrChild, type SeidrElementTagNameMap } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_ALERT_DIALOG } from "../constants.js";
 import { createAlertDialog } from "./create-alert-dialog.js";
-import type { AlertDialogProps, AlertDialogRootProps } from "./types.js";
+import type {
+  AlertDialogContentProps,
+  AlertDialogProps,
+  AlertDialogRootProps,
+  AlertDialogTriggerProps,
+} from "./types.js";
 
 /**
  * All-in-One AlertDialog component (Tier 1).
@@ -29,8 +34,10 @@ export const AlertDialog = createComponent(
       preventScroll,
       portal = true,
       portalTarget,
+      portalProps,
       as = "div" as TRoot,
       dataComponent = DATA_COMPONENT_ALERT_DIALOG,
+      rootProps,
       trigger,
       triggerProps,
       title,
@@ -43,6 +50,7 @@ export const AlertDialog = createComponent(
       overlayProps,
       closeButton = "✕",
       closeButtonProps,
+      ...rest
     } = props;
 
     const alertDialog = createAlertDialog({
@@ -61,35 +69,57 @@ export const AlertDialog = createComponent(
     const contentChildren: SeidrChild[] = [];
 
     if (closeButton !== false) {
-      contentChildren.push(alertDialog.CloseButton(closeButtonProps, closeButton === true ? "✕" : closeButton));
+      contentChildren.push(
+        alertDialog.CloseButton({ dataComponent, ...closeButtonProps }, closeButton === true ? "✕" : closeButton),
+      );
     }
 
-    if (title) {
-      contentChildren.push(alertDialog.Title(titleProps, title));
+    if (!isUndef(title)) {
+      contentChildren.push(alertDialog.Title({ dataComponent, ...titleProps }, title));
     }
 
-    if (description) {
-      contentChildren.push(alertDialog.Description(descriptionProps, description));
+    if (!isUndef(description)) {
+      contentChildren.push(alertDialog.Description({ dataComponent, ...descriptionProps }, description));
     }
 
     if (isArr(content)) {
       contentChildren.push(...content);
-    } else if (content) {
+    } else if (!isUndef(content)) {
       contentChildren.push(content);
     }
 
-    const overlayEl = overlay ? alertDialog.Overlay(overlayProps) : null;
-    const contentEl = alertDialog.Content(contentProps, contentChildren);
+    const overlayEl = overlay ? alertDialog.Overlay({ dataComponent, ...overlayProps }) : null;
+    const contentEl = alertDialog.Content<TContent>(
+      { dataComponent, ...contentProps } as Omit<AlertDialogContentProps<TContent>, "instance">,
+      contentChildren,
+    );
 
     const rootChildren: SeidrChild[] = [];
 
-    if (trigger) {
-      rootChildren.push(alertDialog.Trigger(triggerProps, trigger));
+    if (!isUndef(trigger)) {
+      rootChildren.push(
+        alertDialog.Trigger<TTrigger>(
+          { dataComponent, ...triggerProps } as Omit<AlertDialogTriggerProps<TTrigger>, "instance">,
+          trigger,
+        ),
+      );
     }
 
-    rootChildren.push(alertDialog.Portal({}, [overlayEl, contentEl]));
+    rootChildren.push(
+      alertDialog.Portal(
+        {
+          ...portalProps,
+          target: portalProps?.target ?? portalTarget,
+          portal: portalProps?.portal ?? portal,
+        },
+        [overlayEl, contentEl],
+      ),
+    );
 
-    return alertDialog.Root({ as, dataComponent } as AlertDialogRootProps<TRoot>, rootChildren);
+    return alertDialog.Root(
+      { as, dataComponent, ...rootProps, ...rest } as Omit<AlertDialogRootProps<TRoot>, "instance">,
+      rootChildren,
+    );
   },
   "AlertDialog",
 );

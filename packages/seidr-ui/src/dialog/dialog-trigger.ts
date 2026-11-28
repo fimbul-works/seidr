@@ -1,14 +1,20 @@
-import { isFn } from "@fimbul-works/hvat";
 import {
   $,
+  composeRefs,
   createRef,
+  getComponentScope,
+  isRef,
+  onUnmounted,
+  type ReactiveValue,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
-  wrapValue,
+  unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_DIALOG, DATA_PART_TRIGGER } from "../constants.js";
+import { composeEventHandlers } from "../utils/events.js";
+import { combineReactive, mapReactive, toARIABool, toARIABoolStrict, toDataAttr } from "../utils/reactive.js";
 import type { DialogTriggerProps } from "./types.js";
 
 /**
@@ -24,8 +30,6 @@ export function DialogTrigger<T extends keyof SeidrElementTagNameMap = "button">
     dataComponent = DATA_COMPONENT_DIALOG,
     type,
     disabled: disabledProp,
-    ariaLabel,
-    ariaLabelledBy,
     ref: userRef,
     onclick: userOnClick,
     ...rest
@@ -35,47 +39,57 @@ export function DialogTrigger<T extends keyof SeidrElementTagNameMap = "button">
     throw new SeidrError("DialogTrigger requires an instance coordinator");
   }
 
-  const internalRef = createRef<SeidrElementTagNameMap[T]>();
+  const internalRef = createRef<HTMLElement>();
+  const mergedRef = isRef(userRef) ? composeRefs(internalRef, userRef) : internalRef;
 
   internalRef.bind((el) => {
-    if (userRef && el && isFn(userRef)) {
-      Reflect.apply(userRef, null, [el]);
-    }
-    dialog.triggerRef(el as unknown as HTMLElement);
+    dialog.triggerRef(el);
   });
 
-  const isDisabled = wrapValue(disabledProp ?? false).as((d) => Boolean(d));
+  if (getComponentScope()) {
+    onUnmounted(() => {
+      dialog.triggerRef(null);
+      if (isRef(userRef)) {
+        userRef(null);
+      }
+    });
+  }
 
-  const handleClick = (e: MouseEvent) => {
-    if (isDisabled()) {
+  const isDisabled: ReactiveValue<boolean> = disabledProp === undefined ? false : mapReactive(disabledProp, Boolean);
+
+  const composedClick = composeEventHandlers<PointerEvent>(
+    userOnClick,
+    () => {
+      dialog.toggle();
+    },
+    { checkDefaultPrevented: true },
+  );
+
+  const handleClick = (e: PointerEvent) => {
+    if (unwrapValue(isDisabled)) {
       e.preventDefault();
       return;
     }
-    if (userOnClick && isFn(userOnClick)) {
-      Reflect.apply(userOnClick, null, [e]);
-    }
-    if (!e.defaultPrevented) {
-      dialog.toggle();
-    }
+    composedClick(e);
   };
+
+  const ariaControls = combineReactive([dialog.isOpen, dialog.contentId], () =>
+    dialog.isOpen() ? dialog.contentId() : undefined,
+  );
 
   return $(
     as,
     {
-      ref: internalRef,
+      ref: mergedRef,
       type: as === "button" ? (type ?? "button") : type,
-      disabled: as === "button" ? isDisabled : undefined,
-      "aria-haspopup": "dialog",
-      "aria-expanded": dialog.isOpen.as((o) => (o ? "true" : "false")),
-      "aria-controls": dialog.contentId,
-      "aria-disabled": as !== "button" ? isDisabled.as((d) => (d ? "true" : undefined)) : undefined,
-      "aria-label": ariaLabel,
-      "aria-labelledby": ariaLabelledBy,
+      ...(as === "button" ? { disabled: isDisabled } : { ariaDisabled: toARIABool(isDisabled) }),
+      ariaHasPopup: "dialog",
+      ariaExpanded: toARIABoolStrict(dialog.isOpen),
+      ariaControls,
       dataComponent,
       dataPart: DATA_PART_TRIGGER,
-      dataExpanded: dialog.isOpen.as((o) => (o ? "" : undefined)),
-      dataClosed: dialog.isOpen.as((o) => (!o ? "" : undefined)),
-      dataDisabled: isDisabled.as((d) => (d ? "" : undefined)),
+      ...dialog.dataset,
+      dataDisabled: toDataAttr(isDisabled),
       onclick: handleClick,
       ...rest,
     } as SeidrElementProps<T>,

@@ -1,7 +1,7 @@
 import type {
   ARIAProps,
-  ARIARole,
   DerivedValue,
+  ObservableValue,
   ReactiveStyleDeclaration,
   ReactiveValue,
   SeidrChild,
@@ -9,6 +9,7 @@ import type {
   SeidrElementTagNameMap,
 } from "@fimbul-works/seidr";
 import type { ButtonProps } from "../button.js";
+import type { OverlayPortalHelper, OverlayPortalProps } from "../utils/portal.js";
 import type { ToastIntlTranslations, ToastRegionIntlTranslations } from "./toast.intl.js";
 
 export type ToastSwipeDirection = "up" | "down" | "left" | "right";
@@ -137,7 +138,7 @@ export interface UseToastRegionOptions {
 
   /**
    * Component semantic name for CSS annotations.
-   * @default "toast"
+   * @default "Toast"
    */
   dataComponent?: string;
 }
@@ -150,7 +151,7 @@ export interface UseToastRegionResult {
   /** Component semantic name for CSS annotations. */
   dataComponent: string;
   /** Whether timers in this region are currently paused. */
-  isPaused: DerivedValue<boolean>;
+  isPaused: ObservableValue<boolean>;
   /** Visible active toasts for this region (capped at limit). */
   toasts: DerivedValue<ToastConfig[]>;
   /** Whether the region currently has at least one visible toast. */
@@ -158,19 +159,19 @@ export interface UseToastRegionResult {
   /** Configured hotkey combination. */
   hotkey: string[];
   /** Formatted aria-label with hotkey placeholder resolved. */
-  ariaLabel: DerivedValue<string>;
+  ariaLabel: ReactiveValue<string>;
   /** Default toast duration in milliseconds. */
-  duration: DerivedValue<number>;
+  duration: ReactiveValue<number>;
   /** Configured swipe direction. */
-  swipeDirection: DerivedValue<ToastSwipeDirection>;
+  swipeDirection: ReactiveValue<ToastSwipeDirection>;
   /** Configured swipe distance threshold in pixels. */
-  swipeThreshold: DerivedValue<number>;
+  swipeThreshold: ReactiveValue<number>;
   /** Whether timers pause on hover/focus interaction. */
-  pauseOnInteraction: DerivedValue<boolean>;
+  pauseOnInteraction: ReactiveValue<boolean>;
   /** Whether timers pause on window blur. */
-  pauseOnPageIdle: DerivedValue<boolean>;
+  pauseOnPageIdle: ReactiveValue<boolean>;
   /** Whether the region is a top layer. */
-  topLayer: DerivedValue<boolean>;
+  topLayer: ReactiveValue<boolean>;
   /** Pauses all toast timers in this region. */
   pauseAllTimer: () => void;
   /** Resumes all toast timers in this region. */
@@ -184,16 +185,12 @@ export interface ToastRegionSubcomponentProps {
   instance?: UseToastRegionResult;
   id?: string;
   style?: ReactiveStyleDeclaration;
-  role?: string;
+  role?: ARIAProps["role"];
   tabIndex?: ReactiveValue<number>;
   dataComponent?: string;
-  ariaLabel?: ReactiveValue<string | undefined>;
-  "aria-label"?: ReactiveValue<string | undefined>;
-  ariaLabelledBy?: ReactiveValue<string | undefined>;
-  "aria-labelledby"?: ReactiveValue<string | undefined>;
-  ariaDescribedBy?: ReactiveValue<string | undefined>;
-  "aria-describedby"?: ReactiveValue<string | undefined>;
 }
+
+export type ToastRegionPortalProps = OverlayPortalProps;
 
 export type ToastRegionRootProps<T extends keyof SeidrElementTagNameMap = "div"> = SeidrElementProps<T> &
   ToastRegionSubcomponentProps & {
@@ -208,6 +205,7 @@ export type ToastListProps<T extends keyof SeidrElementTagNameMap = "ol"> = Seid
   };
 
 export type ToastRegionInstance = UseToastRegionResult & {
+  Portal: OverlayPortalHelper;
   Region: <T extends keyof SeidrElementTagNameMap = "div">(
     props?: ToastRegionRootProps<T>,
     children?: SeidrChild,
@@ -223,6 +221,8 @@ export interface ToastRegionProps extends UseToastRegionOptions {
   as?: keyof SeidrElementTagNameMap;
   /** Optional target element to portal the ToastRegion into (e.g. `getDocument().body`). */
   portalTarget?: HTMLElement;
+  /** Whether to portal the ToastRegion (defaults to `true` when `portalTarget` is provided, `false` otherwise). */
+  portal?: boolean;
   /** Props passed directly to ToastRegion.Region. */
   regionProps?: ToastRegionRootProps<"div">;
   /** Props passed directly to ToastRegion.List. */
@@ -276,7 +276,7 @@ export interface UseToastOptions {
   onEscapeKeyDown?: (event: KeyboardEvent) => void;
   /**
    * Component semantic name for CSS annotations.
-   * @default "toast"
+   * @default "Toast"
    */
   dataComponent?: string;
 }
@@ -293,25 +293,23 @@ export interface UseToastResult {
   /** Optional parent region coordinator. */
   region: UseToastRegionResult | undefined;
   /** Whether the toast is currently open. */
-  isOpen: DerivedValue<boolean>;
+  isOpen: ObservableValue<boolean>;
   /** Priority ("high" | "low"). */
-  priority: DerivedValue<ToastPriority>;
+  priority: ReactiveValue<ToastPriority>;
   /** Resolved duration in ms. */
-  duration: DerivedValue<number>;
+  duration: ReactiveValue<number>;
   /** Whether the toast is persistent. */
-  isPersistent: DerivedValue<boolean>;
+  isPersistent: ReactiveValue<boolean>;
   /** Whether entrance animation is enabled (disabled on in-place updates). */
-  isAnimationEnabled: DerivedValue<boolean>;
+  isAnimationEnabled: ObservableValue<boolean>;
   /** Resolved swipe direction from region (or "right"). */
-  swipeDirection: DerivedValue<ToastSwipeDirection>;
+  swipeDirection: ReactiveValue<ToastSwipeDirection>;
   /** Resolved swipe threshold from region (or 50). */
-  swipeThreshold: DerivedValue<number>;
-  /** Remaining lifetime percentage (100 down to 0). */
-  lifeTime: DerivedValue<number>;
+  swipeThreshold: ReactiveValue<number>;
   /** Registered title element ID, if a Title subcomponent is present. */
-  titleId: DerivedValue<string | undefined>;
+  titleId: ObservableValue<string | undefined>;
   /** Registered description element ID, if a Description subcomponent is present. */
-  descriptionId: DerivedValue<string | undefined>;
+  descriptionId: ObservableValue<string | undefined>;
   /** Timestamp when the current timer started. */
   closeTimerStartTime: () => number;
   /** Closes and removes the toast. */
@@ -338,12 +336,6 @@ export interface ToastSubcomponentProps {
   role?: ARIAProps["role"];
   tabIndex?: ReactiveValue<number>;
   dataComponent?: string;
-  ariaLabel?: ReactiveValue<string | undefined>;
-  "aria-label"?: ReactiveValue<string | undefined>;
-  ariaLabelledBy?: ReactiveValue<string | undefined>;
-  "aria-labelledby"?: ReactiveValue<string | undefined>;
-  ariaDescribedBy?: ReactiveValue<string | undefined>;
-  "aria-describedby"?: ReactiveValue<string | undefined>;
 }
 
 export type ToastRootProps<T extends keyof SeidrElementTagNameMap = "li"> = SeidrElementProps<T> &
@@ -362,10 +354,7 @@ export type ToastDescriptionProps<T extends keyof SeidrElementTagNameMap = "div"
   };
 
 export type ToastCloseButtonProps<T extends keyof SeidrElementTagNameMap = "button"> = ButtonProps<T> &
-  ToastSubcomponentProps & {
-    ariaLabel?: ReactiveValue<string | undefined>;
-    "aria-label"?: ReactiveValue<string | undefined>;
-  };
+  ToastSubcomponentProps;
 
 export type ToastProgressTrackProps<T extends keyof SeidrElementTagNameMap = "div"> = SeidrElementProps<T> &
   ToastSubcomponentProps & {

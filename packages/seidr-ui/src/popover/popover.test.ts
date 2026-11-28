@@ -1,7 +1,8 @@
-import { createComponent, mount, type SeidrChild } from "@fimbul-works/seidr";
+import { createComponent, createRef, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import * as PopoverExports from "./index.js";
 import { createPopover, Popover } from "./index.js";
 
 describeDualMode("Popover", ({ getDocument, isSSR }) => {
@@ -21,6 +22,14 @@ describeDualMode("Popover", ({ getDocument, isSSR }) => {
     unmount?.();
     unmount = undefined;
     target?.remove();
+    getDocument().body.style.overflow = "";
+    getDocument().body.style.paddingRight = "";
+  });
+
+  it("exports strictly Two-Tier public API without PopoverFactory leak", () => {
+    expect("Popover" in PopoverExports).toBe(true);
+    expect("createPopover" in PopoverExports).toBe(true);
+    expect("PopoverFactory" in PopoverExports).toBe(false);
   });
 
   it("renders default structure, roles, and semantic data attributes (Tier 1)", () => {
@@ -39,6 +48,7 @@ describeDualMode("Popover", ({ getDocument, isSSR }) => {
 
     const rootEl = root.querySelector("[data-component='Popover'][data-part='Root']") as HTMLElement;
     expect(rootEl).not.toBeNull();
+    expect(rootEl.getAttribute("id")).toBe("test-popover");
     expect(rootEl.hasAttribute("data-expanded")).toBe(true);
 
     const triggerEl = root.querySelector("[data-component='Popover'][data-part='Trigger']") as HTMLElement;
@@ -54,6 +64,7 @@ describeDualMode("Popover", ({ getDocument, isSSR }) => {
     expect(contentEl.getAttribute("role")).toBe("dialog");
     expect(contentEl.getAttribute("id")).toBe("test-popover-content");
     expect(String(contentEl.getAttribute("tabindex"))).toBe("-1");
+    expect(contentEl.hasAttribute("aria-modal")).toBe(false);
     expect(contentEl.getAttribute("aria-labelledby")).toBe("test-popover-title");
     expect(contentEl.getAttribute("aria-describedby")).toBe("test-popover-description");
 
@@ -76,6 +87,58 @@ describeDualMode("Popover", ({ getDocument, isSSR }) => {
 
     const arrowEl = root.querySelector("[data-component='Popover'][data-part='Arrow']") as HTMLElement;
     expect(arrowEl).not.toBeNull();
+  });
+
+  it("omits dangling aria-labelledby and aria-describedby when Title and Description are absent", () => {
+    const root = setup(() =>
+      Popover({
+        id: "minimal-popover",
+        defaultOpen: true,
+        trigger: "Open",
+        children: "Body via props.children",
+      }),
+    );
+
+    const contentEl = root.querySelector("[data-part='Content']") as HTMLElement;
+    expect(contentEl).not.toBeNull();
+    expect(contentEl.textContent).toContain("Body via props.children");
+    expect(contentEl.hasAttribute("aria-labelledby")).toBe(false);
+    expect(contentEl.hasAttribute("aria-describedby")).toBe(false);
+  });
+
+  it("wires anchorProps in Tier-1 Popover with and without explicit anchor slot", () => {
+    const rootWithSlot = setup(() =>
+      Popover({
+        id: "anchor-slot-popover",
+        anchor: "Explicit Anchor",
+        anchorProps: { id: "explicit-anchor-id" },
+        trigger: "Trigger",
+        content: "Body",
+      }),
+    );
+
+    const explicitAnchor = rootWithSlot.querySelector("#explicit-anchor-id") as HTMLElement;
+    expect(explicitAnchor).not.toBeNull();
+    expect(explicitAnchor.getAttribute("data-part")).toBe("Anchor");
+    expect(explicitAnchor.textContent).toBe("Explicit Anchor");
+
+    unmount?.();
+    unmount = undefined;
+    target?.remove();
+
+    const rootWrappingTrigger = setup(() =>
+      Popover({
+        id: "anchor-wrap-popover",
+        anchorProps: { id: "wrapping-anchor-id" },
+        trigger: "Wrapped Trigger",
+        content: "Body",
+      }),
+    );
+
+    const wrappingAnchor = rootWrappingTrigger.querySelector("#wrapping-anchor-id") as HTMLElement;
+    expect(wrappingAnchor).not.toBeNull();
+    expect(wrappingAnchor.getAttribute("data-part")).toBe("Anchor");
+    expect(wrappingAnchor.querySelector("[data-part='Trigger']")?.textContent).toBe("Wrapped Trigger");
   });
 
   it("supports fine-grained composition via createPopover (Tier 2)", () => {
@@ -109,9 +172,47 @@ describeDualMode("Popover", ({ getDocument, isSSR }) => {
     expect(contentEl.textContent).toContain("Body Text");
   });
 
+  it("syncs custom contentId with Trigger aria-controls only when open", () => {
+    const root = setup(() =>
+      Popover({
+        id: "custom-cid-popover",
+        defaultOpen: true,
+        trigger: "Trigger",
+        content: "Body",
+        contentProps: { id: "my-custom-content-id" },
+      }),
+    );
+
+    const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
+    const contentEl = root.querySelector("[data-part='Content']") as HTMLElement;
+    expect(contentEl.getAttribute("id")).toBe("my-custom-content-id");
+    expect(triggerEl.getAttribute("aria-controls")).toBe("my-custom-content-id");
+  });
+
+  it("merges user style object and string while preserving transform-origin CSS variable", () => {
+    const root = setup(() =>
+      Popover({
+        id: "style-popover",
+        defaultOpen: true,
+        trigger: "Trigger",
+        content: "Styled",
+        contentProps: {
+          style: { color: "rgb(255, 0, 0)" },
+        },
+      }),
+    );
+
+    const contentEl = root.querySelector("[data-part='Content']") as HTMLElement;
+    expect(contentEl.style.color).toBe("rgb(255, 0, 0)");
+    expect(contentEl.style.position).toBe("relative");
+    expect(contentEl.style.getPropertyValue("--seidr-popover-content-transform-origin")).toBe(
+      "var(--seidr-popper-content-transform-origin)",
+    );
+  });
+
   if (!isSSR) {
     describe("Browser Interactivity", () => {
-      it("toggles open state when clicking the trigger", () => {
+      it("toggles open state when clicking the trigger and omits aria-controls when closed", () => {
         const root = setup(() =>
           Popover({
             id: "toggle-popover",
@@ -123,19 +224,100 @@ describeDualMode("Popover", ({ getDocument, isSSR }) => {
         const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
         expect(root.querySelector("[data-part='Content']")).toBeNull();
         expect(triggerEl.getAttribute("aria-expanded")).toBe("false");
+        expect(triggerEl.hasAttribute("aria-controls")).toBe(false);
 
         // Click to open
         triggerEl.click();
         expect(root.querySelector("[data-part='Content']")).not.toBeNull();
         expect(triggerEl.getAttribute("aria-expanded")).toBe("true");
+        expect(triggerEl.getAttribute("aria-controls")).toBe("toggle-popover-content");
 
         // Click to close
         triggerEl.click();
         expect(root.querySelector("[data-part='Content']")).toBeNull();
         expect(triggerEl.getAttribute("aria-expanded")).toBe("false");
+        expect(triggerEl.hasAttribute("aria-controls")).toBe(false);
       });
 
-      it("closes when pressing Escape key", () => {
+      it("does not unconditionally call preventDefault on trigger pointerdown", () => {
+        const root = setup(() =>
+          Popover({
+            id: "pointerdown-popover",
+            trigger: "Focusable Trigger",
+            content: "Body",
+          }),
+        );
+
+        const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
+        const event = new PointerEvent("pointerdown", { bubbles: true, cancelable: true });
+        triggerEl.dispatchEvent(event);
+        expect(event.defaultPrevented).toBe(false);
+      });
+
+      it("emits aria-disabled on non-button disabled trigger and blocks toggle", () => {
+        const disabledVal = createValue(true);
+        const root = setup(() => {
+          const pop = createPopover({ id: "non-btn-trigger" });
+          return pop.Root({}, [
+            pop.Trigger({ as: "div", disabled: disabledVal }, "Non-button Trigger"),
+            pop.Content({}, "Content"),
+          ]);
+        });
+
+        const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
+        expect(triggerEl.tagName).toBe("DIV");
+        expect(triggerEl.getAttribute("aria-disabled")).toBe("true");
+        expect(triggerEl.hasAttribute("data-disabled")).toBe(true);
+
+        triggerEl.click();
+        expect(root.querySelector("[data-part='Content']")).toBeNull();
+
+        disabledVal(false);
+        expect(triggerEl.hasAttribute("aria-disabled")).toBe(false);
+        expect(triggerEl.hasAttribute("data-disabled")).toBe(false);
+
+        triggerEl.click();
+        expect(root.querySelector("[data-part='Content']")).not.toBeNull();
+      });
+
+      it("handles controlled open state with writable Value and read-only DerivedValue without desync", () => {
+        const onOpenChange = vi.fn();
+        const backing = createValue(false);
+        const derivedOpen = backing.as((v) => v);
+
+        const root = setup(() =>
+          Popover({
+            id: "controlled-popover",
+            open: derivedOpen,
+            onOpenChange,
+            trigger: "Controlled Trigger",
+            content: "Controlled Body",
+          }),
+        );
+
+        const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
+        expect(root.querySelector("[data-part='Content']")).toBeNull();
+
+        // Clicking requests open via onOpenChange without desyncing internal state
+        triggerEl.click();
+        expect(onOpenChange).toHaveBeenCalledWith(true);
+        expect(root.querySelector("[data-part='Content']")).toBeNull();
+
+        // Updating controlled source opens the popover
+        backing(true);
+        expect(root.querySelector("[data-part='Content']")).not.toBeNull();
+        expect(triggerEl.getAttribute("aria-expanded")).toBe("true");
+
+        // Clicking while open requests close
+        triggerEl.click();
+        expect(onOpenChange).toHaveBeenCalledWith(false);
+        expect(root.querySelector("[data-part='Content']")).not.toBeNull();
+
+        backing(false);
+        expect(root.querySelector("[data-part='Content']")).toBeNull();
+      });
+
+      it("closes when pressing Escape key and restores focus to trigger", () => {
         const root = setup(() =>
           Popover({
             id: "esc-popover",
@@ -145,10 +327,12 @@ describeDualMode("Popover", ({ getDocument, isSSR }) => {
           }),
         );
 
+        const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
         expect(root.querySelector("[data-part='Content']")).not.toBeNull();
 
         getDocument().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
         expect(root.querySelector("[data-part='Content']")).toBeNull();
+        expect(getDocument().activeElement).toBe(triggerEl);
       });
 
       it("closes when clicking CloseButton", () => {
@@ -196,6 +380,123 @@ describeDualMode("Popover", ({ getDocument, isSSR }) => {
         }
       });
 
+      it("wires aria-modal, usePreventScroll, and useHideOutside reactively when modal changes", () => {
+        const outsideSibling = getDocument().createElement("div");
+        outsideSibling.id = "outside-sibling";
+        outsideSibling.textContent = "Outside";
+        getDocument().body.appendChild(outsideSibling);
+
+        const isModal = createValue(false);
+        try {
+          const root = setup(() =>
+            Popover({
+              id: "modal-popover",
+              defaultOpen: true,
+              modal: isModal,
+              trigger: "Trigger",
+              content: "Modal Body",
+            }),
+          );
+
+          const contentEl = root.querySelector("[data-part='Content']") as HTMLElement;
+          expect(contentEl.hasAttribute("aria-modal")).toBe(false);
+          expect(getDocument().body.style.overflow).not.toBe("hidden");
+          expect(outsideSibling.getAttribute("aria-hidden")).toBeNull();
+
+          // Flip modal to true reactively
+          isModal(true);
+          expect(contentEl.getAttribute("aria-modal")).toBe("true");
+          expect(getDocument().body.style.overflow).toBe("hidden");
+          expect(outsideSibling.getAttribute("aria-hidden")).toBe("true");
+
+          // Flip modal back to false reactively
+          isModal(false);
+          expect(contentEl.hasAttribute("aria-modal")).toBe(false);
+          expect(getDocument().body.style.overflow).toBe("");
+          expect(outsideSibling.getAttribute("aria-hidden")).toBeNull();
+        } finally {
+          outsideSibling.remove();
+        }
+      });
+
+      it("locks body scroll when preventScroll is explicitly enabled even in non-modal mode", () => {
+        const root = setup(() =>
+          Popover({
+            id: "scroll-lock-popover",
+            defaultOpen: true,
+            modal: false,
+            preventScroll: true,
+            trigger: "Trigger",
+            content: "Scroll Locked Body",
+          }),
+        );
+
+        expect(getDocument().body.style.overflow).toBe("hidden");
+        const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
+        triggerEl.click();
+        expect(root.querySelector("[data-part='Content']")).toBeNull();
+        expect(getDocument().body.style.overflow).toBe("");
+      });
+
+      it("supports forceMount without activating modal/scroll lock while closed", () => {
+        const root = setup(() =>
+          Popover({
+            id: "force-mount-popover",
+            forceMount: true,
+            modal: true,
+            trigger: "Force Mount Trigger",
+            content: "Always Mounted Content",
+          }),
+        );
+
+        const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
+        const contentEl = root.querySelector("[data-part='Content']") as HTMLElement;
+        expect(contentEl).not.toBeNull();
+        expect(contentEl.hasAttribute("data-closed")).toBe(true);
+        expect(triggerEl.getAttribute("aria-expanded")).toBe("false");
+        expect(getDocument().body.style.overflow).not.toBe("hidden");
+
+        // Opening activates scroll lock and updates data-expanded
+        triggerEl.click();
+        expect(contentEl.hasAttribute("data-expanded")).toBe(true);
+        expect(getDocument().body.style.overflow).toBe("hidden");
+
+        // Closing disables scroll lock while keeping content mounted
+        triggerEl.click();
+        expect(root.querySelector("[data-part='Content']")).not.toBeNull();
+        expect(contentEl.hasAttribute("data-closed")).toBe(true);
+        expect(getDocument().body.style.overflow).toBe("");
+      });
+
+      it("forwards refs via composeRefs and clears them on unmount", () => {
+        const triggerRef = createRef<HTMLButtonElement>();
+        const anchorRef = createRef<HTMLDivElement>();
+        const contentRef = createRef<HTMLDivElement>();
+
+        const root = setup(() => {
+          const pop = createPopover({ id: "ref-popover", defaultOpen: true });
+          return pop.Root({}, [
+            pop.Anchor({ ref: anchorRef }, "Anchor"),
+            pop.Trigger({ ref: triggerRef }, "Trigger"),
+            pop.Content({ ref: contentRef }, "Content"),
+          ]);
+        });
+
+        expect(triggerRef()).toBe(root.querySelector("[data-part='Trigger']"));
+        expect(anchorRef()).toBe(root.querySelector("[data-part='Anchor']"));
+        expect(contentRef()).toBe(root.querySelector("[data-part='Content']"));
+
+        // Closing clears contentRef
+        triggerRef()?.click();
+        expect(contentRef()).toBeNull();
+
+        // Unmounting clears triggerRef & anchorRef
+        unmount?.();
+        unmount = undefined;
+        expect(triggerRef()).toBeNull();
+        expect(anchorRef()).toBeNull();
+      });
+
       it("supports custom Anchor positioning element", () => {
         const root = setup(() => {
           const pop = createPopover({ id: "anchor-popover", defaultOpen: true });
@@ -215,7 +516,7 @@ describeDualMode("Popover", ({ getDocument, isSSR }) => {
         expect(contentEl).not.toBeNull();
       });
 
-      it("supports portaling popover content via portalTarget", () => {
+      it("supports Option A portaling via portalTarget (Tier 1) and instance.Portal (Tier 2)", () => {
         const portalHost = getDocument().createElement("div");
         getDocument().body.appendChild(portalHost);
 
@@ -233,6 +534,21 @@ describeDualMode("Popover", ({ getDocument, isSSR }) => {
           expect(root.querySelector("[data-part='Content']")).toBeNull();
           expect(portalHost.querySelector("[data-part='Content']")).not.toBeNull();
           expect(portalHost.querySelector("[data-part='Content']")?.textContent).toContain("Portaled Popover Content");
+
+          unmount?.();
+          unmount = undefined;
+          target?.remove();
+
+          const tier2Root = setup(() => {
+            const pop = createPopover({ id: "tier2-portal-popover", defaultOpen: true });
+            return pop.Root({}, [
+              pop.Trigger({}, "Tier 2 Trigger"),
+              pop.Portal({ target: portalHost }, pop.Content({}, "Tier 2 Portaled Content")),
+            ]);
+          });
+
+          expect(tier2Root.querySelector("[data-part='Content']")).toBeNull();
+          expect(portalHost.querySelector("[data-part='Content']")?.textContent).toContain("Tier 2 Portaled Content");
         } finally {
           portalHost.remove();
         }

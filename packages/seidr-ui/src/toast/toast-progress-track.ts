@@ -9,7 +9,7 @@ import { DATA_PART_PROGRESS_TRACK } from "../constants.js";
 import type { ToastProgressTrackProps } from "./types.js";
 
 /**
- * Container (`role="presentation" aria-hidden="true" data-part="progress-track"`) for ToastProgressFill.
+ * Container (`role="presentation" aria-hidden="true" data-part="ProgressTrack"`) for ToastProgressFill.
  */
 export function ToastProgressTrack<T extends keyof SeidrElementTagNameMap = "div">(
   props: ToastProgressTrackProps<T> = {},

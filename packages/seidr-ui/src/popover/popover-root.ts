@@ -15,7 +15,7 @@ export function PopoverRoot<T extends keyof SeidrElementTagNameMap = "div">(
   props: PopoverRootProps<T> = {} as PopoverRootProps<T>,
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
-  const { as = "div" as T, instance: popover, dataComponent = DATA_COMPONENT_POPOVER, ...rest } = props;
+  const { as = "div" as T, instance: popover, id: customId, dataComponent = DATA_COMPONENT_POPOVER, ...rest } = props;
 
   if (!popover) {
     throw new SeidrError("PopoverRoot requires an instance coordinator");
@@ -24,10 +24,10 @@ export function PopoverRoot<T extends keyof SeidrElementTagNameMap = "div">(
   return $(
     as,
     {
+      id: customId ?? popover.id,
       dataComponent,
       dataPart: DATA_PART_ROOT,
-      dataExpanded: popover.isOpen.as((o) => (o ? "" : undefined)),
-      dataClosed: popover.isOpen.as((o) => (!o ? "" : undefined)),
+      ...popover.dataset,
       ...rest,
     } as SeidrElementProps<T>,
     children,

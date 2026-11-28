@@ -1,5 +1,6 @@
 import type {
   DerivedValue,
+  ObservableValue,
   ReactiveValue,
   Ref,
   SeidrChild,
@@ -8,6 +9,8 @@ import type {
 } from "@fimbul-works/seidr";
 import type { PointerDownOutsideEvent } from "../hooks/use-interact-outside.js";
 import type { PopperArrowProps, UsePopperOptions, UsePopperResult } from "../popper/types.js";
+import type { DisclosureDataSet } from "../utils/dataset.js";
+import type { OverlayPortalProps } from "../utils/portal.js";
 
 /** Configuration options for the headless `useHoverCard` hook. */
 export interface UseHoverCardOptions extends Omit<UsePopperOptions, "anchorRef" | "contentRef"> {
@@ -39,7 +42,7 @@ export interface UseHoverCardOptions extends Omit<UsePopperOptions, "anchorRef" 
   ignoreSafeArea?: boolean;
 
   /** Whether to keep the hover card content mounted when closed. */
-  forceMount?: boolean;
+  forceMount?: ReactiveValue<boolean>;
 
   /** Optional target element to portal the hover card content into (e.g. `getDocument().body`). */
   portalTarget?: HTMLElement;
@@ -51,7 +54,10 @@ export interface UseHoverCardResult {
   id: string;
 
   /** Reactive open state. */
-  isOpen: DerivedValue<boolean>;
+  isOpen: ObservableValue<boolean>;
+
+  /** Semantic disclosure dataset attributes (`dataExpanded`, `dataClosed`). */
+  dataset: DisclosureDataSet;
 
   /** Ref for the trigger element. */
   triggerRef: Ref<HTMLElement>;
@@ -63,10 +69,10 @@ export interface UseHoverCardResult {
   popper: UsePopperResult;
 
   /** Whether content should remain mounted when closed. */
-  forceMount: boolean;
+  forceMount?: ReactiveValue<boolean>;
 
-  /** Optional target element to portal the hover card content into. */
-  portalTarget?: HTMLElement;
+  /** Optional default target element to portal the hover card content into. */
+  readonly portalTarget?: HTMLElement;
 
   /** Opens the hover card after `openDelay`. */
   openWithDelay: () => void;
@@ -107,13 +113,10 @@ export interface HoverCardTriggerOptions<T extends keyof SeidrElementTagNameMap 
   as?: T;
   instance?: UseHoverCardResult;
   dataComponent?: string;
-  href?: string;
-  target?: string;
-  rel?: string;
+  href?: ReactiveValue<string>;
+  target?: ReactiveValue<string>;
+  rel?: ReactiveValue<string>;
   disabled?: ReactiveValue<boolean>;
-  ariaLabel?: string;
-  ariaLabelledBy?: string;
-  ariaDescribedBy?: string;
 }
 
 export type HoverCardTriggerProps<T extends keyof SeidrElementTagNameMap = "a"> = HoverCardTriggerOptions<T> &
@@ -123,27 +126,24 @@ export interface HoverCardContentOptions<T extends keyof SeidrElementTagNameMap 
   as?: T;
   instance?: UseHoverCardResult;
   dataComponent?: string;
-  /** Optional target element to portal the content into. Overrides `instance.portalTarget`. */
-  portalTarget?: HTMLElement;
+  /** Keep content mounted in the DOM when closed (e.g. for CSS transitions). */
+  forceMount?: ReactiveValue<boolean>;
   /** Event handler called when the Escape key is pressed. Can be prevented via `event.preventDefault()`. */
   onEscapeKeyDown?: (event: KeyboardEvent) => void;
   /** Event handler called when a pointer down event occurs outside the hover card. */
   onPointerDownOutside?: (event: PointerDownOutsideEvent) => void;
-  ariaLabel?: string;
-  ariaLabelledBy?: string;
-  ariaDescribedBy?: string;
+  /** Event handler called when focus enters the hover card content or any descendant. */
+  onfocusin?: (event: FocusEvent) => void;
+  /** Event handler called when focus leaves the hover card content or any descendant. */
+  onfocusout?: (event: FocusEvent) => void;
 }
 
 export type HoverCardContentProps<T extends keyof SeidrElementTagNameMap = "div"> = HoverCardContentOptions<T> &
   Omit<SeidrElementProps<T>, keyof HoverCardContentOptions<T>>;
 
-export interface HoverCardPortalProps {
-  /** Target element to portal into. Defaults to `instance.portalTarget ?? getDocument().body`. */
-  target?: HTMLElement;
-  instance?: UseHoverCardResult;
-}
+export type HoverCardPortalProps = OverlayPortalProps;
 
-export type HoverCardArrowProps<T extends keyof SeidrElementTagNameMap = "div"> = PopperArrowProps<T>;
+export type HoverCardArrowProps<T extends keyof SeidrElementTagNameMap = "div"> = Omit<PopperArrowProps<T>, "instance">;
 
 // ---------------------------------------------------------------------------
 // Tier 2 Coordinator Instance Interface
@@ -167,9 +167,7 @@ export interface HoverCardInstance extends UseHoverCardResult {
     children?: SeidrChild,
   ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
 
-  Arrow: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: Omit<HoverCardArrowProps<T>, "instance">,
-  ) => SeidrElementTagNameMap[T];
+  Arrow: <T extends keyof SeidrElementTagNameMap = "div">(props?: HoverCardArrowProps<T>) => SeidrElementTagNameMap[T];
 }
 
 // ---------------------------------------------------------------------------
@@ -182,17 +180,21 @@ export interface HoverCardProps<T extends keyof SeidrElementTagNameMap = "div"> 
   /** Trigger element or label content. */
   trigger?: SeidrChild;
   /** Optional href for the trigger link. */
-  href?: string;
+  href?: ReactiveValue<string>;
   /** Optional target for the trigger link. */
-  target?: string;
+  target?: ReactiveValue<string>;
   /** Optional rel for the trigger link. */
-  rel?: string;
+  rel?: ReactiveValue<string>;
   /** Whether the trigger is disabled. */
   disabled?: ReactiveValue<boolean>;
   /** HoverCard body content (can also be passed as `children`). */
   content?: SeidrChild;
   /** Whether to render a PopperArrow inside the hover card content. */
   showArrow?: boolean;
+  /** When `true`, portals floating content via `instance.Portal`. Defaults to `true` if `portalTarget` is provided, otherwise `false`. */
+  portal?: boolean;
+  /** Extra props forwarded to `instance.Portal` when portaling is active. */
+  portalProps?: HoverCardPortalProps;
   /** Props forwarded to HoverCardRoot. */
   rootProps?: Omit<HoverCardRootProps<T>, "instance">;
   /** Props forwarded to HoverCardTrigger. */
@@ -200,7 +202,7 @@ export interface HoverCardProps<T extends keyof SeidrElementTagNameMap = "div"> 
   /** Props forwarded to HoverCardContent. */
   contentProps?: Omit<HoverCardContentProps<"div">, "instance">;
   /** Props forwarded to HoverCardArrow. */
-  arrowProps?: Omit<HoverCardArrowProps<"div">, "instance">;
+  arrowProps?: HoverCardArrowProps<"div">;
   /** Children rendered inside HoverCardContent (when `content` is not provided). */
   children?: SeidrChild;
 }

@@ -1,4 +1,5 @@
 import type {
+  CleanupFunction,
   DerivedValue,
   ObservableValue,
   ReactiveValue,
@@ -6,10 +7,11 @@ import type {
   SeidrChild,
   SeidrElementProps,
   SeidrElementTagNameMap,
-  Value,
 } from "@fimbul-works/seidr";
 import type { PointerDownOutsideEvent } from "../hooks/use-interact-outside.js";
 import type { PopperArrowProps, UsePopperOptions, UsePopperResult } from "../popper/types.js";
+import type { DisclosureDataSet } from "../utils/dataset.js";
+import type { OverlayPortalProps } from "../utils/portal.js";
 
 /** Configuration options for the headless `useTooltip` hook. */
 export interface UseTooltipOptions extends Omit<UsePopperOptions, "anchorRef" | "contentRef"> {
@@ -56,7 +58,7 @@ export interface UseTooltipOptions extends Omit<UsePopperOptions, "anchorRef" | 
   ignoreSafeArea?: boolean;
 
   /** Whether to keep the tooltip content mounted when closed. */
-  forceMount?: boolean;
+  forceMount?: ReactiveValue<boolean>;
 
   /** Optional target element to portal the tooltip content into (e.g. `getDocument().body`). */
   portalTarget?: HTMLElement;
@@ -67,17 +69,23 @@ export interface UseTooltipResult {
   /** Unique component ID. */
   id: string;
 
-  /** Deterministic ID for the tooltip content element. */
-  contentId: Value<string>;
+  /** Reactive ID of the mounted tooltip content element (undefined when unmounted). */
+  contentId: ObservableValue<string | undefined>;
+
+  /** Registers the mounted tooltip content element's ID and returns a cleanup function. */
+  registerContentId: (id: ReactiveValue<string> | ObservableValue<string | undefined>) => CleanupFunction;
 
   /** Reactive open state. */
-  isOpen: DerivedValue<boolean>;
+  isOpen: ObservableValue<boolean>;
 
-  /** Reactive disabled state. */
-  isDisabled: DerivedValue<boolean>;
+  /** Semantic disclosure dataset attributes (`dataExpanded`, `dataClosed`). */
+  dataset: DisclosureDataSet;
 
-  /** Reactive trigger-on-focus-only state. */
-  triggerOnFocusOnly: DerivedValue<boolean>;
+  /** Reactive or static disabled state for the tooltip popup (independent of the trigger). */
+  isDisabled: ReactiveValue<boolean>;
+
+  /** Reactive or static trigger-on-focus-only flag. */
+  triggerOnFocusOnly: ReactiveValue<boolean>;
 
   /** Ref for the trigger element. */
   triggerRef: Ref<HTMLElement>;
@@ -89,10 +97,10 @@ export interface UseTooltipResult {
   popper: UsePopperResult;
 
   /** Whether content should remain mounted when closed. */
-  forceMount: boolean;
+  forceMount: ReactiveValue<boolean>;
 
-  /** Optional target element to portal the tooltip content into. */
-  portalTarget?: HTMLElement;
+  /** Optional default target element to portal the tooltip content into. */
+  readonly portalTarget?: HTMLElement;
 
   /** Opens the tooltip (optionally bypassing `openDelay`). */
   openTooltip: (immediate?: boolean) => void;
@@ -128,10 +136,8 @@ export interface TooltipTriggerOptions<T extends keyof SeidrElementTagNameMap = 
   instance?: UseTooltipResult;
   dataComponent?: string;
   type?: "button" | "submit" | "reset";
+  /** Disables the trigger element itself (independent of `tooltip.disabled`). */
   disabled?: ReactiveValue<boolean>;
-  ariaLabel?: string;
-  ariaLabelledBy?: string;
-  ariaDescribedBy?: string;
 }
 
 export type TooltipTriggerProps<T extends keyof SeidrElementTagNameMap = "button"> = TooltipTriggerOptions<T> &
@@ -141,25 +147,18 @@ export interface TooltipContentOptions<T extends keyof SeidrElementTagNameMap = 
   as?: T;
   instance?: UseTooltipResult;
   dataComponent?: string;
-  /** Optional target element to portal the content into. Overrides `instance.portalTarget`. */
-  portalTarget?: HTMLElement;
+  /** Whether to keep the tooltip content mounted when closed. */
+  forceMount?: ReactiveValue<boolean>;
   /** Event handler called when the Escape key is pressed. Can be prevented via `event.preventDefault()`. */
   onEscapeKeyDown?: (event: KeyboardEvent) => void;
   /** Event handler called when a pointer down event occurs outside the tooltip. */
   onPointerDownOutside?: (event: PointerDownOutsideEvent) => void;
-  ariaLabel?: string;
-  ariaLabelledBy?: string;
-  ariaDescribedBy?: string;
 }
 
 export type TooltipContentProps<T extends keyof SeidrElementTagNameMap = "div"> = TooltipContentOptions<T> &
   Omit<SeidrElementProps<T>, keyof TooltipContentOptions<T>>;
 
-export interface TooltipPortalProps {
-  /** Target element to portal into. Defaults to `instance.portalTarget ?? getDocument().body`. */
-  target?: HTMLElement;
-  instance?: UseTooltipResult;
-}
+export type TooltipPortalProps = OverlayPortalProps;
 
 export type TooltipArrowProps<T extends keyof SeidrElementTagNameMap = "div"> = PopperArrowProps<T>;
 
@@ -203,6 +202,10 @@ export interface TooltipProps<T extends keyof SeidrElementTagNameMap = "div"> ex
   content?: SeidrChild;
   /** Whether to render a PopperArrow inside the tooltip content. */
   showArrow?: boolean;
+  /** Whether to portal the tooltip content. Defaults to `true` when `portalTarget` or `portalProps` target/mount is set. */
+  portal?: boolean;
+  /** Props forwarded to `Tooltip.Portal`. */
+  portalProps?: TooltipPortalProps;
   /** Props forwarded to TooltipRoot. */
   rootProps?: Omit<TooltipRootProps<T>, "instance">;
   /** Props forwarded to TooltipTrigger. */

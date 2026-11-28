@@ -1,4 +1,4 @@
-import { createComponent, Portal } from "@fimbul-works/seidr";
+import { createComponent, isServer } from "@fimbul-works/seidr";
 import { createToastRegion } from "./create-toast-region.js";
 import type { ToastRegionProps, ToastRegionRootProps } from "./types.js";
 
@@ -23,6 +23,7 @@ export const ToastRegion = createComponent((props: ToastRegionProps = {}) => {
     dataComponent,
     as = "div",
     portalTarget,
+    portal,
     regionProps = {},
     listProps = {},
     children,
@@ -47,8 +48,9 @@ export const ToastRegion = createComponent((props: ToastRegionProps = {}) => {
   const renderRegion = () =>
     region.Region({ as, ...regionProps } as ToastRegionRootProps<"div">, [region.List(listProps), children]);
 
-  if (portalTarget) {
-    return Portal(portalTarget, renderRegion, "ToastRegionPortal");
+  const shouldPortal = portal ?? Boolean(portalTarget);
+  if (shouldPortal) {
+    return region.Portal({ target: portalTarget }, isServer() ? null : renderRegion());
   }
 
   return renderRegion();

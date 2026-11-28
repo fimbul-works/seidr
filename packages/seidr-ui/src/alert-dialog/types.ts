@@ -1,4 +1,10 @@
-import type { DerivedValue, SeidrChild, SeidrElementProps, SeidrElementTagNameMap } from "@fimbul-works/seidr";
+import type {
+  DerivedValue,
+  ReactiveValue,
+  SeidrChild,
+  SeidrElementProps,
+  SeidrElementTagNameMap,
+} from "@fimbul-works/seidr";
 import type {
   DialogCloseButtonOptions,
   DialogContentOptions,
@@ -17,7 +23,7 @@ export interface UseAlertDialogProps extends Omit<UseDialogProps, "closeOnOutsid
    * Whether clicking outside the dialog content closes it.
    * Defaults to `false` for AlertDialog to prevent accidental dismissal during critical user confirmations.
    */
-  closeOnOutsideClick?: boolean;
+  closeOnOutsideClick?: ReactiveValue<boolean>;
 }
 
 export interface UseAlertDialogResult extends UseDialogResult {}
@@ -106,35 +112,46 @@ export interface AlertDialogInstance extends UseAlertDialogResult {
 // Tier 1 All-in-One AlertDialog Props
 // ---------------------------------------------------------------------------
 
-export interface AlertDialogProps<
+export interface AlertDialogOwnProps<
   TRoot extends keyof SeidrElementTagNameMap = "div",
   TTrigger extends keyof SeidrElementTagNameMap = "button",
   TContent extends keyof SeidrElementTagNameMap = "div",
 > extends UseAlertDialogProps {
   as?: TRoot;
   dataComponent?: string;
+  /** Props forwarded to the root container element. */
+  rootProps?: Omit<AlertDialogRootProps<TRoot>, "instance">;
+  /** Props forwarded to the overlay Portal wrapper. */
+  portalProps?: AlertDialogPortalProps;
   /** Trigger button label or custom element. */
   trigger?: SeidrChild;
   /** Props forwarded to the trigger button. */
-  triggerProps?: AlertDialogTriggerProps<TTrigger>;
+  triggerProps?: Omit<AlertDialogTriggerProps<TTrigger>, "instance">;
   /** Title text or custom element for the alert dialog. */
   title?: SeidrChild;
   /** Props forwarded to the alert dialog title element. */
-  titleProps?: AlertDialogTitleProps<"h2">;
+  titleProps?: Omit<AlertDialogTitleProps<"h2">, "instance">;
   /** Optional description text or custom element for the alert dialog. */
   description?: SeidrChild;
   /** Props forwarded to the alert dialog description element. */
-  descriptionProps?: AlertDialogDescriptionProps<"p">;
+  descriptionProps?: Omit<AlertDialogDescriptionProps<"p">, "instance">;
   /** Dialog content body. */
   content: SeidrChild;
   /** Props forwarded to the alert dialog content container. */
-  contentProps?: AlertDialogContentProps<TContent>;
+  contentProps?: Omit<AlertDialogContentProps<TContent>, "instance">;
   /** Whether to render a backdrop overlay. Defaults to true. */
   overlay?: boolean;
   /** Props forwarded to the alert dialog overlay backdrop element. */
-  overlayProps?: AlertDialogOverlayProps<"div">;
+  overlayProps?: Omit<AlertDialogOverlayProps<"div">, "instance">;
   /** Close button text, icon, or custom element. Defaults to "✕". Set to false to omit. */
   closeButton?: SeidrChild | boolean;
   /** Props forwarded to the close button element. */
-  closeButtonProps?: AlertDialogCloseButtonProps<"button">;
+  closeButtonProps?: Omit<AlertDialogCloseButtonProps<"button">, "instance">;
 }
+
+export type AlertDialogProps<
+  TRoot extends keyof SeidrElementTagNameMap = "div",
+  TTrigger extends keyof SeidrElementTagNameMap = "button",
+  TContent extends keyof SeidrElementTagNameMap = "div",
+> = AlertDialogOwnProps<TRoot, TTrigger, TContent> &
+  Omit<SeidrElementProps<TRoot>, keyof AlertDialogOwnProps<TRoot, TTrigger, TContent>>;

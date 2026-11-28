@@ -18,7 +18,7 @@ export const ToastShowcase = createComponent(() => {
         showProgress: true,
         priority: variant === "error" || variant === "warning" ? "high" : "low",
         rootProps: {
-          className: variant === "info" ? undefined : `toast-${variant}`,
+          dataType: variant === "info" ? undefined : variant,
         },
       }),
     );
@@ -54,7 +54,7 @@ export const ToastShowcase = createComponent(() => {
               ? data
               : error?.message,
         rootProps: {
-          className: state === "fulfilled" ? "toast-success" : state === "rejected" ? "toast-error" : undefined,
+          dataType: state === "fulfilled" ? "success" : state === "rejected" ? "error" : undefined,
         },
       }),
     );
@@ -96,7 +96,7 @@ export const ToastShowcase = createComponent(() => {
           duration: 4000,
         });
 
-        return t.Root({ className: "toast-success" }, [
+        return t.Root({ dataType: "success" }, [
           t.Title({}, "🚀 Top-Right Portaled Region"),
           t.Description(
             {},
@@ -200,7 +200,7 @@ export const ToastShowcase = createComponent(() => {
         limit: 3,
         swipeDirection: "up",
         regionProps: {
-          className: "toast-region-top-right",
+          dataPlacement: "top-right",
         },
       }),
     ]),

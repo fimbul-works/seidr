@@ -2,16 +2,29 @@ import { isFn } from "@fimbul-works/hvat";
 import {
   createRef,
   createValue,
+  getComponentScope,
   inClient,
+  isObservable,
   isRef,
-  type ObservableValue,
   onUnmounted,
+  type ReactiveValue,
   type Ref,
+  unwrapValue,
   useId,
   type Value,
-  wrapValue,
 } from "@fimbul-works/seidr";
-import { arrow, autoUpdate, computePosition, flip, hide, offset, platform, shift, size } from "@floating-ui/dom";
+import {
+  arrow,
+  autoUpdate,
+  computePosition,
+  flip,
+  hide,
+  offset,
+  platform,
+  type ReferenceElement,
+  shift,
+  size,
+} from "@floating-ui/dom";
 import { useDirection } from "../hooks/use-direction.js";
 import type { BasePlacement, Placement, UsePopperOptions, UsePopperResult } from "./types.js";
 import { getAnchorElement, getTransformOrigin, isValidPlacement } from "./utils.js";
@@ -38,12 +51,16 @@ export function usePopper(options: UsePopperOptions = {}): UsePopperResult {
   } = options;
 
   const id = customId ?? useId("Popper");
-  const preferredPlacement: ObservableValue<Placement> = wrapValue(options.placement ?? "bottom");
-  const currentPlacement: Value<Placement> = createValue<Placement>(preferredPlacement());
+  const preferredPlacement: ReactiveValue<Placement> = options.placement ?? "bottom";
+  const currentPlacementState: Value<Placement> = createValue<Placement>(unwrapValue(preferredPlacement));
 
-  const anchorRef: Ref<HTMLElement> = isRef(options.anchorRef) ? options.anchorRef : createRef<HTMLElement>();
+  const anchorRef: Ref<HTMLElement> = isRef<HTMLElement>(options.anchorRef)
+    ? options.anchorRef
+    : createRef<HTMLElement>();
 
-  const contentRef: Ref<HTMLElement> = isRef(options.contentRef) ? options.contentRef : createRef<HTMLElement>();
+  const contentRef: Ref<HTMLElement> = isRef<HTMLElement>(options.contentRef)
+    ? options.contentRef
+    : createRef<HTMLElement>();
 
   const positionerRef: Ref<HTMLElement> = createRef<HTMLElement>();
   const arrowRef: Ref<HTMLElement> = createRef<HTMLElement>();
@@ -51,7 +68,7 @@ export function usePopper(options: UsePopperOptions = {}): UsePopperResult {
   const direction = useDirection();
 
   const resolveAnchorElement = (): HTMLElement | null | undefined => {
-    if (isRef(options.anchorRef)) {
+    if (isObservable<HTMLElement | null | undefined>(options.anchorRef)) {
       return options.anchorRef();
     }
     if (isFn(options.anchorRef)) {
@@ -61,7 +78,7 @@ export function usePopper(options: UsePopperOptions = {}): UsePopperResult {
   };
 
   const resolveContentElement = (): HTMLElement | null | undefined => {
-    if (isRef(options.contentRef)) {
+    if (isObservable<HTMLElement | null | undefined>(options.contentRef)) {
       return options.contentRef();
     }
     if (isFn(options.contentRef)) {
@@ -70,25 +87,39 @@ export function usePopper(options: UsePopperOptions = {}): UsePopperResult {
     return contentRef();
   };
 
+  const resolveReferenceElement = (): ReferenceElement | null => {
+    const anchorEl = resolveAnchorElement();
+    if (anchorEl) {
+      return getAnchorElement(anchorEl, getAnchorRect);
+    }
+    if (getAnchorRect?.(undefined)) {
+      return getAnchorElement(undefined, getAnchorRect);
+    }
+    return null;
+  };
+
   let cleanupAutoUpdate: (() => void) | undefined;
+  let updateSeq = 0;
+
+  const stopAutoUpdate = () => {
+    cleanupAutoUpdate?.();
+    cleanupAutoUpdate = undefined;
+  };
 
   const updatePosition = async () => {
-    const anchorEl = resolveAnchorElement();
+    const referenceEl = resolveReferenceElement();
     const floatingEl = positionerRef();
     const arrowEl = arrowRef();
 
-    if (!anchorEl || !floatingEl) {
+    if (!referenceEl || !floatingEl) {
       return;
     }
 
-    const referenceEl = getAnchorElement(anchorEl, getAnchorRect);
+    const seq = ++updateSeq;
     const arrowOffset = (arrowEl?.clientHeight || 0) / 2;
     const finalGutter = gutter + arrowOffset;
 
     floatingEl.style.setProperty("--seidr-popper-content-overflow-padding", `${overflowPadding}px`);
-
-    // Virtual elements trigger recalculation
-    referenceEl.getBoundingClientRect();
 
     const middlewareList = [
       offset(({ placement }) => {
@@ -159,7 +190,7 @@ export function usePopper(options: UsePopperOptions = {}): UsePopperResult {
     }
 
     const pos = await computePosition(referenceEl, floatingEl, {
-      placement: preferredPlacement(),
+      placement: unwrapValue(preferredPlacement),
       strategy: "absolute",
       middleware: middlewareList,
       platform: {
@@ -168,8 +199,14 @@ export function usePopper(options: UsePopperOptions = {}): UsePopperResult {
       },
     });
 
-    currentPlacement(pos.placement);
-    onCurrentPlacementChange?.(pos.placement);
+    if (seq !== updateSeq || positionerRef() !== floatingEl) {
+      return;
+    }
+
+    if (currentPlacementState() !== pos.placement) {
+      currentPlacementState(pos.placement);
+      onCurrentPlacementChange?.(pos.placement);
+    }
 
     floatingEl.style.setProperty(
       "--seidr-popper-content-transform-origin",
@@ -179,17 +216,13 @@ export function usePopper(options: UsePopperOptions = {}): UsePopperResult {
     const x = Math.round(pos.x);
     const y = Math.round(pos.y);
 
-    let visibility: string | undefined;
-    if (hideWhenDetached) {
-      visibility = pos.middlewareData.hide?.referenceHidden ? "hidden" : "visible";
-    }
+    floatingEl.style.top = "0";
+    floatingEl.style.left = "0";
+    floatingEl.style.transform = `translate3d(${x}px, ${y}px, 0)`;
 
-    Object.assign(floatingEl.style, {
-      top: "0",
-      left: "0",
-      transform: `translate3d(${x}px, ${y}px, 0)`,
-      visibility,
-    });
+    if (hideWhenDetached) {
+      floatingEl.style.visibility = pos.middlewareData.hide?.referenceHidden ? "hidden" : "visible";
+    }
 
     if (arrowEl && pos.middlewareData.arrow) {
       const { x: arrowX, y: arrowY } = pos.middlewareData.arrow;
@@ -217,18 +250,17 @@ export function usePopper(options: UsePopperOptions = {}): UsePopperResult {
   };
 
   const startAutoUpdate = () => {
-    const anchorEl = resolveAnchorElement();
+    stopAutoUpdate();
+
+    const referenceEl = resolveReferenceElement();
     const floatingEl = positionerRef();
 
-    cleanupAutoUpdate?.();
-    cleanupAutoUpdate = undefined;
-
-    if (!anchorEl || !floatingEl) {
+    if (!referenceEl || !floatingEl) {
       return;
     }
 
     cleanupAutoUpdate = autoUpdate(
-      anchorEl,
+      referenceEl,
       floatingEl,
       () => {
         void updatePosition();
@@ -240,7 +272,13 @@ export function usePopper(options: UsePopperOptions = {}): UsePopperResult {
   };
 
   inClient(() => {
-    preferredPlacement.watch(() => {
+    if (isObservable<Placement>(preferredPlacement)) {
+      preferredPlacement.watch(() => {
+        void updatePosition();
+      });
+    }
+
+    direction.watch(() => {
       void updatePosition();
     });
 
@@ -249,28 +287,46 @@ export function usePopper(options: UsePopperOptions = {}): UsePopperResult {
         startAutoUpdate();
         void updatePosition();
       } else {
-        cleanupAutoUpdate?.();
-        cleanupAutoUpdate = undefined;
+        stopAutoUpdate();
       }
     });
 
-    anchorRef.bind((el) => {
-      if (el && positionerRef()) {
+    const anchorSource = isObservable<HTMLElement | null | undefined>(options.anchorRef)
+      ? options.anchorRef
+      : anchorRef;
+
+    anchorSource.watch(() => {
+      if (positionerRef()) {
         startAutoUpdate();
         void updatePosition();
       }
     });
-  });
 
-  onUnmounted(() => {
-    cleanupAutoUpdate?.();
-    cleanupAutoUpdate = undefined;
+    const contentSource = isObservable<HTMLElement | null | undefined>(options.contentRef)
+      ? options.contentRef
+      : contentRef;
+
+    contentSource.watch((el) => {
+      if (el && positionerRef()) {
+        void updatePosition();
+      }
+    });
+
+    arrowRef.watch(() => {
+      if (positionerRef()) {
+        void updatePosition();
+      }
+    });
+
+    if (getComponentScope()) {
+      onUnmounted(stopAutoUpdate);
+    }
   });
 
   return {
     id,
     placement: preferredPlacement,
-    currentPlacement,
+    currentPlacement: currentPlacementState,
     anchorRef,
     positionerRef,
     arrowRef,

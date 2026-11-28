@@ -15,7 +15,13 @@ export function HoverCardRoot<T extends keyof SeidrElementTagNameMap = "div">(
   props: HoverCardRootProps<T> = {} as HoverCardRootProps<T>,
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
-  const { as = "div" as T, instance: hoverCard, dataComponent = DATA_COMPONENT_HOVER_CARD, ...rest } = props;
+  const {
+    as = "div" as T,
+    instance: hoverCard,
+    id: customId,
+    dataComponent = DATA_COMPONENT_HOVER_CARD,
+    ...rest
+  } = props;
 
   if (!hoverCard) {
     throw new SeidrError("HoverCardRoot requires an instance coordinator");
@@ -24,10 +30,10 @@ export function HoverCardRoot<T extends keyof SeidrElementTagNameMap = "div">(
   return $(
     as,
     {
+      id: customId ?? hoverCard.id,
       dataComponent,
       dataPart: DATA_PART_ROOT,
-      dataExpanded: hoverCard.isOpen.as((o) => (o ? "" : undefined)),
-      dataClosed: hoverCard.isOpen.as((o) => (!o ? "" : undefined)),
+      ...hoverCard.dataset,
       ...rest,
     } as SeidrElementProps<T>,
     children,

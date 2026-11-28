@@ -1,46 +1,97 @@
 import {
+  type CleanupFunction,
   createRef,
   createValue,
+  getAppState,
+  getComponentScope,
   getDocument,
   inClient,
+  isObservable,
   isServer,
-  isValue,
+  type ObservableValue,
   onUnmounted,
+  type ReactiveValue,
   unwrapValue,
   useId,
-  wrapValue,
 } from "@fimbul-works/seidr";
 import { getEventPoint, getSafePolygon, isPointInPolygon } from "../popper/polygon.js";
 import type { Placement } from "../popper/types.js";
 import { usePopper } from "../popper/use-popper.js";
+import { createDisclosureState } from "../utils/disclosure.js";
 import { contains, getOwnerWindow } from "../utils/dom.js";
+import { mapReactive } from "../utils/reactive.js";
 import type { UseTooltipOptions, UseTooltipResult } from "./types.js";
 
-const activeTooltips = new Map<string, (immediate?: boolean) => void>();
-let tooltipsCounter = 0;
-let globalWarmedUp = false;
-let globalWarmUpTimeout: ReturnType<typeof setTimeout> | undefined;
-let globalCoolDownTimeout: ReturnType<typeof setTimeout> | undefined;
-let globalSkipDelayTimeout: ReturnType<typeof setTimeout> | undefined;
+interface TooltipAppState {
+  activeTooltips: Map<string, (immediate?: boolean) => void>;
+  mountedTooltips: Set<string>;
+  tooltipsCounter: number;
+  warmedUp: boolean;
+  warmUpTimeout: ReturnType<typeof setTimeout> | undefined;
+  warmUpOwner: string | undefined;
+  coolDownTimeout: ReturnType<typeof setTimeout> | undefined;
+  coolDownOwner: string | undefined;
+  skipDelayTimeout: ReturnType<typeof setTimeout> | undefined;
+  skipDelayOwner: string | undefined;
+}
+
+const tooltipAppStateMap = new WeakMap<object, TooltipAppState>();
+const fallbackAppStateKey: object = {};
+
+function createTooltipAppState(): TooltipAppState {
+  return {
+    activeTooltips: new Map<string, (immediate?: boolean) => void>(),
+    mountedTooltips: new Set<string>(),
+    tooltipsCounter: 0,
+    warmedUp: false,
+    warmUpTimeout: undefined,
+    warmUpOwner: undefined,
+    coolDownTimeout: undefined,
+    coolDownOwner: undefined,
+    skipDelayTimeout: undefined,
+    skipDelayOwner: undefined,
+  };
+}
+
+function getTooltipAppState(): TooltipAppState {
+  let key: object | undefined;
+  try {
+    key = getAppState();
+  } catch {
+    key = undefined;
+  }
+  const resolvedKey = key ?? fallbackAppStateKey;
+  let state = tooltipAppStateMap.get(resolvedKey);
+  if (!state) {
+    state = createTooltipAppState();
+    tooltipAppStateMap.set(resolvedKey, state);
+  }
+  return state;
+}
 
 /**
- * Resets global tooltip warmup/cooldown timers (useful in unit tests).
+ * Resets AppState-scoped tooltip warmup/cooldown timers (useful in unit tests).
  */
 export function resetTooltipGlobalState(): void {
-  activeTooltips.clear();
-  globalWarmedUp = false;
-  if (globalWarmUpTimeout !== undefined) {
-    clearTimeout(globalWarmUpTimeout);
-    globalWarmUpTimeout = undefined;
+  const state = getTooltipAppState();
+  state.activeTooltips.clear();
+  state.mountedTooltips.clear();
+  state.warmedUp = false;
+  if (state.warmUpTimeout !== undefined) {
+    clearTimeout(state.warmUpTimeout);
+    state.warmUpTimeout = undefined;
   }
-  if (globalCoolDownTimeout !== undefined) {
-    clearTimeout(globalCoolDownTimeout);
-    globalCoolDownTimeout = undefined;
+  state.warmUpOwner = undefined;
+  if (state.coolDownTimeout !== undefined) {
+    clearTimeout(state.coolDownTimeout);
+    state.coolDownTimeout = undefined;
   }
-  if (globalSkipDelayTimeout !== undefined) {
-    clearTimeout(globalSkipDelayTimeout);
-    globalSkipDelayTimeout = undefined;
+  state.coolDownOwner = undefined;
+  if (state.skipDelayTimeout !== undefined) {
+    clearTimeout(state.skipDelayTimeout);
+    state.skipDelayTimeout = undefined;
   }
+  state.skipDelayOwner = undefined;
 }
 
 /**
@@ -52,13 +103,13 @@ export function useTooltip(options: UseTooltipOptions = {}): UseTooltipResult {
     open: openProp,
     defaultOpen = false,
     onOpenChange,
-    disabled = false,
-    triggerOnFocusOnly: triggerOnFocusOnlyProp = false,
+    disabled,
+    triggerOnFocusOnly: triggerOnFocusOnlyProp,
     openDelay = 700,
     closeDelay = 300,
     skipDelayDuration = 300,
     ignoreSafeArea = false,
-    forceMount = false,
+    forceMount: forceMountProp,
     portalTarget,
     placement = "top",
     gutter = 8,
@@ -66,32 +117,44 @@ export function useTooltip(options: UseTooltipOptions = {}): UseTooltipResult {
     ...popperRest
   } = options;
 
+  const groupState = getTooltipAppState();
   const id = customId ?? useId("Tooltip");
-  const tooltipInternalKey = `${++tooltipsCounter}`;
-  const contentId = createValue<string>(`${id}-content`);
+  const tooltipInternalKey = `${++groupState.tooltipsCounter}`;
+
+  const contentId = createValue<string | undefined>(undefined, { hydrate: false });
+
+  const registerContentId = (newId: ReactiveValue<string> | ObservableValue<string | undefined>): CleanupFunction => {
+    if (isObservable<string | undefined>(newId)) {
+      const unbind = newId.bind((val) => {
+        contentId(val);
+      });
+      return () => {
+        unbind();
+        contentId(undefined);
+      };
+    }
+    contentId(newId);
+    return () => {
+      if (contentId() === newId) {
+        contentId(undefined);
+      }
+    };
+  };
 
   const triggerRef = createRef<HTMLElement>();
   const contentRef = createRef<HTMLElement>();
 
-  const isOpenState = createValue<boolean>(unwrapValue(openProp) ?? defaultOpen);
-  if (openProp !== undefined && isValue(openProp)) {
-    openProp.watch((val) => {
-      isOpenState(val);
-    });
-  }
+  const disclosure = createDisclosureState({
+    open: openProp,
+    defaultOpen,
+    onOpenChange,
+  });
 
-  const setOpen = (next: boolean) => {
-    if (isOpenState() === next) return;
-    if (openProp === undefined) {
-      isOpenState(next);
-    } else if (isValue(openProp)) {
-      isOpenState(next);
-    }
-    onOpenChange?.(next);
-  };
-
-  const isDisabled = wrapValue(disabled).as((d) => Boolean(d));
-  const triggerOnFocusOnly = wrapValue(triggerOnFocusOnlyProp).as((t) => Boolean(t));
+  const isDisabled: ReactiveValue<boolean> = disabled === undefined ? false : mapReactive(disabled, Boolean);
+  const triggerOnFocusOnly: ReactiveValue<boolean> =
+    triggerOnFocusOnlyProp === undefined ? false : mapReactive(triggerOnFocusOnlyProp, Boolean);
+  const forceMount: ReactiveValue<boolean> =
+    forceMountProp === undefined ? false : mapReactive(forceMountProp, Boolean);
 
   const popper = usePopper({
     id: `${id}-popper`,
@@ -105,26 +168,47 @@ export function useTooltip(options: UseTooltipOptions = {}): UseTooltipResult {
 
   let closeTimeoutId: ReturnType<typeof setTimeout> | undefined;
 
+  const clearWarmUpTimeout = () => {
+    if (groupState.warmUpTimeout !== undefined) {
+      clearTimeout(groupState.warmUpTimeout);
+      groupState.warmUpTimeout = undefined;
+    }
+    groupState.warmUpOwner = undefined;
+  };
+
+  const clearCoolDownTimeout = () => {
+    if (groupState.coolDownTimeout !== undefined) {
+      clearTimeout(groupState.coolDownTimeout);
+      groupState.coolDownTimeout = undefined;
+    }
+    groupState.coolDownOwner = undefined;
+  };
+
+  const clearSkipDelayTimeout = () => {
+    if (groupState.skipDelayTimeout !== undefined) {
+      clearTimeout(groupState.skipDelayTimeout);
+      groupState.skipDelayTimeout = undefined;
+    }
+    groupState.skipDelayOwner = undefined;
+  };
+
   const ensureTooltipEntry = () => {
-    activeTooltips.set(tooltipInternalKey, hideTooltip);
+    groupState.activeTooltips.set(tooltipInternalKey, hideTooltip);
   };
 
   const closeOtherTooltips = () => {
-    for (const [key, hideFn] of activeTooltips.entries()) {
+    for (const [key, hideFn] of groupState.activeTooltips.entries()) {
       if (key !== tooltipInternalKey) {
         hideFn(true);
-        activeTooltips.delete(key);
+        groupState.activeTooltips.delete(key);
       }
     }
   };
 
   const cancelOpening = () => {
     if (isServer()) return;
-    if (globalWarmUpTimeout !== undefined) {
-      clearTimeout(globalWarmUpTimeout);
-      globalWarmUpTimeout = undefined;
-    }
-    globalWarmedUp = false;
+    clearWarmUpTimeout();
+    groupState.warmedUp = false;
   };
 
   const cancelClosing = () => {
@@ -140,84 +224,74 @@ export function useTooltip(options: UseTooltipOptions = {}): UseTooltipResult {
 
     if (immediate || closeDelay <= 0) {
       cancelClosing();
-      setOpen(false);
+      disclosure.close();
     } else if (closeTimeoutId === undefined) {
       closeTimeoutId = setTimeout(() => {
         closeTimeoutId = undefined;
-        setOpen(false);
+        disclosure.close();
       }, closeDelay);
     }
 
-    if (globalWarmUpTimeout !== undefined) {
-      clearTimeout(globalWarmUpTimeout);
-      globalWarmUpTimeout = undefined;
-    }
+    clearWarmUpTimeout();
 
     if (skipDelayDuration >= 0) {
-      if (globalSkipDelayTimeout !== undefined) {
-        clearTimeout(globalSkipDelayTimeout);
-      }
-      globalSkipDelayTimeout = setTimeout(() => {
-        globalSkipDelayTimeout = undefined;
+      clearSkipDelayTimeout();
+      groupState.skipDelayOwner = tooltipInternalKey;
+      groupState.skipDelayTimeout = setTimeout(() => {
+        groupState.skipDelayTimeout = undefined;
+        groupState.skipDelayOwner = undefined;
       }, skipDelayDuration);
     }
 
-    if (globalWarmedUp) {
-      if (globalCoolDownTimeout !== undefined) {
-        clearTimeout(globalCoolDownTimeout);
-      }
-      globalCoolDownTimeout = setTimeout(() => {
-        activeTooltips.delete(tooltipInternalKey);
-        globalCoolDownTimeout = undefined;
-        globalWarmedUp = false;
+    if (groupState.warmedUp) {
+      clearCoolDownTimeout();
+      groupState.coolDownOwner = tooltipInternalKey;
+      groupState.coolDownTimeout = setTimeout(() => {
+        groupState.activeTooltips.delete(tooltipInternalKey);
+        groupState.coolDownTimeout = undefined;
+        groupState.coolDownOwner = undefined;
+        groupState.warmedUp = false;
       }, closeDelay);
     }
   };
 
   const showTooltip = () => {
-    if (isServer()) return;
+    if (isServer() || unwrapValue(isDisabled)) return;
 
     cancelClosing();
     closeOtherTooltips();
     ensureTooltipEntry();
-    globalWarmedUp = true;
-    setOpen(true);
+    groupState.warmedUp = true;
+    disclosure.open();
 
-    if (globalWarmUpTimeout !== undefined) {
-      clearTimeout(globalWarmUpTimeout);
-      globalWarmUpTimeout = undefined;
-    }
-    if (globalCoolDownTimeout !== undefined) {
-      clearTimeout(globalCoolDownTimeout);
-      globalCoolDownTimeout = undefined;
-    }
-    if (globalSkipDelayTimeout !== undefined) {
-      clearTimeout(globalSkipDelayTimeout);
-      globalSkipDelayTimeout = undefined;
-    }
+    clearWarmUpTimeout();
+    clearCoolDownTimeout();
+    clearSkipDelayTimeout();
   };
 
   const warmupTooltip = () => {
-    if (isServer()) return;
+    if (isServer() || unwrapValue(isDisabled)) return;
 
     closeOtherTooltips();
     ensureTooltipEntry();
 
-    if (!isOpenState() && globalWarmUpTimeout === undefined && !globalWarmedUp) {
-      globalWarmUpTimeout = setTimeout(() => {
-        globalWarmUpTimeout = undefined;
-        globalWarmedUp = true;
+    if (!disclosure.isOpen() && groupState.warmUpTimeout === undefined && !groupState.warmedUp) {
+      groupState.warmUpOwner = tooltipInternalKey;
+      groupState.warmUpTimeout = setTimeout(() => {
+        groupState.warmUpTimeout = undefined;
+        groupState.warmUpOwner = undefined;
+        groupState.warmedUp = true;
         showTooltip();
       }, openDelay);
-    } else if (!isOpenState()) {
+    } else if (!disclosure.isOpen()) {
       showTooltip();
     }
   };
 
   const openTooltip = (immediate = false) => {
-    if (isServer() || isDisabled()) return;
+    if (isServer() || unwrapValue(isDisabled)) return;
 
-    if (!immediate && openDelay > 0 && closeTimeoutId === undefined && globalSkipDelayTimeout === undefined) {
+    if (!immediate && openDelay > 0 && closeTimeoutId === undefined && groupState.skipDelayTimeout === undefined) {
       warmupTooltip();
     } else {
       showTooltip();
@@ -225,7 +299,7 @@ export function useTooltip(options: UseTooltipOptions = {}): UseTooltipResult {
   };
 
   const isTargetOnTooltip = (target: Node | null): boolean => {
-    return contains(triggerRef() ?? undefined, target) || contains(contentRef() ?? undefined, target);
+    return contains(triggerRef(), target) || contains(contentRef(), target);
   };
 
   const getPolygonSafeArea = (currentPlacement: Placement) => {
@@ -236,7 +310,7 @@ export function useTooltip(options: UseTooltipOptions = {}): UseTooltipResult {
   };
 
   const onHoverOutside = (event: PointerEvent) => {
-    const target = event.target as Node | null;
+    const target = event.target instanceof Node ? event.target : null;
 
     if (isTargetOnTooltip(target)) {
       cancelClosing();
@@ -260,17 +334,18 @@ export function useTooltip(options: UseTooltipOptions = {}): UseTooltipResult {
 
   const handleScroll = (event: Event) => {
     const triggerEl = triggerRef();
-    if (!triggerEl || !isOpenState()) return;
-    const target = event.target as Node | null;
+    if (!triggerEl || !disclosure.isOpen()) return;
+    const target = event.target instanceof Node ? event.target : null;
     if (target && contains(target, triggerEl)) {
       hideTooltip(true);
     }
   };
 
   inClient(() => {
+    groupState.mountedTooltips.add(tooltipInternalKey);
     let cleanupOpenListeners: (() => void) | undefined;
 
-    isOpenState.bind((open) => {
+    const unbindOpen = disclosure.isOpen.bind((open) => {
       cleanupOpenListeners?.();
       cleanupOpenListeners = undefined;
 
@@ -288,17 +363,40 @@ export function useTooltip(options: UseTooltipOptions = {}): UseTooltipResult {
       };
     });
 
-    onUnmounted(() => {
-      cleanupOpenListeners?.();
-      cancelClosing();
-      activeTooltips.delete(tooltipInternalKey);
-    });
+    if (getComponentScope()) {
+      onUnmounted(() => {
+        unbindOpen();
+        cleanupOpenListeners?.();
+        cleanupOpenListeners = undefined;
+        cancelClosing();
+        groupState.activeTooltips.delete(tooltipInternalKey);
+        groupState.mountedTooltips.delete(tooltipInternalKey);
+
+        if (groupState.warmUpOwner === tooltipInternalKey || groupState.mountedTooltips.size === 0) {
+          clearWarmUpTimeout();
+        }
+        if (groupState.coolDownOwner === tooltipInternalKey || groupState.mountedTooltips.size === 0) {
+          clearCoolDownTimeout();
+          if (groupState.activeTooltips.size === 0) {
+            groupState.warmedUp = false;
+          }
+        }
+        if (groupState.skipDelayOwner === tooltipInternalKey || groupState.mountedTooltips.size === 0) {
+          clearSkipDelayTimeout();
+        }
+        if (groupState.mountedTooltips.size === 0) {
+          groupState.warmedUp = false;
+        }
+      });
+    }
   });
 
   return {
     id,
     contentId,
-    isOpen: isOpenState.as((o) => o),
+    registerContentId,
+    isOpen: disclosure.isOpen,
+    dataset: disclosure.dataset,
     isDisabled,
     triggerOnFocusOnly,
     triggerRef,

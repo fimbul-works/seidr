@@ -1,11 +1,4 @@
-import {
-  Portal as createSeidrPortal,
-  type DerivedValue,
-  getDocument,
-  isServer,
-  type SeidrChild,
-  type SeidrElementTagNameMap,
-} from "@fimbul-works/seidr";
+import type { DerivedValue, SeidrChild, SeidrElementTagNameMap } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_ALERT_DIALOG } from "../constants.js";
 import { DialogCloseButton } from "../dialog/dialog-close-button.js";
 import { DialogContent } from "../dialog/dialog-content.js";
@@ -23,13 +16,13 @@ import type {
   DialogTitleProps,
   DialogTriggerProps,
 } from "../dialog/types.js";
+import { createOverlayPortal } from "../utils/portal.js";
 import type {
   AlertDialogCloseButtonProps,
   AlertDialogContentProps,
   AlertDialogDescriptionProps,
   AlertDialogInstance,
   AlertDialogOverlayProps,
-  AlertDialogPortalProps,
   AlertDialogRootProps,
   AlertDialogTitleProps,
   AlertDialogTriggerProps,
@@ -135,16 +128,11 @@ export function createAlertDialog(options: UseAlertDialogProps = {}): AlertDialo
       children,
     );
 
-  const Portal = (portalProps: AlertDialogPortalProps = {}, children?: SeidrChild): SeidrChild => {
-    if (portalProps.portal === false || instance.portal === false || isServer()) {
-      return children;
-    }
-    const target = portalProps.target ?? instance.portalTarget ?? getDocument().body;
-    if (!target) {
-      return children;
-    }
-    return createSeidrPortal(target, () => children, "AlertDialogPortal");
-  };
+  const Portal = createOverlayPortal({
+    defaultTarget: instance.portalTarget,
+    defaultPortal: instance.portal,
+    name: "AlertDialogPortal",
+  });
 
   return {
     ...instance,

@@ -1,7 +1,41 @@
 import { isFn } from "@fimbul-works/hvat";
-import { createRef, createValue, isRef, isValue, unwrapValue, useId, wrapValue } from "@fimbul-works/seidr";
+import {
+  type CleanupFunction,
+  createRef,
+  createValue,
+  isObservable,
+  mergeValues,
+  type Observable,
+  type ObservableValue,
+  type ReactiveValue,
+  unwrapValue,
+  useId,
+  type Value,
+} from "@fimbul-works/seidr";
 import { usePopper } from "../popper/use-popper.js";
+import { createDisclosureState } from "../utils/disclosure.js";
+import { mapReactive } from "../utils/reactive.js";
 import type { UsePopoverOptions, UsePopoverResult } from "./types.js";
+
+const createSlotIdRegistrar =
+  (target: Value<string | undefined>) =>
+  (newId: ReactiveValue<string> | ObservableValue<string | undefined>): CleanupFunction => {
+    if (isObservable<string | undefined>(newId)) {
+      const unbind = newId.bind((val) => {
+        target(val);
+      });
+      return () => {
+        unbind();
+        target(undefined);
+      };
+    }
+    target(newId);
+    return () => {
+      if (target() === newId) {
+        target(undefined);
+      }
+    };
+  };
 
 /**
  * Headless reactive coordinator for Popover components.
@@ -14,7 +48,8 @@ export function usePopover(options: UsePopoverOptions = {}): UsePopoverResult {
     onOpenChange,
     modal = false,
     preventScroll: userPreventScroll,
-    forceMount = false,
+    forceMount: forceMountProp = false,
+    portal: _portal,
     portalTarget,
     anchorRef: userAnchorRef,
     placement = "bottom",
@@ -22,52 +57,53 @@ export function usePopover(options: UsePopoverOptions = {}): UsePopoverResult {
     ...popperRest
   } = options;
 
-  const id = customId ?? useId("Popover");
+  const id: ReactiveValue<string> = customId ?? useId("Popover");
 
-  const contentId = createValue<string>(`${id}-content`);
-  const titleId = createValue<string>(`${id}-title`);
-  const descriptionId = createValue<string>(`${id}-description`);
+  const disclosure = createDisclosureState({
+    open: openProp,
+    defaultOpen,
+    onOpenChange,
+  });
+
+  const contentId = createValue<string | undefined>(undefined, { hydrate: false });
+  const titleId = createValue<string | undefined>(undefined, { hydrate: false });
+  const descriptionId = createValue<string | undefined>(undefined, { hydrate: false });
+
+  const registerContentId = createSlotIdRegistrar(contentId);
+  const registerTitleId = createSlotIdRegistrar(titleId);
+  const registerDescriptionId = createSlotIdRegistrar(descriptionId);
 
   const triggerRef = createRef<HTMLElement>();
   const anchorRef = createRef<HTMLElement>();
   const contentRef = createRef<HTMLElement>();
 
-  const isModal = wrapValue(modal);
-  const preventScroll = userPreventScroll ?? Boolean(unwrapValue(isModal));
+  const isModal: ReactiveValue<boolean> = mapReactive(modal, Boolean);
+  const preventScroll: ReactiveValue<boolean> =
+    userPreventScroll !== undefined ? mapReactive(userPreventScroll, Boolean) : isModal;
+  const forceMount: ReactiveValue<boolean> = mapReactive(forceMountProp, Boolean);
 
-  const isOpenState = createValue<boolean>(unwrapValue(openProp) ?? defaultOpen);
-  if (openProp !== undefined && isValue(openProp)) {
-    openProp.watch((val) => {
-      isOpenState(val);
-    });
+  const anchorParents: Observable[] = [anchorRef, triggerRef];
+  if (isObservable(userAnchorRef)) {
+    anchorParents.push(userAnchorRef);
   }
 
-  const setOpen = (next: boolean) => {
-    if (isOpenState() === next) return;
-    if (openProp === undefined || isValue(openProp)) {
-      isOpenState(next);
-    }
-    onOpenChange?.(next);
-  };
-
-  const open = () => setOpen(true);
-  const close = () => setOpen(false);
-  const toggle = () => setOpen(!isOpenState());
-
-  const resolveAnchor = (): HTMLElement | undefined => {
-    if (isRef(userAnchorRef)) {
-      const el = userAnchorRef();
-      if (el) return el;
-    } else if (isFn(userAnchorRef)) {
-      const el = userAnchorRef();
-      if (el) return el;
-    }
-    return anchorRef() ?? triggerRef() ?? undefined;
-  };
+  const resolvedAnchorRef: ObservableValue<HTMLElement | null> = mergeValues(
+    () => {
+      if (isObservable<HTMLElement | null | undefined>(userAnchorRef)) {
+        const el = userAnchorRef();
+        if (el) return el;
+      } else if (isFn(userAnchorRef)) {
+        const el = userAnchorRef();
+        if (el) return el;
+      }
+      return anchorRef() ?? triggerRef() ?? null;
+    },
+    { parents: anchorParents },
+  );
 
   const popper = usePopper({
-    id: `${id}-popper`,
-    anchorRef: resolveAnchor,
+    id: `${unwrapValue(id)}-popper`,
+    anchorRef: resolvedAnchorRef,
     contentRef,
     placement,
     gutter,
@@ -79,7 +115,12 @@ export function usePopover(options: UsePopoverOptions = {}): UsePopoverResult {
     contentId,
     titleId,
     descriptionId,
-    isOpen: isOpenState.as((o) => o),
+    registerContentId,
+    registerTitleId,
+    registerDescriptionId,
+    isOpen: disclosure.isOpen,
+    setIsOpen: disclosure.setIsOpen,
+    dataset: disclosure.dataset,
     isModal,
     preventScroll,
     triggerRef,
@@ -88,8 +129,8 @@ export function usePopover(options: UsePopoverOptions = {}): UsePopoverResult {
     popper,
     forceMount,
     portalTarget,
-    open,
-    close,
-    toggle,
+    open: disclosure.open,
+    close: disclosure.close,
+    toggle: disclosure.toggle,
   };
 }

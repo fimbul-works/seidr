@@ -1,14 +1,8 @@
-import {
-  type DerivedValue,
-  getDocument,
-  Portal,
-  type SeidrChild,
-  type SeidrElementTagNameMap,
-  Show,
-} from "@fimbul-works/seidr";
+import type { DerivedValue, SeidrChild, SeidrElementTagNameMap } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_HOVER_CARD } from "../constants.js";
 import { PopperArrow } from "../popper/popper-arrow.js";
 import type { PopperArrowProps } from "../popper/types.js";
+import { createOverlayPortal } from "../utils/portal.js";
 import { HoverCardContent } from "./hover-card-content.js";
 import { HoverCardRoot } from "./hover-card-root.js";
 import { HoverCardTrigger } from "./hover-card-trigger.js";
@@ -16,7 +10,6 @@ import type {
   HoverCardArrowProps,
   HoverCardContentProps,
   HoverCardInstance,
-  HoverCardPortalProps,
   HoverCardRootProps,
   HoverCardTriggerProps,
   UseHoverCardOptions,
@@ -47,15 +40,10 @@ export function createHoverCard(options: UseHoverCardOptions = {}): HoverCardIns
       children,
     );
 
-  const PortalHelper = (props: HoverCardPortalProps = {}, children?: SeidrChild): SeidrChild => {
-    const target = props.target ?? instance.portalTarget ?? getDocument().body;
-    instance.portalTarget = undefined;
-    const renderPortal = () => Portal(target, () => children ?? null, "HoverCardPortal");
-    if (instance.forceMount) {
-      return renderPortal();
-    }
-    return Show(instance.isOpen, renderPortal);
-  };
+  const PortalHelper = createOverlayPortal({
+    defaultTarget: options.portalTarget,
+    name: "HoverCardPortal",
+  });
 
   const Content = <T extends keyof SeidrElementTagNameMap = "div">(
     props: Omit<HoverCardContentProps<T>, "instance"> = {} as Omit<HoverCardContentProps<T>, "instance">,
@@ -67,7 +55,7 @@ export function createHoverCard(options: UseHoverCardOptions = {}): HoverCardIns
     );
 
   const Arrow = <T extends keyof SeidrElementTagNameMap = "div">(
-    props: Omit<HoverCardArrowProps<T>, "instance"> = {} as Omit<HoverCardArrowProps<T>, "instance">,
+    props: HoverCardArrowProps<T> = {} as HoverCardArrowProps<T>,
   ): SeidrElementTagNameMap[T] =>
     PopperArrow<T>({
       instance: instance.popper,

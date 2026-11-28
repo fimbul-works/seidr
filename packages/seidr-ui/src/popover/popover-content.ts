@@ -1,14 +1,21 @@
-import { isFn, isObj } from "@fimbul-works/hvat";
+import { isStr, isUndef } from "@fimbul-works/hvat";
 import {
   $,
+  composeRefs,
   createRef,
   type DerivedValue,
-  Portal,
+  getComponentScope,
+  isRef,
+  mergeStyleProps,
+  onUnmounted,
+  type ReactiveStyleDeclaration,
+  type ReactiveValue,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
   Show,
+  unwrapValue,
   wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_POPOVER, DATA_PART_CONTENT } from "../constants.js";
@@ -16,12 +23,18 @@ import { useEscapeKeyDown } from "../hooks/use-escape-keydown.js";
 import { useFocusScope } from "../hooks/use-focus-scope.js";
 import { useHideOutside } from "../hooks/use-hide-outside.js";
 import { useInteractOutside } from "../hooks/use-interact-outside.js";
+import { usePreventScroll } from "../hooks/use-prevent-scroll.js";
 import { PopperPositioner } from "../popper/popper-positioner.js";
+import { extractARIAProps } from "../utils/aria.js";
 import { contains } from "../utils/dom.js";
+import { focusWithoutScrolling } from "../utils/focus-without-scrolling.js";
+import { combineReactive, deriveId, mapReactive, orReactive, toARIABool } from "../utils/reactive.js";
 import type { PopoverContentProps } from "./types.js";
 
 /**
  * Floating content container element for a Popover (`role="dialog"`).
+ * Under Option A portal ownership, `PopoverContent` never portals itself directly;
+ * wrap it in `instance.Portal(...)` when portaling is desired.
  */
 export function PopoverContent<T extends keyof SeidrElementTagNameMap = "div">(
   props: PopoverContentProps<T> = {} as PopoverContentProps<T>,
@@ -31,105 +44,178 @@ export function PopoverContent<T extends keyof SeidrElementTagNameMap = "div">(
     as = "div" as T,
     instance: popover,
     dataComponent = DATA_COMPONENT_POPOVER,
-    portalTarget,
+    role = "dialog",
+    id: customId,
+    forceMount: contentForceMount,
     onOpenAutoFocus,
     onCloseAutoFocus,
     onEscapeKeyDown,
     onPointerDownOutside,
     onFocusOutside,
     onInteractOutside,
-    ariaLabel,
-    ariaLabelledBy,
-    ariaDescribedBy,
-    id: userId,
     ref: userRef,
     style: userStyle,
-    ...rest
+    ...rawRest
   } = props;
 
   if (!popover) {
     throw new SeidrError("PopoverContent requires an instance coordinator");
   }
 
-  if (typeof userId === "string") {
-    popover.contentId(userId);
-  }
+  const [ariaProps, rest] = extractARIAProps(rawRest);
+  const shouldMount = wrapValue(orReactive(contentForceMount, popover.forceMount, popover.isOpen));
 
-  const isClosed = popover.isOpen.as((open) => !open);
+  const renderContent = (): SeidrChild => {
+    const resolvedId = customId ?? deriveId(popover.id, "content");
+    const unregisterContentId = popover.registerContentId(resolvedId);
 
-  useEscapeKeyDown({
-    isDisabled: isClosed,
-    onEscapeKeyDown: (event) => {
-      onEscapeKeyDown?.(event);
-      if (!event.defaultPrevented) {
-        popover.close();
-      }
-    },
-  });
-
-  useInteractOutside(popover.contentRef, {
-    isDisabled: isClosed,
-    shouldExcludeElement: (element) =>
-      contains(popover.triggerRef() ?? undefined, element) || contains(popover.anchorRef() ?? undefined, element),
-    onPointerDownOutside: (event) => {
-      onPointerDownOutside?.(event);
-      if (!event.defaultPrevented) {
-        popover.close();
-      }
-    },
-    onFocusOutside,
-    onInteractOutside,
-  });
-
-  useFocusScope(popover.contentRef, {
-    trapFocus: popover.isModal,
-    onMountAutoFocus: onOpenAutoFocus,
-    onUnmountAutoFocus: (event) => {
-      onCloseAutoFocus?.(event);
-      if (!event.defaultPrevented) {
-        const trigger = popover.triggerRef();
-        if (trigger) {
-          trigger.focus();
-        }
-      }
-    },
-  });
-
-  useHideOutside({
-    isDisabled: popover.isOpen.as((o) => !o || !popover.isModal()),
-    targets: popover.contentRef,
-  });
-
-  const renderContent = (): SeidrElementTagNameMap[T] => {
-    const internalRef = createRef<SeidrElementTagNameMap[T]>();
+    const internalRef = createRef<HTMLElement>();
+    const mergedRef = isRef(userRef) ? composeRefs(internalRef, userRef) : internalRef;
 
     internalRef.bind((el) => {
-      if (userRef && el && isFn(userRef)) {
-        Reflect.apply(userRef, null, [el]);
-      }
-      popover.contentRef(el as unknown as HTMLElement);
+      popover.contentRef(el);
     });
 
-    const baseStyle: Record<string, string | number> = {
+    const isClosed = mapReactive(popover.isOpen, (o) => !o);
+
+    let isRightClickOutside = false;
+    let hasInteractedOutside = false;
+    let hasPointerDownOutside = false;
+
+    useEscapeKeyDown({
+      isDisabled: isClosed,
+      onEscapeKeyDown: (event) => {
+        onEscapeKeyDown?.(event);
+        if (!event.defaultPrevented) {
+          popover.close();
+        }
+      },
+    });
+
+    useInteractOutside(internalRef, {
+      isDisabled: isClosed,
+      shouldExcludeElement: (element) =>
+        contains(popover.triggerRef(), element) || contains(popover.anchorRef(), element),
+      onPointerDownOutside: (event) => {
+        onPointerDownOutside?.(event);
+        if (unwrapValue(popover.isModal)) {
+          isRightClickOutside = event.detail.isContextMenu;
+          if (event.detail.isContextMenu) {
+            event.preventDefault();
+          }
+        }
+      },
+      onFocusOutside: (event) => {
+        onFocusOutside?.(event);
+        if (popover.isOpen() && unwrapValue(popover.isModal)) {
+          event.preventDefault();
+        }
+      },
+      onInteractOutside: (event) => {
+        onInteractOutside?.(event);
+        if (!unwrapValue(popover.isModal)) {
+          if (!event.defaultPrevented) {
+            hasInteractedOutside = true;
+            if (event.detail.originalEvent.type === "pointerdown") {
+              hasPointerDownOutside = true;
+            }
+          }
+          if (event.detail.originalEvent.type === "focusin" && hasPointerDownOutside) {
+            event.preventDefault();
+          }
+        }
+        if (!event.defaultPrevented && event.detail.originalEvent.type === "pointerdown") {
+          popover.close();
+        }
+      },
+    });
+
+    const shouldTrapFocus = combineReactive([popover.isOpen, popover.isModal], () => {
+      return popover.isOpen() && unwrapValue(popover.isModal);
+    });
+
+    useFocusScope(internalRef, {
+      trapFocus: shouldTrapFocus,
+      onMountAutoFocus: (event) => {
+        if (!popover.isOpen()) {
+          event.preventDefault();
+          return;
+        }
+        onOpenAutoFocus?.(event);
+      },
+      onUnmountAutoFocus: (event) => {
+        onCloseAutoFocus?.(event);
+        if (!event.defaultPrevented) {
+          const trigger = popover.triggerRef();
+          if (trigger && !isRightClickOutside && !hasInteractedOutside) {
+            focusWithoutScrolling(trigger);
+          }
+          event.preventDefault();
+        }
+        isRightClickOutside = false;
+        hasInteractedOutside = false;
+        hasPointerDownOutside = false;
+      },
+    });
+
+    const isHideOutsideDisabled = combineReactive([popover.isOpen, popover.isModal], () => {
+      return !(popover.isOpen() && unwrapValue(popover.isModal));
+    });
+
+    useHideOutside({
+      isDisabled: isHideOutsideDisabled,
+      targets: internalRef,
+    });
+
+    const isPreventScrollDisabled = combineReactive([popover.isOpen, popover.preventScroll], () => {
+      return !(popover.isOpen() && unwrapValue(popover.preventScroll));
+    });
+
+    usePreventScroll({
+      isDisabled: isPreventScrollDisabled,
+    });
+
+    if (getComponentScope()) {
+      onUnmounted(() => {
+        unregisterContentId();
+        popover.contentRef(null);
+        if (isRef(userRef)) {
+          userRef(null);
+        }
+      });
+    }
+
+    const baseStyle = {
       position: "relative",
       "--seidr-popover-content-transform-origin": "var(--seidr-popper-content-transform-origin)",
-    };
-    const combinedStyle = isObj(userStyle) ? { ...baseStyle, ...userStyle } : baseStyle;
+    } as ReactiveStyleDeclaration;
+
+    const combinedStyle = isStr(unwrapValue(userStyle))
+      ? mapReactive(
+          userStyle as ReactiveValue<string>,
+          (s) =>
+            `position: relative; --seidr-popover-content-transform-origin: var(--seidr-popper-content-transform-origin); ${s}`,
+        )
+      : mergeStyleProps(baseStyle, userStyle);
+
+    const ariaLabelledBy = !isUndef(ariaProps.ariaLabelledBy) ? ariaProps.ariaLabelledBy : popover.titleId;
+    const ariaDescribedBy = !isUndef(ariaProps.ariaDescribedBy) ? ariaProps.ariaDescribedBy : popover.descriptionId;
 
     const contentEl = $(
       as,
       {
-        id: userId ?? popover.contentId,
-        ref: internalRef,
-        role: "dialog",
+        id: resolvedId,
+        ref: mergedRef,
+        role,
         tabIndex: -1,
-        "aria-label": ariaLabel,
-        "aria-labelledby": ariaLabelledBy ?? popover.titleId,
-        "aria-describedby": ariaDescribedBy ?? popover.descriptionId,
+        ariaModal: toARIABool(popover.isModal),
+        ariaLabelledBy,
+        ariaDescribedBy,
+        ...(!isUndef(ariaProps.ariaLabel) ? { ariaLabel: ariaProps.ariaLabel } : {}),
+        ...(!isUndef(ariaProps.ariaErrorMessage) ? { ariaErrorMessage: ariaProps.ariaErrorMessage } : {}),
         dataComponent,
         dataPart: DATA_PART_CONTENT,
-        dataExpanded: popover.isOpen.as((o) => (o ? "" : undefined)),
-        dataClosed: popover.isOpen.as((o) => (!o ? "" : undefined)),
+        ...popover.dataset,
         style: combinedStyle,
         ...rest,
       } as SeidrElementProps<T>,
@@ -142,20 +228,8 @@ export function PopoverContent<T extends keyof SeidrElementTagNameMap = "div">(
         dataComponent,
       },
       contentEl,
-    ) as unknown as SeidrElementTagNameMap[T];
+    );
   };
 
-  const renderMaybePortaled = (): SeidrElementTagNameMap[T] => {
-    const target = portalTarget ?? popover.portalTarget;
-    if (target) {
-      return Portal(target, renderContent, "PopoverPortal") as unknown as SeidrElementTagNameMap[T];
-    }
-    return renderContent();
-  };
-
-  if (popover.forceMount) {
-    return wrapValue(renderMaybePortaled()) as unknown as DerivedValue<SeidrElementTagNameMap[T] | null>;
-  }
-
-  return Show(popover.isOpen, renderMaybePortaled) as DerivedValue<SeidrElementTagNameMap[T] | null>;
+  return Show(shouldMount, renderContent) as DerivedValue<SeidrElementTagNameMap[T] | null>;
 }

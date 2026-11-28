@@ -1,8 +1,9 @@
-import { createValue, mergeValues, useId, wrapValue } from "@fimbul-works/seidr";
+import { createValue, isObservable, mergeValues, unwrapValue, useId } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_TOAST } from "../constants.js";
+import { mapReactive } from "../utils/reactive.js";
 import { TOAST_HOTKEY_PLACEHOLDER, TOAST_REGION_INTL_TRANSLATIONS } from "./toast.intl.js";
 import { toastStore } from "./toast-store.js";
-import type { ToastSwipeDirection, UseToastRegionOptions, UseToastRegionResult } from "./types.js";
+import type { UseToastRegionOptions, UseToastRegionResult } from "./types.js";
 
 /**
  * Headless state and logic coordinator for a ToastRegion.
@@ -15,7 +16,7 @@ export function useToastRegion(options: UseToastRegionOptions = {}): UseToastReg
     hotkey = ["altKey", "KeyT"],
     duration: rawDuration = 5000,
     limit: rawLimit = 3,
-    swipeDirection: rawSwipeDirection = "right",
+    swipeDirection = "right",
     swipeThreshold: rawSwipeThreshold = 50,
     pauseOnInteraction: rawPauseOnInteraction = true,
     pauseOnPageIdle: rawPauseOnPageIdle = true,
@@ -26,31 +27,28 @@ export function useToastRegion(options: UseToastRegionOptions = {}): UseToastReg
 
   const id = customId ?? useId(`${dataComponent}-region`);
   const isPausedState = createValue(false, { hydrate: false });
-  const isPaused = isPausedState.as((v) => v);
 
-  const duration = wrapValue(rawDuration).as((d) => Number(d));
-  const limit = wrapValue(rawLimit).as((l) => Number(l));
-  const swipeDirection = wrapValue(rawSwipeDirection).as((d): ToastSwipeDirection => d);
-  const swipeThreshold = wrapValue(rawSwipeThreshold).as((t) => Number(t));
-  const pauseOnInteraction = wrapValue(rawPauseOnInteraction).as((p) => Boolean(p));
-  const pauseOnPageIdle = wrapValue(rawPauseOnPageIdle).as((p) => Boolean(p));
-  const topLayer = wrapValue(rawTopLayer).as((t) => Boolean(t));
+  const duration = mapReactive(rawDuration, Number);
+  const limit = mapReactive(rawLimit, Number);
+  const swipeThreshold = mapReactive(rawSwipeThreshold, Number);
+  const pauseOnInteraction = mapReactive(rawPauseOnInteraction, Boolean);
+  const pauseOnPageIdle = mapReactive(rawPauseOnPageIdle, Boolean);
+  const topLayer = mapReactive(rawTopLayer, Boolean);
 
   const toasts = mergeValues(
     () =>
       toastStore
         .toasts()
         .filter((toast) => toast.region === regionId && !toast.dismiss)
-        .slice(0, limit()),
-    { parents: [toastStore.toasts, limit] },
+        .slice(0, unwrapValue(limit)),
+    { parents: isObservable(limit) ? [toastStore.toasts, limit] : [toastStore.toasts] },
   );
 
   const hasToasts = toasts.as((list) => list.length > 0);
 
   const hotkeyLabel = hotkey.join("+").replace(/Key/g, "").replace(/Digit/g, "");
 
-  const ariaLabelSource = wrapValue(rawARIALabel);
-  const ariaLabel = ariaLabelSource.as((customLabel) => {
+  const ariaLabel = mapReactive(rawARIALabel, (customLabel) => {
     const template = customLabel || translations.notifications(TOAST_HOTKEY_PLACEHOLDER);
     return template.replace(TOAST_HOTKEY_PLACEHOLDER, hotkeyLabel);
   });
@@ -69,7 +67,7 @@ export function useToastRegion(options: UseToastRegionOptions = {}): UseToastReg
     id,
     regionId,
     dataComponent,
-    isPaused,
+    isPaused: isPausedState,
     toasts,
     hasToasts,
     hotkey,

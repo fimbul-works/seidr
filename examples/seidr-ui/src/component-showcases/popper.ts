@@ -9,6 +9,7 @@ export const PopperShowcase = createComponent(() => {
   const isVisible = createValue<boolean>(true);
 
   const anchorRef = createRef<HTMLButtonElement>();
+  const tier1AnchorRef = createRef<HTMLButtonElement>();
 
   const popper = createPopper({
     anchorRef,
@@ -96,7 +97,7 @@ export const PopperShowcase = createComponent(() => {
               [
                 popper.Positioner({}, [
                   popper.Arrow(),
-                  $div({ className: "popper-tooltip-content" }, [
+                  $div([
                     "Popper Positioned: ",
                     $span({ style: { fontWeight: "600", color: "hsl(217, 91%, 70%)" } }, [popper.currentPlacement]),
                   ]),
@@ -105,13 +106,42 @@ export const PopperShowcase = createComponent(() => {
             ),
           ],
         ),
+
+        $div({ className: "popper-section-box" }, [
+          $h3({ className: "popper-heading" }, "All-in-One Popper (Tier 1)"),
+          $div(
+            {
+              style: {
+                minHeight: "120px",
+                position: "relative",
+                width: "100%",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "flex-start",
+                paddingLeft: "1rem",
+              },
+            },
+            [
+              $button({ ref: tier1AnchorRef, className: "popper-anchor-button" }, "Tier-1 Anchor"),
+              Popper({
+                anchorRef: tier1AnchorRef,
+                placement: "right",
+                gutter: 8,
+                showArrow: true,
+                style: { position: "absolute", inset: "0", pointerEvents: "none" },
+                children: $div("Anchored with Tier-1 Popper"),
+              }),
+            ],
+          ),
+        ]),
       ]),
     ]),
 
     // Usage Examples
     CodeBlock({
       language: "typescript",
-      code: `import { createPopper, Popper } from "@fimbul-works/seidr-ui";
+      code: `import { $div } from "@fimbul-works/seidr/html";
+import { createPopper, Popper } from "@fimbul-works/seidr-ui";
 
 // 1. All-in-One Component (Tier 1)
 Popper({
@@ -119,9 +149,7 @@ Popper({
   placement: "bottom-start",
   gutter: 8,
   showArrow: true,
-  children: [
-    $("div", { className: "my-dropdown" }, "Dropdown Content"),
-  ],
+  children: $div("Dropdown Content"),
 });
 
 // 2. Fine-Grained Coordinator (Tier 2)
@@ -136,7 +164,7 @@ const popper = createPopper({
 popper.Root({}, [
   popper.Positioner({}, [
     popper.Arrow(),
-    $("div", { className: "menu-content" }, "Floating Content"),
+    $div("Floating Content"),
   ]),
 ]);`,
     }),

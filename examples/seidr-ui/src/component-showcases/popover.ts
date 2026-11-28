@@ -1,4 +1,4 @@
-import { createComponent, createValue, getDocument } from "@fimbul-works/seidr";
+import { createComponent, createValue } from "@fimbul-works/seidr";
 import { $button, $div, $form, $h2, $h3, $input, $label, $p, $section, $span } from "@fimbul-works/seidr/html";
 import { createPopover, Popover } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
@@ -9,7 +9,6 @@ export const PopoverShowcase = createComponent(() => {
   const anchorPopover = createPopover({
     id: "popover-anchor-demo",
     placement: "bottom-start",
-    showArrow: true,
   });
 
   // State for form demo
@@ -62,7 +61,7 @@ export const PopoverShowcase = createComponent(() => {
             Popover({
               id: "popover-dimensions-form",
               placement: "right-start",
-              isModal: true,
+              modal: true,
               showArrow: true,
               trigger: "Change Dimensions 📐",
               title: "Canvas Dimensions",
@@ -147,7 +146,7 @@ Popover({
 });
 
 // Tier 2: Fine-Grained with custom Anchor
-const pop = createPopover({ placement: "bottom-start", showArrow: true });
+const pop = createPopover({ placement: "bottom-start" });
 
 pop.Root({}, [
   pop.Anchor({}, "Target Element"),

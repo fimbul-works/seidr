@@ -1,15 +1,19 @@
-import { isFn } from "@fimbul-works/hvat";
 import {
   $,
+  composeRefs,
   createRef,
+  getComponentScope,
+  isRef,
   onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
-  wrapValue,
+  unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_HOVER_CARD, DATA_PART_TRIGGER } from "../constants.js";
+import { composeEventHandlers } from "../utils/events.js";
+import { combineReactive, mapReactive, toARIABool, toDataAttr } from "../utils/reactive.js";
 import type { HoverCardTriggerProps } from "./types.js";
 
 /**
@@ -27,9 +31,6 @@ export function HoverCardTrigger<T extends keyof SeidrElementTagNameMap = "a">(
     target,
     rel,
     disabled: disabledProp,
-    ariaLabel,
-    ariaLabelledBy,
-    ariaDescribedBy,
     ref: userRef,
     onpointerenter: userOnPointerEnter,
     onpointerleave: userOnPointerLeave,
@@ -43,97 +44,95 @@ export function HoverCardTrigger<T extends keyof SeidrElementTagNameMap = "a">(
   }
 
   const internalRef = createRef<SeidrElementTagNameMap[T]>();
+  const mergedRef = isRef(userRef) ? composeRefs(internalRef, userRef) : internalRef;
 
   internalRef.bind((el) => {
-    if (userRef && el && isFn(userRef)) {
-      Reflect.apply(userRef, null, [el]);
-    }
-    hoverCard.triggerRef(el as unknown as HTMLElement);
+    hoverCard.triggerRef(el);
   });
 
-  const isDisabled = wrapValue(disabledProp ?? false).as((d) => Boolean(d));
+  const isDisabled = () => Boolean(unwrapValue(disabledProp));
 
-  const handlePointerEnter = (e: PointerEvent) => {
-    if (isFn(userOnPointerEnter)) {
-      Reflect.apply(userOnPointerEnter, e.currentTarget, [e]);
-    }
+  const handlePointerEnter = composeEventHandlers<PointerEvent>(
+    userOnPointerEnter,
+    (e) => {
+      if (e.pointerType === "touch" || isDisabled()) {
+        return;
+      }
 
-    if (e.pointerType === "touch" || isDisabled() || e.defaultPrevented) {
-      return;
-    }
+      hoverCard.cancelClosing();
 
-    hoverCard.cancelClosing();
+      if (!hoverCard.isOpen()) {
+        hoverCard.openWithDelay();
+      }
+    },
+    { checkDefaultPrevented: true },
+  );
 
-    if (!hoverCard.isOpen()) {
-      hoverCard.openWithDelay();
-    }
-  };
-
-  const handlePointerLeave = (e: PointerEvent) => {
-    if (isFn(userOnPointerLeave)) {
-      Reflect.apply(userOnPointerLeave, e.currentTarget, [e]);
-    }
-
+  const handlePointerLeave = composeEventHandlers<PointerEvent>(userOnPointerLeave, (e) => {
     if (e.pointerType === "touch") {
       return;
     }
 
     hoverCard.cancelOpening();
-  };
+  });
 
-  const handleFocus = (e: FocusEvent) => {
-    if (isFn(userOnFocus)) {
-      Reflect.apply(userOnFocus, e.currentTarget, [e]);
-    }
+  const handleFocus = composeEventHandlers<FocusEvent>(
+    userOnFocus,
+    () => {
+      if (isDisabled()) {
+        return;
+      }
 
-    if (isDisabled() || e.defaultPrevented) {
-      return;
-    }
+      hoverCard.cancelClosing();
 
-    hoverCard.cancelClosing();
+      if (!hoverCard.isOpen()) {
+        hoverCard.openWithDelay();
+      }
+    },
+    { checkDefaultPrevented: true },
+  );
 
-    if (!hoverCard.isOpen()) {
-      hoverCard.openWithDelay();
-    }
-  };
-
-  const handleBlur = (e: FocusEvent) => {
-    if (isFn(userOnBlur)) {
-      Reflect.apply(userOnBlur, e.currentTarget, [e]);
-    }
-
+  const handleBlur = composeEventHandlers<FocusEvent>(userOnBlur, (e) => {
     hoverCard.cancelOpening();
 
-    const relatedTarget = e.relatedTarget as Node | null;
+    const relatedTarget = e.relatedTarget instanceof Node ? e.relatedTarget : null;
     if (hoverCard.isTargetOnHoverCard(relatedTarget)) {
       return;
     }
 
     hoverCard.closeWithDelay();
-  };
-
-  onUnmounted(() => {
-    hoverCard.cancelOpening();
   });
+
+  if (getComponentScope()) {
+    onUnmounted(() => {
+      hoverCard.cancelOpening();
+      hoverCard.triggerRef(null);
+      if (isRef(userRef)) {
+        userRef(null);
+      }
+    });
+  }
+
+  const resolvedRole = mapReactive(disabledProp, (d) => (as !== "a" || d ? "link" : undefined));
+  const resolvedTabIndex = mapReactive(disabledProp, (d) => (as !== "a" && !d ? 0 : undefined));
+  const resolvedHref = combineReactive([disabledProp, href], () =>
+    !unwrapValue(disabledProp) ? unwrapValue(href) : undefined,
+  );
 
   return $(
     as,
     {
-      ref: internalRef,
-      role: isDisabled.as((d) => (as !== "a" || d ? "link" : undefined)),
-      tabIndex: isDisabled.as((d) => (as !== "a" && !d ? 0 : undefined)),
-      href: isDisabled.as((d) => (!d ? href : undefined)),
+      ref: mergedRef,
+      role: resolvedRole,
+      tabIndex: resolvedTabIndex,
+      href: resolvedHref,
       target,
       rel,
-      "aria-disabled": isDisabled.as((d) => (d ? "true" : undefined)),
-      "aria-label": ariaLabel,
-      "aria-labelledby": ariaLabelledBy,
-      "aria-describedby": ariaDescribedBy,
+      ariaDisabled: toARIABool(disabledProp),
       dataComponent,
       dataPart: DATA_PART_TRIGGER,
-      dataExpanded: hoverCard.isOpen.as((o) => (o ? "" : undefined)),
-      dataClosed: hoverCard.isOpen.as((o) => (!o ? "" : undefined)),
-      dataDisabled: isDisabled.as((d) => (d ? "" : undefined)),
+      ...hoverCard.dataset,
+      dataDisabled: toDataAttr(disabledProp),
       onpointerenter: handlePointerEnter,
       onpointerleave: handlePointerLeave,
       onfocus: handleFocus,

@@ -1,21 +1,23 @@
-import { isObj } from "@fimbul-works/hvat";
 import {
   $,
   createValue,
   inClient,
+  isObservable,
   mergeStyleProps,
   onUnmounted,
-  type ReactiveStyleDeclaration,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
+  unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_PART_PROGRESS_FILL } from "../constants.js";
 import type { ToastProgressFillProps } from "./types.js";
 
+const CSS_VAR_PROGRESS_FILL_WIDTH = "--seidr-toast-progress-fill-width";
+
 /**
- * Visual indicator (`data-part="progress-fill"`) representing the toast's remaining lifetime.
+ * Visual indicator (`data-part="ProgressFill"`) representing the toast's remaining lifetime.
  */
 export function ToastProgressFill<T extends keyof SeidrElementTagNameMap = "div">(
   props: ToastProgressFillProps<T> = {},
@@ -40,16 +42,27 @@ export function ToastProgressFill<T extends keyof SeidrElementTagNameMap = "div"
       }
     };
 
+    const pauseTick = () => {
+      if (intervalId !== undefined) {
+        totalElapsedTime += Math.max(0, Date.now() - toast.closeTimerStartTime());
+        clearTick();
+      }
+    };
+
     const startTick = () => {
       clearTick();
-      if ((toast.region?.isPaused() ?? false) || toast.isPersistent()) {
+      if (!toast.isOpen() || (toast.region?.isPaused() ?? false) || unwrapValue(toast.isPersistent)) {
         return;
       }
       intervalId = setInterval(() => {
+        if (!toast.isOpen()) {
+          clearTick();
+          return;
+        }
         const elapsedTime = Date.now() - toast.closeTimerStartTime() + totalElapsedTime;
-        const totalDuration = toast.duration();
+        const totalDuration = unwrapValue(toast.duration);
         const life = totalDuration > 0 ? Math.trunc(100 - (elapsedTime / totalDuration) * 100) : 0;
-        lifeTime(life < 0 ? 0 : life);
+        lifeTime(Math.max(0, life));
       }, 16);
     };
 
@@ -57,16 +70,44 @@ export function ToastProgressFill<T extends keyof SeidrElementTagNameMap = "div"
 
     const unwatchPaused = toast.region?.isPaused.watch((paused) => {
       if (paused) {
-        totalElapsedTime += Math.max(0, Date.now() - toast.closeTimerStartTime());
+        pauseTick();
+      } else {
+        startTick();
+      }
+    });
+
+    const unwatchOpen = toast.isOpen.watch((open) => {
+      if (!open) {
         clearTick();
       } else {
         startTick();
       }
     });
 
+    const unwatchDuration = isObservable(toast.duration)
+      ? toast.duration.watch(() => {
+          totalElapsedTime = 0;
+          lifeTime(100);
+          startTick();
+        })
+      : undefined;
+
+    const unwatchPersistent = isObservable(toast.isPersistent)
+      ? toast.isPersistent.watch((persistentVal) => {
+          if (persistentVal) {
+            pauseTick();
+          } else {
+            startTick();
+          }
+        })
+      : undefined;
+
     onUnmounted(() => {
       clearTick();
       unwatchPaused?.();
+      unwatchOpen();
+      unwatchDuration?.();
+      unwatchPersistent?.();
     });
   });
 
@@ -75,16 +116,16 @@ export function ToastProgressFill<T extends keyof SeidrElementTagNameMap = "div"
   const el = $<T>(
     as,
     {
+      ...rest,
       style: mergeStyleProps({ width }, userStyle),
       dataComponent: dataComponent ?? toast.dataComponent,
       dataPart: DATA_PART_PROGRESS_FILL,
-      ...rest,
     } as SeidrElementProps<T>,
     children,
   );
 
   width.bind((val) => {
-    el.style.setProperty("--toast-progress-fill-width", val);
+    el.style.setProperty(CSS_VAR_PROGRESS_FILL_WIDTH, val);
   });
 
   return el;

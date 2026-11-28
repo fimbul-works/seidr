@@ -10,7 +10,7 @@ import { DATA_PART_TITLE } from "../constants.js";
 import type { ToastTitleProps } from "./types.js";
 
 /**
- * Accessible title element (`data-part="title"`) announced when the toast opens.
+ * Accessible title element (`data-part="Title"`) announced when the toast opens.
  */
 export function ToastTitle<T extends keyof SeidrElementTagNameMap = "div">(
   props: ToastTitleProps<T> = {},

@@ -1,3 +1,4 @@
+import type { VirtualElement } from "@floating-ui/dom";
 import type { AnchorRect, BasePlacement, Placement } from "./types.js";
 
 /**
@@ -30,7 +31,7 @@ export function createDOMRect(anchorRect?: AnchorRect): DOMRect {
 export function getAnchorElement(
   anchor: HTMLElement | null | undefined,
   getAnchorRect?: (anchor?: HTMLElement) => AnchorRect | undefined,
-) {
+): VirtualElement {
   const contextElement = anchor ?? undefined;
 
   return {

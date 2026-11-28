@@ -1,4 +1,3 @@
-import { isFn } from "@fimbul-works/hvat";
 import {
   $,
   type SeidrChild,
@@ -7,6 +6,8 @@ import {
   SeidrError,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_DIALOG, DATA_PART_CLOSE_BUTTON } from "../constants.js";
+import { extractARIAProp } from "../utils/aria.js";
+import { composeEventHandlers } from "../utils/events.js";
 import type { DialogCloseButtonProps } from "./types.js";
 
 /**
@@ -21,33 +22,32 @@ export function DialogCloseButton<T extends keyof SeidrElementTagNameMap = "butt
     instance: dialog,
     dataComponent = DATA_COMPONENT_DIALOG,
     type,
-    ariaLabel = "Close",
     onclick: userOnClick,
-    ...rest
+    ...rawRest
   } = props;
 
   if (!dialog) {
     throw new SeidrError("DialogCloseButton requires an instance coordinator");
   }
 
-  const handleClick = (e: MouseEvent) => {
-    if (userOnClick && isFn(userOnClick)) {
-      Reflect.apply(userOnClick, null, [e]);
-    }
-    if (!e.defaultPrevented) {
+  const [ariaLabel, rest] = extractARIAProp(rawRest, ["aria-label", "ariaLabel"]);
+
+  const handleClick = composeEventHandlers<PointerEvent>(
+    userOnClick,
+    () => {
       dialog.close();
-    }
-  };
+    },
+    { checkDefaultPrevented: true },
+  );
 
   return $(
     as,
     {
       type: as === "button" ? (type ?? "button") : type,
-      "aria-label": ariaLabel,
+      ariaLabel: ariaLabel ?? "Close",
       dataComponent,
       dataPart: DATA_PART_CLOSE_BUTTON,
-      dataExpanded: dialog.isOpen.as((o) => (o ? "" : undefined)),
-      dataClosed: dialog.isOpen.as((o) => (!o ? "" : undefined)),
+      ...dialog.dataset,
       onclick: handleClick,
       ...rest,
     } as SeidrElementProps<T>,

@@ -25,12 +25,13 @@ function show(toastComponent: ToastComponent, options?: ShowToastOptions): numbe
  */
 function update(id: number, toastComponent: ToastComponent): void {
   const existing = toastStore.get(id);
+  if (!existing) return;
   toastStore.update(id, {
     id,
     toastComponent,
     dismiss: false,
     update: true,
-    region: existing?.region,
+    region: existing.region,
   });
 }
 

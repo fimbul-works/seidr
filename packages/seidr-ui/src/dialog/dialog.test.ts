@@ -1,7 +1,8 @@
-import { createComponent, mount, type SeidrChild } from "@fimbul-works/seidr";
+import { createComponent, createRef, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import * as DialogExports from "./index.js";
 import { createDialog, Dialog } from "./index.js";
 
 describeDualMode("Dialog", ({ getDocument, isSSR }) => {
@@ -23,6 +24,12 @@ describeDualMode("Dialog", ({ getDocument, isSSR }) => {
     target?.remove();
   });
 
+  it("exports strictly Two-Tier public API without DialogFactory leak", () => {
+    expect("Dialog" in DialogExports).toBe(true);
+    expect("createDialog" in DialogExports).toBe(true);
+    expect("DialogFactory" in DialogExports).toBe(false);
+  });
+
   it("renders default structure, roles, and semantic data attributes (Tier 1)", () => {
     const root = setup(() =>
       Dialog({
@@ -41,27 +48,31 @@ describeDualMode("Dialog", ({ getDocument, isSSR }) => {
     expect(triggerEl.getAttribute("aria-haspopup")).toBe("dialog");
     expect(triggerEl.getAttribute("aria-expanded")).toBe("true");
 
-    const contentEl = (isSSR ? root : getDocument()).querySelector(
-      "[data-component='Dialog'][data-part='Content']",
-    ) as HTMLElement;
+    if (isSSR) {
+      // Option A client-only Portal skips portaled overlay/content on SSR
+      expect(root.querySelector("[data-component='Dialog'][data-part='Content']")).toBeNull();
+      expect(root.querySelector("[data-component='Dialog'][data-part='Overlay']")).toBeNull();
+      return;
+    }
+
+    expect(triggerEl.getAttribute("aria-controls")).toBe("test-dialog-content");
+
+    const contentEl = getDocument().querySelector("[data-component='Dialog'][data-part='Content']") as HTMLElement;
     expect(contentEl).not.toBeNull();
     expect(contentEl.getAttribute("role")).toBe("dialog");
     expect(contentEl.getAttribute("id")).toBe("test-dialog-content");
     expect(String(contentEl.getAttribute("tabindex"))).toBe("-1");
+    expect(contentEl.getAttribute("aria-modal")).toBe("true");
     expect(contentEl.getAttribute("aria-labelledby")).toBe("test-dialog-title");
     expect(contentEl.getAttribute("aria-describedby")).toBe("test-dialog-description");
 
-    const overlayEl = (isSSR ? root : getDocument()).querySelector(
-      "[data-component='Dialog'][data-part='Overlay']",
-    ) as HTMLElement;
+    const overlayEl = getDocument().querySelector("[data-component='Dialog'][data-part='Overlay']") as HTMLElement;
     expect(overlayEl).not.toBeNull();
     expect(overlayEl.getAttribute("aria-hidden")).toBe("true");
 
-    if (!isSSR) {
-      expect(contentEl.parentElement).toBe(getDocument().body);
-      expect(overlayEl.parentElement).toBe(getDocument().body);
-      expect(root.contains(contentEl)).toBe(false);
-    }
+    expect(contentEl.parentElement).toBe(getDocument().body);
+    expect(overlayEl.parentElement).toBe(getDocument().body);
+    expect(root.contains(contentEl)).toBe(false);
 
     const titleEl = contentEl.querySelector("[data-part='Title']") as HTMLElement;
     expect(titleEl).not.toBeNull();
@@ -78,6 +89,50 @@ describeDualMode("Dialog", ({ getDocument, isSSR }) => {
     expect(closeBtn.getAttribute("aria-label")).toBe("Close");
   });
 
+  it("renders inline inside root in both SSR and Browser when portal is false", () => {
+    const root = setup(() =>
+      Dialog({
+        id: "inline-dialog",
+        defaultOpen: true,
+        portal: false,
+        trigger: "Open Inline",
+        title: "Inline Title",
+        description: "Inline Description",
+        content: "Inline Body",
+      }),
+    );
+
+    const contentEl = root.querySelector("[data-component='Dialog'][data-part='Content']") as HTMLElement;
+    expect(contentEl).not.toBeNull();
+    expect(contentEl.getAttribute("role")).toBe("dialog");
+    expect(contentEl.getAttribute("aria-labelledby")).toBe("inline-dialog-title");
+    expect(contentEl.getAttribute("aria-describedby")).toBe("inline-dialog-description");
+    expect(root.contains(contentEl)).toBe(true);
+
+    const overlayEl = root.querySelector("[data-component='Dialog'][data-part='Overlay']") as HTMLElement;
+    expect(overlayEl).not.toBeNull();
+    expect(root.contains(overlayEl)).toBe(true);
+  });
+
+  it("forwards rootProps and extra root attributes on Tier-1 Dialog", () => {
+    const root = setup(() =>
+      Dialog({
+        id: "root-props-dialog",
+        className: "custom-root-class",
+        dataTestId: "dialog-root-test",
+        rootProps: { dir: "rtl" },
+        trigger: "Open",
+        content: "Body",
+      }),
+    );
+
+    const rootEl = root.querySelector("[data-component='Dialog'][data-part='Root']") as HTMLElement;
+    expect(rootEl).not.toBeNull();
+    expect(rootEl.className).toBe("custom-root-class");
+    expect(rootEl.getAttribute("data-test-id")).toBe("dialog-root-test");
+    expect(rootEl.getAttribute("dir")).toBe("rtl");
+  });
+
   it("supports fine-grained composition via createDialog (Tier 2)", () => {
     const root = setup(() => {
       const dlg = createDialog({ id: "fg-dialog", defaultOpen: true });
@@ -86,8 +141,8 @@ describeDualMode("Dialog", ({ getDocument, isSSR }) => {
         dlg.Portal({}, [
           dlg.Overlay({ id: "custom-overlay" }),
           dlg.Content({ id: "custom-content" }, [
-            dlg.Title({}, "Fine Grained Title"),
-            dlg.Description({}, "Fine Grained Description"),
+            dlg.Title({ id: "custom-title" }, "Fine Grained Title"),
+            dlg.Description({ id: "custom-desc" }, "Fine Grained Description"),
             dlg.CloseButton({ id: "custom-close" }, "Close Me"),
           ]),
         ]),
@@ -97,14 +152,23 @@ describeDualMode("Dialog", ({ getDocument, isSSR }) => {
     const triggerEl = root.querySelector("#custom-trigger") as HTMLElement;
     expect(triggerEl).not.toBeNull();
 
-    const contentEl = (isSSR ? root : getDocument()).querySelector("#custom-content") as HTMLElement;
+    if (isSSR) {
+      expect(root.querySelector("#custom-content")).toBeNull();
+      return;
+    }
+
+    expect(triggerEl.getAttribute("aria-controls")).toBe("custom-content");
+
+    const contentEl = getDocument().querySelector("#custom-content") as HTMLElement;
     expect(contentEl).not.toBeNull();
     expect(contentEl.getAttribute("role")).toBe("dialog");
+    expect(contentEl.getAttribute("aria-labelledby")).toBe("custom-title");
+    expect(contentEl.getAttribute("aria-describedby")).toBe("custom-desc");
   });
 
   if (!isSSR) {
     describe("Browser Interactivity", () => {
-      it("toggles open state when clicking the trigger", () => {
+      it("toggles open state when clicking the trigger and manages aria-controls", () => {
         const root = setup(() =>
           Dialog({
             id: "interactive-dialog",
@@ -118,29 +182,67 @@ describeDualMode("Dialog", ({ getDocument, isSSR }) => {
         const trigger = root.querySelector("[data-part='Trigger']") as HTMLButtonElement;
         expect(getDocument().querySelector("[data-component='Dialog'][data-part='Content']")).toBeNull();
         expect(trigger.getAttribute("aria-expanded")).toBe("false");
+        expect(trigger.getAttribute("aria-controls")).toBeNull();
 
         trigger.click();
         expect(getDocument().querySelector("[data-component='Dialog'][data-part='Content']")).not.toBeNull();
         expect(trigger.getAttribute("aria-expanded")).toBe("true");
+        expect(trigger.getAttribute("aria-controls")).toBe("interactive-dialog-content");
 
         trigger.click();
         expect(getDocument().querySelector("[data-component='Dialog'][data-part='Content']")).toBeNull();
         expect(trigger.getAttribute("aria-expanded")).toBe("false");
+        expect(trigger.getAttribute("aria-controls")).toBeNull();
       });
 
-      it("closes when pressing Escape key", () => {
+      it("does not emit dangling aria-labelledby or aria-describedby when Title/Description are omitted", () => {
+        setup(() =>
+          Dialog({
+            id: "no-title-dialog",
+            defaultOpen: true,
+            trigger: "Open",
+            content: "Body only",
+            contentProps: { ariaLabel: "Labelled directly" },
+          }),
+        );
+
+        const contentEl = getDocument().querySelector("[data-component='Dialog'][data-part='Content']") as HTMLElement;
+        expect(contentEl).not.toBeNull();
+        expect(contentEl.getAttribute("aria-label")).toBe("Labelled directly");
+        expect(contentEl.getAttribute("aria-labelledby")).toBeNull();
+        expect(contentEl.getAttribute("aria-describedby")).toBeNull();
+      });
+
+      it("closes when pressing Escape key and respects closeOnEscapeKeyDown and preventDefault", () => {
+        const closeOnEscape = createValue(false);
+        const onEscapeSpy = vi.fn();
+
         setup(() =>
           Dialog({
             id: "escape-dialog",
             defaultOpen: true,
+            closeOnEscapeKeyDown: closeOnEscape,
             trigger: "Trigger",
             content: "Content",
+            contentProps: { onEscapeKeyDown: onEscapeSpy },
           }),
         );
 
         expect(getDocument().querySelector("[data-component='Dialog'][data-part='Content']")).not.toBeNull();
 
-        getDocument().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        // closeOnEscapeKeyDown is false -> callback runs, dialog stays open
+        getDocument().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+        expect(onEscapeSpy).toHaveBeenCalledTimes(1);
+        expect(getDocument().querySelector("[data-component='Dialog'][data-part='Content']")).not.toBeNull();
+
+        // Prevent default onEscapeKeyDown -> stays open even when closeOnEscapeKeyDown is true
+        closeOnEscape(true);
+        onEscapeSpy.mockImplementationOnce((e: KeyboardEvent) => e.preventDefault());
+        getDocument().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+        expect(getDocument().querySelector("[data-component='Dialog'][data-part='Content']")).not.toBeNull();
+
+        // Unprevented Escape when closeOnEscapeKeyDown is true -> closes
+        getDocument().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
         expect(getDocument().querySelector("[data-component='Dialog'][data-part='Content']")).toBeNull();
       });
 
@@ -190,18 +292,194 @@ describeDualMode("Dialog", ({ getDocument, isSSR }) => {
         }
       });
 
-      it("prevents body scroll while open and restores when closed", () => {
+      it("portals once to custom portalTarget without double-portaling", () => {
+        const portalHost = getDocument().createElement("div");
+        getDocument().body.appendChild(portalHost);
+
+        try {
+          setup(() =>
+            Dialog({
+              id: "portal-target-dialog",
+              defaultOpen: true,
+              portalTarget: portalHost,
+              trigger: "Open",
+              content: "Portaled Body",
+            }),
+          );
+
+          const contents = getDocument().querySelectorAll("[data-component='Dialog'][data-part='Content']");
+          expect(contents.length).toBe(1);
+          expect(contents[0].parentElement).toBe(portalHost);
+        } finally {
+          portalHost.remove();
+        }
+      });
+
+      it("handles controlled open with writable Value, read-only DerivedValue, and static boolean without desync", () => {
+        // 1. Writable Value<boolean>
+        const writableOpen = createValue(false);
+        const onChangeWritable = vi.fn();
+        const root1 = setup(() =>
+          Dialog({
+            id: "controlled-writable",
+            open: writableOpen,
+            onOpenChange: onChangeWritable,
+            trigger: "Open Writable",
+            content: "Writable Body",
+          }),
+        );
+
+        const trigger1 = root1.querySelector("[data-part='Trigger']") as HTMLButtonElement;
+        trigger1.click();
+        expect(writableOpen()).toBe(true);
+        expect(onChangeWritable).toHaveBeenCalledWith(true);
+        expect(getDocument().querySelector("#controlled-writable-content")).not.toBeNull();
+
+        writableOpen(false);
+        expect(getDocument().querySelector("#controlled-writable-content")).toBeNull();
+        unmount?.();
+        target?.remove();
+
+        // 2. Read-only DerivedValue<boolean>
+        const source = createValue(false);
+        const derivedOpen = source.as((v) => v);
+        const onChangeDerived = vi.fn();
+        const root2 = setup(() =>
+          Dialog({
+            id: "controlled-derived",
+            open: derivedOpen,
+            onOpenChange: onChangeDerived,
+            trigger: "Open Derived",
+            content: "Derived Body",
+          }),
+        );
+
+        const trigger2 = root2.querySelector("[data-part='Trigger']") as HTMLButtonElement;
+        // Clicking requests open via onOpenChange, does NOT desync internal state while derivedOpen() is false
+        trigger2.click();
+        expect(onChangeDerived).toHaveBeenCalledWith(true);
+        expect(getDocument().querySelector("#controlled-derived-content")).toBeNull();
+
+        // Parent accepts and updates source -> opens cleanly
+        source(true);
+        expect(getDocument().querySelector("#controlled-derived-content")).not.toBeNull();
+        unmount?.();
+        target?.remove();
+
+        // 3. Static boolean
+        const onChangeStatic = vi.fn();
+        const root3 = setup(() =>
+          Dialog({
+            id: "controlled-static",
+            open: false,
+            onOpenChange: onChangeStatic,
+            trigger: "Open Static",
+            content: "Static Body",
+          }),
+        );
+
+        const trigger3 = root3.querySelector("[data-part='Trigger']") as HTMLButtonElement;
+        trigger3.click();
+        expect(onChangeStatic).toHaveBeenCalledWith(true);
+        expect(getDocument().querySelector("#controlled-static-content")).toBeNull();
+      });
+
+      it("manages focus scope, restores focus to trigger on close, and clears user refs", () => {
+        const triggerRef = createRef<HTMLButtonElement>();
+        const contentRef = createRef<HTMLDivElement>();
+
+        setup(() =>
+          Dialog({
+            id: "focus-dialog",
+            defaultOpen: false,
+            trigger: "Open Focus Dialog",
+            triggerProps: { ref: triggerRef },
+            content: "Focus Body",
+            contentProps: { ref: contentRef },
+          }),
+        );
+
+        const trigger = triggerRef()!;
+        expect(trigger).not.toBeNull();
+        expect(contentRef()).toBeNull();
+
+        trigger.focus();
+        trigger.click();
+
+        const content = contentRef();
+        expect(content).not.toBeNull();
+        // Focus trap sentinels inserted when modal
+        expect(content!.querySelectorAll("[data-focus-trap]").length).toBe(2);
+
+        // Close via CloseButton -> restores focus to trigger and clears contentRef
+        const closeBtn = content!.querySelector("[data-part='CloseButton']") as HTMLButtonElement;
+        closeBtn.click();
+
+        expect(contentRef()).toBeNull();
+        expect(getDocument().activeElement).toBe(trigger);
+      });
+
+      it("reacts to dynamic isModal for aria-hidden outside hiding and focus trapping", () => {
+        const outsideSibling = getDocument().createElement("div");
+        outsideSibling.id = "outside-sibling";
+        outsideSibling.textContent = "Background content";
+        getDocument().body.appendChild(outsideSibling);
+
+        try {
+          const isModal = createValue(true);
+          let dlgInstance!: ReturnType<typeof createDialog>;
+
+          setup(() => {
+            dlgInstance = createDialog({ id: "modal-reactive-dialog", defaultOpen: false, isModal });
+            return dlgInstance.Root({}, [
+              dlgInstance.Trigger({}, "Open"),
+              dlgInstance.Portal({}, [dlgInstance.Overlay({}), dlgInstance.Content({}, "Body")]),
+            ]);
+          });
+
+          expect(outsideSibling.getAttribute("aria-hidden")).toBeNull();
+
+          dlgInstance.open();
+          expect(outsideSibling.getAttribute("aria-hidden")).toBe("true");
+          expect(dlgInstance.contentRef()?.querySelectorAll("[data-focus-trap]").length).toBe(2);
+
+          // Toggle modal off while open -> unhides outside & detaches trap sentinels
+          isModal(false);
+          expect(outsideSibling.getAttribute("aria-hidden")).toBeNull();
+          expect(dlgInstance.contentRef()?.querySelectorAll("[data-focus-trap]").length).toBe(0);
+
+          // Toggle modal back on while open -> hides outside & reattaches trap sentinels
+          isModal(true);
+          expect(outsideSibling.getAttribute("aria-hidden")).toBe("true");
+          expect(dlgInstance.contentRef()?.querySelectorAll("[data-focus-trap]").length).toBe(2);
+
+          // Close -> unhides outside
+          dlgInstance.close();
+          expect(outsideSibling.getAttribute("aria-hidden")).toBeNull();
+        } finally {
+          outsideSibling.remove();
+        }
+      });
+
+      it("prevents body scroll while open, reacts to preventScroll, and restores when closed", () => {
         getDocument().body.style.overflow = "visible";
 
+        const preventScroll = createValue(true);
         let dlgInstance!: ReturnType<typeof createDialog>;
         setup(() => {
-          dlgInstance = createDialog({ id: "scroll-dialog", defaultOpen: false });
+          dlgInstance = createDialog({ id: "scroll-dialog", defaultOpen: false, preventScroll });
           return dlgInstance.Root({}, [dlgInstance.Trigger({}, "Trigger"), dlgInstance.Content({}, "Content")]);
         });
 
         expect(getDocument().body.style.overflow).toBe("visible");
 
         dlgInstance.open();
+        expect(getDocument().body.style.overflow).toBe("hidden");
+
+        preventScroll(false);
+        expect(getDocument().body.style.overflow).toBe("visible");
+
+        preventScroll(true);
         expect(getDocument().body.style.overflow).toBe("hidden");
 
         dlgInstance.close();

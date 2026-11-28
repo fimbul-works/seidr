@@ -1,5 +1,36 @@
-import { createRef, createValue, isValue, unwrapValue, useId, wrapValue } from "@fimbul-works/seidr";
+import {
+  type CleanupFunction,
+  createRef,
+  createValue,
+  isObservable,
+  type ObservableValue,
+  type ReactiveValue,
+  useId,
+  type Value,
+} from "@fimbul-works/seidr";
+import { createDisclosureState } from "../utils/disclosure.js";
+import { mapReactive } from "../utils/reactive.js";
 import type { UseDialogProps, UseDialogResult } from "./types.js";
+
+const createSlotIdRegistrar =
+  (target: Value<string | undefined>) =>
+  (newId: ReactiveValue<string> | ObservableValue<string | undefined>): CleanupFunction => {
+    if (isObservable<string | undefined>(newId)) {
+      const unbind = newId.bind((val) => {
+        target(val);
+      });
+      return () => {
+        unbind();
+        target(undefined);
+      };
+    }
+    target(newId);
+    return () => {
+      if (target() === newId) {
+        target(undefined);
+      }
+    };
+  };
 
 /**
  * Headless reactive coordinator for Dialog components.
@@ -11,63 +42,61 @@ export function useDialog(props: UseDialogProps = {}): UseDialogResult {
     open: openProp,
     onOpenChange,
     isModal: isModalProp = true,
-    closeOnOutsideClick = true,
-    closeOnEscapeKeyDown = true,
+    closeOnOutsideClick: closeOnOutsideClickProp = true,
+    closeOnEscapeKeyDown: closeOnEscapeKeyDownProp = true,
     preventScroll: preventScrollProp,
     portal = true,
     portalTarget,
   } = props;
 
-  const id = customId ?? useId("Dialog");
+  const id: ReactiveValue<string> = customId ?? useId("Dialog");
 
-  const contentId = createValue<string>(`${id}-content`).as((v) => v);
-  const titleId = createValue<string>(`${id}-title`).as((v) => v);
-  const descriptionId = createValue<string>(`${id}-description`).as((v) => v);
+  const disclosure = createDisclosureState({
+    open: openProp,
+    defaultOpen,
+    onOpenChange,
+  });
+
+  const contentId = createValue<string | undefined>(undefined, { hydrate: false });
+  const titleId = createValue<string | undefined>(undefined, { hydrate: false });
+  const descriptionId = createValue<string | undefined>(undefined, { hydrate: false });
+
+  const registerContentId = createSlotIdRegistrar(contentId);
+  const registerTitleId = createSlotIdRegistrar(titleId);
+  const registerDescriptionId = createSlotIdRegistrar(descriptionId);
 
   const triggerRef = createRef<HTMLElement>();
   const overlayRef = createRef<HTMLElement>();
   const contentRef = createRef<HTMLElement>();
 
-  const isModal = wrapValue(isModalProp).as((m) => Boolean(m));
-  const preventScroll = wrapValue(preventScrollProp ?? isModalProp).as((p) => Boolean(p));
-
-  const isOpenState = createValue<boolean>(unwrapValue(openProp) ?? defaultOpen);
-  if (openProp !== undefined && isValue(openProp)) {
-    openProp.watch((val) => {
-      isOpenState(val);
-    });
-  }
-
-  const setOpen = (next: boolean) => {
-    if (isOpenState() === next) {
-      return;
-    }
-    if (openProp === undefined || isValue(openProp)) {
-      isOpenState(next);
-    }
-    onOpenChange?.(next);
-  };
-
-  const open = () => setOpen(true);
-  const close = () => setOpen(false);
-  const toggle = () => setOpen(!isOpenState());
+  const isModal: ReactiveValue<boolean> = mapReactive(isModalProp, Boolean);
+  const closeOnOutsideClick: ReactiveValue<boolean> = mapReactive(closeOnOutsideClickProp, Boolean);
+  const closeOnEscapeKeyDown: ReactiveValue<boolean> = mapReactive(closeOnEscapeKeyDownProp, Boolean);
+  const preventScroll: ReactiveValue<boolean> =
+    preventScrollProp !== undefined ? mapReactive(preventScrollProp, Boolean) : isModal;
 
   return {
     id,
-    isOpen: isOpenState.as((v) => v),
+    isOpen: disclosure.isOpen,
+    setIsOpen: disclosure.setIsOpen,
+    dataset: disclosure.dataset,
     isModal,
     closeOnOutsideClick,
+    closeOnEscapeKeyDown,
     preventScroll,
     portal,
     portalTarget,
     contentId,
     titleId,
     descriptionId,
+    registerContentId,
+    registerTitleId,
+    registerDescriptionId,
     triggerRef,
     overlayRef,
     contentRef,
-    open,
-    close,
-    toggle,
+    open: disclosure.open,
+    close: disclosure.close,
+    toggle: disclosure.toggle,
   };
 }

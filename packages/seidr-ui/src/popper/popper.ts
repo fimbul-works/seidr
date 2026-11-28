@@ -5,9 +5,8 @@ import type { PopperProps, PopperRootProps } from "./types.js";
 /**
  * All-in-One Popper component factory (Tier 1).
  */
-export function PopperFactory<T extends keyof SeidrElementTagNameMap = "div">(
+function PopperFactory<T extends keyof SeidrElementTagNameMap = "div">(
   props: PopperProps<T> = {} as PopperProps<T>,
-  children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
   const {
     as = "div" as T,
@@ -31,6 +30,8 @@ export function PopperFactory<T extends keyof SeidrElementTagNameMap = "div">(
     positionerProps,
     arrowProps,
     showArrow = false,
+    children,
+    content,
     id,
     ...rest
   } = props;
@@ -60,11 +61,12 @@ export function PopperFactory<T extends keyof SeidrElementTagNameMap = "div">(
     positionerChildren.push(popper.Arrow(arrowProps));
   }
 
-  if (children) {
-    if (Array.isArray(children)) {
-      positionerChildren.push(...children);
+  const floatingContent = children !== undefined ? children : content;
+  if (floatingContent !== undefined) {
+    if (Array.isArray(floatingContent)) {
+      positionerChildren.push(...floatingContent);
     } else {
-      positionerChildren.push(children);
+      positionerChildren.push(floatingContent);
     }
   }
 

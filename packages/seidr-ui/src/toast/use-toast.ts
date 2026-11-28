@@ -1,8 +1,9 @@
-import { createValue, inClient, mergeValues, onUnmounted, useId, wrapValue } from "@fimbul-works/seidr";
+import { createValue, inClient, isObservable, onUnmounted, unwrapValue, useId } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_TOAST } from "../constants.js";
+import { combineReactive, mapReactive } from "../utils/reactive.js";
 import { TOAST_INTL_TRANSLATIONS } from "./toast.intl.js";
 import { toastStore } from "./toast-store.js";
-import type { ToastPriority, ToastSwipeDirection, UseToastOptions, UseToastResult } from "./types.js";
+import type { UseToastOptions, UseToastResult } from "./types.js";
 
 /**
  * Headless state and logic coordinator for an individual Toast item.
@@ -13,7 +14,7 @@ export function useToast(options: UseToastOptions): UseToastResult {
     toastId,
     region,
     translations = TOAST_INTL_TRANSLATIONS,
-    priority: rawPriority = "high",
+    priority = "high",
     duration: rawDuration,
     persistent: rawPersistent = false,
     onPause,
@@ -29,42 +30,30 @@ export function useToast(options: UseToastOptions): UseToastResult {
   const id = customId ?? useId(dataComponent);
 
   const isOpenState = createValue(true, { hydrate: false });
-  const isOpen = isOpenState.as((v) => v);
-
   const titleIdState = createValue<string | undefined>(undefined, { hydrate: false });
-  const titleId = titleIdState.as((v) => v);
-
   const descriptionIdState = createValue<string | undefined>(undefined, { hydrate: false });
-  const descriptionId = descriptionIdState.as((v) => v);
 
   const initialIsUpdated = Boolean(toastStore.get(toastId)?.update);
   const isAnimationEnabledState = createValue(!initialIsUpdated, { hydrate: false });
-  const isAnimationEnabled = isAnimationEnabledState.as((v) => v);
 
-  const priority = wrapValue(rawPriority).as((p): ToastPriority => p);
-  const isPersistent = wrapValue(rawPersistent).as((p) => Boolean(p));
+  const isPersistent = mapReactive(rawPersistent, Boolean);
 
-  const customDuration = wrapValue(rawDuration);
-  const duration = mergeValues(
-    () => {
-      const override = customDuration();
-      if (override !== undefined) {
-        return Number(override);
-      }
-      return region ? region.duration() : 5000;
-    },
-    { parents: region ? [customDuration, region.duration] : [customDuration] },
-  );
+  const duration = combineReactive([rawDuration, region?.duration], () => {
+    const override = unwrapValue(rawDuration);
+    if (override !== undefined) {
+      return Number(override);
+    }
+    return region ? unwrapValue(region.duration) : 5000;
+  });
 
-  const swipeDirection = region ? region.swipeDirection : wrapValue<ToastSwipeDirection>("right").as((d) => d);
-  const swipeThreshold = region ? region.swipeThreshold : wrapValue(50).as((t) => t);
+  const swipeDirection = region ? region.swipeDirection : "right";
+  const swipeThreshold = region ? region.swipeThreshold : 50;
 
-  const lifeTimeState = createValue(100, { hydrate: false });
-  const lifeTime = lifeTimeState.as((v) => v);
+  const isPaused = () => region?.isPaused() ?? false;
 
   let closeTimerId: ReturnType<typeof setTimeout> | undefined;
   let closeTimerStartTime = Date.now();
-  let closeTimerRemainingTime = duration();
+  let closeTimerRemainingTime = unwrapValue(duration);
 
   const clearTimer = () => {
     if (closeTimerId !== undefined) {
@@ -83,7 +72,7 @@ export function useToast(options: UseToastOptions): UseToastResult {
 
   const startTimer = (ms: number) => {
     inClient(() => {
-      if (!ms || ms <= 0 || isPersistent()) {
+      if (!isOpenState() || !ms || ms <= 0 || unwrapValue(isPersistent)) {
         return;
       }
       clearTimer();
@@ -94,7 +83,7 @@ export function useToast(options: UseToastOptions): UseToastResult {
 
   const pauseTimer = () => {
     inClient(() => {
-      if (isPersistent()) return;
+      if (unwrapValue(isPersistent) || closeTimerId === undefined) return;
       const elapsedTime = Math.max(0, Date.now() - closeTimerStartTime);
       closeTimerRemainingTime = Math.max(0, closeTimerRemainingTime - elapsedTime);
       clearTimer();
@@ -104,25 +93,43 @@ export function useToast(options: UseToastOptions): UseToastResult {
 
   const resumeTimer = () => {
     inClient(() => {
-      if (isPersistent()) return;
+      if (!isOpenState() || unwrapValue(isPersistent) || isPaused()) return;
       startTimer(closeTimerRemainingTime);
       onResume?.();
     });
   };
 
   inClient(() => {
-    // Start initial timer if not paused
-    if (isOpenState() && !(region?.isPaused() ?? false)) {
-      closeTimerRemainingTime = duration();
+    // Start initial timer if not paused and not persistent
+    if (isOpenState() && !isPaused() && !unwrapValue(isPersistent)) {
+      closeTimerRemainingTime = unwrapValue(duration);
       startTimer(closeTimerRemainingTime);
     }
 
-    const unwatchDuration = duration.watch((newDuration) => {
-      closeTimerRemainingTime = newDuration;
-      if (isOpenState() && !(region?.isPaused() ?? false)) {
-        startTimer(newDuration);
-      }
-    });
+    const unwatchDuration = isObservable(duration)
+      ? duration.watch((newDuration) => {
+          closeTimerRemainingTime = newDuration;
+          if (isOpenState() && !isPaused() && !unwrapValue(isPersistent)) {
+            startTimer(newDuration);
+          } else {
+            clearTimer();
+          }
+        })
+      : undefined;
+
+    const unwatchPersistent = isObservable(isPersistent)
+      ? isPersistent.watch((persistentVal) => {
+          if (persistentVal) {
+            if (closeTimerId !== undefined) {
+              const elapsedTime = Math.max(0, Date.now() - closeTimerStartTime);
+              closeTimerRemainingTime = Math.max(0, closeTimerRemainingTime - elapsedTime);
+              clearTimer();
+            }
+          } else if (isOpenState() && !isPaused()) {
+            startTimer(closeTimerRemainingTime);
+          }
+        })
+      : undefined;
 
     const unwatchPaused = region?.isPaused.watch((paused) => {
       if (paused) {
@@ -132,16 +139,24 @@ export function useToast(options: UseToastOptions): UseToastResult {
       }
     });
 
+    let isTrackedInStore = toastStore.get(toastId) !== undefined;
     const unwatchStore = toastStore.toasts.watch((list) => {
       const current = list.find((t) => t.id === toastId);
-      if (current?.dismiss) {
+      if (current) {
+        isTrackedInStore = true;
+        if (current.dismiss) {
+          close();
+        }
+      } else if (isTrackedInStore) {
+        isTrackedInStore = false;
         close();
       }
     });
 
     onUnmounted(() => {
       clearTimer();
-      unwatchDuration();
+      unwatchDuration?.();
+      unwatchPersistent?.();
       unwatchPaused?.();
       unwatchStore();
     });
@@ -165,16 +180,15 @@ export function useToast(options: UseToastOptions): UseToastResult {
     dataComponent,
     translations,
     region,
-    isOpen,
+    isOpen: isOpenState,
     priority,
     duration,
     isPersistent,
-    isAnimationEnabled,
+    isAnimationEnabled: isAnimationEnabledState,
     swipeDirection,
     swipeThreshold,
-    lifeTime,
-    titleId,
-    descriptionId,
+    titleId: titleIdState,
+    descriptionId: descriptionIdState,
     closeTimerStartTime: () => closeTimerStartTime,
     close,
     generateId,

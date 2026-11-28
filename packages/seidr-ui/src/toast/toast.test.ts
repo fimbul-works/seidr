@@ -1,4 +1,4 @@
-import { createComponent, mount, type SeidrChild } from "@fimbul-works/seidr";
+import { createComponent, createRef, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -273,12 +273,235 @@ describeDualMode("Toast", ({ getDocument, isSSR }) => {
 
     showTestToast({ title: "Portaled Toast!" });
 
-    // Region should not be inside the app root container, but directly in document.body
+    // Region should never render inside the app root container when portaled
     expect(root.querySelector("#portaled-toast-region")).toBeNull();
-    const portaledRegion = doc.body.querySelector("#portaled-toast-region") as HTMLElement;
-    expect(portaledRegion).not.toBeNull();
-    expect(portaledRegion.parentElement).toBe(doc.body);
-    expect(portaledRegion.textContent).toContain("Portaled Toast!");
+    const portaledRegion = doc.body.querySelector("#portaled-toast-region") as HTMLElement | null;
+
+    if (isSSR) {
+      // Core Portal is client-only and skips rendering portaled content on SSR
+      expect(portaledRegion).toBeNull();
+    } else {
+      expect(portaledRegion).not.toBeNull();
+      expect(portaledRegion?.parentElement).toBe(doc.body);
+      expect(portaledRegion?.textContent).toContain("Portaled Toast!");
+    }
+  });
+
+  it("should not leak dismissed entries in toastStore on toaster.dismiss and toaster.clear", () => {
+    const root = setup(() => ToastRegion({ limit: 1 }));
+
+    const id1 = showTestToast({ title: "Visible Toast", persistent: true });
+    const id2 = showTestToast({ title: "Queued Toast", persistent: true });
+
+    expect(toaster.toasts().length).toBe(2);
+    expect(toaster.isActive(id1)).toBe(true);
+    expect(toaster.isActive(id2)).toBe(true);
+    expect(root.querySelectorAll("[role='status']").length).toBe(1);
+
+    // Dismissing the visible toast removes it from toastStore immediately (no leak) and promotes queued toast
+    toaster.dismiss(id1);
+    expect(toaster.toasts().length).toBe(1);
+    expect(toaster.get(id1)).toBeUndefined();
+    expect(toaster.isActive(id1)).toBe(false);
+    expect(toaster.toasts()[0]?.id).toBe(id2);
+    expect(root.querySelector("[data-part='Title']")?.textContent).toBe("Queued Toast");
+
+    // Dismissing the remaining toast leaves toastStore completely empty
+    toaster.dismiss(id2);
+    expect(toaster.toasts().length).toBe(0);
+    expect(toaster.get(id2)).toBeUndefined();
+    expect(root.querySelectorAll("[role='status']").length).toBe(0);
+
+    // Add more toasts and clear them
+    showTestToast({ title: "Batch 1", persistent: true });
+    showTestToast({ title: "Batch 2", persistent: true });
+    expect(toaster.toasts().length).toBe(2);
+
+    toaster.clear();
+    expect(toaster.toasts().length).toBe(0);
+    expect(root.querySelectorAll("[role='status']").length).toBe(0);
+  });
+
+  it("should respect e.defaultPrevented in ToastCloseButton and ToastRoot keydown", () => {
+    if (isSSR) return;
+
+    const root = setup(() => ToastRegion({}));
+    toaster.show(({ toastId, region }) =>
+      Toast({
+        toastId,
+        region,
+        title: "Guarded Toast",
+        persistent: true,
+        rootProps: {
+          onkeydown: (e) => e.preventDefault(),
+        },
+        closeButtonProps: {
+          onclick: (e) => e.preventDefault(),
+        },
+      }),
+    );
+
+    const toastEl = root.querySelector("[role='status']") as HTMLElement;
+    const closeBtn = root.querySelector("[data-part='CloseButton']") as HTMLButtonElement;
+
+    toastEl.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    expect(root.querySelectorAll("[role='status']").length).toBe(1);
+
+    closeBtn.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    expect(root.querySelectorAll("[role='status']").length).toBe(1);
+  });
+
+  it("should respect e.defaultPrevented on swipeEnd and not leak click suppressor after swipe cancel", () => {
+    if (isSSR) return;
+
+    const root = setup(() => ToastRegion({ swipeDirection: "right", swipeThreshold: 50 }));
+    let preventSwipeEnd = true;
+
+    showTestToast({
+      persistent: true,
+      onSwipeEnd: (e) => {
+        if (preventSwipeEnd) {
+          e.preventDefault();
+        }
+      },
+    });
+
+    const toastEl = root.querySelector("[role='status']") as HTMLElement;
+    const closeBtn = root.querySelector("[data-part='CloseButton']") as HTMLButtonElement;
+
+    const makePointerEvent = (type: string, clientX: number) =>
+      new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX, clientY: 0 });
+
+    // 1. Swipe past threshold with preventDefault() -> should NOT close
+    toastEl.dispatchEvent(makePointerEvent("pointerdown", 0));
+    toastEl.dispatchEvent(makePointerEvent("pointermove", 10));
+    toastEl.dispatchEvent(makePointerEvent("pointermove", 80));
+    expect(toastEl.style.getPropertyValue("--seidr-toast-swipe-move-x")).toBe("80px");
+    toastEl.dispatchEvent(makePointerEvent("pointerup", 80));
+
+    expect(root.querySelectorAll("[role='status']").length).toBe(1);
+    expect(toastEl.style.getPropertyValue("--seidr-toast-swipe-move-x")).toBe("");
+
+    // 2. Swipe below threshold (cancel) without a follow-up ghost click -> next legitimate click must NOT be eaten
+    toastEl.dispatchEvent(makePointerEvent("pointerdown", 0));
+    toastEl.dispatchEvent(makePointerEvent("pointermove", 10));
+    toastEl.dispatchEvent(makePointerEvent("pointermove", 25));
+    toastEl.dispatchEvent(makePointerEvent("pointerup", 25));
+    expect(toastEl.getAttribute("data-swipe")).toBe("cancel");
+
+    // Advance macrotask timer so the ghost-click suppressor auto-cleans
+    vi.advanceTimersByTime(0);
+
+    const clickEvent = new MouseEvent("click", { bubbles: true, cancelable: true });
+    closeBtn.dispatchEvent(clickEvent);
+    expect(clickEvent.defaultPrevented).toBe(false);
+    expect(root.querySelectorAll("[role='status']").length).toBe(0);
+
+    // 3. Swipe past threshold without preventDefault() -> closes toast
+    preventSwipeEnd = false;
+    showTestToast({ persistent: true });
+    const toastEl2 = root.querySelector("[role='status']") as HTMLElement;
+    toastEl2.dispatchEvent(makePointerEvent("pointerdown", 0));
+    toastEl2.dispatchEvent(makePointerEvent("pointermove", 10));
+    toastEl2.dispatchEvent(makePointerEvent("pointermove", 80));
+    toastEl2.dispatchEvent(makePointerEvent("pointerup", 80));
+    expect(root.querySelectorAll("[role='status']").length).toBe(0);
+  });
+
+  it("should watch reactive persistent changes and pause/resume auto-dismiss", () => {
+    if (isSSR) return;
+
+    const persistent = createValue(true);
+    const root = setup(() => ToastRegion({ duration: 1000 }));
+
+    showTestToast({ persistent });
+    expect(root.querySelectorAll("[role='status']").length).toBe(1);
+
+    // Remains open while persistent is true
+    vi.advanceTimersByTime(2000);
+    expect(root.querySelectorAll("[role='status']").length).toBe(1);
+
+    // Turning persistent off starts auto-dismiss countdown
+    persistent(false);
+    vi.advanceTimersByTime(500);
+    expect(root.querySelectorAll("[role='status']").length).toBe(1);
+
+    // Turning persistent back on pauses auto-dismiss countdown
+    persistent(true);
+    vi.advanceTimersByTime(2000);
+    expect(root.querySelectorAll("[role='status']").length).toBe(1);
+
+    // Turning persistent off resumes with remaining ~500ms
+    persistent(false);
+    vi.advanceTimersByTime(500);
+    expect(root.querySelectorAll("[role='status']").length).toBe(0);
+  });
+
+  it("should update --seidr-toast-progress-fill-width, preserve user styles, and reset on duration change", () => {
+    if (isSSR) return;
+
+    const duration = createValue(1000);
+    const root = setup(() => ToastRegion({}));
+
+    toaster.show(({ toastId, region }) =>
+      Toast({
+        toastId,
+        region,
+        title: "Progress Toast",
+        duration,
+        showProgress: true,
+        progressFillProps: {
+          style: { opacity: "0.75" },
+        },
+      }),
+    );
+
+    const fillEl = root.querySelector("[data-part='ProgressFill']") as HTMLElement;
+    expect(fillEl.style.opacity).toBe("0.75");
+    expect(fillEl.style.getPropertyValue("--seidr-toast-progress-fill-width")).toBe("100%");
+
+    vi.advanceTimersByTime(500);
+    const midWidth = Number.parseInt(fillEl.style.getPropertyValue("--seidr-toast-progress-fill-width"), 10);
+    expect(midWidth).toBeLessThan(70);
+    expect(midWidth).toBeGreaterThan(20);
+
+    // Changing duration resets progress fill cleanly back to 100%
+    duration(2000);
+    expect(fillEl.style.getPropertyValue("--seidr-toast-progress-fill-width")).toBe("100%");
+
+    vi.advanceTimersByTime(2000);
+    expect(root.querySelectorAll("[role='status']").length).toBe(0);
+  });
+
+  it("should forward refs on ToastList and ToastRoot and clear them on unmount", () => {
+    let listRef!: ReturnType<typeof createRef<HTMLOListElement>>;
+    let toastRef!: ReturnType<typeof createRef<HTMLLIElement>>;
+
+    const root = setup(() => {
+      listRef = createRef<HTMLOListElement>();
+      return ToastRegion({ listProps: { ref: listRef } });
+    });
+    expect(listRef()).toBe(root.querySelector("[data-part='List']"));
+
+    const id = toaster.show(({ toastId, region }) => {
+      toastRef = createRef<HTMLLIElement>();
+      return Toast({
+        toastId,
+        region,
+        title: "Ref Toast",
+        persistent: true,
+        rootProps: { ref: toastRef },
+      });
+    });
+
+    expect(toastRef()).toBe(root.querySelector("[role='status']"));
+
+    toaster.dismiss(id);
+    expect(toastRef()).toBeNull();
+
+    unmount?.();
+    unmount = undefined;
+    expect(listRef()).toBeNull();
   });
 
   it("should pass axe accessibility checks", async () => {

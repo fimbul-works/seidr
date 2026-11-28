@@ -1,13 +1,16 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   mergeStyleProps,
-  mergeValues,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
+  unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_PART_REGION } from "../constants.js";
+import { extractARIAProps } from "../utils/aria.js";
+import { combineReactive, toDataAttr } from "../utils/reactive.js";
 import type { ToastRegionRootProps } from "./types.js";
 
 /**
@@ -25,40 +28,37 @@ export function ToastRegionRoot<T extends keyof SeidrElementTagNameMap = "div">(
     tabIndex = -1,
     style: userStyle,
     dataComponent,
-    ariaLabel,
-    "aria-label": ariaLabelHyphen,
-    ariaLabelledBy,
-    "aria-labelledby": ariaLabelledByHyphen,
-    ariaDescribedBy,
-    "aria-describedby": ariaDescribedByHyphen,
-    ...rest
+    ...rawRest
   } = props;
 
   if (!region) {
     throw new SeidrError("ToastRegionRoot requires a ToastRegion instance coordinator");
   }
 
-  const pointerEvents = mergeValues(() => (region.hasToasts() ? (region.topLayer() ? "auto" : undefined) : "none"), {
-    parents: [region.hasToasts, region.topLayer],
-  });
+  const [ariaProps, rest] = extractARIAProps(rawRest);
 
-  const topLayerAttr = region.topLayer.as((isTop) => (isTop ? "" : undefined));
+  const pointerEvents = combineReactive([region.hasToasts, region.topLayer], () =>
+    region.hasToasts() ? (unwrapValue(region.topLayer) ? "auto" : undefined) : "none",
+  );
+
+  const topLayerAttr = toDataAttr(region.topLayer);
 
   return $<T>(
     as,
     {
+      ...rest,
       id: customId ?? region.id,
       role,
       tabIndex,
-      ariaLabel: ariaLabel ?? ariaLabelHyphen ?? region.ariaLabel,
-      ariaLabelledby: ariaLabelledBy ?? ariaLabelledByHyphen,
-      ariaDescribedby: ariaDescribedBy ?? ariaDescribedByHyphen,
+      ariaLabel: ariaProps.ariaLabel ?? region.ariaLabel,
+      ...(!isUndef(ariaProps.ariaLabelledBy) ? { ariaLabelledBy: ariaProps.ariaLabelledBy } : {}),
+      ...(!isUndef(ariaProps.ariaDescribedBy) ? { ariaDescribedBy: ariaProps.ariaDescribedBy } : {}),
+      ...(!isUndef(ariaProps.ariaErrorMessage) ? { ariaErrorMessage: ariaProps.ariaErrorMessage } : {}),
       dataTopLayer: topLayerAttr,
       dataSeidrTopLayer: topLayerAttr,
       dataComponent: dataComponent ?? region.dataComponent,
       dataPart: DATA_PART_REGION,
       style: mergeStyleProps({ pointerEvents }, userStyle),
-      ...rest,
     } as SeidrElementProps<T>,
     children,
   );

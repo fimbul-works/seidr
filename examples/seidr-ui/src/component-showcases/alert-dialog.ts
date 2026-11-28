@@ -41,7 +41,7 @@ export const AlertDialogShowcase = createComponent(() => {
                   {
                     type: "button",
                     className: "alert-dialog-btn-cancel",
-                    onclick: (e) => {
+                    onclick: () => {
                       // Close using closest or data attribute
                       const closeBtn = document.querySelector(
                         "#delete-repo-alert-content [data-part='CloseButton']",

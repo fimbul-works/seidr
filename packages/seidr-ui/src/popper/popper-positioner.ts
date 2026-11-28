@@ -1,8 +1,12 @@
-import { isFn } from "@fimbul-works/hvat";
 import {
   $,
+  composeRefs,
   createRef,
+  getComponentScope,
+  isRef,
   mergeStyleProps,
+  onUnmounted,
+  type ReactiveStyleDeclaration,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -32,25 +36,32 @@ export function PopperPositioner<T extends keyof SeidrElementTagNameMap = "div">
   }
 
   const internalRef = createRef<SeidrElementTagNameMap[T]>();
+  const mergedRef = isRef(userRef) ? composeRefs(internalRef, userRef) : internalRef;
 
   internalRef.bind((el) => {
-    if (userRef && el && isFn(userRef)) {
-      Reflect.apply(userRef, null, [el]);
-    }
     popper.positionerRef(el);
   });
 
-  const baseStyle: Record<string, string | number> = {
+  if (getComponentScope()) {
+    onUnmounted(() => {
+      popper.positionerRef(null);
+      if (isRef(userRef)) {
+        userRef(null);
+      }
+    });
+  }
+
+  const baseStyle: ReactiveStyleDeclaration = {
     position: "absolute",
-    top: 0,
-    left: 0,
+    top: "0",
+    left: "0",
     minWidth: "max-content",
   };
 
   return $(
     as,
     {
-      ref: internalRef,
+      ref: mergedRef,
       dataComponent,
       dataPart: DATA_PART_POSITIONER,
       dataPopperPositioner: "",

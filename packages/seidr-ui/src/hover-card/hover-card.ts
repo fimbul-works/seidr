@@ -1,13 +1,13 @@
-import { createComponent, type SeidrChild, type SeidrElementTagNameMap } from "@fimbul-works/seidr";
+import { isUndef } from "@fimbul-works/hvat";
+import { createComponent, type SeidrElementTagNameMap } from "@fimbul-works/seidr";
 import { createHoverCard } from "./create-hover-card.js";
 import type { HoverCardProps, HoverCardRootProps } from "./types.js";
 
 /**
  * All-in-One accessible HoverCard component factory (Tier 1).
  */
-export function HoverCardFactory<T extends keyof SeidrElementTagNameMap = "div">(
+function HoverCardFactory<T extends keyof SeidrElementTagNameMap = "div">(
   props: HoverCardProps<T> = {} as HoverCardProps<T>,
-  children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
   const {
     as = "div" as T,
@@ -18,6 +18,9 @@ export function HoverCardFactory<T extends keyof SeidrElementTagNameMap = "div">
     disabled,
     content,
     showArrow = false,
+    portal,
+    portalTarget,
+    portalProps,
     rootProps = {},
     triggerProps = {},
     contentProps = {},
@@ -26,11 +29,22 @@ export function HoverCardFactory<T extends keyof SeidrElementTagNameMap = "div">
     ...hoverCardOptions
   } = props;
 
-  const hoverCard = createHoverCard(hoverCardOptions);
-  const resolvedContent = content ?? children ?? propsChildren;
+  const hoverCard = createHoverCard({
+    portalTarget,
+    ...hoverCardOptions,
+  });
+
+  const resolvedContent = !isUndef(content) ? content : propsChildren;
+  const contentEl = hoverCard.Content(contentProps, [resolvedContent, showArrow ? hoverCard.Arrow(arrowProps) : null]);
+
+  const shouldPortal =
+    portal ?? portalProps?.portal ?? Boolean(portalTarget ?? portalProps?.target ?? portalProps?.mount);
+  const renderedContent = shouldPortal
+    ? hoverCard.Portal({ target: portalTarget, ...portalProps, portal: true }, contentEl)
+    : contentEl;
 
   return hoverCard.Root<T>({ as, ...rootProps } as Omit<HoverCardRootProps<T>, "instance">, [
-    trigger !== undefined
+    !isUndef(trigger)
       ? hoverCard.Trigger(
           {
             href,
@@ -42,7 +56,7 @@ export function HoverCardFactory<T extends keyof SeidrElementTagNameMap = "div">
           trigger,
         )
       : null,
-    hoverCard.Content(contentProps, [resolvedContent, showArrow ? hoverCard.Arrow(arrowProps) : null]),
+    renderedContent,
   ]);
 }
 

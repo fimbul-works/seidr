@@ -1,18 +1,9 @@
-import {
-  createRef,
-  createValue,
-  getDocument,
-  inClient,
-  isServer,
-  isValue,
-  onUnmounted,
-  unwrapValue,
-  useId,
-} from "@fimbul-works/seidr";
+import { createRef, getComponentScope, getDocument, inClient, onUnmounted, useId } from "@fimbul-works/seidr";
 import { getEventPoint, getSafePolygon, isPointInPolygon } from "../popper/polygon.js";
 import type { Placement } from "../popper/types.js";
 import { usePopper } from "../popper/use-popper.js";
-import { contains } from "../utils/dom.js";
+import { createDisclosureState } from "../utils/disclosure.js";
+import { containsComposed, getEventTarget } from "../utils/dom.js";
 import type { UseHoverCardOptions, UseHoverCardResult } from "./types.js";
 
 /**
@@ -27,7 +18,7 @@ export function useHoverCard(options: UseHoverCardOptions = {}): UseHoverCardRes
     openDelay = 700,
     closeDelay = 300,
     ignoreSafeArea = false,
-    forceMount = false,
+    forceMount,
     portalTarget,
     placement = "bottom",
     gutter = 8,
@@ -40,22 +31,11 @@ export function useHoverCard(options: UseHoverCardOptions = {}): UseHoverCardRes
   const triggerRef = createRef<HTMLElement>();
   const contentRef = createRef<HTMLElement>();
 
-  const isOpenState = createValue<boolean>(unwrapValue(openProp) ?? defaultOpen);
-  if (openProp !== undefined && isValue(openProp)) {
-    openProp.watch((val) => {
-      isOpenState(val);
-    });
-  }
-
-  const setOpen = (next: boolean) => {
-    if (isOpenState() === next) return;
-    if (openProp === undefined) {
-      isOpenState(next);
-    } else if (isValue(openProp)) {
-      isOpenState(next);
-    }
-    onOpenChange?.(next);
-  };
+  const disclosure = createDisclosureState({
+    open: openProp,
+    defaultOpen,
+    onOpenChange,
+  });
 
   const popper = usePopper({
     id: `${id}-popper`,
@@ -71,61 +51,65 @@ export function useHoverCard(options: UseHoverCardOptions = {}): UseHoverCardRes
   let closeTimeoutId: ReturnType<typeof setTimeout> | undefined;
 
   const cancelOpening = () => {
-    if (isServer()) return;
-    if (openTimeoutId !== undefined) {
-      clearTimeout(openTimeoutId);
-      openTimeoutId = undefined;
-    }
+    inClient(() => {
+      if (openTimeoutId !== undefined) {
+        clearTimeout(openTimeoutId);
+        openTimeoutId = undefined;
+      }
+    });
   };
 
   const cancelClosing = () => {
-    if (isServer()) return;
-    if (closeTimeoutId !== undefined) {
-      clearTimeout(closeTimeoutId);
-      closeTimeoutId = undefined;
-    }
+    inClient(() => {
+      if (closeTimeoutId !== undefined) {
+        clearTimeout(closeTimeoutId);
+        closeTimeoutId = undefined;
+      }
+    });
   };
 
   const open = () => {
     cancelOpening();
     cancelClosing();
-    setOpen(true);
+    disclosure.open();
   };
 
   const close = () => {
     cancelOpening();
     cancelClosing();
-    setOpen(false);
+    disclosure.close();
   };
 
   const openWithDelay = () => {
-    if (isServer()) return;
-    cancelOpening();
-    if (openDelay <= 0) {
-      setOpen(true);
-      return;
-    }
-    openTimeoutId = setTimeout(() => {
-      openTimeoutId = undefined;
-      setOpen(true);
-    }, openDelay);
+    inClient(() => {
+      cancelOpening();
+      if (openDelay <= 0) {
+        disclosure.open();
+        return;
+      }
+      openTimeoutId = setTimeout(() => {
+        openTimeoutId = undefined;
+        disclosure.open();
+      }, openDelay);
+    });
   };
 
   const closeWithDelay = () => {
-    if (isServer()) return;
-    cancelClosing();
-    if (closeDelay <= 0) {
-      setOpen(false);
-      return;
-    }
-    closeTimeoutId = setTimeout(() => {
-      closeTimeoutId = undefined;
-      setOpen(false);
-    }, closeDelay);
+    inClient(() => {
+      cancelClosing();
+      if (closeDelay <= 0) {
+        disclosure.close();
+        return;
+      }
+      closeTimeoutId = setTimeout(() => {
+        closeTimeoutId = undefined;
+        disclosure.close();
+      }, closeDelay);
+    });
   };
 
   const isTargetOnHoverCard = (target: Node | null): boolean => {
-    return contains(triggerRef() ?? undefined, target) || contains(contentRef() ?? undefined, target);
+    return containsComposed(triggerRef(), target) || containsComposed(contentRef(), target);
   };
 
   const getPolygonSafeArea = (currentPlacement: Placement) => {
@@ -136,7 +120,7 @@ export function useHoverCard(options: UseHoverCardOptions = {}): UseHoverCardRes
   };
 
   const onHoverOutside = (event: PointerEvent) => {
-    const target = event.target as Node | null;
+    const target = getEventTarget(event) ?? (event.target instanceof Node ? event.target : null);
 
     if (isTargetOnHoverCard(target)) {
       cancelClosing();
@@ -161,7 +145,7 @@ export function useHoverCard(options: UseHoverCardOptions = {}): UseHoverCardRes
   inClient(() => {
     let cleanupOpenListeners: (() => void) | undefined;
 
-    isOpenState.bind((isOpen) => {
+    disclosure.isOpen.bind((isOpen) => {
       cleanupOpenListeners?.();
       cleanupOpenListeners = undefined;
 
@@ -175,16 +159,19 @@ export function useHoverCard(options: UseHoverCardOptions = {}): UseHoverCardRes
       };
     });
 
-    onUnmounted(() => {
-      cleanupOpenListeners?.();
-      cancelOpening();
-      cancelClosing();
-    });
+    if (getComponentScope()) {
+      onUnmounted(() => {
+        cleanupOpenListeners?.();
+        cancelOpening();
+        cancelClosing();
+      });
+    }
   });
 
   return {
     id,
-    isOpen: isOpenState.as((o) => o),
+    isOpen: disclosure.isOpen,
+    dataset: disclosure.dataset,
     triggerRef,
     contentRef,
     popper,

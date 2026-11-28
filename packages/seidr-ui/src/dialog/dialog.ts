@@ -1,10 +1,10 @@
-import { isArr } from "@fimbul-works/hvat";
+import { isArr, isUndef } from "@fimbul-works/hvat";
 import { createComponent, type SeidrChild, type SeidrElementTagNameMap } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_DIALOG } from "../constants.js";
 import { createDialog } from "./create-dialog.js";
-import type { DialogProps } from "./types.js";
+import type { DialogContentProps, DialogProps, DialogRootProps, DialogTriggerProps } from "./types.js";
 
-export function DialogFactory<
+function DialogFactory<
   TRoot extends keyof SeidrElementTagNameMap = "div",
   TTrigger extends keyof SeidrElementTagNameMap = "button",
   TContent extends keyof SeidrElementTagNameMap = "div",
@@ -20,8 +20,10 @@ export function DialogFactory<
     preventScroll,
     portal = true,
     portalTarget,
+    portalProps,
     as = "div" as TRoot,
     dataComponent = DATA_COMPONENT_DIALOG,
+    rootProps,
     trigger,
     triggerProps,
     title,
@@ -34,6 +36,7 @@ export function DialogFactory<
     overlayProps,
     closeButton = "✕",
     closeButtonProps,
+    ...rest
   } = props;
 
   const dialog = createDialog({
@@ -53,36 +56,59 @@ export function DialogFactory<
 
   if (closeButton !== false) {
     contentChildren.push(
-      dialog.CloseButton(closeButtonProps, closeButton === true ? "✕" : (closeButton as SeidrChild)),
+      dialog.CloseButton(
+        { dataComponent, ...closeButtonProps },
+        closeButton === true ? "✕" : (closeButton as SeidrChild),
+      ),
     );
   }
 
-  if (title) {
-    contentChildren.push(dialog.Title(titleProps, title));
+  if (!isUndef(title)) {
+    contentChildren.push(dialog.Title({ dataComponent, ...titleProps }, title));
   }
 
-  if (description) {
-    contentChildren.push(dialog.Description(descriptionProps, description));
+  if (!isUndef(description)) {
+    contentChildren.push(dialog.Description({ dataComponent, ...descriptionProps }, description));
   }
 
   if (isArr(content)) {
     contentChildren.push(...content);
-  } else if (content) {
+  } else if (!isUndef(content)) {
     contentChildren.push(content);
   }
 
-  const overlayEl = overlay ? dialog.Overlay(overlayProps) : null;
-  const contentEl = dialog.Content(contentProps, contentChildren);
+  const overlayEl = overlay ? dialog.Overlay({ dataComponent, ...overlayProps }) : null;
+  const contentEl = dialog.Content<TContent>(
+    { dataComponent, ...contentProps } as Omit<DialogContentProps<TContent>, "instance">,
+    contentChildren,
+  );
 
   const rootChildren: SeidrChild[] = [];
 
-  if (trigger) {
-    rootChildren.push(dialog.Trigger(triggerProps, trigger));
+  if (!isUndef(trigger)) {
+    rootChildren.push(
+      dialog.Trigger<TTrigger>(
+        { dataComponent, ...triggerProps } as Omit<DialogTriggerProps<TTrigger>, "instance">,
+        trigger,
+      ),
+    );
   }
 
-  rootChildren.push(dialog.Portal({}, [overlayEl, contentEl]));
+  rootChildren.push(
+    dialog.Portal(
+      {
+        ...portalProps,
+        target: portalProps?.target ?? portalTarget,
+        portal: portalProps?.portal ?? portal,
+      },
+      [overlayEl, contentEl],
+    ),
+  );
 
-  return dialog.Root({ as, dataComponent } as any, rootChildren);
+  return dialog.Root(
+    { as, dataComponent, ...rootProps, ...rest } as Omit<DialogRootProps<TRoot>, "instance">,
+    rootChildren,
+  );
 }
 
 /**

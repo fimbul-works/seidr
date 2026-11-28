@@ -1,8 +1,11 @@
-import { isFn } from "@fimbul-works/hvat";
 import {
   $,
+  composeRefs,
   createRef,
   type DerivedValue,
+  getComponentScope,
+  isRef,
+  onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -10,6 +13,7 @@ import {
   Show,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_DIALOG, DATA_PART_OVERLAY } from "../constants.js";
+import { composeEventHandlers } from "../utils/events.js";
 import type { DialogOverlayProps } from "./types.js";
 
 /**
@@ -32,35 +36,38 @@ export function DialogOverlay<T extends keyof SeidrElementTagNameMap = "div">(
     throw new SeidrError("DialogOverlay requires an instance coordinator");
   }
 
+  const handlePointerDown = composeEventHandlers<PointerEvent>(userOnPointerDown, (e) => {
+    if (e.target === e.currentTarget) {
+      // Prevent accidental text selection when clicking overlay
+      e.preventDefault();
+    }
+  });
+
   const renderOverlay = (): SeidrElementTagNameMap[T] => {
-    const internalRef = createRef<SeidrElementTagNameMap[T]>();
+    const internalRef = createRef<HTMLElement>();
+    const mergedRef = isRef(userRef) ? composeRefs(internalRef, userRef) : internalRef;
 
     internalRef.bind((el) => {
-      if (userRef && el && isFn(userRef)) {
-        Reflect.apply(userRef, null, [el]);
-      }
-      dialog.overlayRef(el as unknown as HTMLElement);
+      dialog.overlayRef(el);
     });
 
-    const handlePointerDown = (e: PointerEvent) => {
-      if (userOnPointerDown && isFn(userOnPointerDown)) {
-        Reflect.apply(userOnPointerDown, null, [e]);
-      }
-      if (e.target === e.currentTarget) {
-        // Prevent accidental text selection when clicking overlay
-        e.preventDefault();
-      }
-    };
+    if (getComponentScope()) {
+      onUnmounted(() => {
+        dialog.overlayRef(null);
+        if (isRef(userRef)) {
+          userRef(null);
+        }
+      });
+    }
 
     return $(
       as,
       {
-        ref: internalRef,
-        "aria-hidden": "true",
+        ref: mergedRef,
+        ariaHidden: "true",
         dataComponent,
         dataPart: DATA_PART_OVERLAY,
-        dataExpanded: dialog.isOpen.as((o) => (o ? "" : undefined)),
-        dataClosed: dialog.isOpen.as((o) => (!o ? "" : undefined)),
+        ...dialog.dataset,
         onpointerdown: handlePointerDown,
         ...rest,
       } as SeidrElementProps<T>,

@@ -1,22 +1,31 @@
-import { isFn } from "@fimbul-works/hvat";
+import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
+  composeRefs,
   createRef,
+  getComponentScope,
   inClient,
-  mergeValues,
+  isRef,
   onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
-  wrapValue,
+  unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_TOOLTIP, DATA_PART_TRIGGER } from "../constants.js";
+import { combineARIADescribedBy, extractARIAProps } from "../utils/aria.js";
 import { getOwnerDocument } from "../utils/dom.js";
+import { composeEventHandlers } from "../utils/events.js";
+import { combineReactive, toARIABool, toDataAttr } from "../utils/reactive.js";
 import type { TooltipTriggerProps } from "./types.js";
 
 /**
  * Trigger element that opens a Tooltip when hovered or focused.
+ *
+ * Note: `tooltip.isDisabled` only suppresses opening the tooltip popup and never
+ * disables the trigger element itself. Pass `disabled` directly on `TooltipTrigger`
+ * to disable the trigger element.
  */
 export function TooltipTrigger<T extends keyof SeidrElementTagNameMap = "button">(
   props: TooltipTriggerProps<T> = {} as TooltipTriggerProps<T>,
@@ -27,10 +36,8 @@ export function TooltipTrigger<T extends keyof SeidrElementTagNameMap = "button"
     instance: tooltip,
     dataComponent = DATA_COMPONENT_TOOLTIP,
     type,
-    disabled: triggerDisabledProp,
-    ariaLabel,
-    ariaLabelledBy,
-    ariaDescribedBy,
+    disabled: localDisabled,
+    ariaDisabled: userAriaDisabled,
     ref: userRef,
     onpointerenter: userOnPointerEnter,
     onpointerleave: userOnPointerLeave,
@@ -38,26 +45,23 @@ export function TooltipTrigger<T extends keyof SeidrElementTagNameMap = "button"
     onclick: userOnClick,
     onfocus: userOnFocus,
     onblur: userOnBlur,
-    ...rest
+    ...rawRest
   } = props;
 
   if (!tooltip) {
     throw new SeidrError("TooltipTrigger requires an instance coordinator");
   }
 
+  const [ariaProps, rest] = extractARIAProps(rawRest);
+
   const internalRef = createRef<SeidrElementTagNameMap[T]>();
+  const mergedRef = isRef(userRef) ? composeRefs(internalRef, userRef) : internalRef;
 
   internalRef.bind((el) => {
-    if (userRef && el && isFn(userRef)) {
-      Reflect.apply(userRef, null, [el]);
-    }
-    tooltip.triggerRef(el as unknown as HTMLElement);
+    tooltip.triggerRef(el);
   });
 
-  const triggerDisabled = wrapValue(triggerDisabledProp ?? false);
-  const isTriggerDisabled = mergeValues(() => Boolean(triggerDisabled()) || tooltip.isDisabled(), {
-    parents: [triggerDisabled, tooltip.isDisabled],
-  });
+  const isInteractionDisabled = (): boolean => Boolean(unwrapValue(localDisabled) || unwrapValue(tooltip.isDisabled));
 
   let isPointerDown = false;
   let isHovered = false;
@@ -79,24 +83,20 @@ export function TooltipTrigger<T extends keyof SeidrElementTagNameMap = "button"
     }
   };
 
-  const handlePointerEnter = (e: PointerEvent) => {
-    if (isFn(userOnPointerEnter)) {
-      Reflect.apply(userOnPointerEnter, e.currentTarget, [e]);
-    }
+  const handlePointerEnter = composeEventHandlers<PointerEvent>(
+    userOnPointerEnter,
+    (e) => {
+      if (e.pointerType === "touch" || unwrapValue(tooltip.triggerOnFocusOnly) || isInteractionDisabled()) {
+        return;
+      }
 
-    if (e.pointerType === "touch" || tooltip.triggerOnFocusOnly() || isTriggerDisabled() || e.defaultPrevented) {
-      return;
-    }
+      isHovered = true;
+      handleShow();
+    },
+    { checkDefaultPrevented: true },
+  );
 
-    isHovered = true;
-    handleShow();
-  };
-
-  const handlePointerLeave = (e: PointerEvent) => {
-    if (isFn(userOnPointerLeave)) {
-      Reflect.apply(userOnPointerLeave, e.currentTarget, [e]);
-    }
-
+  const handlePointerLeave = composeEventHandlers<PointerEvent>(userOnPointerLeave, (e) => {
     if (e.pointerType === "touch") {
       return;
     }
@@ -109,47 +109,35 @@ export function TooltipTrigger<T extends keyof SeidrElementTagNameMap = "button"
     } else {
       tooltip.cancelOpening();
     }
-  };
+  });
 
-  const handlePointerDown = (e: PointerEvent) => {
-    if (isFn(userOnPointerDown)) {
-      Reflect.apply(userOnPointerDown, e.currentTarget, [e]);
-    }
-
+  const handlePointerDown = composeEventHandlers<PointerEvent>(userOnPointerDown, () => {
     isPointerDown = true;
     const doc = getOwnerDocument(internalRef());
     doc.addEventListener("pointerup", handlePointerUp, { once: true });
-  };
+  });
 
-  const handleClick = (e: MouseEvent) => {
-    if (isFn(userOnClick)) {
-      Reflect.apply(userOnClick, e.currentTarget, [e]);
-    }
-
+  const handleClick = composeEventHandlers<PointerEvent>(userOnClick, () => {
     isHovered = false;
     isFocused = false;
     handleHide(true);
-  };
+  });
 
-  const handleFocus = (e: FocusEvent) => {
-    if (isFn(userOnFocus)) {
-      Reflect.apply(userOnFocus, e.currentTarget, [e]);
-    }
+  const handleFocus = composeEventHandlers<FocusEvent>(
+    userOnFocus,
+    () => {
+      if (isInteractionDisabled() || isPointerDown) {
+        return;
+      }
 
-    if (isTriggerDisabled() || e.defaultPrevented || isPointerDown) {
-      return;
-    }
+      isFocused = true;
+      handleShow();
+    },
+    { checkDefaultPrevented: true },
+  );
 
-    isFocused = true;
-    handleShow();
-  };
-
-  const handleBlur = (e: FocusEvent) => {
-    if (isFn(userOnBlur)) {
-      Reflect.apply(userOnBlur, e.currentTarget, [e]);
-    }
-
-    const relatedTarget = e.relatedTarget as Node | null;
+  const handleBlur = composeEventHandlers<FocusEvent>(userOnBlur, (e) => {
+    const relatedTarget = e.relatedTarget instanceof Node ? e.relatedTarget : null;
     if (tooltip.isTargetOnTooltip(relatedTarget)) {
       return;
     }
@@ -157,45 +145,57 @@ export function TooltipTrigger<T extends keyof SeidrElementTagNameMap = "button"
     isHovered = false;
     isFocused = false;
     handleHide(true);
-  };
-
-  inClient(() => {
-    onUnmounted(() => {
-      const doc = getOwnerDocument(internalRef());
-      doc.removeEventListener("pointerup", handlePointerUp);
-    });
   });
 
-  const computedDescribedBy = mergeValues(
-    () => {
-      const openDesc = tooltip.isOpen() ? tooltip.contentId() : undefined;
-      if (ariaDescribedBy && openDesc) return `${ariaDescribedBy} ${openDesc}`;
-      return ariaDescribedBy ?? openDesc;
-    },
-    { parents: [tooltip.isOpen, tooltip.contentId] },
+  inClient(() => {
+    if (getComponentScope()) {
+      onUnmounted(() => {
+        const doc = getOwnerDocument(internalRef());
+        doc.removeEventListener("pointerup", handlePointerUp);
+        tooltip.triggerRef(null);
+        if (isRef(userRef)) {
+          userRef(null);
+        }
+      });
+    }
+  });
+
+  const activeContentId = combineReactive([tooltip.isOpen, tooltip.contentId], () =>
+    tooltip.isOpen() ? tooltip.contentId() : undefined,
   );
+
+  const computedDescribedBy = combineARIADescribedBy({
+    ariaDescribedBy: ariaProps.ariaDescribedBy,
+    internalDescribedBy: activeContentId,
+  });
+
+  const isButton = as === "button";
+  const resolvedAriaDisabled = !isButton
+    ? (userAriaDisabled ?? (localDisabled !== undefined ? toARIABool(localDisabled) : undefined))
+    : userAriaDisabled;
 
   return $(
     as,
     {
-      ref: internalRef,
-      type: as === "button" ? (type ?? "button") : type,
-      disabled: as === "button" ? isTriggerDisabled : undefined,
-      "aria-label": ariaLabel,
-      "aria-labelledby": ariaLabelledBy,
-      "aria-describedby": computedDescribedBy,
+      ...rest,
+      ref: mergedRef,
+      type: isButton ? (type ?? "button") : type,
+      ...(isButton && localDisabled !== undefined ? { disabled: localDisabled } : {}),
+      ...(resolvedAriaDisabled !== undefined ? { ariaDisabled: resolvedAriaDisabled } : {}),
+      ...(!isUndef(ariaProps.ariaLabel) ? { ariaLabel: ariaProps.ariaLabel } : {}),
+      ...(!isUndef(ariaProps.ariaLabelledBy) ? { ariaLabelledBy: ariaProps.ariaLabelledBy } : {}),
+      ...(!isUndef(ariaProps.ariaErrorMessage) ? { ariaErrorMessage: ariaProps.ariaErrorMessage } : {}),
+      ariaDescribedBy: computedDescribedBy,
       dataComponent,
       dataPart: DATA_PART_TRIGGER,
-      dataExpanded: tooltip.isOpen.as((o) => (o ? "" : undefined)),
-      dataClosed: tooltip.isOpen.as((o) => (!o ? "" : undefined)),
-      dataDisabled: isTriggerDisabled.as((d) => (d ? "" : undefined)),
+      ...tooltip.dataset,
+      ...(localDisabled !== undefined ? { dataDisabled: toDataAttr(localDisabled) } : {}),
       onpointerenter: handlePointerEnter,
       onpointerleave: handlePointerLeave,
       onpointerdown: handlePointerDown,
       onclick: handleClick,
       onfocus: handleFocus,
       onblur: handleBlur,
-      ...rest,
     } as SeidrElementProps<T>,
     children,
   );

@@ -1,8 +1,15 @@
-import { isFn, isUndef } from "@fimbul-works/hvat";
+import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
+  composeRefs,
   createRef,
+  getComponentScope,
+  getDocument,
+  isRef,
   mergeStyleProps,
+  type ObservableValue,
+  onUnmounted,
+  type ReactiveStyleDeclaration,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -11,6 +18,32 @@ import {
 import { DATA_COMPONENT_POPPER, DATA_PART_ARROW } from "../constants.js";
 import type { BasePlacement, PopperArrowProps } from "./types.js";
 import { ARROW_PATH, ROTATION_DEG } from "./utils.js";
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function createArrowSvg(size: number, rotation: ObservableValue<string>): Element {
+  const doc = getDocument();
+  const createSvgElement = (tag: string): Element =>
+    typeof doc.createElementNS === "function" ? doc.createElementNS(SVG_NS, tag) : doc.createElement(tag);
+
+  const svg = createSvgElement("svg");
+  svg.setAttribute("viewBox", "0 0 30 30");
+  svg.setAttribute("width", String(size));
+  svg.setAttribute("height", String(size));
+
+  const svgStyle = (svg as SVGSVGElement).style;
+  svgStyle.display = "block";
+  rotation.bind((rot) => {
+    svgStyle.transform = rot;
+  });
+
+  const path = createSvgElement("path");
+  path.setAttribute("d", ARROW_PATH);
+  path.setAttribute("fill", "currentColor");
+  svg.appendChild(path);
+
+  return svg;
+}
 
 /**
  * Arrow indicator element for Popper overlays.
@@ -34,54 +67,49 @@ export function PopperArrow<T extends keyof SeidrElementTagNameMap = "div">(
   }
 
   const internalRef = createRef<SeidrElementTagNameMap[T]>();
+  const mergedRef = isRef(userRef) ? composeRefs(internalRef, userRef) : internalRef;
 
   internalRef.bind((el) => {
-    if (userRef && el && isFn(userRef)) {
-      Reflect.apply(userRef, null, [el]);
-    }
     popper.arrowRef(el);
   });
 
-  const baseDir = popper.currentPlacement.as((p) => p.split("-")[0] as BasePlacement);
-  const rotation = baseDir.as((d) => `rotate(${ROTATION_DEG[d] ?? 0}deg)`);
+  if (getComponentScope()) {
+    onUnmounted(() => {
+      popper.arrowRef(null);
+      if (isRef(userRef)) {
+        userRef(null);
+      }
+    });
+  }
 
-  const baseStyle: Record<string, string | number> = {
+  const baseStyle: ReactiveStyleDeclaration = {
     position: "absolute",
     width: `${size}px`,
     height: `${size}px`,
     pointerEvents: "none",
   };
 
-  const combinedStyle = mergeStyleProps(baseStyle, userStyle);
+  const arrowContent: SeidrChild = isUndef(children)
+    ? createArrowSvg(
+        size,
+        popper.currentPlacement.as((p) => {
+          const baseDir = p.split("-")[0] as BasePlacement;
+          return `rotate(${ROTATION_DEG[baseDir] ?? 0}deg)`;
+        }),
+      )
+    : children;
 
-  if (!isUndef(children)) {
-    return $(
-      as,
-      {
-        ref: internalRef,
-        ariaHidden: "true",
-        dataComponent,
-        dataPart: DATA_PART_ARROW,
-        dataPlacement: popper.currentPlacement,
-        style: combinedStyle,
-        ...rest,
-      } as SeidrElementProps<T>,
-      children,
-    );
-  }
-
-  return $(as, {
-    ref: internalRef,
-    ariaHidden: "true",
-    dataComponent,
-    dataPart: DATA_PART_ARROW,
-    dataPlacement: popper.currentPlacement,
-    style: combinedStyle,
-    innerHTML: rotation.as(
-      (rot) =>
-        `<svg viewBox="0 0 30 30" width="${size}" height="${size}" style="transform:${rot};display:block;"><path d="${ARROW_PATH}" fill="currentColor" /></svg>`,
-      //        `<svg viewBox="0 0 30 30" width="${size}" height="${size}" style="transform:${rot};transform-origin:top center;display:block;"><path d="${ARROW_PATH}" fill="currentColor" /></svg>`,
-    ),
-    ...rest,
-  } as SeidrElementProps<T>);
+  return $(
+    as,
+    {
+      ref: mergedRef,
+      ariaHidden: "true",
+      dataComponent,
+      dataPart: DATA_PART_ARROW,
+      dataPlacement: popper.currentPlacement,
+      style: mergeStyleProps(baseStyle, userStyle),
+      ...rest,
+    } as SeidrElementProps<T>,
+    arrowContent,
+  );
 }

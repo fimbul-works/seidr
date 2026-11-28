@@ -1,4 +1,3 @@
-import { isFn } from "@fimbul-works/hvat";
 import {
   $,
   type SeidrChild,
@@ -7,6 +6,8 @@ import {
   SeidrError,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_POPOVER, DATA_PART_CLOSE_BUTTON } from "../constants.js";
+import { extractARIAProp } from "../utils/aria.js";
+import { composeEventHandlers } from "../utils/events.js";
 import type { PopoverCloseButtonProps } from "./types.js";
 
 /**
@@ -21,33 +22,32 @@ export function PopoverCloseButton<T extends keyof SeidrElementTagNameMap = "but
     instance: popover,
     dataComponent = DATA_COMPONENT_POPOVER,
     type,
-    ariaLabel = "Dismiss",
     onclick: userOnClick,
-    ...rest
+    ...rawRest
   } = props;
 
   if (!popover) {
     throw new SeidrError("PopoverCloseButton requires an instance coordinator");
   }
 
-  const handleClick = (e: MouseEvent) => {
-    if (isFn(userOnClick)) {
-      Reflect.apply(userOnClick, e.currentTarget, [e]);
-    }
-    if (!e.defaultPrevented) {
+  const [ariaLabel, rest] = extractARIAProp(rawRest, ["aria-label", "ariaLabel"]);
+
+  const handleClick = composeEventHandlers<PointerEvent>(
+    userOnClick,
+    () => {
       popover.close();
-    }
-  };
+    },
+    { checkDefaultPrevented: true },
+  );
 
   return $(
     as,
     {
       type: as === "button" ? (type ?? "button") : type,
-      "aria-label": ariaLabel,
+      ariaLabel: ariaLabel ?? "Dismiss",
       dataComponent,
       dataPart: DATA_PART_CLOSE_BUTTON,
-      dataExpanded: popover.isOpen.as((o) => (o ? "" : undefined)),
-      dataClosed: popover.isOpen.as((o) => (!o ? "" : undefined)),
+      ...popover.dataset,
       onclick: handleClick,
       ...rest,
     } as SeidrElementProps<T>,

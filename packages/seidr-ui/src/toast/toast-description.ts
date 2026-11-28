@@ -10,7 +10,7 @@ import { DATA_PART_DESCRIPTION } from "../constants.js";
 import type { ToastDescriptionProps } from "./types.js";
 
 /**
- * Optional accessible description (`data-part="description"`) announced when the toast opens.
+ * Optional accessible description (`data-part="Description"`) announced when the toast opens.
  */
 export function ToastDescription<T extends keyof SeidrElementTagNameMap = "div">(
   props: ToastDescriptionProps<T> = {},

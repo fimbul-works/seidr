@@ -1,13 +1,8 @@
-import {
-  Portal as createSeidrPortal,
-  type DerivedValue,
-  isServer,
-  type SeidrChild,
-  type SeidrElementTagNameMap,
-} from "@fimbul-works/seidr";
+import type { DerivedValue, SeidrChild, SeidrElementTagNameMap } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_POPOVER } from "../constants.js";
 import { PopperArrow } from "../popper/popper-arrow.js";
 import type { PopperArrowProps } from "../popper/types.js";
+import { createOverlayPortal } from "../utils/portal.js";
 import { PopoverAnchor } from "./popover-anchor.js";
 import { PopoverCloseButton } from "./popover-close-button.js";
 import { PopoverContent } from "./popover-content.js";
@@ -80,16 +75,14 @@ export function createPopover(options: UsePopoverOptions = {}): PopoverInstance 
       children,
     );
 
+  const overlayPortal = createOverlayPortal({
+    defaultTarget: instance.portalTarget,
+    name: "PopoverPortal",
+  });
+
   const Portal = (props: PopoverPortalProps = {}, children?: SeidrChild): SeidrChild => {
-    if (isServer()) {
-      return children as SeidrChild;
-    }
-    const doc = typeof document !== "undefined" ? document : undefined;
-    const target = props.portalTarget ?? instance.portalTarget ?? doc?.body;
-    if (target) {
-      return createSeidrPortal(target, () => children, "PopoverPortal");
-    }
-    return children as SeidrChild;
+    const { portalTarget: propPortalTarget, ...restProps } = props;
+    return overlayPortal({ target: restProps.target ?? propPortalTarget, ...restProps }, children);
   };
 
   return {

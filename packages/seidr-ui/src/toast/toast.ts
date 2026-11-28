@@ -1,3 +1,4 @@
+import { isNullish } from "@fimbul-works/hvat";
 import { createComponent } from "@fimbul-works/seidr";
 import { createToast } from "./create-toast.js";
 import type { ToastProps, ToastRootProps } from "./types.js";
@@ -56,8 +57,8 @@ export const Toast = createComponent((props: ToastProps) => {
     dataComponent,
   });
 
-  const titleEl = title ? toast.Title(titleProps, title) : null;
-  const descriptionEl = description ? toast.Description(descriptionProps, description) : null;
+  const titleEl = !isNullish(title) ? toast.Title(titleProps, title) : null;
+  const descriptionEl = !isNullish(description) ? toast.Description(descriptionProps, description) : null;
   const closeButtonEl = closeButton
     ? toast.CloseButton(closeButtonProps, typeof closeButton === "boolean" ? "✕" : closeButton)
     : null;

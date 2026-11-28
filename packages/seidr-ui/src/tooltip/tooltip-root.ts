@@ -15,7 +15,7 @@ export function TooltipRoot<T extends keyof SeidrElementTagNameMap = "div">(
   props: TooltipRootProps<T> = {} as TooltipRootProps<T>,
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
-  const { as = "div" as T, instance: tooltip, dataComponent = DATA_COMPONENT_TOOLTIP, ...rest } = props;
+  const { as = "div" as T, instance: tooltip, dataComponent = DATA_COMPONENT_TOOLTIP, id: customId, ...rest } = props;
 
   if (!tooltip) {
     throw new SeidrError("TooltipRoot requires an instance coordinator");
@@ -24,11 +24,11 @@ export function TooltipRoot<T extends keyof SeidrElementTagNameMap = "div">(
   return $(
     as,
     {
+      ...rest,
+      id: customId ?? tooltip.id,
       dataComponent,
       dataPart: DATA_PART_ROOT,
-      dataExpanded: tooltip.isOpen.as((o) => (o ? "" : undefined)),
-      dataClosed: tooltip.isOpen.as((o) => (!o ? "" : undefined)),
-      ...rest,
+      ...tooltip.dataset,
     } as SeidrElementProps<T>,
     children,
   );

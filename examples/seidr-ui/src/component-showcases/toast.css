@@ -35,7 +35,7 @@
   outline: none;
 }
 
-[data-component="Toast"][data-part="Region"].toast-region-top-right {
+[data-component="Toast"][data-part="Region"][data-placement="top-right"] {
   bottom: auto;
   top: 1.25rem;
   right: 1.25rem;
@@ -78,7 +78,7 @@
 }
 
 [data-component="Toast"][data-part="Root"][data-swipe="move"] {
-  transform: translate3d(var(--toast-swipe-move-x, 0px), var(--toast-swipe-move-y, 0px), 0);
+  transform: translate3d(var(--seidr-toast-swipe-move-x, 0px), var(--seidr-toast-swipe-move-y, 0px), 0);
   transition: none;
 }
 
@@ -87,15 +87,15 @@
   transition: transform 0.2s ease-out;
 }
 
-[data-component="Toast"][data-part="Root"].toast-success {
+[data-component="Toast"][data-part="Root"][data-type="success"] {
   border-left-color: #10b981;
 }
 
-[data-component="Toast"][data-part="Root"].toast-warning {
+[data-component="Toast"][data-part="Root"][data-type="warning"] {
   border-left-color: #f59e0b;
 }
 
-[data-component="Toast"][data-part="Root"].toast-error {
+[data-component="Toast"][data-part="Root"][data-type="error"] {
   border-left-color: #ef4444;
 }
 
@@ -159,15 +159,15 @@
   transition: width 0.08s linear;
 }
 
-[data-component="Toast"][data-part="Root"].toast-success [data-component="Toast"][data-part="ProgressFill"] {
+[data-component="Toast"][data-part="Root"][data-type="success"] [data-component="Toast"][data-part="ProgressFill"] {
   background: #10b981;
 }
 
-[data-component="Toast"][data-part="Root"].toast-warning [data-component="Toast"][data-part="ProgressFill"] {
+[data-component="Toast"][data-part="Root"][data-type="warning"] [data-component="Toast"][data-part="ProgressFill"] {
   background: #f59e0b;
 }
 
-[data-component="Toast"][data-part="Root"].toast-error [data-component="Toast"][data-part="ProgressFill"] {
+[data-component="Toast"][data-part="Root"][data-type="error"] [data-component="Toast"][data-part="ProgressFill"] {
   background: #ef4444;
 }
 
