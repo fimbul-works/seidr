@@ -57,6 +57,7 @@ describeDualMode("Toast", ({ getDocument, isSSR }) => {
     expect(regionEl.getAttribute("data-part")).toBe("Region");
     expect(regionEl.getAttribute("aria-label")).toBe("Notifications (alt+T)");
     expect(regionEl.hasAttribute("data-top-layer")).toBe(true);
+    expect(regionEl.hasAttribute("data-seidr-top-layer")).toBe(true);
     expect(regionEl.style.pointerEvents).toBe("none");
 
     expect(listEl.getAttribute("data-component")).toBe("Toast");

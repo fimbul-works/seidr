@@ -25,9 +25,11 @@ describe("useDirection", () => {
     resetDirection();
   });
 
-  it("defaults to the global direction when called with no argument", () => {
+  it("defaults to the global direction when called with no argument without reallocating", () => {
     const dir = useDirection();
+    const dir2 = useDirection();
     expect(dir()).toBe("ltr");
+    expect(dir).toBe(dir2);
   });
 
   it("returns global direction when called with nullish value", () => {
@@ -45,7 +47,7 @@ describe("useDirection", () => {
   });
 
   it("throws SeidrError for invalid direction value", () => {
-    expect(() => useDirection("invalid" as any)).toThrow(SeidrError);
+    expect(() => useDirection("invalid" as unknown as Direction)).toThrow(SeidrError);
   });
 
   it("automatically pops from stack when calling component unmounts", () => {

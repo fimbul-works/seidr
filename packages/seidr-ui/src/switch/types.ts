@@ -48,7 +48,7 @@ export interface UseSwitchResult {
   value: DerivedValue<string>;
 
   /** Reactive boolean indicating whether the switch is checked. */
-  checked: DerivedValue<boolean>;
+  checked: ObservableValue<boolean>;
 
   /** Helper getter returning current checked state as a boolean. */
   isChecked: () => boolean;

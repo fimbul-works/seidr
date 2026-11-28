@@ -1,13 +1,13 @@
 import {
   $,
-  type ReactiveValue,
+  type ARIARole,
+  type ReactiveARIAValue,
   resolvePropsAndChildren,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
 } from "@fimbul-works/seidr";
-
-const DATA_COMPONENT_ALERT = "Alert";
+import { DATA_COMPONENT_ALERT } from "./constants.js";
 
 export interface AlertOptions<T extends keyof SeidrElementTagNameMap = "div"> {
   /**
@@ -19,7 +19,7 @@ export interface AlertOptions<T extends keyof SeidrElementTagNameMap = "div"> {
    * ARIA role for the alert container.
    * @default "alert"
    */
-  role?: ReactiveValue<string>;
+  role?: ReactiveARIAValue<ARIARole>;
 }
 
 export type AlertProps<T extends keyof SeidrElementTagNameMap = "div"> = AlertOptions<T> &
@@ -41,9 +41,5 @@ export function Alert<T extends keyof SeidrElementTagNameMap = "div">(
   const [props, content] = resolvePropsAndChildren<AlertProps<T>>(propsOrChildren, children);
 
   const { as = "div" as T, role = "alert", ...rest } = props;
-  return $(
-    as,
-    { role, dataComponent: DATA_COMPONENT_ALERT, ...rest } as SeidrElementProps<T>,
-    content,
-  ) as SeidrElementTagNameMap[T];
+  return $(as, { role, dataComponent: DATA_COMPONENT_ALERT, ...rest } as SeidrElementProps<T>, content);
 }

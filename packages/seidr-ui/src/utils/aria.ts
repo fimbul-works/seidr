@@ -1,14 +1,12 @@
 import { isTruthy } from "@fimbul-works/hvat";
-import {
-  type DerivedValue,
-  isValue,
-  mergeValues,
-  type ObservableValue,
-  type ReactiveValue,
-  unwrapValue,
-} from "@fimbul-works/seidr";
+import { type DerivedValue, type ReactiveValue, unwrapValue } from "@fimbul-works/seidr";
+import { combineReactive } from "./reactive.js";
 
-export type ARIAValue = ReactiveValue<string> | ReactiveValue<string | undefined>;
+export type ARIAValue =
+  | ReactiveValue<string>
+  | ReactiveValue<string | undefined>
+  | ReactiveValue<string | null>
+  | ReactiveValue<string | null | undefined>;
 
 export interface ExtractedARIAProps {
   /** Normalized aria-label value. */
@@ -41,7 +39,7 @@ export type ARIAPropsTuple<T> = [aria: ExtractedARIAProps, rest: Omit<T, ARIAPro
  * variants (kebab-case, camelCase, lowercase), returning a tuple [ariaProps, restProps]
  * so no ARIA keys leak into the clean rest props.
  */
-export function extractARIAProps<T extends Record<string, any>>(props: T = {} as T): ARIAPropsTuple<T> {
+export function extractARIAProps<T extends Record<string, unknown>>(props: T = {} as T): ARIAPropsTuple<T> {
   const {
     "aria-label": ariaLabelKebab,
     ariaLabel,
@@ -70,13 +68,48 @@ export function extractARIAProps<T extends Record<string, any>>(props: T = {} as
   };
 
   const extracted: ExtractedARIAProps = {
-    ariaLabel: ariaLabelKebab ?? ariaLabel,
-    ariaLabelledBy: ariaLabelledByKebab ?? ariaLabelledByCamel ?? ariaLabelledByLower,
-    ariaDescribedBy: ariaDescribedByKebab ?? ariaDescribedByCamel ?? ariaDescribedByLower,
-    ariaErrorMessage: ariaErrorMessageKebab ?? ariaErrorMessageCamel ?? ariaErrorMessageLower,
+    ariaLabel: firstDefined(ariaLabelKebab, ariaLabel),
+    ariaLabelledBy: firstDefined(ariaLabelledByKebab, ariaLabelledByCamel, ariaLabelledByLower),
+    ariaDescribedBy: firstDefined(ariaDescribedByKebab, ariaDescribedByCamel, ariaDescribedByLower),
+    ariaErrorMessage: firstDefined(ariaErrorMessageKebab, ariaErrorMessageCamel, ariaErrorMessageLower),
   };
 
   return [extracted, rest as Omit<T, ARIAPropKeys>];
+}
+
+function firstDefined<V>(...values: (V | undefined)[]): V | undefined {
+  for (const value of values) {
+    if (value !== undefined) return value;
+  }
+  return undefined;
+}
+
+/**
+ * Extracts a single ARIA prop across its casing aliases (e.g., `["aria-current", "ariaCurrent"]`),
+ * returning `[value, rest]` with the first non-`undefined` key's value and all specified keys
+ * stripped from `rest`.
+ */
+export function extractARIAProp<T extends Record<string, unknown>, K extends string>(
+  props: T,
+  keys: readonly K[],
+): [ARIAValue | undefined, Omit<T, K>] {
+  let extracted: ARIAValue | undefined;
+  const keySet = new Set<string>(keys);
+  const rest: Record<string, unknown> = {};
+
+  for (const key of keys) {
+    if (extracted === undefined && props[key] !== undefined) {
+      extracted = props[key] as ARIAValue;
+    }
+  }
+
+  for (const [key, val] of Object.entries(props)) {
+    if (!keySet.has(key)) {
+      rest[key] = val;
+    }
+  }
+
+  return [extracted, rest as Omit<T, K>];
 }
 
 export interface CombineARIALabelledByOptions {
@@ -91,33 +124,29 @@ export interface CombineARIALabelledByOptions {
 }
 
 /**
- * Reactively combines user-provided `aria-labelledby`, internal label IDs, and the field ID
- * following WAI-ARIA and Kobalte accessibility contracts.
+ * Combines user-provided `aria-labelledby`, internal label IDs, and the field ID
+ * following WAI-ARIA and Kobalte accessibility contracts, returning a static string
+ * when no inputs are observable.
  */
-export function combineARIALabelledBy(options: CombineARIALabelledByOptions): DerivedValue<string | undefined> {
+export function combineARIALabelledBy(
+  options: CombineARIALabelledByOptions,
+): string | undefined | DerivedValue<string | undefined> {
   const { ariaLabelledBy, ariaLabel, internalLabelId, fieldId } = options;
 
-  return mergeValues(
-    () => {
-      const customLabelledBy = unwrapValue(ariaLabelledBy);
-      const explicitLabel = unwrapValue(ariaLabel);
-      const registeredLabelId = unwrapValue(internalLabelId);
-      const inputId = unwrapValue(fieldId);
+  return combineReactive([ariaLabelledBy, ariaLabel, internalLabelId, fieldId], () => {
+    const customLabelledBy = unwrapValue(ariaLabelledBy);
+    const explicitLabel = unwrapValue(ariaLabel);
+    const registeredLabelId = unwrapValue(internalLabelId);
+    const inputId = unwrapValue(fieldId);
 
-      const parts = [
-        customLabelledBy,
-        registeredLabelId,
-        customLabelledBy && explicitLabel != null ? inputId : undefined,
-      ].filter(isTruthy);
+    const parts = [
+      customLabelledBy,
+      registeredLabelId,
+      customLabelledBy && explicitLabel != null ? inputId : undefined,
+    ].filter(isTruthy);
 
-      return parts.length > 0 ? parts.join(" ") : undefined;
-    },
-    {
-      parents: [ariaLabelledBy, ariaLabel, internalLabelId, fieldId].filter((p): p is ObservableValue<any> =>
-        isValue(p),
-      ),
-    },
-  );
+    return parts.length > 0 ? parts.join(" ") : undefined;
+  });
 }
 
 export interface CombineARIADescribedByOptions {
@@ -128,23 +157,21 @@ export interface CombineARIADescribedByOptions {
 }
 
 /**
- * Reactively combines internal describedby IDs (descriptions and error messages) with user-provided
- * `aria-describedby` IDs into a space-separated attribute string.
+ * Combines internal describedby IDs (descriptions and error messages) with user-provided
+ * `aria-describedby` IDs into a space-separated attribute string, returning a static string
+ * when no inputs are observable.
  */
-export function combineARIADescribedBy(options: CombineARIADescribedByOptions): DerivedValue<string | undefined> {
+export function combineARIADescribedBy(
+  options: CombineARIADescribedByOptions,
+): string | undefined | DerivedValue<string | undefined> {
   const { ariaDescribedBy, internalDescribedBy } = options;
 
-  return mergeValues(
-    () => {
-      const customDescribedBy = unwrapValue(ariaDescribedBy);
-      const formDescribedBy = unwrapValue(internalDescribedBy);
+  return combineReactive([ariaDescribedBy, internalDescribedBy], () => {
+    const customDescribedBy = unwrapValue(ariaDescribedBy);
+    const formDescribedBy = unwrapValue(internalDescribedBy);
 
-      const parts = [formDescribedBy, customDescribedBy].filter(isTruthy);
+    const parts = [formDescribedBy, customDescribedBy].filter(isTruthy);
 
-      return parts.length > 0 ? parts.join(" ") : undefined;
-    },
-    {
-      parents: [ariaDescribedBy, internalDescribedBy].filter((p): p is ObservableValue<any> => isValue(p)),
-    },
-  );
+    return parts.length > 0 ? parts.join(" ") : undefined;
+  });
 }

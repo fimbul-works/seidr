@@ -1,4 +1,4 @@
-import { createComponent, createRef, mount } from "@fimbul-works/seidr";
+import { createComponent, createRef, mount, type Ref, SeidrError } from "@fimbul-works/seidr";
 import { $button, $form, $input } from "@fimbul-works/seidr/html";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useFormResetListener } from "./use-form-reset-listener.js";
@@ -52,5 +52,9 @@ describe("useFormResetListener", () => {
     const unmount = mount(Comp, container);
     expect(handleReset).not.toHaveBeenCalled();
     unmount();
+  });
+
+  it("throws SeidrError when passed an invalid ref", () => {
+    expect(() => useFormResetListener(null as unknown as Ref<HTMLElement>, vi.fn())).toThrow(SeidrError);
   });
 });

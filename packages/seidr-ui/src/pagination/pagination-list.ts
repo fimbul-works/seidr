@@ -5,7 +5,7 @@ import {
   type SeidrElementTagNameMap,
   SeidrError,
 } from "@fimbul-works/seidr";
-import { DATA_COMPONENT_PAGINATTION, DATA_PART_LIST } from "../constants.js";
+import { DATA_COMPONENT_PAGINATION, DATA_PART_LIST } from "../constants.js";
 import type { PaginationListProps } from "./types.js";
 
 /**
@@ -18,7 +18,7 @@ export function PaginationList<T extends keyof SeidrElementTagNameMap = "ul">(
   const {
     as = "ul" as T,
     instance: pg,
-    dataComponent = DATA_COMPONENT_PAGINATTION,
+    dataComponent = DATA_COMPONENT_PAGINATION,
     dataPart = DATA_PART_LIST,
     ...rest
   } = props;

@@ -2,9 +2,9 @@ import { createComponent, createValue, mount } from "@fimbul-works/seidr";
 import { $div } from "@fimbul-works/seidr/html";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useEscapeKeyDown, useEscapeKeydown } from "./use-escape-keydown.js";
+import { useEscapeKeyDown } from "./use-escape-keydown.js";
 
-describe("useEscapeKeydown", () => {
+describe("useEscapeKeyDown", () => {
   let container: HTMLDivElement;
 
   beforeEach(() => {
@@ -17,8 +17,21 @@ describe("useEscapeKeydown", () => {
     vi.restoreAllMocks();
   });
 
-  it("exports useEscapeKeyDown alias identically", () => {
-    expect(useEscapeKeyDown).toBe(useEscapeKeydown);
+  it("ignores Escape when event.isComposing is true", () => {
+    const handleEscape = vi.fn();
+    const Modal = createComponent(() => {
+      useEscapeKeyDown({ onEscapeKeyDown: handleEscape });
+      return $div();
+    });
+
+    const unmount = mount(Modal, container);
+
+    const composingEvent = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, isComposing: true });
+    document.dispatchEvent(composingEvent);
+
+    expect(handleEscape).not.toHaveBeenCalled();
+
+    unmount();
   });
 
   it("attaches listener on mount and invokes callback when Escape is pressed", () => {
@@ -160,11 +173,11 @@ describe("useEscapeKeydown", () => {
   });
 });
 
-describeDualMode("useEscapeKeydown DualMode (SSR and Client safety)", ({ isSSR }) => {
+describeDualMode("useEscapeKeyDown DualMode (SSR and Client safety)", ({ isSSR }) => {
   it("does not throw or attach window listeners during SSR execution", () => {
     const handleEscape = vi.fn();
     const Modal = createComponent(() => {
-      useEscapeKeydown({ onEscapeKeyDown: handleEscape });
+      useEscapeKeyDown({ onEscapeKeyDown: handleEscape });
       return $div({}, "Modal Content");
     });
 

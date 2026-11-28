@@ -1,6 +1,11 @@
-import type { ObservableValue, ReactiveValue, SeidrElementProps, SeidrElementTagNameMap } from "@fimbul-works/seidr";
+import type {
+  ARIAKebabAttributes,
+  ReactiveValue,
+  SeidrElementProps,
+  SeidrElementTagNameMap,
+} from "@fimbul-works/seidr";
 
-export type ARIACurrentType = "page" | "step" | "location" | "date" | "time" | "true" | "false" | boolean;
+export type ARIACurrentType = ARIAKebabAttributes["aria-current"];
 
 export interface LinkOptions<T extends keyof SeidrElementTagNameMap = "a"> {
   /**
@@ -47,7 +52,7 @@ export interface LinkOptions<T extends keyof SeidrElementTagNameMap = "a"> {
    * Set to false to disable.
    * @default "page"
    */
-  ariaCurrent?: ARIACurrentType | ObservableValue<ARIACurrentType | undefined | null>;
+  ariaCurrent?: ARIACurrentType;
 }
 
 export type LinkProps<T extends keyof SeidrElementTagNameMap = "a"> = LinkOptions<T> &

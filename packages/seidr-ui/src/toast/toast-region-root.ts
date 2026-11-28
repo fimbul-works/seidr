@@ -1,9 +1,7 @@
-import { isObj } from "@fimbul-works/hvat";
 import {
   $,
   mergeStyleProps,
   mergeValues,
-  type ReactiveStyleDeclaration,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -56,7 +54,7 @@ export function ToastRegionRoot<T extends keyof SeidrElementTagNameMap = "div">(
       ariaLabelledby: ariaLabelledBy ?? ariaLabelledByHyphen,
       ariaDescribedby: ariaDescribedBy ?? ariaDescribedByHyphen,
       dataTopLayer: topLayerAttr,
-      dataKbTopLayer: topLayerAttr,
+      dataSeidrTopLayer: topLayerAttr,
       dataComponent: dataComponent ?? region.dataComponent,
       dataPart: DATA_PART_REGION,
       style: mergeStyleProps({ pointerEvents }, userStyle),

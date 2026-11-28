@@ -5,7 +5,7 @@ import {
   type SeidrElementTagNameMap,
   SeidrError,
 } from "@fimbul-works/seidr";
-import { DATA_COMPONENT_POPPEER, DATA_PART_ROOT } from "../constants.js";
+import { DATA_COMPONENT_POPPER, DATA_PART_ROOT } from "../constants.js";
 import type { PopperRootProps } from "./types.js";
 
 /**
@@ -15,7 +15,7 @@ export function PopperRoot<T extends keyof SeidrElementTagNameMap = "div">(
   props: PopperRootProps<T> = {} as PopperRootProps<T>,
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
-  const { as = "div" as T, instance: popper, dataComponent = DATA_COMPONENT_POPPEER, ...rest } = props;
+  const { as = "div" as T, instance: popper, dataComponent = DATA_COMPONENT_POPPER, ...rest } = props;
 
   if (!popper) {
     throw new SeidrError("PopperRoot requires an instance coordinator");

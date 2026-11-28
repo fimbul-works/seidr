@@ -1,11 +1,11 @@
 import {
   type EffectDependency,
   getDocument,
+  isObservable,
   isServer,
-  isValue,
+  type ReactiveValue,
   unwrapValue,
   useEffect,
-  type Value,
 } from "@fimbul-works/seidr";
 
 export type EscapeKeydownHandler = (event: KeyboardEvent) => void;
@@ -15,10 +15,10 @@ export interface UseEscapeKeyDownProps {
   onEscapeKeyDown?: EscapeKeydownHandler;
 
   /** Whether the escape key down events should be listened or not. */
-  isDisabled?: boolean | Value<boolean>;
+  isDisabled?: ReactiveValue<boolean>;
 
   /** The owner document to attach listeners to. */
-  ownerDocument?: Document | Value<Document | undefined>;
+  ownerDocument?: ReactiveValue<Document | undefined>;
 }
 
 /**
@@ -33,10 +33,17 @@ export function useEscapeKeyDown(props: UseEscapeKeyDownProps): void {
   }
 
   const handleKeyDown = (event: KeyboardEvent) => {
+    if (event.isComposing) {
+      return;
+    }
     if (event.key === "Escape" || event.key === "Esc") {
       props.onEscapeKeyDown?.(event);
     }
   };
+
+  const deps: EffectDependency[] = [];
+  if (isObservable(props.isDisabled)) deps.push(props.isDisabled);
+  if (isObservable(props.ownerDocument)) deps.push(props.ownerDocument);
 
   useEffect(() => {
     if (unwrapValue(props.isDisabled)) {
@@ -47,7 +54,5 @@ export function useEscapeKeyDown(props: UseEscapeKeyDownProps): void {
     doc.addEventListener("keydown", handleKeyDown);
 
     return () => doc.removeEventListener("keydown", handleKeyDown);
-  }, [props.isDisabled, props.ownerDocument].filter(isValue));
+  }, deps);
 }
-
-export { useEscapeKeyDown as useEscapeKeydown };

@@ -8,13 +8,12 @@ import {
   isObservable,
   isRef,
   isServer,
+  type ReactiveValue,
   type Ref,
   unwrapValue,
   useEffect,
-  type Value,
 } from "@fimbul-works/seidr";
-
-const DATA_TOP_LAYER_ATTR = "data-kb-top-layer";
+import { DATA_TOP_LAYER_ATTR } from "../constants.js";
 
 export type HideOutsideTarget = Element | Ref<Element> | Ref<HTMLElement>;
 
@@ -26,7 +25,7 @@ export interface UseHideOutsideProps {
   root?: Element | Ref<Element> | Ref<HTMLElement>;
 
   /** Whether the hide outside behavior is disabled or not. */
-  isDisabled?: boolean | Value<boolean>;
+  isDisabled?: ReactiveValue<boolean>;
 }
 
 interface ObserverWrapper {
@@ -120,6 +119,18 @@ export function ariaHideOutside(targets: Element[], root?: Element): CleanupFunc
     refCountMap.set(node, refCount + 1);
   };
 
+  const unhide = (node: Element) => {
+    const count = refCountMap.get(node);
+    if (count == null) return;
+
+    if (count <= 1) {
+      node.removeAttribute("aria-hidden");
+      refCountMap.delete(node);
+    } else {
+      refCountMap.set(node, count - 1);
+    }
+  };
+
   if (observerStack.length > 0) {
     observerStack[observerStack.length - 1].disconnect();
   }
@@ -128,22 +139,29 @@ export function ariaHideOutside(targets: Element[], root?: Element): CleanupFunc
 
   const observer = new MutationObserver((changes) => {
     for (const change of changes) {
-      if (change.type !== "childList" || change.addedNodes.length === 0) {
+      if (change.type !== "childList") {
         continue;
       }
 
-      const allNodes = [...visibleNodes, ...hiddenNodes];
-      if (!allNodes.some((node) => node.contains(change.target))) {
-        for (const node of change.removedNodes) {
-          if (node instanceof Element) {
-            visibleNodes.delete(node);
-            hiddenNodes.delete(node);
+      for (const node of change.removedNodes) {
+        if (node instanceof Element) {
+          visibleNodes.delete(node);
+          for (const hidden of hiddenNodes) {
+            if (node === hidden || node.contains(hidden)) {
+              hiddenNodes.delete(hidden);
+              unhide(hidden);
+            }
           }
         }
+      }
 
-        for (const node of change.addedNodes) {
-          if (node instanceof Element) {
-            walk(node);
+      if (change.addedNodes.length > 0) {
+        const allNodes = [...visibleNodes, ...hiddenNodes];
+        if (!allNodes.some((node) => node.contains(change.target))) {
+          for (const node of change.addedNodes) {
+            if (node instanceof Element) {
+              walk(node);
+            }
           }
         }
       }
@@ -167,15 +185,7 @@ export function ariaHideOutside(targets: Element[], root?: Element): CleanupFunc
     observer.disconnect();
 
     for (const node of hiddenNodes) {
-      const count = refCountMap.get(node);
-      if (count == null) continue;
-
-      if (count === 1) {
-        node.removeAttribute("aria-hidden");
-        refCountMap.delete(node);
-      } else {
-        refCountMap.set(node, count - 1);
-      }
+      unhide(node);
     }
 
     if (observerWrapper === observerStack[observerStack.length - 1]) {
@@ -225,7 +235,7 @@ const extractRoot = (root?: Element | Ref<Element> | Ref<HTMLElement>): Element 
  */
 export function useHideOutside({ isDisabled, root, targets }: UseHideOutsideProps): void {
   const items = isArr(targets) ? targets : [targets];
-  const deps = [isDisabled, root, items].filter(isObservable) as EffectDependency[];
+  const deps = [isDisabled, root, ...items].filter(isObservable) as EffectDependency[];
 
   useEffect(() => {
     if (unwrapValue(isDisabled)) {

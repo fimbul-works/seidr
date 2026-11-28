@@ -1,5 +1,5 @@
 import { isFn } from "@fimbul-works/hvat";
-import { type ReactiveValue, type Value, wrapValue } from "@fimbul-works/seidr";
+import { isValue, type ReactiveValue, type Value, wrapValue } from "@fimbul-works/seidr";
 
 export interface UseControllableValueProps<T> {
   /** The value to be used, in controlled mode. */
@@ -13,12 +13,33 @@ export interface UseControllableValueProps<T> {
 }
 
 /**
- * Manages controlled vs uncontrolled state with `onChange` notification,
+ * Manages controlled vs uncontrolled state with `onChange` notification.
  *
  * Calling `val()` reads the current value.
- * Calling `val(next)` or `val((prev) => next)` updates it and invokes `onChange`.
+ * Calling `val(next)` or `val((prev) => next)` updates it (unless backed by a read-only `DerivedValue`) and invokes `onChange`.
  */
 export function useControllableValue<T>({ value, defaultValue, onChange }: UseControllableValueProps<T>): Value<T> {
+  if (isValue<T>(value) && value.isDerived) {
+    if (isFn(onChange)) {
+      value.watch(onChange);
+    }
+
+    return new Proxy(value as unknown as Value<T>, {
+      apply(target, _thisArg, args) {
+        if (args.length === 0) {
+          return target();
+        }
+        const prev = target();
+        const rawNext = args[0] as T | ((prevValue: T) => T);
+        const next = isFn(rawNext) ? rawNext(prev) : rawNext;
+        if (!Object.is(prev, next)) {
+          onChange?.(next);
+        }
+        return prev;
+      },
+    });
+  }
+
   const state = wrapValue<T>((value ?? defaultValue) as T | Value<T>, {
     hydrate: false,
   });
@@ -37,25 +58,5 @@ export function useControllableBooleanValue(props: UseControllableValueProps<boo
   return useControllableValue<boolean>({
     ...props,
     defaultValue: props.defaultValue ?? false,
-  });
-}
-
-/**
- * Controllable array value with fallback of `[]`.
- */
-export function useControllableArrayValue<T>(props: UseControllableValueProps<T[]>): Value<T[]> {
-  return useControllableValue<T[]>({
-    ...props,
-    defaultValue: props.defaultValue ?? [],
-  });
-}
-
-/**
- * Controllable Set value with fallback of `new Set()`.
- */
-export function useControllableSetValue<T>(props: UseControllableValueProps<Set<T>>): Value<Set<T>> {
-  return useControllableValue<Set<T>>({
-    ...props,
-    defaultValue: props.defaultValue ?? new Set<T>(),
   });
 }

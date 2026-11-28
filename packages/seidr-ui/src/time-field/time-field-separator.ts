@@ -1,5 +1,5 @@
 import { $, type SeidrChild, type SeidrElementProps, type SeidrElementTagNameMap } from "@fimbul-works/seidr";
-import { DATA_PART_SEPARATOR } from "../constants.js";
+import { DATA_COMPONENT_TIME_FIELD, DATA_PART_SEPARATOR } from "../constants.js";
 import type { TimeFieldSeparatorProps } from "./types.js";
 
 /**
@@ -9,7 +9,13 @@ export function TimeFieldSeparator<T extends keyof SeidrElementTagNameMap = "spa
   props: TimeFieldSeparatorProps<T> = {} as TimeFieldSeparatorProps<T>,
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
-  const { as = "span" as T, instance, dataComponent = "time-field", children: propsChildren, ...rest } = props;
+  const {
+    as = "span" as T,
+    instance,
+    dataComponent = DATA_COMPONENT_TIME_FIELD,
+    children: propsChildren,
+    ...rest
+  } = props;
 
   const resolvedChildren: (SeidrChild | undefined)[] = [];
   if (children) {

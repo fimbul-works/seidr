@@ -1,4 +1,4 @@
-import { type Ref, useEffect } from "@fimbul-works/seidr";
+import { isRef, type Ref, SeidrError, useEffect } from "@fimbul-works/seidr";
 
 function isFormElement(
   element: HTMLElement,
@@ -17,6 +17,10 @@ function getClosestForm(element: HTMLElement): HTMLFormElement | null {
  * Ported from Kobalte's createFormResetListener primitive.
  */
 export function useFormResetListener<T extends HTMLElement = HTMLElement>(element: Ref<T>, handler: () => void): void {
+  if (!isRef(element)) {
+    throw new SeidrError("useFormResetListener requires a valid Ref");
+  }
+
   useEffect(() => {
     const el = element();
     if (!el) return;

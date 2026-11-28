@@ -1,6 +1,6 @@
-import { createValue } from "@fimbul-works/seidr";
+import { createValue, isObservable, unwrapValue } from "@fimbul-works/seidr";
 import { describe, expect, it } from "vitest";
-import { combineARIADescribedBy, combineARIALabelledBy, extractARIAProps } from "./aria.js";
+import { combineARIADescribedBy, combineARIALabelledBy, extractARIAProp, extractARIAProps } from "./aria.js";
 
 describe("extractARIAProps", () => {
   it("returns a tuple with extracted aria props and clean rest props", () => {
@@ -59,24 +59,76 @@ describe("extractARIAProps", () => {
     expect(aria.ariaLabelledBy).toBe("kebab-id");
     expect(Object.keys(rest)).toHaveLength(0);
   });
+
+  it("supports null ARIA values", () => {
+    const props = {
+      "aria-label": null as string | null,
+      ariaDescribedBy: createValue<string | null>(null),
+    };
+
+    const [aria, rest] = extractARIAProps(props);
+    expect(aria.ariaLabel).toBeNull();
+    expect(unwrapValue(aria.ariaDescribedBy)).toBeNull();
+    expect(Object.keys(rest)).toHaveLength(0);
+  });
+});
+
+describe("extractARIAProp", () => {
+  it("extracts the first present key in order and strips all specified keys from rest", () => {
+    const props = {
+      id: "nav-1",
+      "aria-current": undefined,
+      ariaCurrent: "page",
+      dataActive: "true",
+    };
+
+    const [ariaCurrent, rest] = extractARIAProp(props, ["aria-current", "ariaCurrent"]);
+    expect(ariaCurrent).toBe("page");
+    expect(rest).toEqual({ id: "nav-1", dataActive: "true" });
+    expect("aria-current" in rest).toBe(false);
+    expect("ariaCurrent" in rest).toBe(false);
+  });
+
+  it("prioritizes earlier keys including explicit null", () => {
+    const [kebabFirst, rest1] = extractARIAProp({ "aria-current": "step", ariaCurrent: "page" }, [
+      "aria-current",
+      "ariaCurrent",
+    ]);
+    expect(kebabFirst).toBe("step");
+    expect(rest1).toEqual({});
+
+    const [explicitNull, rest2] = extractARIAProp({ "aria-busy": null, ariaBusy: "true" }, ["aria-busy", "ariaBusy"]);
+    expect(explicitNull).toBeNull();
+    expect(rest2).toEqual({});
+  });
+
+  it("returns undefined and preserves rest when no matching key is present", () => {
+    const busyVal = createValue<string | undefined>("true");
+    const [val, rest] = extractARIAProp({ id: "btn", ariaBusy: busyVal }, ["aria-label", "ariaLabel"]);
+    expect(val).toBeUndefined();
+    expect(rest).toEqual({ id: "btn", ariaBusy: busyVal });
+  });
 });
 
 describe("combineARIALabelledBy", () => {
-  it("returns internalLabelId when no custom labelledBy or label is provided", () => {
+  it("returns static internalLabelId when no custom labelledBy or label is provided", () => {
     const combined = combineARIALabelledBy({
       internalLabelId: "form-label-id",
     });
 
-    expect(combined()).toBe("form-label-id");
+    expect(isObservable(combined)).toBe(false);
+    expect(combined).toBe("form-label-id");
+    expect(unwrapValue(combined)).toBe("form-label-id");
   });
 
-  it("combines user ariaLabelledBy and internalLabelId", () => {
+  it("combines static user ariaLabelledBy and internalLabelId without allocating observables", () => {
     const combined = combineARIALabelledBy({
       ariaLabelledBy: "custom-id",
       internalLabelId: "form-label-id",
     });
 
-    expect(combined()).toBe("custom-id form-label-id");
+    expect(isObservable(combined)).toBe(false);
+    expect(combined).toBe("custom-id form-label-id");
   });
 
   it("includes fieldId when both custom ariaLabelledBy and explicit ariaLabel are provided", () => {
@@ -87,7 +139,8 @@ describe("combineARIALabelledBy", () => {
       fieldId: "my-input",
     });
 
-    expect(combined()).toBe("custom-id form-label-id my-input");
+    expect(isObservable(combined)).toBe(false);
+    expect(combined).toBe("custom-id form-label-id my-input");
   });
 
   it("reactively updates when observable inputs mutate", () => {
@@ -99,33 +152,36 @@ describe("combineARIALabelledBy", () => {
       internalLabelId: internalLabel,
     });
 
-    expect(combined()).toBe("initial-custom label-1");
+    expect(isObservable(combined)).toBe(true);
+    expect(unwrapValue(combined)).toBe("initial-custom label-1");
 
     customLabelledBy(undefined);
-    expect(combined()).toBe("label-1");
+    expect(unwrapValue(combined)).toBe("label-1");
 
     internalLabel(undefined);
-    expect(combined()).toBeUndefined();
+    expect(unwrapValue(combined)).toBeUndefined();
   });
 });
 
 describe("combineARIADescribedBy", () => {
-  it("combines internalDescribedBy with user-provided ariaDescribedBy", () => {
+  it("combines static internalDescribedBy with user-provided ariaDescribedBy without observables", () => {
     const combined = combineARIADescribedBy({
       internalDescribedBy: "desc-1 err-1",
       ariaDescribedBy: "user-desc",
     });
 
-    expect(combined()).toBe("desc-1 err-1 user-desc");
+    expect(isObservable(combined)).toBe(false);
+    expect(combined).toBe("desc-1 err-1 user-desc");
   });
 
-  it("handles undefined sources cleanly", () => {
+  it("handles undefined and null static sources cleanly", () => {
     const combined = combineARIADescribedBy({
       internalDescribedBy: undefined,
-      ariaDescribedBy: undefined,
+      ariaDescribedBy: null,
     });
 
-    expect(combined()).toBeUndefined();
+    expect(isObservable(combined)).toBe(false);
+    expect(combined).toBeUndefined();
   });
 
   it("reactively tracks reactive values", () => {
@@ -137,9 +193,10 @@ describe("combineARIADescribedBy", () => {
       ariaDescribedBy: user,
     });
 
-    expect(combined()).toBe("internal-desc");
+    expect(isObservable(combined)).toBe(true);
+    expect(unwrapValue(combined)).toBe("internal-desc");
 
     user("custom-desc");
-    expect(combined()).toBe("internal-desc custom-desc");
+    expect(unwrapValue(combined)).toBe("internal-desc custom-desc");
   });
 });

@@ -5,7 +5,7 @@ import {
   type SeidrElementTagNameMap,
   SeidrError,
 } from "@fimbul-works/seidr";
-import { DATA_COMPONENT_PAGINATTION, DATA_PART_ELLIPSIS, DATA_PART_ELLIPSIS_WRAPPER } from "../constants.js";
+import { DATA_COMPONENT_PAGINATION, DATA_PART_ELLIPSIS, DATA_PART_ELLIPSIS_WRAPPER } from "../constants.js";
 import type { PaginationEllipsisProps } from "./types.js";
 
 /**
@@ -19,7 +19,7 @@ export function PaginationEllipsis<T extends keyof SeidrElementTagNameMap = "spa
     as = "span" as T,
     instance: pg,
     key: _key,
-    dataComponent = DATA_COMPONENT_PAGINATTION,
+    dataComponent = DATA_COMPONENT_PAGINATION,
     dataPart = DATA_PART_ELLIPSIS,
     ...rest
   } = props;

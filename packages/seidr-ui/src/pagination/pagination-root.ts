@@ -5,7 +5,7 @@ import {
   type SeidrElementTagNameMap,
   SeidrError,
 } from "@fimbul-works/seidr";
-import { DATA_COMPONENT_PAGINATTION, DATA_PART_ROOT } from "../constants.js";
+import { DATA_COMPONENT_PAGINATION, DATA_PART_ROOT } from "../constants.js";
 import type { PaginationRootProps } from "./types.js";
 
 /**
@@ -19,7 +19,7 @@ export function PaginationRoot<T extends keyof SeidrElementTagNameMap = "nav">(
     as = "nav" as T,
     instance: pg,
     ariaLabel = "Pagination",
-    dataComponent = DATA_COMPONENT_PAGINATTION,
+    dataComponent = DATA_COMPONENT_PAGINATION,
     dataPart = DATA_PART_ROOT,
     ...rest
   } = props;

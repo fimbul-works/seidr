@@ -1,17 +1,16 @@
 import {
   $,
-  createValue,
   getAppState,
+  isObservable,
   isRef,
   isServer,
-  isValue,
   onUnmounted,
+  type ReactiveValue,
   type Ref,
   SeidrError,
   unwrapValue,
-  type Value,
 } from "@fimbul-works/seidr";
-import { VISUALLY_HIDDEN_STYLES } from "../constants.js";
+import { DATA_TOP_LAYER_ATTR, VISUALLY_HIDDEN_STYLES } from "../constants.js";
 import { getOwnerDocument } from "../utils/dom.js";
 import { focusWithoutScrolling } from "../utils/focus-without-scrolling.js";
 import { getAllTabbableIn } from "../utils/tabbable.js";
@@ -22,7 +21,6 @@ export const AUTOFOCUS_ON_UNMOUNT_EVENT = "focusScope.autoFocusOnUnmount";
 const EVENT_OPTIONS = { bubbles: false, cancelable: true };
 
 const FOCUS_SCOPE_STACK_KEY = "seidr-ui.focus-scope:stack";
-const DATA_TOP_LAYER_ATTR = "data-kb-top-layer";
 
 export interface FocusScopeAPI {
   pause(): void;
@@ -34,7 +32,7 @@ export interface UseFocusScopeProps {
    * Whether focus cannot escape the focus scope via keyboard,
    * pointer, or a programmatic focus.
    */
-  trapFocus?: boolean | Value<boolean>;
+  trapFocus?: ReactiveValue<boolean>;
 
   /**
    * Event handler called when autofocusing on mount.
@@ -89,22 +87,21 @@ export function useFocusScope<T extends HTMLElement = HTMLElement>(ref: Ref<T>, 
     return;
   }
 
-  const isPaused = createValue(false);
-
-  const focusScope: FocusScopeAPI = {
-    pause() {
-      isPaused(true);
-    },
-    resume() {
-      isPaused(false);
-    },
-  };
-
+  let paused = false;
+  let lastContainer: T | null = null;
+  let mountAutoFocusTimeoutId: ReturnType<typeof setTimeout> | undefined;
   let lastFocusedElement: HTMLElement | null = null;
 
-  const getDoc = (): Document => getOwnerDocument(ref());
+  const getDoc = (): Document => getOwnerDocument(ref() ?? lastContainer);
 
   const getTrapFocus = (): boolean => !!unwrapValue(props.trapFocus);
+
+  const clearMountAutoFocus = () => {
+    if (mountAutoFocusTimeoutId !== undefined) {
+      clearTimeout(mountAutoFocusTimeoutId);
+      mountAutoFocusTimeoutId = undefined;
+    }
+  };
 
   const tabbables = () => {
     const container = ref();
@@ -156,7 +153,7 @@ export function useFocusScope<T extends HTMLElement = HTMLElement>(ref: Ref<T>, 
   };
 
   const onDocFocusIn = (event: FocusEvent) => {
-    if (!getTrapFocus() || isPaused()) return;
+    if (!getTrapFocus() || paused) return;
 
     const container = ref();
     const target = event.target as HTMLElement | null;
@@ -172,7 +169,7 @@ export function useFocusScope<T extends HTMLElement = HTMLElement>(ref: Ref<T>, 
   };
 
   const onDocFocusOut = (event: FocusEvent) => {
-    if (!getTrapFocus() || isPaused()) return;
+    if (!getTrapFocus() || paused) return;
 
     const container = ref();
     const relatedTarget = event.relatedTarget as HTMLElement | null;
@@ -186,11 +183,18 @@ export function useFocusScope<T extends HTMLElement = HTMLElement>(ref: Ref<T>, 
     }
   };
 
-  const attachTrap = () => {
+  const detachTrap = () => {
     removeSentinels();
+    const doc = getDoc();
+    doc.removeEventListener("focusin", onDocFocusIn);
+    doc.removeEventListener("focusout", onDocFocusOut);
+  };
+
+  const attachTrap = () => {
+    detachTrap();
 
     const container = ref();
-    if (!container || !getTrapFocus() || isPaused()) return;
+    if (!container || !getTrapFocus() || paused) return;
 
     startSentinel = createSentinel();
     endSentinel = createSentinel();
@@ -206,14 +210,23 @@ export function useFocusScope<T extends HTMLElement = HTMLElement>(ref: Ref<T>, 
     doc.addEventListener("focusout", onDocFocusOut);
   };
 
-  const detachTrap = () => {
-    removeSentinels();
-    const doc = getDoc();
-    doc.removeEventListener("focusin", onDocFocusIn);
-    doc.removeEventListener("focusout", onDocFocusOut);
+  const focusScope: FocusScopeAPI = {
+    pause() {
+      if (!paused) {
+        paused = true;
+        detachTrap();
+      }
+    },
+    resume() {
+      if (paused) {
+        paused = false;
+        attachTrap();
+      }
+    },
   };
 
   const setupScope = (container: T) => {
+    lastContainer = container;
     getFocusScopeStack().add(focusScope);
 
     previouslyFocusedElement = getDoc().activeElement as HTMLElement | null;
@@ -227,7 +240,10 @@ export function useFocusScope<T extends HTMLElement = HTMLElement>(ref: Ref<T>, 
       container.dispatchEvent(mountEvent);
 
       if (!mountEvent.defaultPrevented) {
-        setTimeout(() => {
+        clearMountAutoFocus();
+        mountAutoFocusTimeoutId = setTimeout(() => {
+          mountAutoFocusTimeoutId = undefined;
+          if (ref() !== container) return;
           const first = firstTabbable();
           focusWithoutScrolling(first ?? container);
         }, 0);
@@ -237,36 +253,55 @@ export function useFocusScope<T extends HTMLElement = HTMLElement>(ref: Ref<T>, 
     attachTrap();
   };
 
+  const teardownScope = () => {
+    clearMountAutoFocus();
+    detachTrap();
+
+    const container = lastContainer;
+    if (!container) {
+      getFocusScopeStack().remove(focusScope);
+      return;
+    }
+    lastContainer = null;
+
+    const unmountEvent = new CustomEvent(AUTOFOCUS_ON_UNMOUNT_EVENT, EVENT_OPTIONS);
+    if (props.onUnmountAutoFocus) {
+      container.addEventListener(AUTOFOCUS_ON_UNMOUNT_EVENT, props.onUnmountAutoFocus, { once: true });
+    }
+    container.dispatchEvent(unmountEvent);
+
+    if (!unmountEvent.defaultPrevented && previouslyFocusedElement) {
+      focusWithoutScrolling(previouslyFocusedElement);
+    }
+
+    previouslyFocusedElement = null;
+    lastFocusedElement = null;
+    getFocusScopeStack().remove(focusScope);
+  };
+
   ref.bind((container) => {
     if (container) {
+      if (container === lastContainer) return;
+      if (lastContainer) {
+        teardownScope();
+      }
       setupScope(container);
-    } else {
-      detachTrap();
+    } else if (lastContainer) {
+      teardownScope();
     }
   });
 
-  if (isValue(props.trapFocus)) {
-    props.trapFocus.watch(() => {
-      attachTrap();
+  if (isObservable(props.trapFocus)) {
+    props.trapFocus.watch((trap) => {
+      if (trap && !paused) {
+        attachTrap();
+      } else {
+        detachTrap();
+      }
     });
   }
 
   onUnmounted(() => {
-    detachTrap();
-
-    const container = ref();
-    if (container) {
-      const unmountEvent = new CustomEvent(AUTOFOCUS_ON_UNMOUNT_EVENT, EVENT_OPTIONS);
-      if (props.onUnmountAutoFocus) {
-        container.addEventListener(AUTOFOCUS_ON_UNMOUNT_EVENT, props.onUnmountAutoFocus, { once: true });
-      }
-      container.dispatchEvent(unmountEvent);
-
-      if (!unmountEvent.defaultPrevented && previouslyFocusedElement) {
-        focusWithoutScrolling(previouslyFocusedElement);
-      }
-    }
-
-    getFocusScopeStack().remove(focusScope);
+    teardownScope();
   });
 }

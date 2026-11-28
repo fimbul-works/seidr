@@ -1,5 +1,7 @@
 import {
   $,
+  type ARIARole,
+  type ReactiveARIAValue,
   type ReactiveValue,
   resolvePropsAndChildren,
   type SeidrChild,
@@ -7,6 +9,7 @@ import {
   type SeidrElementTagNameMap,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_SEPARATOR } from "./constants.js";
+import { mapReactive } from "./utils/reactive.js";
 
 export type Orientation = "horizontal" | "vertical";
 
@@ -20,12 +23,12 @@ export interface SeparatorOptions<T extends keyof SeidrElementTagNameMap = "hr">
    * The orientation of the separator.
    * @default "horizontal"
    */
-  orientation?: Orientation;
+  orientation?: ReactiveValue<Orientation>;
   /**
    * ARIA role for the separator.
    * Defaults to "separator" if `as` is not "hr", or undefined if native hr.
    */
-  role?: ReactiveValue<string>;
+  role?: ReactiveARIAValue<ARIARole>;
 }
 
 export type SeparatorProps<T extends keyof SeidrElementTagNameMap = "hr"> = SeparatorOptions<T> &
@@ -48,11 +51,14 @@ export function Separator<T extends keyof SeidrElementTagNameMap = "hr">(
   const [props, content] = resolvePropsAndChildren<SeparatorProps<T>>(propsOrChildren, children);
   const { as = "hr" as T, orientation = "horizontal", role, ...rest } = props;
 
+  const resolvedRole = role ?? (as !== "hr" ? "separator" : undefined);
+  const ariaOrientation = mapReactive(orientation, (o) => (o === "vertical" ? "vertical" : undefined));
+
   return $(
     as,
     {
-      role: role ?? (as !== "hr" ? "separator" : undefined),
-      ariaOrientation: orientation === "vertical" ? "vertical" : undefined,
+      ...(resolvedRole !== undefined ? { role: resolvedRole } : {}),
+      ariaOrientation,
       dataOrientation: orientation,
       dataComponent: DATA_COMPONENT_SEPARATOR,
       ...rest,

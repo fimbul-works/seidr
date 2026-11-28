@@ -5,7 +5,7 @@ import {
   type SeidrElementTagNameMap,
   SeidrError,
 } from "@fimbul-works/seidr";
-import { DATA_COMPONENT_PAGINATTION, DATA_PART_ITEM, DATA_PART_ITEM_WRAPPER } from "../constants.js";
+import { DATA_COMPONENT_PAGINATION, DATA_PART_ITEM, DATA_PART_ITEM_WRAPPER } from "../constants.js";
 import type { PaginationItemProps } from "./types.js";
 
 /**
@@ -20,7 +20,7 @@ export function PaginationItem<T extends keyof SeidrElementTagNameMap = "button"
     instance: pg,
     page,
     key: _key,
-    dataComponent = DATA_COMPONENT_PAGINATTION,
+    dataComponent = DATA_COMPONENT_PAGINATION,
     dataPart = DATA_PART_ITEM,
     onclick,
     ...rest

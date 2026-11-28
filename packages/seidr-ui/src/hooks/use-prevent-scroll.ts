@@ -4,11 +4,9 @@ import {
   getDocument,
   isObservable,
   isServer,
-  type ObservableValue,
   type ReactiveValue,
   unwrapValue,
   useEffect,
-  wrapValue,
 } from "@fimbul-works/seidr";
 
 const PREVENT_SCROLL_REFCOUNT_KEY = "seidr-ui.prevent-scroll:ref-count";
@@ -23,7 +21,7 @@ export interface UsePreventScrollProps {
   /** Whether scroll lock is disabled or inactive. Defaults to false (active). */
   isDisabled?: ReactiveValue<boolean>;
   /** Optional owner document. Defaults to current active document. */
-  ownerDocument?: Document | ObservableValue<Document | undefined>;
+  ownerDocument?: ReactiveValue<Document | undefined>;
 }
 
 /**
@@ -36,11 +34,10 @@ export function usePreventScroll(props: UsePreventScrollProps = {}): void {
     return;
   }
 
-  const isDisabled = wrapValue(props.isDisabled ?? false);
-  const deps = [isDisabled, props.ownerDocument].filter(isObservable) as EffectDependency[];
+  const deps = [props.isDisabled, props.ownerDocument].filter(isObservable) as EffectDependency[];
 
   useEffect(() => {
-    if (isDisabled()) {
+    if (unwrapValue(props.isDisabled)) {
       return;
     }
 
@@ -64,10 +61,11 @@ export function usePreventScroll(props: UsePreventScrollProps = {}): void {
       const win = doc.defaultView ?? window;
       const scrollbarWidth = win.innerWidth - doc.documentElement.clientWidth;
 
-      body.style.overflow = "hidden";
       if (scrollbarWidth > 0) {
-        body.style.paddingRight = `${scrollbarWidth}px`;
+        const computedPaddingRight = Number.parseFloat(win.getComputedStyle(body).paddingRight) || 0;
+        body.style.paddingRight = `${computedPaddingRight + scrollbarWidth}px`;
       }
+      body.style.overflow = "hidden";
     }
 
     appState.setData(PREVENT_SCROLL_REFCOUNT_KEY, currentCount + 1);

@@ -1,4 +1,4 @@
-import { isFn, isObj } from "@fimbul-works/hvat";
+import { isFn } from "@fimbul-works/hvat";
 import {
   $,
   createRef,
@@ -8,7 +8,7 @@ import {
   type SeidrElementTagNameMap,
   SeidrError,
 } from "@fimbul-works/seidr";
-import { DATA_COMPONENT_POPPEER, DATA_PART_POSITIONER } from "../constants.js";
+import { DATA_COMPONENT_POPPER, DATA_PART_POSITIONER } from "../constants.js";
 import type { PopperPositionerProps } from "./types.js";
 
 /**
@@ -23,7 +23,7 @@ export function PopperPositioner<T extends keyof SeidrElementTagNameMap = "div">
     instance: popper,
     ref: userRef,
     style: userStyle,
-    dataComponent = DATA_COMPONENT_POPPEER,
+    dataComponent = DATA_COMPONENT_POPPER,
     ...rest
   } = props;
 

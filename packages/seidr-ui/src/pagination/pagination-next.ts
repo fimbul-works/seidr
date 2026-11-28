@@ -5,7 +5,7 @@ import {
   type SeidrElementTagNameMap,
   SeidrError,
 } from "@fimbul-works/seidr";
-import { DATA_COMPONENT_PAGINATTION, DATA_PART_NEXT, DATA_PART_NEXT_WRAPPER } from "../constants.js";
+import { DATA_COMPONENT_PAGINATION, DATA_PART_NEXT, DATA_PART_NEXT_WRAPPER } from "../constants.js";
 import type { PaginationNextProps } from "./types.js";
 
 /**
@@ -18,7 +18,7 @@ export function PaginationNext<T extends keyof SeidrElementTagNameMap = "button"
   const {
     as = "button" as T,
     instance: pg,
-    dataComponent = DATA_COMPONENT_PAGINATTION,
+    dataComponent = DATA_COMPONENT_PAGINATION,
     dataPart = DATA_PART_NEXT,
     onclick,
     ...rest

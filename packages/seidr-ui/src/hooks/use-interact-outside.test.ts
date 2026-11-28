@@ -1,6 +1,7 @@
 import { createComponent, createRef, createValue, mount } from "@fimbul-works/seidr";
 import { $div } from "@fimbul-works/seidr/html";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DATA_TOP_LAYER_ATTR } from "../constants.js";
 import { useInteractOutside } from "./use-interact-outside.js";
 
 describe("useInteractOutside", () => {
@@ -127,6 +128,30 @@ describe("useInteractOutside", () => {
 
     outsideEl.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
     expect(onPointerDownOutside).toHaveBeenCalledTimes(1);
+
+    unmount();
+  });
+
+  it("ignores pointerdown on elements inside data-seidr-top-layer", async () => {
+    const onPointerDownOutside = vi.fn();
+    const targetRef = createRef<HTMLDivElement>();
+
+    const Comp = createComponent(() => {
+      useInteractOutside(targetRef, {
+        onPointerDownOutside,
+      });
+      return $div({}, [
+        $div({ ref: targetRef, id: "inside" }),
+        $div({ [DATA_TOP_LAYER_ATTR]: "", id: "top-layer" }, [$div({ id: "toast-btn" })]),
+      ]);
+    });
+
+    const unmount = mount(Comp, container);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    const toastBtn = container.querySelector("#toast-btn")!;
+    toastBtn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    expect(onPointerDownOutside).not.toHaveBeenCalled();
 
     unmount();
   });

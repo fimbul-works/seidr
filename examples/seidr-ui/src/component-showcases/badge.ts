@@ -10,10 +10,7 @@ export const BadgeShowcase = createComponent(() => {
       $h2({ className: "card-title" }, "Badge"),
       $span({ className: "card-badge" }, "Atom"),
     ]),
-    $p(
-      { className: "card-desc" },
-      'Small status indicator with role="status" and optional textValue for screen-reader clarity.',
-    ),
+    $p({ className: "card-desc" }, "Small badge indicator with optional textValue for screen-reader clarity."),
     // Live Preview
     $div({ className: "preview-box" }, [
       $div({ style: { display: "flex", gap: "0.75rem", flexWrap: "wrap", alignItems: "center" } }, [

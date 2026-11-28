@@ -125,33 +125,33 @@ describeDualMode("SpinButton", ({ getDocument, isSSR }) => {
     if (!isSSR) {
       // ArrowUp: 5 -> 6
       el.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
-      expect(onChange).toHaveBeenCalledWith(6, 5);
+      expect(onChange).toHaveBeenCalledWith(6);
       expect(String(el.getAttribute("aria-valuenow"))).toBe("6");
       expect(el.textContent).toBe("6");
 
       // ArrowDown: 6 -> 5
       el.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
-      expect(onChange).toHaveBeenCalledWith(5, 6);
+      expect(onChange).toHaveBeenCalledWith(5);
       expect(String(el.getAttribute("aria-valuenow"))).toBe("5");
 
       // PageUp: 5 + 5 -> 10
       el.dispatchEvent(new KeyboardEvent("keydown", { key: "PageUp", bubbles: true }));
-      expect(onChange).toHaveBeenCalledWith(10, 5);
+      expect(onChange).toHaveBeenCalledWith(10);
       expect(String(el.getAttribute("aria-valuenow"))).toBe("10");
 
       // PageDown: 10 - 5 -> 5
       el.dispatchEvent(new KeyboardEvent("keydown", { key: "PageDown", bubbles: true }));
-      expect(onChange).toHaveBeenCalledWith(5, 10);
+      expect(onChange).toHaveBeenCalledWith(5);
       expect(String(el.getAttribute("aria-valuenow"))).toBe("5");
 
       // Home: -> 0 (minValue)
       el.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true }));
-      expect(onChange).toHaveBeenCalledWith(0, 5);
+      expect(onChange).toHaveBeenCalledWith(0);
       expect(String(el.getAttribute("aria-valuenow"))).toBe("0");
 
       // End: -> 10 (maxValue)
       el.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
-      expect(onChange).toHaveBeenCalledWith(10, 0);
+      expect(onChange).toHaveBeenCalledWith(10);
       expect(String(el.getAttribute("aria-valuenow"))).toBe("10");
     }
   });
@@ -202,12 +202,12 @@ describeDualMode("SpinButton", ({ getDocument, isSSR }) => {
     if (!isSSR) {
       // ArrowUp at maxValue wraps around to minValue (0)
       el.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
-      expect(onChange).toHaveBeenCalledWith(0, 10);
+      expect(onChange).toHaveBeenCalledWith(0);
       expect(String(el.getAttribute("aria-valuenow"))).toBe("0");
 
       // ArrowDown at minValue wraps around to maxValue (10)
       el.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
-      expect(onChange).toHaveBeenCalledWith(10, 0);
+      expect(onChange).toHaveBeenCalledWith(10);
       expect(String(el.getAttribute("aria-valuenow"))).toBe("10");
     }
   });
@@ -230,7 +230,7 @@ describeDualMode("SpinButton", ({ getDocument, isSSR }) => {
 
     if (!isSSR) {
       el.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
-      expect(onChange).toHaveBeenCalledWith(110, 100);
+      expect(onChange).toHaveBeenCalledWith(110);
       expect(val()).toBe(110);
       expect(el.textContent).toBe("110%");
     }
@@ -296,5 +296,79 @@ describeDualMode("SpinButton", ({ getDocument, isSSR }) => {
       expect(onChange).not.toHaveBeenCalled();
       expect(String(el.getAttribute("aria-valuenow"))).toBe("5");
     }
+  });
+
+  it("should update tabIndex reactively when tabIndex or disabled changes", () => {
+    const tabIndex = createValue(0);
+    const disabled = createValue(false);
+
+    const root = setup(() =>
+      SpinButton({
+        defaultValue: 1,
+        tabIndex,
+        disabled,
+      }),
+    );
+
+    const el = root.querySelector("[role='spinbutton']") as HTMLElement;
+    expect(el.tabIndex).toBe(0);
+
+    tabIndex(2);
+    expect(el.tabIndex).toBe(2);
+
+    disabled(true);
+    expect(el.tabIndex).toBe(-1);
+
+    tabIndex(5);
+    expect(el.tabIndex).toBe(-1);
+
+    disabled(false);
+    expect(el.tabIndex).toBe(5);
+  });
+
+  it("should support DerivedValue in controlled mode without throwing", () => {
+    const source = createValue(10);
+    const derived = source.as((v) => v * 2);
+    const onChange = vi.fn((next: number) => source(next / 2));
+
+    const root = setup(() =>
+      SpinButton({
+        value: derived,
+        step: 2,
+        onChange,
+      }),
+    );
+
+    const el = root.querySelector("[role='spinbutton']") as HTMLElement;
+    expect(String(el.getAttribute("aria-valuenow"))).toBe("20");
+    expect(el.textContent).toBe("20");
+
+    if (!isSSR) {
+      el.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
+      expect(onChange).toHaveBeenCalledWith(22);
+      expect(source()).toBe(11);
+      expect(String(el.getAttribute("aria-valuenow"))).toBe("22");
+      expect(el.textContent).toBe("22");
+    }
+  });
+
+  it("should set data-required and aria-required and prevent controlled ARIA clobbering", () => {
+    const required = createValue(true);
+    const root = setup(() =>
+      SpinButton({
+        defaultValue: 3,
+        required,
+        "aria-valuenow": 999,
+      }),
+    );
+
+    const el = root.querySelector("[role='spinbutton']") as HTMLElement;
+    expect(el.getAttribute("aria-required")).toBe("true");
+    expect(el.hasAttribute("data-required")).toBe(true);
+    expect(String(el.getAttribute("aria-valuenow"))).toBe("3");
+
+    required(false);
+    expect(el.hasAttribute("aria-required")).toBe(false);
+    expect(el.hasAttribute("data-required")).toBe(false);
   });
 });

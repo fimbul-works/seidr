@@ -15,6 +15,8 @@
 // NOTICE file in the root directory of this source tree.
 // See https://github.com/calvellido/focus-options-polyfill
 
+import { getOwnerDocument } from "./dom.js";
+
 interface ScrollableElement {
   element: HTMLElement;
   scrollTop: number;
@@ -26,10 +28,12 @@ export function focusWithoutScrolling(element: HTMLElement | null | undefined) {
     return;
   }
 
-  if (supportsPreventScroll()) {
+  const doc = getOwnerDocument(element);
+
+  if (supportsPreventScroll(doc)) {
     element.focus({ preventScroll: true });
   } else {
-    const scrollableElements = getScrollableElements(element);
+    const scrollableElements = getScrollableElements(element, doc);
     element.focus();
     restoreScrollPosition(scrollableElements);
   }
@@ -37,11 +41,11 @@ export function focusWithoutScrolling(element: HTMLElement | null | undefined) {
 
 let supportsPreventScrollCached: boolean | null = null;
 
-function supportsPreventScroll() {
+function supportsPreventScroll(doc: Document) {
   if (supportsPreventScrollCached == null) {
     supportsPreventScrollCached = false;
     try {
-      const focusElem = document.createElement("div");
+      const focusElem = doc.createElement("div");
       focusElem.focus({
         get preventScroll() {
           supportsPreventScrollCached = true;
@@ -56,10 +60,10 @@ function supportsPreventScroll() {
   return supportsPreventScrollCached;
 }
 
-function getScrollableElements(element: HTMLElement): ScrollableElement[] {
+function getScrollableElements(element: HTMLElement, doc: Document): ScrollableElement[] {
   let parent = element.parentNode;
   const scrollableElements: ScrollableElement[] = [];
-  const rootScrollingElement = document.scrollingElement || document.documentElement;
+  const rootScrollingElement = doc.scrollingElement || doc.documentElement;
 
   while (parent instanceof HTMLElement && parent !== rootScrollingElement) {
     if (parent.offsetHeight < parent.scrollHeight || parent.offsetWidth < parent.scrollWidth) {

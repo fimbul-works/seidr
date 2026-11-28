@@ -6,7 +6,6 @@ export * from "./breadcrumbs/index.js";
 export * from "./button.js";
 export * from "./checkbox/index.js";
 export * from "./collapsible/index.js";
-export * from "./collection/index.js";
 export * from "./combobox/index.js";
 export * from "./context-menu/index.js";
 export * from "./dialog/index.js";

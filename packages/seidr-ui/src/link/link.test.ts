@@ -125,6 +125,25 @@ describeDualMode("Link", ({ getDocument, isSSR }) => {
     expect(anchor?.getAttribute("aria-current")).toBe("step");
   });
 
+  it("supports kebab-case aria-current prop without duplication", () => {
+    setCurrentUrl("http://localhost/checkout/step-3");
+
+    const App = createComponent(() =>
+      Link(
+        {
+          href: "/checkout/step-3",
+          "aria-current": "step",
+        },
+        "Step 3",
+      ),
+    );
+    unmount = mount(App, container);
+
+    const anchor = container.querySelector("a");
+    expect(anchor?.getAttribute("aria-current")).toBe("step");
+    expect(anchor?.getAttribute("data-current")).toBe("");
+  });
+
   it("respects exact matching prop", () => {
     setCurrentUrl("http://localhost/docs/getting-started");
 

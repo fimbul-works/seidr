@@ -1,15 +1,15 @@
-import { isFn, isStr } from "@fimbul-works/hvat";
+import { isStr } from "@fimbul-works/hvat";
 import {
   type EffectDependency,
   getDocument,
-  isValue,
-  type ObservableValue,
+  isObservable,
+  type ReactiveValue,
   type Ref,
   unwrapValue,
   useEffect,
-  type Value,
 } from "@fimbul-works/seidr";
-export const DATA_TOP_LAYER_ATTR = "data-kb-top-layer";
+import { DATA_TOP_LAYER_ATTR } from "../constants.js";
+import { closestComposed, containsComposed, getEventTarget } from "../utils/dom.js";
 
 type EventDetails<T> = {
   originalEvent: T;
@@ -22,7 +22,7 @@ export type InteractOutsideEvent = PointerDownOutsideEvent | FocusOutsideEvent;
 
 export interface UseInteractOutsideProps {
   /** Whether the interact outside events should be listened or not. */
-  isDisabled?: ObservableValue<boolean>;
+  isDisabled?: ReactiveValue<boolean>;
 
   /**
    * When user interacts with the argument element outside the ref,
@@ -42,36 +42,6 @@ export interface UseInteractOutsideProps {
 
 const POINTER_DOWN_OUTSIDE_EVENT = "interactOutside.pointerDownOutside";
 const FOCUS_OUTSIDE_EVENT = "interactOutside.focusOutside";
-
-export function getEventTarget(event: Event): Element | null {
-  const path = isFn(event.composedPath) ? event.composedPath() : undefined;
-  const target = path?.[0] ?? event.target;
-  return target instanceof Element ? target : null;
-}
-
-export function containsComposed(parent: Node | undefined | null, child: Node | null): boolean {
-  if (!parent || !child) return false;
-  let node: Node | null = child;
-  while (node) {
-    if (parent === node || parent.contains(node)) {
-      return true;
-    }
-    const root = node.getRootNode();
-    node = root instanceof ShadowRoot ? root.host : null;
-  }
-  return false;
-}
-
-export function closestComposed(element: Element | null, selector: string): Element | null {
-  let node: Element | null = element;
-  while (node) {
-    const match = node.closest(selector);
-    if (match) return match;
-    const root = node.getRootNode();
-    node = root instanceof ShadowRoot ? root.host : null;
-  }
-  return null;
-}
 
 const isCtrlKey = (e: MouseEvent): boolean => {
   const isMac = typeof navigator !== "undefined" && isStr(navigator.platform) && navigator.platform.includes("Mac");
@@ -183,7 +153,7 @@ export function useInteractOutside<T extends Element = HTMLElement>(
   };
 
   const deps: EffectDependency[] = [ref];
-  if (isValue(isDisabled)) deps.push(isDisabled);
+  if (isObservable(isDisabled)) deps.push(isDisabled);
 
   useEffect(() => {
     if (unwrapValue(isDisabled)) {

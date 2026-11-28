@@ -1,5 +1,5 @@
-import { type DerivedValue, type ReactiveValue, unwrapValue } from "@fimbul-works/seidr";
-import { useControllableBooleanValue } from "./use-controllable-value.js";
+import { createValue, isObservable, type ObservableValue, type ReactiveValue, unwrapValue } from "@fimbul-works/seidr";
+import { createControlledValue } from "../utils/controlled.js";
 
 export interface UseToggleStateProps {
   /** The controlled selected state. */
@@ -20,7 +20,7 @@ export interface UseToggleStateProps {
 
 export interface UseToggleStateResult {
   /** The selected state. */
-  isSelected: DerivedValue<boolean>;
+  isSelected: ObservableValue<boolean>;
 
   /** Updates the selected state. */
   setIsSelected: (isSelected: boolean) => void;
@@ -36,30 +36,31 @@ export interface UseToggleStateResult {
  */
 export function useToggleState({
   isSelected,
-  defaultIsSelected,
+  defaultIsSelected = false,
   isDisabled,
   isReadOnly,
   onSelectedChange,
 }: UseToggleStateProps = {}): UseToggleStateResult {
-  const state = useControllableBooleanValue({
+  const isBlocked = () => Boolean(unwrapValue(isReadOnly) || unwrapValue(isDisabled));
+
+  const controlled = createControlledValue<boolean>({
     value: isSelected,
-    defaultValue: unwrapValue(defaultIsSelected),
+    defaultValue: defaultIsSelected,
     onChange: onSelectedChange,
+    isBlocked,
   });
 
-  const isBlocked = () => !!(unwrapValue(isReadOnly) || unwrapValue(isDisabled));
+  const exposedIsSelected: ObservableValue<boolean> = isObservable<boolean>(controlled.value)
+    ? controlled.value
+    : createValue(controlled.value, { hydrate: false, readOnly: true });
 
   return {
-    isSelected: state.as((v) => v),
+    isSelected: exposedIsSelected,
     setIsSelected(value: boolean) {
-      if (!isBlocked()) {
-        state(value);
-      }
+      controlled.setValue(value);
     },
     toggle() {
-      if (!isBlocked()) {
-        state((prev) => !prev);
-      }
+      controlled.setValue((prev) => !prev);
     },
   };
 }

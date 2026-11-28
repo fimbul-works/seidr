@@ -1,4 +1,4 @@
-import { isFn, isObj, isUndef } from "@fimbul-works/hvat";
+import { isFn, isUndef } from "@fimbul-works/hvat";
 import {
   $,
   createRef,
@@ -8,7 +8,7 @@ import {
   type SeidrElementTagNameMap,
   SeidrError,
 } from "@fimbul-works/seidr";
-import { DATA_COMPONENT_POPPEER, DATA_PART_ARROW } from "../constants.js";
+import { DATA_COMPONENT_POPPER, DATA_PART_ARROW } from "../constants.js";
 import type { BasePlacement, PopperArrowProps } from "./types.js";
 import { ARROW_PATH, ROTATION_DEG } from "./utils.js";
 
@@ -25,7 +25,7 @@ export function PopperArrow<T extends keyof SeidrElementTagNameMap = "div">(
     size = 30,
     ref: userRef,
     style: userStyle,
-    dataComponent = DATA_COMPONENT_POPPEER,
+    dataComponent = DATA_COMPONENT_POPPER,
     ...rest
   } = props;
 

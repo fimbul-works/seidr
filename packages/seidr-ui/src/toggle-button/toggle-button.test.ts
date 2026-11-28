@@ -71,12 +71,12 @@ describeDualMode("ToggleButton", ({ getDocument, isSSR }) => {
       container.click();
       expect(container.getAttribute("aria-pressed")).toBe("true");
       expect(container.hasAttribute("data-pressed")).toBe(true);
-      expect(onChange).toHaveBeenCalledWith(true, false);
+      expect(onChange).toHaveBeenCalledWith(true);
 
       container.click();
       expect(container.getAttribute("aria-pressed")).toBe("false");
       expect(container.hasAttribute("data-pressed")).toBe(false);
-      expect(onChange).toHaveBeenCalledWith(false, true);
+      expect(onChange).toHaveBeenCalledWith(false);
     });
 
     it("should support controlled pressed state", () => {
@@ -88,7 +88,7 @@ describeDualMode("ToggleButton", ({ getDocument, isSSR }) => {
       expect(container.getAttribute("aria-pressed")).toBe("false");
 
       container.click();
-      expect(onChange).toHaveBeenCalledWith(true, false);
+      expect(onChange).toHaveBeenCalledWith(true);
       expect(container.getAttribute("aria-pressed")).toBe("true");
 
       pressed(false);
@@ -117,7 +117,7 @@ describeDualMode("ToggleButton", ({ getDocument, isSSR }) => {
       // Enter keydown
       const enterEvent = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
       container.dispatchEvent(enterEvent);
-      expect(onChange).toHaveBeenCalledWith(true, false);
+      expect(onChange).toHaveBeenCalledWith(true);
       expect(container.getAttribute("aria-pressed")).toBe("true");
     });
 
@@ -127,6 +127,25 @@ describeDualMode("ToggleButton", ({ getDocument, isSSR }) => {
 
       // @ts-expect-error vitest-axe types
       expect(await axe(container)).toHaveNoViolations();
+    });
+
+    it("should not toggle when onclick calls preventDefault()", () => {
+      const onChange = vi.fn();
+      container = ToggleButton(
+        {
+          onChange,
+          onclick: (e) => e.preventDefault(),
+        },
+        "Prevented Toggle",
+      );
+      getDocument().body.appendChild(container);
+
+      expect(container.getAttribute("aria-pressed")).toBe("false");
+      container.click();
+
+      expect(container.getAttribute("aria-pressed")).toBe("false");
+      expect(container.hasAttribute("data-pressed")).toBe(false);
+      expect(onChange).not.toHaveBeenCalled();
     });
   }
 });

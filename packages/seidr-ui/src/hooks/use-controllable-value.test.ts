@@ -1,11 +1,6 @@
 import { createValue } from "@fimbul-works/seidr";
 import { describe, expect, it, vi } from "vitest";
-import {
-  useControllableArrayValue,
-  useControllableBooleanValue,
-  useControllableSetValue,
-  useControllableValue,
-} from "./use-controllable-value.js";
+import { useControllableBooleanValue, useControllableValue } from "./use-controllable-value.js";
 
 describe("useControllableValue", () => {
   it("handles uncontrolled mode with defaultValue and setter call", () => {
@@ -68,20 +63,25 @@ describe("useControllableValue", () => {
     expect(flag()).toBe(true);
   });
 
-  it("supports useControllableArrayValue", () => {
-    const items = useControllableArrayValue<number>({});
-    expect(items()).toEqual([]);
+  it("does not mutate a DerivedValue when setter is called", () => {
+    const source = createValue(2);
+    const doubled = source.as((n) => n * 2);
+    const onChange = vi.fn();
 
-    items([1, 2, 3]);
-    expect(items()).toEqual([1, 2, 3]);
-  });
+    const value = useControllableValue<number>({
+      value: doubled,
+      onChange,
+    });
 
-  it("supports useControllableSetValue", () => {
-    const set = useControllableSetValue<string>({});
-    expect(set().size).toBe(0);
+    expect(value()).toBe(4);
+    value(10);
+    expect(doubled()).toBe(4);
+    expect(value()).toBe(4);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith(10);
 
-    set(new Set(["a", "b"]));
-    expect(set().has("a")).toBe(true);
-    expect(set().size).toBe(2);
+    source(3);
+    expect(value()).toBe(6);
+    expect(onChange).toHaveBeenCalledWith(6, 4);
   });
 });

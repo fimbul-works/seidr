@@ -1,19 +1,17 @@
-export * from "../image/use-image.js";
 export * from "./use-color-mode.js";
 export * from "./use-controllable-value.js";
-export * from "./use-direction.js";
-export * from "./use-disclosure-state.js";
-export * from "./use-dom-collection.js";
+export { Direction, getDirection, useDirection } from "./use-direction.js";
 export * from "./use-escape-keydown.js";
-export * from "./use-focus-guards.js";
 export * from "./use-focus-scope.js";
 export * from "./use-form-reset-listener.js";
 export * from "./use-hide-outside.js";
-export * from "./use-interact-outside.js";
+export {
+  type FocusOutsideEvent,
+  type InteractOutsideEvent,
+  type PointerDownOutsideEvent,
+  type UseInteractOutsideProps,
+  useInteractOutside,
+} from "./use-interact-outside.js";
 export * from "./use-prevent-scroll.js";
-export * from "./use-rect.js";
-export * from "./use-register-id.js";
-export * from "./use-size.js";
-export * from "./use-tag-name.js";
 export * from "./use-toggle-state.js";
 export * from "./use-transition.js";

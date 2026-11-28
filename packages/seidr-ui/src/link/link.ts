@@ -1,20 +1,18 @@
 import { isNullish, isTruthy, isUndef } from "@fimbul-works/hvat";
 import {
   $,
-  type DerivedValue,
   handleLinkProps,
-  isObservable,
   isUrlActive,
   type LinkElementProps,
-  mergeValues,
-  type Observable,
   resolvePropsAndChildren,
   type SeidrChild,
   type SeidrElementTagNameMap,
   unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_LINK } from "../constants.js";
-import type { LinkProps } from "./types.js";
+import { extractARIAProp } from "../utils/aria.js";
+import { combineReactive, toDataAttr } from "../utils/reactive.js";
+import type { ARIACurrentType, LinkProps } from "./types.js";
 
 /**
  * Link component enables users to navigate to another page or resource while maintaining
@@ -42,52 +40,39 @@ export function Link<T extends keyof SeidrElementTagNameMap = "a">(
     className: rawClassName,
     activeClass: activeClassName,
     inactiveClass: inactiveClassName,
-    ariaCurrent = "page",
-    ...restProps
+    ariaCurrent: camelARIACurrent,
+    ...rawRest
   } = props;
+
+  const [kebabARIACurrent, restProps] = extractARIAProp(rawRest, ["aria-current"]);
+  const ariaCurrent = (kebabARIACurrent ?? camelARIACurrent ?? "page") as ARIACurrentType;
 
   const isActive = isNullish(href) ? undefined : isUrlActive(href, { exact });
 
   // Class name resolution based on active/inactive states
   const hasDynamicClass = !isUndef(activeClassName) || !isUndef(inactiveClassName);
-  const classNameParents = [isActive, activeClassName, inactiveClassName, rawClassName].filter(isObservable);
-
-  let className = rawClassName;
-  if (hasDynamicClass) {
-    if (classNameParents.length > 0) {
-      className = mergeValues(
-        () => {
-          const classes = [
-            unwrapValue(rawClassName),
-            isActive?.() ? unwrapValue(activeClassName) : unwrapValue(inactiveClassName),
-          ].filter(isTruthy);
-          return classes.length > 0 ? classes.join(" ") : undefined;
-        },
-        { parents: classNameParents },
-      );
-    } else {
-      const classes = [unwrapValue(rawClassName), unwrapValue(inactiveClassName)].filter(isTruthy);
-      className = classes.length > 0 ? classes.join(" ") : undefined;
-    }
-  }
+  const className = hasDynamicClass
+    ? combineReactive([isActive, activeClassName, inactiveClassName, rawClassName], () => {
+        const classes = [
+          unwrapValue(rawClassName),
+          isActive?.() ? unwrapValue(activeClassName) : unwrapValue(inactiveClassName),
+        ].filter(isTruthy);
+        return classes.length > 0 ? classes.join(" ") : undefined;
+      })
+    : rawClassName;
 
   // ARIA current attribute resolution when active
-  let resolvedARIACurrent: DerivedValue<string | undefined> | undefined;
-  if (isActive) {
-    const ariaCurrentParents = [isActive, ariaCurrent].filter(isObservable) as Observable[];
-    resolvedARIACurrent = mergeValues(
-      () => {
+  const resolvedARIACurrent = isActive
+    ? combineReactive([isActive, ariaCurrent], () => {
         if (!isActive()) {
           return undefined;
         }
         const val = unwrapValue(ariaCurrent);
         return val === false ? undefined : val === true || isNullish(val) ? "page" : val;
-      },
-      { parents: ariaCurrentParents },
-    );
-  }
+      })
+    : undefined;
 
-  const dataCurrent = isActive?.as((a) => (a ? "" : undefined));
+  const dataCurrent = isActive ? toDataAttr(isActive) : undefined;
 
   const processedProps = handleLinkProps(as, {
     dataComponent: DATA_COMPONENT_LINK,

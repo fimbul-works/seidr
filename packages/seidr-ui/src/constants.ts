@@ -4,20 +4,24 @@
  */
 export const VISUALLY_HIDDEN_STYLES = {
   position: "absolute",
-  border: 0,
-  width: 1,
-  height: 1,
-  padding: 0,
-  margin: -1,
+  border: "0",
+  width: "1px",
+  height: "1px",
+  padding: "0",
+  margin: "-1px",
   overflow: "hidden",
   clip: "rect(0, 0, 0, 0)",
+  clipPath: "inset(50%)",
   whiteSpace: "nowrap",
   wordWrap: "normal",
 } as const;
 
+export const DATA_TOP_LAYER_ATTR = "data-seidr-top-layer";
+
 export const DATA_COMPONENT_ACCORDION = "Accordion";
-export const DATA_COMPONENT_ALERT = "Alerrt";
+export const DATA_COMPONENT_ALERT = "Alert";
 export const DATA_COMPONENT_ALERT_DIALOG = "AlertDialog";
+export const DATA_COMPONENT_BADGE = "Badge";
 export const DATA_COMPONENT_BREADCRUMBS = "Breadcrumbs";
 export const DATA_COMPONENT_BUTTON = "Button";
 export const DATA_COMPONENT_CHECKBOX = "Checkbox";
@@ -34,12 +38,12 @@ export const DATA_COMPONENT_LINK = "Link";
 export const DATA_COMPONENT_LISTBOX = "Listbox";
 export const DATA_COMPONENT_MENU = "Menu";
 export const DATA_COMPONENT_MENUBAR = "Menubar";
-export const DATA_COMPONENT_METEER = "Meter";
+export const DATA_COMPONENT_METER = "Meter";
 export const DATA_COMPONENT_NAVIGATION_MENU = "NavigationMenu";
 export const DATA_COMPONENT_NUMBER_FIELD = "NumberField";
-export const DATA_COMPONENT_PAGINATTION = "Pagination";
+export const DATA_COMPONENT_PAGINATION = "Pagination";
 export const DATA_COMPONENT_POPOVER = "Popover";
-export const DATA_COMPONENT_POPPEER = "Popper";
+export const DATA_COMPONENT_POPPER = "Popper";
 export const DATA_COMPONENT_PROGRESS = "Progress";
 export const DATA_COMPONENT_RADIO_GROUP = "RadioGroup";
 export const DATA_COMPONENT_RATING = "Rating";

@@ -26,7 +26,7 @@ describe("useToggleState", () => {
     expect(state.isSelected()).toBe(false);
     expect(isSelected()).toBe(false);
     expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange).toHaveBeenCalledWith(false, true);
+    expect(onChange).toHaveBeenCalledWith(false);
   });
 
   it("updates selected state with setIsSelected", () => {
@@ -63,5 +63,38 @@ describe("useToggleState", () => {
 
     state.toggle();
     expect(state.isSelected()).toBe(false);
+  });
+
+  it("supports read-only DerivedValue controlled state without mutating it", () => {
+    const source = createValue(false);
+    const derived = source.as((v) => v);
+    const onSelectedChange = vi.fn();
+
+    const state = useToggleState({
+      isSelected: derived,
+      onSelectedChange,
+    });
+
+    expect(state.isSelected()).toBe(false);
+    state.toggle();
+    expect(derived()).toBe(false);
+    expect(state.isSelected()).toBe(false);
+    expect(onSelectedChange).toHaveBeenCalledWith(true);
+
+    source(true);
+    expect(state.isSelected()).toBe(true);
+  });
+
+  it("supports static boolean controlled state", () => {
+    const onSelectedChange = vi.fn();
+    const state = useToggleState({
+      isSelected: true,
+      onSelectedChange,
+    });
+
+    expect(state.isSelected()).toBe(true);
+    state.toggle();
+    expect(state.isSelected()).toBe(true);
+    expect(onSelectedChange).toHaveBeenCalledWith(false);
   });
 });

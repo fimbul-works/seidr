@@ -7,11 +7,13 @@ import {
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   unwrapValue,
-  wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_SPIN_BUTTON } from "./constants.js";
 import type { ValidationState } from "./form-control/types.js";
-import { useControllableValue } from "./hooks/use-controllable-value.js";
+import { extractARIAProp, extractARIAProps } from "./utils/aria.js";
+import { createControlledValue } from "./utils/controlled.js";
+import { composeEventHandlers } from "./utils/events.js";
+import { combineReactive, mapReactive, toARIABool, toDataAttr } from "./utils/reactive.js";
 
 export interface SpinButtonOptions<T extends keyof SeidrElementTagNameMap = "div"> {
   /**
@@ -85,7 +87,10 @@ export interface SpinButtonOptions<T extends keyof SeidrElementTagNameMap = "div
 }
 
 export type SpinButtonProps<T extends keyof SeidrElementTagNameMap = "div"> = SpinButtonOptions<T> &
-  Omit<SeidrElementProps<T>, "onChange" | "disabled" | "required" | "readOnly">;
+  Omit<
+    SeidrElementProps<T>,
+    "value" | "defaultValue" | "tabIndex" | "step" | "onChange" | "disabled" | "required" | "readOnly"
+  >;
 
 /**
  * SpinButton is an accessible numeric stepper atom implementing WAI-ARIA spinbutton
@@ -127,25 +132,41 @@ export function SpinButton<T extends keyof SeidrElementTagNameMap = "div">(
     onIncrementToMax,
     tabIndex = 0,
     onkeydown,
-    ...rest
+    ...rawRest
   } = props;
 
-  const state = useControllableValue<number>({
+  const [aria, restAfterARIA] = extractARIAProps(rawRest);
+  const [, rest] = extractARIAProp(restAfterARIA, [
+    "aria-valuenow",
+    "aria-valuetext",
+    "aria-valuemin",
+    "aria-valuemax",
+    "aria-required",
+    "aria-disabled",
+    "aria-readonly",
+    "aria-invalid",
+    "ariaValuenow",
+    "ariaValuetext",
+    "ariaValuemin",
+    "ariaValuemax",
+    "ariaReadonly",
+  ]);
+
+  const isBlocked = () => Boolean(unwrapValue(disabled) || unwrapValue(readOnly));
+
+  const state = createControlledValue<number>({
     value: controlledValue,
     defaultValue: defaultValue ?? 0,
     onChange,
+    isBlocked,
   });
 
-  const isRequired = wrapValue(required ?? false);
-  const isDisabled = wrapValue(disabled ?? false);
-  const isReadOnly = wrapValue(readOnly ?? false);
-  const isInvalid = wrapValue(validationState).as((s) => s === "invalid");
-
+  const isInvalid = mapReactive(validationState, (s) => s === "invalid");
   const effectiveLargeStep = largeStep ?? step * 10;
 
   const handleStep = (delta: number) => {
-    if (isDisabled() || isReadOnly()) return;
-    const current = state() ?? 0;
+    if (isBlocked()) return;
+    const current = state.get() ?? 0;
     const min = unwrapValue(minValue);
     const max = unwrapValue(maxValue);
 
@@ -157,119 +178,134 @@ export function SpinButton<T extends keyof SeidrElementTagNameMap = "div">(
       next = loop && !isNullish(max) ? max : min;
     }
 
-    state(next);
+    state.setValue(next);
   };
 
   const handleJumpToMin = () => {
-    if (isDisabled() || isReadOnly()) return;
+    if (isBlocked()) return;
     const min = unwrapValue(minValue);
     if (!isUndef(min)) {
-      state(min);
+      state.setValue(min);
     }
   };
 
   const handleJumpToMax = () => {
-    if (isDisabled() || isReadOnly()) return;
+    if (isBlocked()) return;
     const max = unwrapValue(maxValue);
     if (!isUndef(max)) {
-      state(max);
+      state.setValue(max);
     }
   };
 
-  const handleKeyDown = (e: KeyboardEvent) => {
-    (onkeydown as any)?.(e);
-    if (e.defaultPrevented) return;
-    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || isReadOnly() || isDisabled()) {
-      return;
-    }
+  const handleKeyDown = composeEventHandlers(
+    onkeydown,
+    (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || isBlocked()) {
+        return;
+      }
 
-    switch (e.key) {
-      case "PageUp":
-        e.preventDefault();
-        if (onIncrementPage) {
-          onIncrementPage();
-        } else if (onIncrement) {
-          onIncrement();
-        } else {
-          handleStep(effectiveLargeStep);
-        }
-        break;
-      case "ArrowUp":
-      case "Up":
-        e.preventDefault();
-        if (onIncrement) {
-          onIncrement();
-        } else {
-          handleStep(step);
-        }
-        break;
-      case "PageDown":
-        e.preventDefault();
-        if (onDecrementPage) {
-          onDecrementPage();
-        } else if (onDecrement) {
-          onDecrement();
-        } else {
-          handleStep(-effectiveLargeStep);
-        }
-        break;
-      case "ArrowDown":
-      case "Down":
-        e.preventDefault();
-        if (onDecrement) {
-          onDecrement();
-        } else {
-          handleStep(-step);
-        }
-        break;
-      case "Home":
-        e.preventDefault();
-        if (onDecrementToMin) {
-          onDecrementToMin();
-        } else {
-          handleJumpToMin();
-        }
-        break;
-      case "End":
-        e.preventDefault();
-        if (onIncrementToMax) {
-          onIncrementToMax();
-        } else {
-          handleJumpToMax();
-        }
-        break;
-    }
-  };
+      switch (e.key) {
+        case "PageUp":
+          e.preventDefault();
+          if (onIncrementPage) {
+            onIncrementPage();
+          } else if (onIncrement) {
+            onIncrement();
+          } else {
+            handleStep(effectiveLargeStep);
+          }
+          break;
+        case "ArrowUp":
+        case "Up":
+          e.preventDefault();
+          if (onIncrement) {
+            onIncrement();
+          } else {
+            handleStep(step);
+          }
+          break;
+        case "PageDown":
+          e.preventDefault();
+          if (onDecrementPage) {
+            onDecrementPage();
+          } else if (onDecrement) {
+            onDecrement();
+          } else {
+            handleStep(-effectiveLargeStep);
+          }
+          break;
+        case "ArrowDown":
+        case "Down":
+          e.preventDefault();
+          if (onDecrement) {
+            onDecrement();
+          } else {
+            handleStep(-step);
+          }
+          break;
+        case "Home":
+          e.preventDefault();
+          if (onDecrementToMin) {
+            onDecrementToMin();
+          } else {
+            handleJumpToMin();
+          }
+          break;
+        case "End":
+          e.preventDefault();
+          if (onIncrementToMax) {
+            onIncrementToMax();
+          } else {
+            handleJumpToMax();
+          }
+          break;
+      }
+    },
+    { checkDefaultPrevented: true },
+  );
 
   // Replace Unicode hyphen-minus (U+002D) with minus sign (U+2212)
-  const defaultTextValue = state.as((v) => (!isNullish(v) ? String(v).replace("-", "\u2212") : "Empty"));
-  const effectiveTextValue = !isNullish(valueText) ? wrapValue(valueText) : defaultTextValue;
+  const effectiveTextValue = !isNullish(valueText)
+    ? valueText
+    : mapReactive(state.value, (v) => (!isNullish(v) ? String(v).replace("-", "\u2212") : "Empty"));
+
   const effectiveChildren = content ?? effectiveTextValue;
-  const effectiveTabIndex = isDisabled.as((d) => (d ? -1 : (unwrapValue(tabIndex) ?? 0)));
+  const effectiveTabIndex = combineReactive([disabled, tabIndex], () =>
+    unwrapValue(disabled) ? -1 : (unwrapValue(tabIndex) ?? 0),
+  );
+
+  const ariaValueNow = mapReactive(state.value, (v) => (!isNullish(v) && !Number.isNaN(v) ? v : undefined));
+  const ariaValueMin = !isUndef(minValue)
+    ? mapReactive(minValue, (v) => (!isNullish(v) && !Number.isNaN(v) ? v : undefined))
+    : undefined;
+  const ariaValueMax = !isUndef(maxValue)
+    ? mapReactive(maxValue, (v) => (!isNullish(v) && !Number.isNaN(v) ? v : undefined))
+    : undefined;
 
   return $(
     as,
     {
+      dataComponent: DATA_COMPONENT_SPIN_BUTTON,
+      ...rest,
+      ...(aria.ariaLabel !== undefined ? { ariaLabel: aria.ariaLabel } : {}),
+      ...(aria.ariaLabelledBy !== undefined ? { ariaLabelledBy: aria.ariaLabelledBy } : {}),
+      ...(aria.ariaDescribedBy !== undefined ? { ariaDescribedBy: aria.ariaDescribedBy } : {}),
+      ...(aria.ariaErrorMessage !== undefined ? { ariaErrorMessage: aria.ariaErrorMessage } : {}),
       role: "spinbutton",
       tabIndex: effectiveTabIndex,
-      dataComponent: DATA_COMPONENT_SPIN_BUTTON,
-      "aria-valuenow": state.as((v) => (!isNullish(v) && !Number.isNaN(v) ? v : undefined)),
-      "aria-valuetext": effectiveTextValue,
-      "aria-valuemin": !isUndef(minValue)
-        ? wrapValue(minValue).as((v) => (!isNullish(v) && !Number.isNaN(v) ? v : undefined))
-        : undefined,
-      "aria-valuemax": !isUndef(maxValue)
-        ? wrapValue(maxValue).as((v) => (!isNullish(v) && !Number.isNaN(v) ? v : undefined))
-        : undefined,
-      "aria-required": isRequired.as((r) => (r ? "true" : undefined)),
-      "aria-disabled": isDisabled.as((d) => (d ? "true" : undefined)),
-      "aria-readonly": isReadOnly.as((r) => (r ? "true" : undefined)),
-      "aria-invalid": isInvalid.as((i) => (i ? "true" : undefined)),
-      dataDisabled: isDisabled.as((d) => (d ? "" : undefined)),
-      dataReadonly: isReadOnly.as((r) => (r ? "" : undefined)),
-      dataInvalid: isInvalid.as((i) => (i ? "" : undefined)),
+      ariaValueNow,
+      ariaValueText: effectiveTextValue,
+      ...(ariaValueMin !== undefined ? { ariaValueMin } : {}),
+      ...(ariaValueMax !== undefined ? { ariaValueMax } : {}),
+      ariaRequired: toARIABool(required),
+      ariaDisabled: toARIABool(disabled),
+      ariaReadOnly: toARIABool(readOnly),
+      ariaInvalid: toARIABool(isInvalid),
+      dataRequired: toDataAttr(required),
+      dataDisabled: toDataAttr(disabled),
+      dataReadonly: toDataAttr(readOnly),
+      dataInvalid: toDataAttr(isInvalid),
       onkeydown: handleKeyDown,
-      ...rest,
     } as SeidrElementProps<T>,
     effectiveChildren,
   );

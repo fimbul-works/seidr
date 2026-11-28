@@ -1,11 +1,9 @@
-import { isObj, isStr } from "@fimbul-works/hvat";
 import {
   $,
   mergeStyleProps,
   resolvePropsAndChildren,
   type SeidrChild,
   type SeidrElementProps,
-  unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_VISUALLY_HIDDEN, VISUALLY_HIDDEN_STYLES } from "./constants.js";
 

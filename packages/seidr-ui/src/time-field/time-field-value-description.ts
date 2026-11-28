@@ -5,7 +5,7 @@ import {
   type SeidrElementTagNameMap,
   SeidrError,
 } from "@fimbul-works/seidr";
-import { DATA_PART_VALUE_DESCRIPTION } from "../constants.js";
+import { DATA_COMPONENT_TIME_FIELD, DATA_PART_VALUE_DESCRIPTION } from "../constants.js";
 import type { TimeFieldValueDescriptionProps } from "./types.js";
 
 /**
@@ -18,7 +18,7 @@ export function TimeFieldValueDescription<T extends keyof SeidrElementTagNameMap
   const {
     as = "div" as T,
     instance,
-    dataComponent = "time-field",
+    dataComponent = DATA_COMPONENT_TIME_FIELD,
     id: customId,
     children: propsChildren,
     style: userStyle,

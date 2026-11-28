@@ -1,21 +1,25 @@
-import { isStr } from "@fimbul-works/hvat";
 import {
   $,
-  isValue,
+  type ARIARole,
+  type ObservableValue,
+  type ReactiveARIAValue,
   type ReactiveValue,
   resolvePropsAndChildren,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
+  unwrapValue,
 } from "@fimbul-works/seidr";
+import { DATA_COMPONENT_BUTTON } from "./constants.js";
+import { composeEventHandlers } from "./utils/events.js";
+import { mapReactive, toARIABool, toDataAttr } from "./utils/reactive.js";
 
 const BUTTON_INPUT_TYPES = new Set(["button", "color", "file", "image", "reset", "submit"]);
-export const DATA_COMPONENT_BUTTON = "Button";
 
 /**
  * Checks whether an element tag with the given type is a native button.
  */
-export function isNativeButton(tagName: string, type?: string): boolean {
+function isNativeButton(tagName: string, type?: string): boolean {
   const tag = tagName.toLowerCase();
   if (tag === "button") return true;
   if (tag === "input" && type) return BUTTON_INPUT_TYPES.has(type);
@@ -33,12 +37,12 @@ export interface ButtonOptions<T extends keyof SeidrElementTagNameMap = "button"
    * The role of the button.
    * @default "button"
    */
-  role?: string;
+  role?: ReactiveARIAValue<ARIARole>;
 
   /**
    * The tab index of the button.
    */
-  tabIndex?: ReactiveValue<number>;
+  tabIndex?: ReactiveValue<number> | ObservableValue<number | undefined>;
 
   /**
    * Whether the button is disabled.
@@ -53,7 +57,7 @@ export interface ButtonOptions<T extends keyof SeidrElementTagNameMap = "button"
 }
 
 export type ButtonProps<T extends keyof SeidrElementTagNameMap = "button"> = ButtonOptions<T> &
-  Omit<SeidrElementProps<T>, "disabled" | "type">;
+  Omit<SeidrElementProps<T>, "disabled" | "type" | "role" | "tabIndex">;
 
 /**
  * Button enables users to trigger an action or event, such as submitting a form,
@@ -84,18 +88,16 @@ export function Button<T extends keyof SeidrElementTagNameMap = "button">(
     ...rest
   } = props;
 
-  const isDisabledValue = isValue(disabled) ? disabled : undefined;
-  const isCurrentlyDisabled = () => (isDisabledValue ? !!isDisabledValue() : !!disabled);
+  const isDisabled = () => Boolean(unwrapValue(disabled));
+  const native = isNativeButton(as as string, unwrapValue(type));
 
-  const native = isNativeButton(as as string, isStr(type) ? type : undefined);
-
-  const onclick = (e: MouseEvent) => {
-    if (isCurrentlyDisabled()) {
+  const onclick = function (this: GlobalEventHandlers, e: PointerEvent) {
+    if (isDisabled()) {
       e.preventDefault();
       e.stopImmediatePropagation();
       return;
     }
-    (userOnClick as any)?.(e as any);
+    unwrapValue(userOnClick)?.call(this, e);
   };
 
   return $(
@@ -108,40 +110,41 @@ export function Button<T extends keyof SeidrElementTagNameMap = "button">(
         ? {
             type,
             disabled,
-            dataDisabled: isDisabledValue ? isDisabledValue.as((d) => (d ? "" : undefined)) : disabled ? "" : undefined,
+            ...(role !== undefined ? { role } : {}),
+            ...(tabIndex !== undefined ? { tabIndex } : {}),
+            dataDisabled: toDataAttr(disabled),
             onkeydown: userOnKeyDown,
             onkeyup: userOnKeyUp,
           }
         : {
             role: role ?? "button",
-            tabIndex:
-              tabIndex ?? (isDisabledValue ? isDisabledValue.as((d) => (d ? undefined : 0)) : disabled ? undefined : 0),
-            ariaDisabled: isDisabledValue
-              ? isDisabledValue.as((d) => (d ? "true" : undefined))
-              : disabled
-                ? "true"
-                : undefined,
-            dataDisabled: isDisabledValue ? isDisabledValue.as((d) => (d ? "" : undefined)) : disabled ? "" : undefined,
-            onkeydown: (e: KeyboardEvent) => {
-              if (e.key === "Enter") {
-                if (!isCurrentlyDisabled()) {
+            tabIndex: tabIndex ?? mapReactive(disabled, (d) => (d ? undefined : 0)),
+            ariaDisabled: toARIABool(disabled),
+            dataDisabled: toDataAttr(disabled),
+            onkeydown: composeEventHandlers(
+              userOnKeyDown,
+              (e: KeyboardEvent) => {
+                if (isDisabled()) return;
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  (e.currentTarget as HTMLElement).click();
+                } else if (e.key === " ") {
+                  e.preventDefault();
+                }
+              },
+              { checkDefaultPrevented: true },
+            ),
+            onkeyup: composeEventHandlers(
+              userOnKeyUp,
+              (e: KeyboardEvent) => {
+                if (isDisabled()) return;
+                if (e.key === " ") {
                   e.preventDefault();
                   (e.currentTarget as HTMLElement).click();
                 }
-              } else if (e.key === " ") {
-                e.preventDefault();
-              }
-              (userOnKeyDown as any)?.(e as any);
-            },
-            onkeyup: (e: KeyboardEvent) => {
-              if (e.key === " ") {
-                e.preventDefault();
-                if (!isCurrentlyDisabled()) {
-                  (e.currentTarget as HTMLElement).click();
-                }
-              }
-              (userOnKeyUp as any)?.(e as any);
-            },
+              },
+              { checkDefaultPrevented: true },
+            ),
           }),
     } as SeidrElementProps<T>,
     content,

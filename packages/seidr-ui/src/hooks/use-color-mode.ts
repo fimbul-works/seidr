@@ -1,4 +1,13 @@
-import { createValue, type DerivedValue, getDocument, isServer, onUnmounted, type Value } from "@fimbul-works/seidr";
+import { isFn } from "@fimbul-works/hvat";
+import {
+  createValue,
+  type DerivedValue,
+  getDocument,
+  isServer,
+  mergeValues,
+  onUnmounted,
+  type Value,
+} from "@fimbul-works/seidr";
 
 export type ColorMode = "light" | "dark" | "system";
 
@@ -28,10 +37,10 @@ const DEFAULT_STORAGE_KEY = "seidr-color-mode";
  * Updates the `class` or `data-theme` attribute on `document.documentElement`.
  */
 export function useColorMode(options: UseColorModeOptions = {}): UseColorModeResult {
-  const storageKey = options.storageKey ?? DEFAULT_STORAGE_KEY;
+  const storageKey = options.storageKey !== undefined ? options.storageKey : DEFAULT_STORAGE_KEY;
 
   const getStoredMode = (): ColorMode | null => {
-    if (isServer()) {
+    if (isServer() || !storageKey) {
       return null;
     }
     try {
@@ -45,12 +54,19 @@ export function useColorMode(options: UseColorModeOptions = {}): UseColorModeRes
     return null;
   };
 
-  const getSystemTheme = () =>
+  const getSystemTheme = (): "light" | "dark" =>
     !isServer() && window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 
   const initial = getStoredMode() ?? options.initialValue ?? "system";
   const mode = createValue<ColorMode>(initial, { hydrate: false });
-  const resolvedMode = mode.as((mode) => (mode === "system" ? getSystemTheme() : mode));
+  const systemTheme = createValue<"light" | "dark">(getSystemTheme(), { hydrate: false });
+  const resolvedMode = mergeValues<"light" | "dark">(
+    () => {
+      const currentMode = mode();
+      return currentMode === "system" ? systemTheme() : currentMode;
+    },
+    { parents: [mode, systemTheme] },
+  );
 
   if (isServer()) {
     return {
@@ -59,10 +75,7 @@ export function useColorMode(options: UseColorModeOptions = {}): UseColorModeRes
     };
   }
 
-  const updateResolved = () => {
-    const currentMode = mode();
-    const theme = currentMode === "system" ? getSystemTheme() : currentMode;
-
+  const applyTheme = (theme: "light" | "dark") => {
     const root = getDocument().documentElement;
     if (root) {
       if (options.attribute) {
@@ -72,7 +85,12 @@ export function useColorMode(options: UseColorModeOptions = {}): UseColorModeRes
         root.classList.add(theme);
       }
     }
+  };
 
+  const persistMode = (currentMode: ColorMode) => {
+    if (!storageKey) {
+      return;
+    }
     try {
       window.localStorage.setItem(storageKey, currentMode);
     } catch {
@@ -81,19 +99,22 @@ export function useColorMode(options: UseColorModeOptions = {}): UseColorModeRes
   };
 
   if (window.matchMedia) {
-    const handleMediaChange = () => mode() === "system" && updateResolved();
-
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-    if (mediaQuery.addEventListener) {
+    const handleMediaChange = (event: MediaQueryListEvent) => {
+      systemTheme(event.matches ? "dark" : "light");
+    };
+
+    if (isFn(mediaQuery.addEventListener)) {
       mediaQuery.addEventListener("change", handleMediaChange);
       onUnmounted(() => mediaQuery.removeEventListener("change", handleMediaChange));
-    } else if ((mediaQuery as any).addListener) {
-      (mediaQuery as any).addListener(handleMediaChange);
-      onUnmounted(() => (mediaQuery as any).removeListener(handleMediaChange));
+    } else if (isFn(mediaQuery.addListener)) {
+      mediaQuery.addListener(handleMediaChange);
+      onUnmounted(() => mediaQuery.removeListener(handleMediaChange));
     }
   }
 
-  mode.bind(updateResolved);
+  resolvedMode.bind(applyTheme);
+  mode.bind(persistMode);
 
   return {
     mode,

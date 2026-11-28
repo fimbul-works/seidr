@@ -7,7 +7,7 @@ const focusableElements = [
   "button:not([disabled])",
   "a[href]",
   "area[href]",
-  "[tabindex]",
+  "[tabindex]:not([disabled])",
   "iframe",
   "object",
   "embed",
@@ -16,35 +16,32 @@ const focusableElements = [
   "[contenteditable]:not([contenteditable='false'])",
 ];
 
-const tabbableElements = [...focusableElements, '[tabindex]:not([tabindex="-1"]):not([disabled])'];
+export const FOCUSABLE_ELEMENT_SELECTOR = focusableElements.map((selector) => `${selector}:not([hidden])`).join(",");
 
-export const FOCUSABLE_ELEMENT_SELECTOR = `${focusableElements.join(
-  ":not([hidden]),",
-)},[tabindex]:not([disabled]):not([hidden])`;
-
-export const TABBABLE_ELEMENT_SELECTOR = tabbableElements.join(':not([hidden]):not([tabindex="-1"]),');
+export const TABBABLE_ELEMENT_SELECTOR = focusableElements
+  .map((selector) => `${selector}:not([hidden]):not([tabindex="-1"])`)
+  .join(",");
 
 /**
  * Returns all the tabbable elements in `container`.
  */
-export function getAllTabbableIn(container: HTMLElement, includeContainer?: boolean) {
-  const tabbableElements = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_ELEMENT_SELECTOR)).filter(
-    isTabbable,
-  );
+export function getAllTabbableIn(container: HTMLElement, includeContainer?: boolean): HTMLElement[] {
+  const candidates = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_ELEMENT_SELECTOR)).filter(isTabbable);
 
   if (includeContainer && isTabbable(container)) {
-    tabbableElements.unshift(container);
+    candidates.unshift(container);
   }
 
-  tabbableElements.forEach((element, i) => {
-    if (isFrame(element) && element.contentDocument) {
-      const frameBody = element.contentDocument.body;
-      const allFrameTabbable = getAllTabbableIn(frameBody, false);
-      tabbableElements.splice(i, 1, ...allFrameTabbable);
+  const result: HTMLElement[] = [];
+  for (const element of candidates) {
+    if (isFrame(element) && element.contentDocument?.body) {
+      result.push(...getAllTabbableIn(element.contentDocument.body, false));
+    } else {
+      result.push(element);
     }
-  });
+  }
 
-  return tabbableElements;
+  return result;
 }
 
 /**

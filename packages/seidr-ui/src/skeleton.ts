@@ -1,16 +1,20 @@
 import { isNum } from "@fimbul-works/hvat";
 import {
   $,
+  type ARIARole,
+  isObservable,
   mergeStyleProps,
-  mergeValues,
+  type ReactiveARIAValue,
   type ReactiveValue,
   resolvePropsAndChildren,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
-  wrapValue,
+  unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_SKELETON } from "./constants.js";
+import { extractARIAProp } from "./utils/aria.js";
+import { combineReactive, toARIABool, toDataAttr } from "./utils/reactive.js";
 
 export interface SkeletonOptions<T extends keyof SeidrElementTagNameMap = "div"> {
   /**
@@ -39,7 +43,7 @@ export interface SkeletonOptions<T extends keyof SeidrElementTagNameMap = "div">
    */
   height?: ReactiveValue<number | string>;
   /**
-   * Whether the skeleton should be circular (sets border-radius to 9999px and width to height).
+   * Whether the skeleton should be circular (sets border-radius to 100% and width to height).
    * @default false
    */
   circle?: ReactiveValue<boolean>;
@@ -51,11 +55,20 @@ export interface SkeletonOptions<T extends keyof SeidrElementTagNameMap = "div">
    * ARIA role for the skeleton.
    * @default "group"
    */
-  role?: ReactiveValue<string>;
+  role?: ReactiveARIAValue<ARIARole>;
 }
 
 export type SkeletonProps<T extends keyof SeidrElementTagNameMap = "div"> = SkeletonOptions<T> &
-  Omit<SeidrElementProps<T>, "role" | "animate">;
+  Omit<SeidrElementProps<T>, "role" | "animate" | "width" | "height">;
+
+const formatDimension = (val: number | string | undefined, fallback: string): string =>
+  isNum(val) ? `${val}px` : (val ?? fallback);
+
+const computeHeight = (c: boolean, w: number | string | undefined, h: number | string | undefined): string => {
+  if (h !== undefined) return isNum(h) ? `${h}px` : h;
+  if (c && w !== undefined) return isNum(w) ? `${w}px` : w;
+  return "auto";
+};
 
 /**
  * Skeleton is a placeholder for content while data is loading.
@@ -82,40 +95,29 @@ export function Skeleton<T extends keyof SeidrElementTagNameMap = "div">(
     radius,
     role = "group",
     style,
-    ...rest
+    ariaBusy: camelAriaBusy,
+    ...rawRest
   } = props;
 
-  type Dimensions = {
-    c: boolean;
-    w?: number | string;
-    h?: number | string;
-    r?: number | string;
-  };
+  const [kebabAriaBusy, rest] = extractARIAProp(rawRest, ["aria-busy"]);
+  const ariaBusy = kebabAriaBusy ?? camelAriaBusy ?? toARIABool(visible);
 
-  const wrappedVisible = wrapValue(visible ?? true);
-  const wrappedAnimate = wrapValue(animate ?? true);
-  const wrappedCircle = wrapValue(circle ?? false);
-  const wrappedWidth = wrapValue(width as string | number | undefined);
-  const wrappedHeight = wrapValue(height as string | number | undefined);
-  const wrappedRadius = wrapValue(radius as string | number | undefined);
+  const hasDynamicCircle = isObservable(circle) || Boolean(circle);
 
-  const dimensions = mergeValues<Dimensions>(() => ({
-    c: wrappedCircle(),
-    w: wrappedWidth(),
-    h: wrappedHeight(),
-    r: wrappedRadius(),
-  }));
+  const resolvedHeight = combineReactive(hasDynamicCircle ? [circle, width, height] : [height], () =>
+    computeHeight(Boolean(unwrapValue(circle)), unwrapValue(width), unwrapValue(height)),
+  );
 
-  const resolvedHeight = dimensions.as(({ c, w, h }: Dimensions) => {
-    return isNum(h) ? `${h}px` : c ? (h ?? (isNum(w) ? `${w}px` : (w ?? "auto"))) : (h ?? "auto");
+  const resolvedWidth = combineReactive(hasDynamicCircle ? [circle, width, height] : [width], () => {
+    const c = Boolean(unwrapValue(circle));
+    const w = unwrapValue(width);
+    return c ? computeHeight(c, w, unwrapValue(height)) : formatDimension(w, "100%");
   });
 
-  const resolvedWidth = dimensions.as(({ c, w }: Dimensions) => {
-    return c ? resolvedHeight() : isNum(w) ? `${w}px` : (w ?? "100%");
-  });
-
-  const resolvedRadius = dimensions.as(({ c, r }: Dimensions) => {
-    return c ? "100%" : isNum(r) ? `${r}px` : r;
+  const resolvedRadius = combineReactive([circle, radius], () => {
+    if (unwrapValue(circle)) return "100%";
+    const r = unwrapValue(radius);
+    return isNum(r) ? `${r}px` : r;
   });
 
   return $(
@@ -124,9 +126,9 @@ export function Skeleton<T extends keyof SeidrElementTagNameMap = "div">(
       role,
       dataComponent: DATA_COMPONENT_SKELETON,
       ...rest,
-      ariaBusy: wrappedVisible.as((visible) => (visible ? "true" : undefined)),
-      dataVisible: wrappedVisible.as((visible) => (visible ? "" : undefined)),
-      dataAnimate: wrappedAnimate.as((animate) => (animate ? "" : undefined)),
+      ariaBusy,
+      dataVisible: toDataAttr(visible),
+      dataAnimate: toDataAttr(animate),
       style: mergeStyleProps(
         {
           width: resolvedWidth,

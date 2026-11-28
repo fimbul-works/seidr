@@ -5,6 +5,7 @@
  * Credits to the ARIAkit team:
  * https://github.com/ariakit/ariakit/blob/232bc79018ec20967fec1e097a9474aba3bb5be7/packages/ariakit-utils/src/dom.ts
  */
+import { isFn } from "@fimbul-works/hvat";
 import { getDocument, isClient, SeidrError } from "@fimbul-works/seidr";
 
 /**
@@ -16,8 +17,48 @@ import { getDocument, isClient, SeidrError } from "@fimbul-works/seidr";
  * @param child - The potential child node.
  * @returns `true` if `parent` contains `child`, `false` otherwise.
  */
-export function contains(parent: Node | undefined, child: Node | null): boolean {
+export function contains(parent: Node | null | undefined, child: Node | null): boolean {
   return !parent ? false : parent === child || parent.contains(child);
+}
+
+/**
+ * Resolve the originating `Element` target of an event, crossing shadow DOM boundaries
+ * via `composedPath()` when available.
+ */
+export function getEventTarget(event: Event): Element | null {
+  const path = isFn(event.composedPath) ? event.composedPath() : undefined;
+  const target = path?.[0] ?? event.target;
+  return target instanceof Element ? target : null;
+}
+
+/**
+ * Check if `parent` contains `child`, traversing through ShadowRoot host boundaries.
+ */
+export function containsComposed(parent: Node | null | undefined, child: Node | null): boolean {
+  if (!parent || !child) return false;
+  let node: Node | null = child;
+  while (node) {
+    if (contains(parent, node)) {
+      return true;
+    }
+    const root = node.getRootNode();
+    node = root instanceof ShadowRoot ? root.host : null;
+  }
+  return false;
+}
+
+/**
+ * Find the closest ancestor matching `selector`, traversing through ShadowRoot host boundaries.
+ */
+export function closestComposed(element: Element | null, selector: string): Element | null {
+  let node: Element | null = element;
+  while (node) {
+    const match = node.closest(selector);
+    if (match) return match;
+    const root = node.getRootNode();
+    node = root instanceof ShadowRoot ? root.host : null;
+  }
+  return null;
 }
 
 /**

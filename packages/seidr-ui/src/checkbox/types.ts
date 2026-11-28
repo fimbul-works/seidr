@@ -53,7 +53,7 @@ export interface UseCheckboxResult {
   value: DerivedValue<string>;
 
   /** The reactive checked boolean state. */
-  checked: DerivedValue<boolean>;
+  checked: ObservableValue<boolean>;
 
   /** The reactive indeterminate boolean state. */
   indeterminate: ObservableValue<boolean>;
