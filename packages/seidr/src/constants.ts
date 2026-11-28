@@ -88,4 +88,4 @@ export const BOOL_ATTRIBUTES = new Set([
 ]);
 
 /** Default base URL for SSR and routing. */
-export const SEIDR_BASE_URL = process.env.SEIDR_BASE_URL || "http://localhost";
+export const SEIDR_BASE_URL = (typeof process !== 'undefined' ? process.env.SEIDR_BASE_URL : false) || "http://localhost";

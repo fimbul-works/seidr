@@ -195,6 +195,14 @@ export interface ValueOptions {
    * @default true
    */
   hydrate?: boolean;
+
+  /**
+   * Whether the value is read-only. When true (or when the observable evaluates to true),
+   * setter calls are ignored and return the current value without mutating or notifying.
+   *
+   * @default false
+   */
+  readOnly?: boolean | Observable<boolean>;
 }
 
 /**

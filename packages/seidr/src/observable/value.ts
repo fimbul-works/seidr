@@ -59,7 +59,7 @@ export function untrack<T>(fn: () => T): T {
  * @returns {Value<T>} A callable function object that can be used to get or set the value and watch for changes
  */
 export function createValue<T>(initialValue?: T, options: ValueOptions = {}): Value<T> {
-  const { id = nextUniqueId(), isEqual: eq = Object.is, parents: p = [], hydrate = true } = options;
+  const { id = nextUniqueId(), isEqual: eq = Object.is, parents: p = [], hydrate = true, readOnly = false } = options;
 
   // Register in AppState if available
   let appState!: AppState;
@@ -119,6 +119,10 @@ export function createValue<T>(initialValue?: T, options: ValueOptions = {}): Va
         stack.at(-1)!.add(valueGetSetter as Value);
       }
 
+      return currentValue;
+    }
+
+    if (readOnly && (isObservable(readOnly) ? readOnly() : readOnly)) {
       return currentValue;
     }
 

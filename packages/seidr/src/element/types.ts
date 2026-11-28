@@ -63,7 +63,11 @@ export type ReactiveProps<
   K extends keyof SeidrElementTagNameMap,
   T extends SeidrElementTagNameMap[K] = SeidrElementTagNameMap[K],
 > = {
-  [P in WritableKeys<Omit<T, "style" | keyof ARIAMixin>>]?: ReactiveValue<T[P]> | ObservableValue<T[P] | undefined>;
+  [P in WritableKeys<Omit<T, "style" | keyof ARIAMixin | keyof GlobalEventHandlers>>]?: NonNullable<T[P]> extends (
+    ...args: any[]
+  ) => any
+    ? T[P]
+    : ReactiveValue<T[P]> | ObservableValue<T[P] | undefined>;
 };
 
 /**

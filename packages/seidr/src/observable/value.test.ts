@@ -898,6 +898,66 @@ describeDualMode("Reactive value", () => {
         expect(derived()).toBe(15);
       });
     });
+
+    describe("readOnly option", () => {
+      it("should ignore setter and functional updates when readOnly is statically true", () => {
+        const value = createValue("initial", { readOnly: true });
+        const handler = vi.fn();
+        const updater = vi.fn((prev: string) => `${prev}-updated`);
+
+        value.watch(handler);
+
+        expect(value()).toBe("initial");
+        expect(value("changed")).toBe("initial");
+        expect(value()).toBe("initial");
+
+        expect(value(updater)).toBe("initial");
+        expect(updater).not.toHaveBeenCalled();
+        expect(value()).toBe("initial");
+        expect(handler).not.toHaveBeenCalled();
+      });
+
+      it("should allow updates when readOnly is statically false", () => {
+        const value = createValue(1, { readOnly: false });
+        expect(value(2)).toBe(1);
+        expect(value()).toBe(2);
+      });
+
+      it("should dynamically block and allow updates when readOnly is a reactive Value", () => {
+        const isReadOnly = createValue(true);
+        const value = createValue(10, { readOnly: isReadOnly });
+        const handler = vi.fn();
+        const updater = vi.fn((n: number) => n + 5);
+
+        value.watch(handler);
+
+        // Initially readOnly = true -> blocked
+        expect(value(20)).toBe(10);
+        expect(value(updater)).toBe(10);
+        expect(updater).not.toHaveBeenCalled();
+        expect(value()).toBe(10);
+        expect(handler).not.toHaveBeenCalled();
+
+        // Toggle to false -> allowed
+        isReadOnly(false);
+        expect(value(20)).toBe(10);
+        expect(value()).toBe(20);
+        expect(value(updater)).toBe(20);
+        expect(updater).toHaveBeenCalledTimes(1);
+        expect(value()).toBe(25);
+        expect(handler).toHaveBeenCalledTimes(2);
+        expect(handler).toHaveBeenNthCalledWith(1, 20, 10);
+        expect(handler).toHaveBeenNthCalledWith(2, 25, 20);
+
+        // Toggle back to true -> blocked again
+        isReadOnly(true);
+        expect(value(99)).toBe(25);
+        expect(value(updater)).toBe(25);
+        expect(updater).toHaveBeenCalledTimes(1);
+        expect(value()).toBe(25);
+        expect(handler).toHaveBeenCalledTimes(2);
+      });
+    });
   });
 
   describe("mergeValues", () => {

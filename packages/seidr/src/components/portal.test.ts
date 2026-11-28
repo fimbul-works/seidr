@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createComponent } from "../component/create-component.js";
 import { getDocument } from "../dom/get-document.js";
 import { mount } from "../dom/mount.js";
@@ -10,7 +10,6 @@ import { createValue } from "../observable/value.js";
 import { hydrate } from "../ssr/hydrate/hydrate.js";
 import { renderToString } from "../ssr/render-to-string.js";
 import { enableClientMode } from "../test-setup/client-mode.js";
-import { describeDualMode } from "../test-setup/dual-mode.js";
 import { enableSSRMode } from "../test-setup/ssr-mode.js";
 import type { CleanupFunction } from "../types.js";
 import { lazy } from "./lazy.js";
@@ -20,10 +19,20 @@ import { Show } from "./show.js";
 import { Suspense, type SuspenseState } from "./suspense.js";
 import { Switch } from "./switch.js";
 
-describeDualMode("Portal Component", ({ getDocument, isSSR }) => {
+describe("Portal Component", () => {
   let container: HTMLDivElement;
   let portalTarget: HTMLDivElement;
   let unmount: CleanupFunction | undefined;
+  let cleanupClientMode: CleanupFunction | undefined;
+
+  beforeAll(() => {
+    cleanupClientMode = enableClientMode();
+  });
+
+  afterAll(() => {
+    cleanupClientMode?.();
+    cleanupClientMode = undefined;
+  });
 
   beforeEach(() => {
     const doc = getDocument();
@@ -88,8 +97,6 @@ describeDualMode("Portal Component", ({ getDocument, isSSR }) => {
   });
 
   it("should handle click and input events inside Portal", () => {
-    if (isSSR) return;
-
     const count = createValue(0);
     const text = createValue("");
 
@@ -338,6 +345,26 @@ describeDualMode("Portal Component", ({ getDocument, isSSR }) => {
 });
 
 describe("Portal SSR & Hydration", () => {
+  it("should not execute factory during SSR (isServer())", async () => {
+    const factory = vi.fn(() => $("div", { className: "ssr-portal", textContent: "Should Not Execute" }));
+
+    const App = createComponent(
+      () =>
+        $("div", { className: "app-root" }, [$("span", { textContent: "Main" }), Portal(getDocument().body, factory)]),
+      "App",
+    );
+
+    const cleanupSSR = enableSSRMode();
+    try {
+      const { html } = await renderToString(App);
+      expect(factory).not.toHaveBeenCalled();
+      expect(html).toContain("Main");
+      expect(html).not.toContain("Should Not Execute");
+    } finally {
+      cleanupSSR();
+    }
+  });
+
   it("should renderToString and hydrate cleanly while mounting Portal content into client target", async () => {
     let portalTarget: HTMLElement | undefined;
 
