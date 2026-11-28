@@ -1,11 +1,14 @@
 import {
+  createValue,
+  isObservable,
+  isValue,
   List,
   type ReactiveValue,
   type SeidrChild,
   type SeidrElementTagNameMap,
   unwrapValue,
-  wrapValue,
 } from "@fimbul-works/seidr";
+import { combineReactive } from "../utils/reactive.js";
 import { ToggleGroupItem } from "./toggle-group-item.js";
 import { ToggleGroupRoot } from "./toggle-group-root.js";
 import type {
@@ -40,28 +43,74 @@ export function createToggleGroup(options: UseToggleGroupOptions = {}): ToggleGr
     listOptions: ToggleGroupListRenderOptions = {},
   ): SeidrChild => {
     const { renderItem, itemProps } = listOptions;
-    const itemsObservable = wrapValue(itemsProp);
 
-    return List<ToggleGroupItemData, string>(
-      itemsObservable,
-      (item) => item.value,
-      (itemVal) => {
-        const descriptor = itemVal();
-        const itemKey = descriptor.value;
-        if (renderItem) {
-          return renderItem(itemVal, itemKey, groupInstance);
-        }
-        return Item(
-          {
-            value: itemKey,
-            disabled: itemVal.as((i) => unwrapValue(i.disabled ?? false)),
-            ...(itemProps ?? {}),
-            ...(descriptor.props ?? {}),
-          },
-          itemVal.as((i) => i.label ?? i.value),
-        );
-      },
-    );
+    if (isValue<ToggleGroupItemData[]>(itemsProp)) {
+      return List<ToggleGroupItemData, string>(
+        itemsProp,
+        (item) => item.value,
+        (itemVal) => {
+          const initial = itemVal();
+          const itemKey = initial.value;
+          if (renderItem) {
+            return renderItem(itemVal, itemKey, groupInstance);
+          }
+
+          const itemDisabled = combineReactive(
+            [itemVal, initial.disabled, initial.props?.disabled, itemProps?.disabled],
+            () => {
+              const current = itemVal();
+              return Boolean(unwrapValue(current.disabled ?? current.props?.disabled ?? itemProps?.disabled ?? false));
+            },
+          );
+
+          const itemLabel = combineReactive([itemVal, initial.label], () => {
+            const current = itemVal();
+            return current.label !== undefined ? unwrapValue(current.label) : current.value;
+          });
+
+          const itemAriaLabel = combineReactive<string | null | undefined>(
+            [itemVal, initial.ariaLabel, initial.props?.ariaLabel, itemProps?.ariaLabel],
+            () => {
+              const current = itemVal();
+              const raw = current.ariaLabel ?? current.props?.ariaLabel ?? itemProps?.ariaLabel;
+              return isObservable(raw) ? raw() : raw;
+            },
+          );
+
+          return Item(
+            {
+              ...(itemProps ?? {}),
+              ...(initial.props ?? {}),
+              value: itemKey,
+              disabled: itemDisabled,
+              ariaLabel: itemAriaLabel,
+            },
+            itemLabel,
+          );
+        },
+        "ToggleGroupItems",
+      );
+    }
+
+    return itemsProp.map((descriptor) => {
+      if (renderItem) {
+        return renderItem(createValue(descriptor, { hydrate: false }), descriptor.value, groupInstance);
+      }
+
+      const mergedDisabled = descriptor.disabled ?? descriptor.props?.disabled ?? itemProps?.disabled;
+      const mergedAriaLabel = descriptor.ariaLabel ?? descriptor.props?.ariaLabel ?? itemProps?.ariaLabel;
+
+      return Item(
+        {
+          ...(itemProps ?? {}),
+          ...(descriptor.props ?? {}),
+          value: descriptor.value,
+          ...(mergedDisabled !== undefined ? { disabled: mergedDisabled } : {}),
+          ...(mergedAriaLabel !== undefined ? { ariaLabel: mergedAriaLabel } : {}),
+        },
+        descriptor.label ?? descriptor.value,
+      );
+    });
   };
 
   const groupInstance: ToggleGroupInstance = {

@@ -1,10 +1,10 @@
-import { $, createComponent, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
+import { $, createComponent, createRef, createValue, mount, type SeidrChild, Show } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import type { ValidationState } from "../form-control/types.js";
 import { createRadioGroup, RadioGroup } from "./index.js";
-import type { RadioGroupItemDescriptor } from "./types.js";
+import type { RadioGroupItemDescriptor, RadioGroupOrientation } from "./types.js";
 
 describeDualMode("RadioGroup", ({ getDocument, isSSR }) => {
   let target: HTMLElement;
@@ -137,7 +137,7 @@ describeDualMode("RadioGroup", ({ getDocument, isSSR }) => {
       // Click 'Cats' label
       labels[1].click();
       expect(onChange).toHaveBeenCalledTimes(1);
-      expect(onChange).toHaveBeenCalledWith("cats", "");
+      expect(onChange).toHaveBeenCalledWith("cats");
 
       expect(inputs[0].checked).toBe(false);
       expect(inputs[1].checked).toBe(true);
@@ -147,7 +147,7 @@ describeDualMode("RadioGroup", ({ getDocument, isSSR }) => {
       // Click 'Dogs' label
       labels[0].click();
       expect(onChange).toHaveBeenCalledTimes(2);
-      expect(onChange).toHaveBeenCalledWith("dogs", "cats");
+      expect(onChange).toHaveBeenCalledWith("dogs");
 
       expect(inputs[0].checked).toBe(true);
       expect(inputs[1].checked).toBe(false);
@@ -179,7 +179,7 @@ describeDualMode("RadioGroup", ({ getDocument, isSSR }) => {
       const event = new KeyboardEvent("keydown", { key: " ", bubbles: true });
       catControl.dispatchEvent(event);
 
-      expect(onChange).toHaveBeenCalledWith("cats", "dogs");
+      expect(onChange).toHaveBeenCalledWith("cats");
       expect(inputs[1].checked).toBe(true);
       expect(inputs[0].checked).toBe(false);
     }
@@ -277,7 +277,7 @@ describeDualMode("RadioGroup", ({ getDocument, isSSR }) => {
 
       // Clicking enabled item (dragons) works
       labels[2].click();
-      expect(onChange).toHaveBeenCalledWith("dragons", "dogs");
+      expect(onChange).toHaveBeenCalledWith("dragons");
       expect(inputs[2].checked).toBe(true);
       expect(inputs[0].checked).toBe(false);
     }
@@ -395,7 +395,7 @@ describeDualMode("RadioGroup", ({ getDocument, isSSR }) => {
 
     if (!isSSR) {
       labels[1].click();
-      expect(onChange).toHaveBeenCalledWith("solid", "seidr");
+      expect(onChange).toHaveBeenCalledWith("solid");
       expect(inputs[1].checked).toBe(true);
       expect(inputs[2].checked).toBe(false);
     }
@@ -532,5 +532,248 @@ describeDualMode("RadioGroup", ({ getDocument, isSSR }) => {
       setOpacity!(0.5);
       expect(input.style.opacity).toBe("0.5");
     }
+  });
+
+  it("should bind data-orientation on Root and support reactive orientation", () => {
+    let setOrientation!: (o: RadioGroupOrientation) => void;
+
+    const root = setup(() => {
+      const orientation = createValue<RadioGroupOrientation>("vertical");
+      setOrientation = (o) => orientation(o);
+      return RadioGroup({
+        orientation,
+        items: [
+          { value: "a", label: "A" },
+          { value: "b", label: "B" },
+        ],
+      });
+    });
+
+    const radiogroup = root.querySelector("[role='radiogroup']") as HTMLElement;
+    expect(radiogroup.getAttribute("data-orientation")).toBe("vertical");
+    expect(radiogroup.getAttribute("aria-orientation")).toBe("vertical");
+
+    if (!isSSR) {
+      setOrientation("horizontal");
+      expect(radiogroup.getAttribute("data-orientation")).toBe("horizontal");
+      expect(radiogroup.getAttribute("aria-orientation")).toBe("horizontal");
+    }
+  });
+
+  it("should link ItemDescription id into ItemInput aria-describedby and clean up on unmount", () => {
+    let setShowDesc!: (show: boolean) => void;
+
+    const root = setup(() => {
+      const showDesc = createValue(true);
+      setShowDesc = (v) => showDesc(v);
+
+      const rg = createRadioGroup({ id: "desc-rg", defaultValue: "a" });
+      const itemA = rg.createItem({ value: "a" });
+
+      return rg.Root({}, [
+        rg.Description({}, "Group description"),
+        itemA.Root({}, [
+          itemA.Input({ ariaDescribedBy: "user-hint" }),
+          itemA.Control({}, [itemA.Indicator({})]),
+          itemA.Label({}, "Option A"),
+          Show(showDesc, () => itemA.Description({}, "Item A details")),
+        ]),
+      ]);
+    });
+
+    const input = root.querySelector("input") as HTMLInputElement;
+    const itemDesc = root.querySelector("[data-part='ItemDescription']") as HTMLElement;
+    const groupDesc = root.querySelector("[data-part='Description']") as HTMLElement;
+
+    expect(itemDesc).not.toBeNull();
+    expect(input.getAttribute("aria-describedby")).toContain(groupDesc.id);
+    expect(input.getAttribute("aria-describedby")).toContain(itemDesc.id);
+    expect(input.getAttribute("aria-describedby")).toContain("user-hint");
+
+    if (!isSSR) {
+      setShowDesc(false);
+      expect(root.querySelector("[data-part='ItemDescription']")).toBeNull();
+      expect(input.getAttribute("aria-describedby")).toContain(groupDesc.id);
+      expect(input.getAttribute("aria-describedby")).toContain("user-hint");
+      expect(input.getAttribute("aria-describedby")).not.toContain(itemDesc.id);
+    }
+  });
+
+  it("should not leak value/disabled on Item or hook options on Root to DOM", () => {
+    const root = setup(() => {
+      const rg = createRadioGroup({ defaultValue: "a", name: "my-group" });
+      const itemA = rg.createItem({ value: "a", disabled: true });
+      return rg.Root(
+        {
+          name: "leaked-name",
+          value: "leaked-value",
+          defaultValue: "leaked-default",
+          orientation: "horizontal",
+          validationState: "invalid",
+          required: true,
+          disabled: true,
+          readOnly: true,
+        },
+        [itemA.Root({ value: "a", disabled: true }, [itemA.Input(), itemA.Label({}, "A")])],
+      );
+    });
+
+    const radiogroup = root.querySelector("[role='radiogroup']") as HTMLElement;
+    const itemEl = root.querySelector("[role='group']") as HTMLElement;
+
+    expect(radiogroup.hasAttribute("name")).toBe(false);
+    expect(radiogroup.hasAttribute("value")).toBe(false);
+    expect(radiogroup.hasAttribute("defaultvalue")).toBe(false);
+    expect(radiogroup.hasAttribute("orientation")).toBe(false);
+    expect(radiogroup.hasAttribute("validationstate")).toBe(false);
+    expect(radiogroup.hasAttribute("required")).toBe(false);
+    expect(radiogroup.hasAttribute("disabled")).toBe(false);
+    expect(radiogroup.hasAttribute("readonly")).toBe(false);
+
+    expect(itemEl.hasAttribute("value")).toBe(false);
+    expect(itemEl.hasAttribute("disabled")).toBe(false);
+  });
+
+  it("should forward user refs via composeRefs and clear them on unmount", () => {
+    if (isSSR) return;
+
+    const userRootRef = createRef<HTMLElement>();
+    const userInputRef = createRef<HTMLInputElement>();
+    const userControlRef = createRef<HTMLElement>();
+
+    setup(() => {
+      const rg = createRadioGroup({ defaultValue: "a" });
+      const item = rg.createItem({ value: "a" });
+      return rg.Root({ ref: userRootRef }, [
+        item.Root({}, [
+          item.Input({ ref: userInputRef }),
+          item.Control({ ref: userControlRef }, [item.Indicator()]),
+          item.Label({}, "A"),
+        ]),
+      ]);
+    });
+
+    expect(userRootRef()).not.toBeNull();
+    expect(userInputRef()).not.toBeNull();
+    expect(userControlRef()).not.toBeNull();
+
+    unmount();
+
+    expect(userRootRef()).toBeNull();
+    expect(userInputRef()).toBeNull();
+    expect(userControlRef()).toBeNull();
+  });
+
+  it("should support read-only DerivedValue in controlled mode without crashing", () => {
+    if (isSSR) return;
+
+    const source = createValue("dogs");
+    const derived = source.as((v) => v);
+    const onChange = vi.fn();
+
+    const root = setup(() =>
+      RadioGroup({
+        value: derived,
+        onChange,
+        items: [
+          { value: "dogs", label: "Dogs" },
+          { value: "cats", label: "Cats" },
+        ],
+      }),
+    );
+
+    const inputs = root.querySelectorAll("input") as NodeListOf<HTMLInputElement>;
+    const labels = root.querySelectorAll("label");
+
+    expect(inputs[0].checked).toBe(true);
+    expect(inputs[1].checked).toBe(false);
+
+    // Click Cats — onChange fires, derived does not crash, DOM stays synced with derived ("dogs")
+    expect(() => labels[1].click()).not.toThrow();
+    expect(onChange).toHaveBeenCalledWith("cats");
+    expect(inputs[0].checked).toBe(true);
+    expect(inputs[1].checked).toBe(false);
+
+    // Updating source updates derived and UI
+    source("cats");
+    expect(inputs[0].checked).toBe(false);
+    expect(inputs[1].checked).toBe(true);
+  });
+
+  it("should reactively update dynamic List item label, description, and disabled without empty descriptions", () => {
+    let setItems!: (items: RadioGroupItemDescriptor[]) => void;
+
+    const root = setup(() => {
+      const itemDisabled = createValue(false);
+      const dynamicItems = createValue<RadioGroupItemDescriptor[]>([
+        { value: "a", label: "Alpha", disabled: itemDisabled },
+        { value: "b", label: "Beta" },
+      ]);
+      setItems = (next) => dynamicItems(next);
+
+      return RadioGroup({
+        defaultValue: "a",
+        items: dynamicItems,
+      });
+    });
+
+    expect(root.querySelectorAll("[data-part='ItemDescription']").length).toBe(0);
+
+    if (!isSSR) {
+      setItems([
+        { value: "a", label: "Alpha Updated", description: "Added desc", disabled: true },
+        { value: "b", label: "Beta Updated" },
+      ]);
+
+      const labels = root.querySelectorAll("[data-part='ItemLabel']");
+      const descriptions = root.querySelectorAll("[data-part='ItemDescription']");
+      const inputs = root.querySelectorAll("input") as NodeListOf<HTMLInputElement>;
+
+      expect(labels[0]?.textContent).toBe("Alpha Updated");
+      expect(labels[1]?.textContent).toBe("Beta Updated");
+      expect(descriptions.length).toBe(1);
+      expect(descriptions[0]?.textContent).toBe("Added desc");
+      expect(inputs[0]?.disabled).toBe(true);
+    }
+  });
+
+  it("should restore defaultValue on form reset even when disabled or readOnly", () => {
+    if (isSSR) return;
+
+    const isReadOnly = createValue(false);
+
+    const root = setup(() => {
+      const rg = createRadioGroup({ defaultValue: "dogs", readOnly: isReadOnly });
+      return $("form", [
+        rg.Root({}, [rg.Item({ value: "dogs", label: "Dogs" }), rg.Item({ value: "cats", label: "Cats" })]),
+      ]);
+    });
+
+    const form = root.querySelector("form") as HTMLFormElement;
+    const inputs = root.querySelectorAll("input") as NodeListOf<HTMLInputElement>;
+    const labels = root.querySelectorAll("label");
+
+    labels[1].click();
+    expect(inputs[1].checked).toBe(true);
+
+    // Enable readOnly, then reset form — reset() bypasses user-interaction guard
+    isReadOnly(true);
+    form.reset();
+    expect(inputs[0].checked).toBe(true);
+    expect(inputs[1].checked).toBe(false);
+  });
+
+  it("should not expose unbound top-level Item* helpers on RadioGroupInstance", () => {
+    let instance!: ReturnType<typeof createRadioGroup>;
+    setup(() => {
+      instance = createRadioGroup();
+      return instance.Root({}, [instance.Item({ value: "a", label: "A" })]);
+    });
+
+    expect("ItemInput" in instance).toBe(false);
+    expect("ItemControl" in instance).toBe(false);
+    expect("ItemIndicator" in instance).toBe(false);
+    expect("ItemLabel" in instance).toBe(false);
+    expect("ItemDescription" in instance).toBe(false);
   });
 });

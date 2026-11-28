@@ -1,5 +1,9 @@
 import {
   $,
+  composeRefs,
+  getComponentScope,
+  isRef,
+  onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -20,10 +24,20 @@ export interface SegmentedControlRootOptions<T extends keyof SeidrElementTagName
    * Explicit segmented control instance providing reactive state.
    */
   instance?: UseSegmentedControlResult;
+
+  /**
+   * Component identifier override for delegating components.
+   */
+  dataComponent?: string;
+
+  /**
+   * Part identifier override.
+   */
+  dataPart?: string;
 }
 
 export type SegmentedControlRootProps<T extends keyof SeidrElementTagNameMap = "div"> = SegmentedControlRootOptions<T> &
-  SeidrElementProps<T>;
+  Omit<SeidrElementProps<T>, keyof SegmentedControlRootOptions<T>>;
 
 /**
  * SegmentedControlRoot is the outer container for a segmented control (role="radiogroup").
@@ -36,20 +50,31 @@ export function SegmentedControlRoot<T extends keyof SeidrElementTagNameMap = "d
     as = "div" as T,
     instance: sc,
     id,
-    name,
-    value,
-    defaultValue,
-    onChange,
-    orientation,
-    validationState,
-    required,
-    disabled,
-    readOnly,
+    name: _name,
+    value: _value,
+    defaultValue: _defaultValue,
+    onChange: _onChange,
+    orientation: _orientation,
+    validationState: _validationState,
+    required: _required,
+    disabled: _disabled,
+    readOnly: _readOnly,
+    ref: userRef,
+    dataComponent = DATA_COMPONENT_SEGMENTED_CONTROL,
+    dataPart = DATA_PART_ROOT,
     ...rest
   } = props;
 
   if (!sc) {
     throw new SeidrError("SegmentedControlRoot requires an instance coordinator");
+  }
+
+  const rootRef = isRef(userRef) ? composeRefs(sc.rootRef, userRef) : sc.rootRef;
+  if (isRef(userRef) && getComponentScope()) {
+    onUnmounted(() => {
+      sc.rootRef(null);
+      userRef(null);
+    });
   }
 
   return $(
@@ -58,10 +83,11 @@ export function SegmentedControlRoot<T extends keyof SeidrElementTagNameMap = "d
       id: id ?? sc.id,
       ...sc.ariaProps,
       ...sc.dataset,
-      ref: sc.rootRef,
-      dataComponent: DATA_COMPONENT_SEGMENTED_CONTROL,
-      dataPart: DATA_PART_ROOT,
+      dataOrientation: sc.orientation,
+      dataComponent,
+      dataPart,
       ...rest,
+      ref: rootRef,
     } as SeidrElementProps<T>,
     children,
   );

@@ -1,14 +1,21 @@
-import { isFn } from "@fimbul-works/hvat";
 import {
   $,
+  composeRefs,
   createRef,
+  isRef,
+  onUnmounted,
+  type Ref,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
 } from "@fimbul-works/seidr";
-import { DATA_COMPONENT_RATING, DATA_PART_ROOT } from "../constants.js";
+import { DATA_PART_ROOT } from "../constants.js";
+import { combineARIADescribedBy, combineARIALabelledBy, extractARIAProps } from "../utils/aria.js";
+import { composeEventHandlers } from "../utils/events.js";
+import { toARIABool } from "../utils/reactive.js";
 import type { RatingRootProps } from "./types.js";
+import { resolveChildren } from "./util.js";
 
 /**
  * Top-level container element for the Rating system (role="radiogroup").
@@ -20,7 +27,9 @@ export function RatingRoot<T extends keyof SeidrElementTagNameMap = "div">(
   const {
     as = "div" as T,
     instance,
-    dataComponent = DATA_COMPONENT_RATING,
+    id: customId,
+    dataComponent,
+    dataPart = DATA_PART_ROOT,
     ref: userRef,
     onkeydown: userOnKeyDown,
     onpointerleave: userOnPointerLeave,
@@ -32,67 +41,80 @@ export function RatingRoot<T extends keyof SeidrElementTagNameMap = "div">(
     throw new SeidrError("RatingRoot requires an instance coordinator");
   }
 
-  const internalRef = createRef<SeidrElementTagNameMap[T]>();
+  const [ariaProps, cleanRest] = extractARIAProps(rest);
 
-  internalRef.bind((el) => {
-    if (userRef && el && isFn(userRef)) {
-      Reflect.apply(userRef, null, [el]);
-    }
-    if (el) {
-      instance.rootRef(el as HTMLElement);
+  const internalRef: Ref<SeidrElementTagNameMap[T]> = createRef();
+
+  const unbind = internalRef.bind((el) => {
+    instance.rootRef(typeof HTMLElement !== "undefined" && el instanceof HTMLElement ? el : null);
+  });
+
+  onUnmounted(() => {
+    unbind();
+    instance.rootRef(null);
+    if (isRef(userRef)) {
+      userRef(null);
     }
   });
 
-  const handleKeyDown = (e: KeyboardEvent) => {
-    if (isFn(userOnKeyDown)) {
-      Reflect.apply(userOnKeyDown, e.currentTarget, [e]);
-    }
-    if (!e.defaultPrevented) {
+  const effectiveRef = isRef(userRef)
+    ? composeRefs<SeidrElementTagNameMap[T]>(internalRef, userRef as Ref<SeidrElementTagNameMap[T]>)
+    : internalRef;
+
+  const handleKeyDown = composeEventHandlers<KeyboardEvent>(
+    userOnKeyDown,
+    (e) => {
       instance.handleRootKeyDown(e);
-    }
-  };
+    },
+    { checkDefaultPrevented: true },
+  );
 
-  const handlePointerLeave = (e: PointerEvent) => {
-    if (isFn(userOnPointerLeave)) {
-      Reflect.apply(userOnPointerLeave, e.currentTarget, [e]);
-    }
-    if (!e.defaultPrevented) {
+  const handlePointerLeave = composeEventHandlers<PointerEvent>(
+    userOnPointerLeave,
+    (e) => {
+      if (e.pointerType === "touch") return;
       instance.setHoveredValue(null);
-    }
-  };
+    },
+    { checkDefaultPrevented: true },
+  );
 
-  const resolvedChildren: (SeidrChild | undefined)[] = [];
-  if (children) {
-    if (Array.isArray(children)) resolvedChildren.push(...children);
-    else resolvedChildren.push(children);
-  }
-  if (propsChildren) {
-    if (Array.isArray(propsChildren)) resolvedChildren.push(...propsChildren);
-    else resolvedChildren.push(propsChildren);
-  }
+  const effectiveId = customId ?? instance.id;
+  const effectiveAriaLabel = ariaProps.ariaLabel ?? instance.ariaLabel;
+
+  const effectiveAriaLabelledBy = combineARIALabelledBy({
+    ariaLabelledBy: ariaProps.ariaLabelledBy,
+    ariaLabel: effectiveAriaLabel,
+    internalLabelId: instance.formControl.labelId,
+    fieldId: effectiveId,
+  });
+
+  const effectiveAriaDescribedBy = combineARIADescribedBy({
+    ariaDescribedBy: ariaProps.ariaDescribedBy,
+    internalDescribedBy: instance.formControl.ariaDescribedBy,
+  });
 
   return $(
     as,
     {
-      id: instance.id,
-      ref: internalRef,
+      id: effectiveId,
+      ref: effectiveRef,
       role: "radiogroup",
-      "aria-orientation": instance.orientation,
-      "aria-labelledby": instance.formControl.labelId,
-      "aria-describedby": instance.formControl.descriptionId,
-      "aria-required": instance.formControl.isRequired.as((r) => (r ? "true" : undefined)),
-      "aria-invalid": instance.formControl.isInvalid.as((i) => (i ? "true" : undefined)),
-      dataOrientation: instance.orientation,
-      dataComponent,
-      dataPart: DATA_PART_ROOT,
-      dataDisabled: instance.isDisabled.as((d) => (d ? "" : undefined)),
-      dataReadonly: instance.isReadOnly.as((r) => (r ? "" : undefined)),
-      dataInvalid: instance.formControl.isInvalid.as((i) => (i ? "" : undefined)),
-      dataRequired: instance.formControl.isRequired.as((r) => (r ? "" : undefined)),
+      ariaLabel: effectiveAriaLabel,
+      ariaLabelledBy: effectiveAriaLabelledBy,
+      ariaDescribedBy: effectiveAriaDescribedBy,
+      ariaErrorMessage: ariaProps.ariaErrorMessage,
+      ariaOrientation: instance.orientation,
+      ariaRequired: toARIABool(instance.formControl.isRequired),
+      ariaInvalid: toARIABool(instance.formControl.isInvalid),
+      ariaDisabled: toARIABool(instance.isDisabled),
+      ariaReadOnly: toARIABool(instance.isReadOnly),
+      ...instance.dataset,
+      dataComponent: dataComponent ?? instance.dataComponent,
+      dataPart,
       onkeydown: handleKeyDown,
       onpointerleave: handlePointerLeave,
-      ...rest,
+      ...cleanRest,
     } as SeidrElementProps<T>,
-    resolvedChildren,
+    resolveChildren(children, propsChildren),
   );
 }

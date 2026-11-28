@@ -109,7 +109,7 @@
 
 /* Dropdown Content */
 [data-component="Combobox"][data-part="Content"] {
-  min-width: var(--kb-popper-anchor-width, 220px);
+  min-width: var(--seidr-popper-anchor-width, 220px);
   background-color: hsl(220, 15%, 14%);
   border: 1px solid hsl(220, 15%, 22%);
   border-radius: 8px;

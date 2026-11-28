@@ -1,22 +1,30 @@
-import { isFn, isObj } from "@fimbul-works/hvat";
+import { isArr, isObj, isStr } from "@fimbul-works/hvat";
 import {
   createRef,
   createValue,
   type DerivedValue,
   inClient,
+  isObservable,
   isValue,
   mergeValues,
   type ObservableValue,
-  onUnmounted,
-  unwrapValue,
+  type ReactiveValue,
+  useId,
   type Value,
-  wrapValue,
 } from "@fimbul-works/seidr";
-import type { ValidationState } from "../form-control/types.js";
+import { useFormControl } from "../form-control/use-form-control.js";
+import { useEscapeKeyDown } from "../hooks/use-escape-keydown.js";
 import { useFormResetListener } from "../hooks/use-form-reset-listener.js";
+import { useInteractOutside } from "../hooks/use-interact-outside.js";
 import { useListbox } from "../listbox/use-listbox.js";
 import { usePopper } from "../popper/use-popper.js";
+import { flattenNodes, isCollectionSection } from "../utils/collection.js";
+import { createControlledValue } from "../utils/controlled.js";
+import { createDisclosureDataSet } from "../utils/dataset.js";
+import { containsComposed } from "../utils/dom.js";
+import { mapReactive } from "../utils/reactive.js";
 import type {
+  ComboboxDataSet,
   ComboboxFilter,
   ComboboxItemData,
   ComboboxNode,
@@ -26,42 +34,72 @@ import type {
   UseComboboxResult,
 } from "./types.js";
 
-let comboboxIdCounter = 0;
-const nextComboboxId = () => `combobox-${++comboboxIdCounter}`;
+/**
+ * Internal hooks used by specialized wrappers (such as `useSearch`) that compose `useCombobox`.
+ * Not exported from the public `combobox/index.ts` barrel.
+ */
+export interface UseComboboxInternalConfig {
+  /** Called when an option selection is committed (before syncing input text). */
+  onSelectionCommit?: () => void;
+  /** When `true`, syncing input text after selection or reset does not invoke `options.onInputChange`. */
+  skipInputChangeOnSelect?: boolean;
+}
 
-const isSection = <T>(node: ComboboxNode<T>): node is ComboboxSectionData<T> => {
-  return isObj(node) && "items" in node && Array.isArray((node as ComboboxSectionData<T>).items);
-};
-
-export const flattenItemNodes = <T>(nodes: ComboboxNode<T>[]): ComboboxItemData<T>[] => {
-  const result: ComboboxItemData<T>[] = [];
-  for (const node of nodes) {
-    if (isSection(node)) {
-      result.push(...node.items);
-    } else {
-      result.push(node);
-    }
+const getItemValue = (v: unknown): string => {
+  if (isObj(v) && "value" in v) {
+    return String((v as Record<string, unknown>).value);
   }
-  return result;
+  return String(v);
 };
 
-export function useCombobox<Option = any, OptGroup = any>(
+const normalizeSelection = (raw: unknown): string[] => {
+  if (raw === undefined || raw === null) return [];
+  if (isArr(raw)) return raw.map(getItemValue);
+  if (raw instanceof Set) return Array.from(raw, getItemValue);
+  if (isStr(raw)) return raw === "" ? [] : [raw];
+  return [getItemValue(raw)];
+};
+
+const getItemText = <Option>(item: ComboboxItemData<Option>): string => {
+  if (item.textValue !== undefined) {
+    return item.textValue;
+  }
+  if (isStr(item.label) || typeof item.label === "number") {
+    return String(item.label);
+  }
+  return item.value;
+};
+
+const arraysEqual = (a: readonly string[], b: readonly string[]): boolean =>
+  a.length === b.length && a.every((val, idx) => val === b[idx]);
+
+export function useCombobox<Option = unknown, OptGroup = unknown>(
   options: UseComboboxOptions<Option, OptGroup>,
+  internalConfig?: UseComboboxInternalConfig,
 ): UseComboboxResult<Option> {
-  const id = options.id ?? nextComboboxId();
+  const id = options.id ?? useId("Combobox");
   const controlId = `${id}-control`;
   const inputId = `${id}-input`;
   const triggerId = `${id}-trigger`;
   const listboxId = `${id}-listbox`;
-  const labelId = `${id}-label`;
-  const descriptionId = `${id}-description`;
-  const errorMessageId = `${id}-error-message`;
 
   const controlRef = createRef<HTMLElement>();
   const inputRef = createRef<HTMLInputElement>();
   const triggerRef = createRef<HTMLElement>();
   const contentRef = createRef<HTMLElement>();
   const listboxRef = createRef<HTMLElement>();
+
+  const formControl = useFormControl({
+    id,
+    name: options.name,
+    validationState: options.validationState,
+    required: options.required,
+    disabled: options.disabled,
+    readOnly: options.readOnly,
+    fieldId: inputId,
+  });
+
+  const isBlocked = () => formControl.isDisabled() || formControl.isReadOnly();
 
   const triggerMode: ComboboxTriggerMode = options.triggerMode ?? "input";
   const multiple = Boolean(options.multiple);
@@ -70,8 +108,7 @@ export function useCombobox<Option = any, OptGroup = any>(
   const allowsEmptyCollection = Boolean(options.allowsEmptyCollection);
   const disallowEmptySelection = Boolean(options.disallowEmptySelection);
   const shouldFocusWrap = options.shouldFocusWrap ?? true;
-  const forceMount = Boolean(options.forceMount);
-  const name = options.name;
+  const forceMount: ReactiveValue<boolean> = options.forceMount ?? false;
   const placeholder = options.placeholder;
   const onOpenChange = options.onOpenChange;
 
@@ -81,32 +118,33 @@ export function useCombobox<Option = any, OptGroup = any>(
     if (typeof defaultFilter === "function") {
       return defaultFilter(item, query);
     }
-    const text = (item.textValue ?? String(item.label ?? item.value)).toLowerCase();
+    const text = getItemText(item).toLowerCase();
     switch (defaultFilter) {
       case "startsWith":
         return text.startsWith(query);
       case "endsWith":
         return text.endsWith(query);
-      case "contains":
       default:
         return text.includes(query);
     }
   };
 
-  const filterNodes = (nodes: ComboboxNode<Option>[], query: string): ComboboxNode<Option>[] => {
+  const filterNodes = (nodes: readonly ComboboxNode<Option>[], query: string): ComboboxNode<Option>[] => {
     const lower = query.toLowerCase().trim();
-    if (!lower) return nodes;
+    if (!lower) return [...nodes];
 
     const res: ComboboxNode<Option>[] = [];
     for (const n of nodes) {
-      if (isSection(n)) {
-        const matching = n.items.filter((item) => filterFn(item, lower));
+      if (isCollectionSection(n)) {
+        const sec = n as ComboboxSectionData<Option>;
+        const matching = sec.items.filter((item) => filterFn(item, lower));
         if (matching.length > 0) {
-          res.push({ ...n, items: matching });
+          res.push({ ...sec, items: matching });
         }
       } else {
-        if (filterFn(n, lower)) {
-          res.push(n);
+        const item = n as ComboboxItemData<Option>;
+        if (filterFn(item, lower)) {
+          res.push(item);
         }
       }
     }
@@ -129,110 +167,41 @@ export function useCombobox<Option = any, OptGroup = any>(
     overflowPadding = 8,
   } = options;
 
-  // Form Control state derivations
-  const isDisabled: DerivedValue<boolean> = isValue(options.disabled)
-    ? (options.disabled as Value<boolean>).as(Boolean)
-    : (wrapValue(Boolean(options.disabled)) as DerivedValue<boolean>);
+  // Options State (reuses existing observable without wrapping; read-only Value when static)
+  const rawOptions = options.options;
+  const allOptions: ObservableValue<readonly ComboboxNode<Option>[]> =
+    typeof rawOptions !== "function"
+      ? createValue<readonly ComboboxNode<Option>[]>(rawOptions ?? [], { hydrate: false, readOnly: true })
+      : isValue<readonly ComboboxNode<Option>[]>(rawOptions)
+        ? rawOptions
+        : mergeValues(() => rawOptions() ?? [], { parents: [rawOptions] });
 
-  const isReadOnly: DerivedValue<boolean> = isValue(options.readOnly)
-    ? (options.readOnly as Value<boolean>).as(Boolean)
-    : (wrapValue(Boolean(options.readOnly)) as DerivedValue<boolean>);
-
-  const isRequired: DerivedValue<boolean> = isValue(options.required)
-    ? (options.required as Value<boolean>).as(Boolean)
-    : (wrapValue(Boolean(options.required)) as DerivedValue<boolean>);
-
-  const validationState: ObservableValue<ValidationState | undefined> = wrapValue(options.validationState);
-
-  // Input Value State
-  const inputValueInternal: Value<string> = isValue(options.inputValue)
-    ? options.inputValue
-    : createValue<string>(options.defaultInputValue ?? "");
-
-  const setInputValue = (value: string) => {
-    inputValueInternal(value);
-    options.onInputChange?.(value);
-    const inputEl = inputRef();
-    if (inputEl && inputEl.value !== value) {
-      inputEl.value = value;
-    }
-  };
-
-  // Options State
-  const allOptionsObservable = wrapValue(options.options) as ObservableValue<ComboboxNode<Option>[]>;
-  const allOptions: DerivedValue<ComboboxNode<Option>[]> = isValue(allOptionsObservable)
-    ? allOptionsObservable.as((opts) => opts ?? [])
-    : (wrapValue([]) as unknown as DerivedValue<ComboboxNode<Option>[]>);
-
-  const showAllOptions = createValue<boolean>(false);
-
-  const displayedOptions: DerivedValue<ComboboxNode<Option>[]> = mergeValues(
-    () => {
-      const nodes = allOptions();
-      const query = inputValueInternal();
-      const showAll = showAllOptions();
-      if (showAll || !query) {
-        return nodes;
-      }
-      return filterNodes(nodes, query);
+  // Controlled / uncontrolled selection state via createControlledValue
+  const externalValue = options.value;
+  const valueControl = createControlledValue<unknown>({
+    value:
+      externalValue === undefined
+        ? undefined
+        : isValue<unknown>(externalValue)
+          ? externalValue
+          : isObservable<unknown>(externalValue)
+            ? mergeValues<unknown>(() => externalValue(), { parents: [externalValue] })
+            : externalValue,
+    defaultValue: options.defaultValue ?? (multiple ? [] : null),
+    isBlocked,
+    onChange: (nextVal) => {
+      options.onChange?.((nextVal ?? null) as Option | string | (Option | string)[] | null);
     },
-    { parents: [allOptions, inputValueInternal, showAllOptions] },
-  );
+  });
 
-  // Helper value conversions
-  const getItemValue = (v: unknown): string => {
-    if (v !== null && typeof v === "object" && "value" in v) {
-      return String((v as Record<string, unknown>).value);
-    }
-    return String(v);
-  };
+  const selectedValues: DerivedValue<string[]> = mergeValues(() => normalizeSelection(valueControl.get()), {
+    parents: isObservable(valueControl.value) ? [valueControl.value] : [],
+  });
 
-  const getSelectedArray = (vals: string | string[] | Set<string>): string[] => {
-    if (Array.isArray(vals)) return vals;
-    if (typeof vals === "string") return [vals];
-    return Array.from(vals);
-  };
-
-  // Selection initialization
-  const computeInitialSelected = (): string[] => {
-    const rawVal = unwrapValue(options.value);
-    if (rawVal !== undefined && rawVal !== null) {
-      if (Array.isArray(rawVal)) {
-        return rawVal.map(getItemValue);
-      }
-      return [getItemValue(rawVal)];
-    }
-    const def = options.defaultValue;
-    if (def !== undefined && def !== null) {
-      if (Array.isArray(def)) {
-        return def.map(getItemValue);
-      }
-      return [getItemValue(def)];
-    }
-    return [];
-  };
-
-  const initialSelected = computeInitialSelected();
-  const selectedValues = createValue<string | string[] | Set<string>>(initialSelected);
-
-  // Sync if controlled value changes externally
-  if (isValue(options.value)) {
-    options.value.watch((next) => {
-      if (next === undefined || next === null) {
-        selectedValues([]);
-      } else if (Array.isArray(next)) {
-        selectedValues(next.map(getItemValue));
-      } else {
-        selectedValues([getItemValue(next)]);
-      }
-    });
-  }
-
-  // Selected options derived from selection keys and options tree
   const selectedOptions: DerivedValue<ComboboxItemData<Option>[]> = mergeValues(
     () => {
-      const vals = getSelectedArray(selectedValues());
-      const allItems = flattenItemNodes(allOptions());
+      const vals = selectedValues();
+      const allItems = flattenNodes<ComboboxItemData<Option>, ComboboxSectionData<Option>>(allOptions() ?? []);
       return vals
         .map((v) => allItems.find((i) => i.value === v))
         .filter((i): i is ComboboxItemData<Option> => i !== undefined);
@@ -240,33 +209,121 @@ export function useCombobox<Option = any, OptGroup = any>(
     { parents: [selectedValues, allOptions] },
   );
 
-  // Initialize input text with selected label in single-selection mode if uncontrolled
-  if (!multiple && options.defaultInputValue === undefined && !isValue(options.inputValue)) {
-    const initialItems = flattenItemNodes(unwrapValue(options.options) ?? []);
-    const matchingFirst = initialItems.find((i) => i.value === initialSelected[0]);
+  // Compute initial uncontrolled input value
+  let defaultInputVal = options.defaultInputValue ?? "";
+  if (!multiple && options.defaultInputValue === undefined && options.inputValue === undefined) {
+    const initialItems = flattenNodes<ComboboxItemData<Option>, ComboboxSectionData<Option>>(allOptions() ?? []);
+    const initialKey = selectedValues()[0];
+    const matchingFirst = initialKey !== undefined ? initialItems.find((i) => i.value === initialKey) : undefined;
     if (matchingFirst) {
-      inputValueInternal(String(matchingFirst.label ?? matchingFirst.value));
+      defaultInputVal = getItemText(matchingFirst);
     }
   }
 
-  const resetInputValue = () => {
-    if (options.noResetInputOnBlur) return;
-    if (multiple) {
-      setInputValue("");
-    } else {
-      const sel = selectedOptions()[0];
-      setInputValue(sel ? String(sel.label ?? sel.value) : "");
+  // Controlled / uncontrolled input text state via createControlledValue
+  let suppressInputChangeCallback = false;
+  const inputControl = createControlledValue<string>({
+    value: options.inputValue,
+    defaultValue: defaultInputVal,
+    onChange: (nextVal) => {
+      if (!suppressInputChangeCallback) {
+        options.onInputChange?.(nextVal);
+      }
+    },
+  });
+
+  const inputValue: ObservableValue<string> = isObservable<string>(inputControl.value)
+    ? inputControl.value
+    : createValue<string>(inputControl.value, { hydrate: false, readOnly: true });
+
+  const syncDomInputValue = (val: string) => {
+    const inputEl = inputRef();
+    if (inputEl && inputEl.value !== val) {
+      inputEl.value = val;
     }
   };
 
-  // Open / Close state
-  const isOpenInternal: Value<boolean> = isValue(options.open)
-    ? options.open
-    : createValue<boolean>(options.defaultOpen ?? false);
+  inputValue.watch(syncDomInputValue);
+  inputRef.bind((el) => {
+    if (el) {
+      const current = inputControl.get();
+      if (el.value !== current) {
+        el.value = current;
+      }
+    }
+  });
+
+  const setInputValue = (value: string) => {
+    inputControl.setValue(value);
+    syncDomInputValue(inputControl.get());
+  };
+
+  const syncInputToSelection = (silent = false) => {
+    const nextText = multiple
+      ? ""
+      : (() => {
+          const sel = selectedOptions()[0];
+          return sel ? getItemText(sel) : "";
+        })();
+
+    if (silent) {
+      suppressInputChangeCallback = true;
+      try {
+        inputControl.setValue(nextText);
+      } finally {
+        suppressInputChangeCallback = false;
+      }
+    } else {
+      inputControl.setValue(nextText);
+    }
+    syncDomInputValue(inputControl.get());
+  };
+
+  const resetInputValue = () => {
+    if (options.noResetInputOnBlur) return;
+    syncInputToSelection(Boolean(internalConfig?.skipInputChangeOnSelect));
+  };
+
+  // Filtered display options
+  const showAllOptions: Value<boolean> = createValue<boolean>(false, { hydrate: false });
+
+  const displayedOptions: DerivedValue<readonly ComboboxNode<Option>[]> = mergeValues(
+    () => {
+      const nodes = allOptions() ?? [];
+      const query = inputValue();
+      const showAll = showAllOptions();
+      if (showAll || !query) {
+        return nodes;
+      }
+      return filterNodes(nodes, query);
+    },
+    { parents: [allOptions, inputValue, showAllOptions] },
+  );
+
+  // Controlled / uncontrolled open state via createControlledValue
+  let lastOpenTriggerMode: ComboboxTriggerMode | undefined;
+  const openControl = createControlledValue<boolean>({
+    value: options.open,
+    defaultValue: options.defaultOpen ?? false,
+    onChange: (nextOpen) => {
+      onOpenChange?.(nextOpen, nextOpen ? lastOpenTriggerMode : undefined);
+    },
+  });
+
+  const isOpen: ObservableValue<boolean> = isObservable<boolean>(openControl.value)
+    ? openControl.value
+    : createValue<boolean>(openControl.value, { hydrate: false, readOnly: true });
+
+  const disclosureDataSet = createDisclosureDataSet(isOpen, formControl.isDisabled);
+  const dataset: ComboboxDataSet = {
+    dataExpanded: disclosureDataSet.dataExpanded,
+    dataClosed: disclosureDataSet.dataClosed,
+    ...formControl.dataset,
+  };
 
   const popper = usePopper({
     anchorRef: controlRef,
-    contentRef: contentRef,
+    contentRef,
     placement,
     gutter,
     sameWidth,
@@ -281,63 +338,88 @@ export function useCombobox<Option = any, OptGroup = any>(
     overflowPadding,
   });
 
+  const listboxValueMirror: Value<string[]> = createValue<string[]>(selectedValues(), { hydrate: false });
+  selectedValues.watch((next) => {
+    listboxValueMirror(next);
+  });
+
+  const resolveEmitValue = (keys: string[]): Option | string | (Option | string)[] | null => {
+    const allItems = flattenNodes<ComboboxItemData<Option>, ComboboxSectionData<Option>>(allOptions() ?? []);
+    if (multiple) {
+      return keys.map((k) => {
+        const found = allItems.find((i) => i.value === k);
+        return found && found.rawValue !== undefined ? found.rawValue : k;
+      });
+    }
+    const firstKey = keys[0];
+    if (firstKey === undefined) return null;
+    const found = allItems.find((i) => i.value === firstKey);
+    return found && found.rawValue !== undefined ? found.rawValue : firstKey;
+  };
+
+  const commitSelection = (nextKeys: string[]) => {
+    const emitVal = resolveEmitValue(nextKeys);
+    valueControl.setValue(emitVal);
+    // Re-sync mirror in case controlled value did not accept the mutation
+    listboxValueMirror(selectedValues());
+  };
+
   const listbox = useListbox({
     id: listboxId,
     selectionMode: multiple ? "multiple" : "single",
     disallowEmptySelection,
     shouldFocusWrap,
     shouldFocusOnHover: true,
+    shouldUseVirtualFocus: true,
     disallowTypeAhead: true,
-    disabled: isDisabled,
-    value: selectedValues,
-    onChange: (valOrVals: string | string[]) => {
-      const vals = Array.isArray(valOrVals) ? valOrVals : [valOrVals];
-      selectedValues(vals);
-      const allItems = flattenItemNodes(allOptions());
-      const currentSelected = vals
-        .map((v) => allItems.find((i) => i.value === v))
-        .filter((i): i is ComboboxItemData<Option> => i !== undefined);
-
-      if (options.onChange) {
-        if (multiple) {
-          options.onChange(currentSelected.map((i) => i.rawValue ?? i.value));
-        } else {
-          const singleItem = currentSelected[0];
-          options.onChange(singleItem ? (singleItem.rawValue ?? singleItem.value) : null);
-        }
+    disabled: formControl.isDisabled,
+    value: listboxValueMirror,
+    onChange: (valOrVals: string | string[] | null) => {
+      if (isBlocked()) {
+        listboxValueMirror(selectedValues());
+        return;
       }
+
+      const vals = valOrVals === null ? [] : isArr(valOrVals) ? valOrVals : [valOrVals];
+      internalConfig?.onSelectionCommit?.();
+      commitSelection(vals);
 
       if (closeOnSelection && vals.length > 0) {
         close();
       }
 
-      resetInputValue();
+      syncInputToSelection(Boolean(internalConfig?.skipInputChangeOnSelect));
 
       inClient(() => {
         const inputEl = inputRef();
         if (inputEl) {
-          inputEl.setSelectionRange(inputEl.value.length, inputEl.value.length);
+          inputEl.setSelectionRange?.(inputEl.value.length, inputEl.value.length);
           inputEl.focus();
         }
       });
     },
   });
 
+  // React to external controlled open changes
+  isOpen.watch((nextOpen) => {
+    if (nextOpen) {
+      inClient(() => {
+        popper.updatePosition();
+      });
+    } else {
+      listbox.highlightValue(null);
+    }
+  });
+
   const activeDescendantId: DerivedValue<string | undefined> = mergeValues(
-    () => {
-      const focusedKey = listbox.highlightedValue();
-      if (focusedKey && isOpenInternal()) {
-        return `${id}-item-${focusedKey}`;
-      }
-      return undefined;
-    },
-    { parents: [listbox.highlightedValue, isOpenInternal] },
+    () => (isOpen() ? listbox.activeDescendantId() : undefined),
+    { parents: [isOpen, listbox.activeDescendantId] },
   );
 
-  const isEmpty = selectedValues.as((vals) => getSelectedArray(vals).length === 0);
+  const isEmpty: DerivedValue<boolean> = selectedValues.as((vals) => vals.length === 0);
 
   const open = (focusStrategy: "first" | "last" | boolean = true, openMode?: ComboboxTriggerMode) => {
-    if (isDisabled() || isReadOnly()) return;
+    if (isBlocked()) return;
     if (triggerMode === "manual" && openMode !== "manual") return;
 
     if (openMode === "manual") {
@@ -349,20 +431,24 @@ export function useCombobox<Option = any, OptGroup = any>(
       return;
     }
 
-    if (!isOpenInternal()) {
-      isOpenInternal(true);
-      onOpenChange?.(true, openMode);
+    lastOpenTriggerMode = openMode;
+    openControl.setValue(true);
+
+    if (!openControl.get()) {
+      return;
     }
 
     inClient(() => {
       popper.updatePosition();
 
-      const allItems = flattenItemNodes(displayedOptions()).filter((i) => !i.disabled);
+      const allItems = flattenNodes<ComboboxItemData<Option>, ComboboxSectionData<Option>>(displayedOptions()).filter(
+        (i) => !i.disabled,
+      );
       if (allItems.length > 0) {
-        const currentSelected = getSelectedArray(selectedValues());
+        const currentSelected = selectedValues();
         let targetKey: string | undefined;
 
-        if (currentSelected.length > 0) {
+        if (currentSelected.length > 0 && allItems.some((i) => i.value === currentSelected[0])) {
           targetKey = currentSelected[0];
         } else if (focusStrategy === "last") {
           targetKey = allItems[allItems.length - 1]?.value;
@@ -378,120 +464,94 @@ export function useCombobox<Option = any, OptGroup = any>(
   };
 
   const close = () => {
-    if (!isOpenInternal()) return;
+    if (!openControl.get()) return;
 
-    isOpenInternal(false);
-    onOpenChange?.(false);
+    lastOpenTriggerMode = undefined;
+    openControl.setValue(false);
     listbox.highlightValue(null);
   };
 
   const toggle = (focusStrategy: "first" | "last" | boolean = true, openMode?: ComboboxTriggerMode) => {
-    if (isOpenInternal()) {
+    if (openControl.get()) {
       close();
     } else {
       open(focusStrategy, openMode);
     }
   };
 
-  const remove = (optionOrValue: ComboboxItemData<Option> | string) => {
-    const valToRemove = typeof optionOrValue === "string" ? optionOrValue : optionOrValue.value;
-    const current = getSelectedArray(selectedValues());
-    const next = current.filter((v) => v !== valToRemove);
-    selectedValues(next);
+  const setSelectedValues = (nextKeys: string[]) => {
+    if (isBlocked()) return;
+    const effective = multiple ? nextKeys : nextKeys.slice(0, 1);
+    if (disallowEmptySelection && effective.length === 0) return;
+    if (arraysEqual(selectedValues(), effective)) return;
+    internalConfig?.onSelectionCommit?.();
+    commitSelection(effective);
+    syncInputToSelection(Boolean(internalConfig?.skipInputChangeOnSelect));
+  };
 
-    if (options.onChange) {
-      const allItems = flattenItemNodes(allOptions());
-      const selected = next
-        .map((v) => allItems.find((i) => i.value === v))
-        .filter((i): i is ComboboxItemData<Option> => i !== undefined);
-      if (multiple) {
-        options.onChange(selected.map((i) => i.rawValue ?? i.value));
-      } else {
-        const single = selected[0];
-        options.onChange(single ? (single.rawValue ?? single.value) : null);
-      }
-    }
+  const remove = (optionOrValue: ComboboxItemData<Option> | string) => {
+    if (isBlocked()) return;
+    const valToRemove = isStr(optionOrValue) ? optionOrValue : optionOrValue.value;
+    const current = selectedValues();
+    const next = current.filter((v) => v !== valToRemove);
+    if (disallowEmptySelection && next.length === 0) return;
+    if (arraysEqual(current, next)) return;
+    commitSelection(next);
   };
 
   const clear = () => {
-    selectedValues([]);
-    if (options.onChange) {
-      options.onChange(multiple ? [] : null);
+    if (isBlocked() || disallowEmptySelection) return;
+    if (selectedValues().length === 0) {
+      resetInputValue();
+      return;
     }
+    commitSelection([]);
     resetInputValue();
   };
 
-  // Form Reset Listener
+  // Form Reset Listener (bypasses disabled/readOnly user interaction guards)
   useFormResetListener(inputRef, () => {
-    selectedValues(initialSelected);
-    resetInputValue();
-    if (options.onChange) {
-      const allItems = flattenItemNodes(allOptions());
-      const currentSelected = initialSelected
-        .map((v) => allItems.find((i) => i.value === v))
-        .filter((i): i is ComboboxItemData<Option> => i !== undefined);
-      if (multiple) {
-        options.onChange(currentSelected.map((i) => i.rawValue ?? i.value));
-      } else {
-        const single = currentSelected[0];
-        options.onChange(single ? (single.rawValue ?? single.value) : null);
-      }
+    valueControl.reset();
+    listboxValueMirror(selectedValues());
+    suppressInputChangeCallback = Boolean(internalConfig?.skipInputChangeOnSelect);
+    try {
+      inputControl.reset(defaultInputVal);
+    } finally {
+      suppressInputChangeCallback = false;
     }
+    syncDomInputValue(inputControl.get());
   });
 
-  // Dismissal listeners (pointerdown outside)
+  // Dismissal listeners (pointerdown/focus outside + Escape)
+  const isDismissDisabled = mapReactive(isOpen, (o) => !o);
+
   inClient(() => {
-    const handleOutsidePointerDown = (e: PointerEvent) => {
-      if (!isOpenInternal()) return;
+    useInteractOutside(contentRef, {
+      isDisabled: isDismissDisabled,
+      shouldExcludeElement: (el) => containsComposed(controlRef(), el),
+      onInteractOutside: () => {
+        close();
+        resetInputValue();
+      },
+    });
 
-      const target = e.target as Node | null;
-      if (!target) return;
-
-      const controlEl = controlRef();
-      const contentEl = contentRef();
-
-      if (controlEl && (controlEl === target || controlEl.contains(target))) {
-        return;
-      }
-
-      if (contentEl && (contentEl === target || contentEl.contains(target))) {
-        return;
-      }
-
-      close();
-      resetInputValue();
-    };
-
-    const handleDocumentKeyDown = (e: KeyboardEvent) => {
-      if (!isOpenInternal()) return;
-
-      if (e.key === "Escape") {
+    useEscapeKeyDown({
+      isDisabled: isDismissDisabled,
+      onEscapeKeyDown: (e) => {
         e.preventDefault();
         e.stopPropagation();
         close();
         resetInputValue();
-      }
-    };
-
-    isOpenInternal.bind((isOpen) => {
-      if (isOpen) {
-        document.addEventListener("pointerdown", handleOutsidePointerDown);
-        document.addEventListener("keydown", handleDocumentKeyDown);
-      } else {
-        document.removeEventListener("pointerdown", handleOutsidePointerDown);
-        document.removeEventListener("keydown", handleDocumentKeyDown);
-      }
-    });
-
-    onUnmounted(() => {
-      document.removeEventListener("pointerdown", handleOutsidePointerDown);
-      document.removeEventListener("keydown", handleDocumentKeyDown);
+      },
     });
   });
 
   // Input & Trigger Event Handlers
   const handleInput = (e: Event) => {
-    if (isDisabled() || isReadOnly()) return;
+    if (isBlocked()) {
+      syncDomInputValue(inputControl.get());
+      return;
+    }
     const target = e.target as HTMLInputElement;
     const nextVal = target.value;
 
@@ -500,46 +560,43 @@ export function useCombobox<Option = any, OptGroup = any>(
 
     // If single selection uncontrolled, typing empty clears selection
     if (nextVal === "" && !multiple && !disallowEmptySelection && options.value === undefined) {
-      selectedValues([]);
-      if (options.onChange) {
-        options.onChange(null);
+      if (selectedValues().length > 0) {
+        commitSelection([]);
       }
     }
 
-    if (isOpenInternal()) {
+    if (openControl.get()) {
       if (displayedOptions().length === 0 && !allowsEmptyCollection) {
         close();
       }
-    } else {
-      if (displayedOptions().length > 0 || allowsEmptyCollection) {
-        open(false, "input");
-      }
+    } else if (displayedOptions().length > 0 || allowsEmptyCollection) {
+      open(false, "input");
     }
   };
 
   const handleInputKeyDown = (e: KeyboardEvent) => {
-    if (isDisabled() || isReadOnly()) return;
+    if (isBlocked()) return;
 
     switch (e.key) {
       case "Enter":
-        if (isOpenInternal()) {
+        if (openControl.get()) {
           e.preventDefault();
           const highlighted = listbox.highlightedValue();
-          if (highlighted) {
+          if (highlighted !== null) {
             listbox.toggleOrSelect(highlighted);
           }
         }
         break;
 
       case "Tab":
-        if (isOpenInternal()) {
+        if (openControl.get()) {
           close();
           resetInputValue();
         }
         break;
 
       case "Escape":
-        if (isOpenInternal()) {
+        if (openControl.get()) {
           e.preventDefault();
           e.stopPropagation();
           close();
@@ -550,7 +607,7 @@ export function useCombobox<Option = any, OptGroup = any>(
         break;
 
       case "ArrowDown":
-        if (!isOpenInternal()) {
+        if (!openControl.get()) {
           e.preventDefault();
           open(e.altKey ? false : "first", "manual");
         } else {
@@ -559,26 +616,24 @@ export function useCombobox<Option = any, OptGroup = any>(
         break;
 
       case "ArrowUp":
-        if (!isOpenInternal()) {
+        if (!openControl.get()) {
           e.preventDefault();
           open("last", "manual");
+        } else if (e.altKey) {
+          e.preventDefault();
+          close();
+          resetInputValue();
         } else {
-          if (e.altKey) {
-            e.preventDefault();
-            close();
-            resetInputValue();
-          } else {
-            listbox.handleRootKeyDown(e);
-          }
+          listbox.handleRootKeyDown(e);
         }
         break;
 
       case "Backspace":
-        if (removeOnBackspace && multiple && inputValueInternal() === "") {
-          const current = getSelectedArray(selectedValues());
+        if (removeOnBackspace && multiple && inputControl.get() === "") {
+          const current = selectedValues();
           if (current.length > 0) {
             const lastVal = current[current.length - 1];
-            if (lastVal) {
+            if (lastVal !== undefined) {
               remove(lastVal);
             }
           }
@@ -588,46 +643,40 @@ export function useCombobox<Option = any, OptGroup = any>(
   };
 
   const handleInputFocus = (_e: FocusEvent) => {
-    if (isDisabled() || isReadOnly()) return;
-    if (triggerMode === "focus" && !isOpenInternal()) {
+    if (isBlocked()) return;
+    if (triggerMode === "focus" && !openControl.get()) {
       open(false, "focus");
     }
   };
 
   const handleInputBlur = (e: FocusEvent) => {
     const related = e.relatedTarget as Node | null;
-    const controlEl = controlRef();
-    const contentEl = contentRef();
-
-    if (controlEl && related && controlEl.contains(related)) {
-      return;
-    }
-    if (contentEl && related && contentEl.contains(related)) {
+    if (related && (containsComposed(controlRef(), related) || containsComposed(contentRef(), related))) {
       return;
     }
 
-    if (isOpenInternal()) {
+    if (openControl.get()) {
       close();
     }
     resetInputValue();
   };
 
   const handleInputClick = (_e: MouseEvent) => {
-    if (isDisabled() || isReadOnly()) return;
-    if (triggerMode === "focus" && !isOpenInternal()) {
+    if (isBlocked()) return;
+    if (triggerMode === "focus" && !openControl.get()) {
       open(false, "focus");
     }
   };
 
   const handleTriggerPointerDown = (e: PointerEvent) => {
-    if (isDisabled() || isReadOnly()) return;
+    if (isBlocked()) return;
     // Prevent trigger button from stealing focus from input
     e.preventDefault();
     toggle(false, "manual");
   };
 
   const handleTriggerClick = (_e: MouseEvent) => {
-    if (isDisabled() || isReadOnly()) return;
+    if (isBlocked()) return;
     inputRef()?.focus();
   };
 
@@ -637,32 +686,36 @@ export function useCombobox<Option = any, OptGroup = any>(
     inputId,
     triggerId,
     listboxId,
-    labelId,
-    descriptionId,
-    errorMessageId,
+    labelId: formControl.labelId,
+    descriptionId: formControl.descriptionId,
+    errorMessageId: formControl.errorMessageId,
     controlRef,
     inputRef,
     triggerRef,
     contentRef,
     listboxRef,
-    isOpen: isOpenInternal,
+    isOpen,
     open,
     close,
     toggle,
-    inputValue: inputValueInternal,
+    inputValue,
     setInputValue,
     resetInputValue,
-    isDisabled,
-    isReadOnly,
-    isRequired,
+    isDisabled: formControl.isDisabled,
+    isReadOnly: formControl.isReadOnly,
+    isRequired: formControl.isRequired,
     isMultiple: multiple,
-    name,
-    validationState,
+    name: formControl.name,
+    validationState: formControl.validationState,
+    formControl,
+    disclosureDataSet,
+    dataset,
     placeholder,
     isEmpty,
     allOptions,
     displayedOptions,
     selectedOptions,
+    setSelectedValues,
     remove,
     clear,
     listbox,

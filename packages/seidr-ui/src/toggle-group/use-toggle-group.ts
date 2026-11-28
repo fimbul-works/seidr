@@ -1,14 +1,17 @@
+import { isArr } from "@fimbul-works/hvat";
 import {
+  type CleanupFunction,
   createValue,
-  type DerivedValue,
   inClient,
-  isValue,
-  mergeValues,
+  isObservable,
+  type ObservableValue,
+  type ReactiveValue,
   unwrapValue,
   useId,
   type Value,
-  wrapValue,
 } from "@fimbul-works/seidr";
+import { createControlledValue } from "../utils/controlled.js";
+import { combineReactive, mapReactive } from "../utils/reactive.js";
 import type { UseToggleGroupOptions, UseToggleGroupResult } from "./types.js";
 
 interface ItemEntry {
@@ -21,137 +24,152 @@ interface ItemEntry {
  * Headless reactive coordinator for an accessible WAI-ARIA ToggleGroup (role="group").
  */
 export function useToggleGroup(options: UseToggleGroupOptions = {}): UseToggleGroupResult {
-  const {
-    id: customId,
-    orientation = "horizontal",
-    multiple = false,
-    disallowEmptySelection = false,
-    loop = true,
-  } = options;
+  const { id: customId, orientation = "horizontal", disallowEmptySelection = false, loop = true } = options;
 
+  const multiple = Boolean(options.multiple);
   const id = customId ?? useId("ToggleGroup");
-  const disabledObservable = wrapValue(options.disabled ?? false);
-  const isDisabled: DerivedValue<boolean> = disabledObservable.as(Boolean);
+  const isDisabled = mapReactive(options.disabled ?? false, Boolean);
+  const isGroupDisabled = () => Boolean(unwrapValue(isDisabled));
 
-  // Normalize initial selection into string[]
-  const computeInitialSelected = (): string[] => {
-    const rawVal = unwrapValue(options.value);
-    if (rawVal !== undefined) {
-      if (Array.isArray(rawVal)) {
-        return rawVal;
-      }
-      return rawVal ? [rawVal] : [];
-    }
-    const def = options.defaultValue;
-    if (def !== undefined) {
-      if (Array.isArray(def)) {
-        return def;
-      }
-      return def ? [def] : [];
-    }
-    return [];
-  };
+  let rawValue: string | null | string[] | ObservableValue<string | null> | ObservableValue<string[]>;
+  let getSelectedList: () => string[];
+  let isSelected: (itemValue: string) => ReactiveValue<boolean>;
+  let toggleSelected: (itemValue: string) => boolean;
 
-  const initialSelected = computeInitialSelected();
-  const internalState: Value<string[]> = createValue<string[]>(initialSelected);
+  if (options.multiple) {
+    const defaultMultiple: string[] = isArr(options.defaultValue)
+      ? options.defaultValue
+      : options.defaultValue
+        ? [options.defaultValue]
+        : [];
 
-  // Sync if controlled value changes externally
-  if (isValue(options.value)) {
-    options.value.watch((nextVal) => {
-      if (Array.isArray(nextVal)) {
-        internalState(nextVal);
-      } else if (nextVal) {
-        internalState([nextVal]);
-      } else {
-        internalState([]);
-      }
+    const controlled = createControlledValue<string[]>({
+      value: options.value,
+      defaultValue: defaultMultiple,
+      onChange: options.onChange,
+      isBlocked: isGroupDisabled,
     });
+
+    rawValue = controlled.value;
+    getSelectedList = () => {
+      const current = controlled.get();
+      return isArr(current) ? current : [];
+    };
+    isSelected = (itemValue: string) =>
+      mapReactive(controlled.value, (vals) => (isArr(vals) ? vals.includes(itemValue) : false));
+    toggleSelected = (itemValue: string) => {
+      const current = getSelectedList();
+      if (current.includes(itemValue)) {
+        if (disallowEmptySelection && current.length <= 1) return false;
+        controlled.setValue(current.filter((k) => k !== itemValue));
+      } else {
+        controlled.setValue([...current, itemValue]);
+      }
+      return true;
+    };
+  } else {
+    const controlled = createControlledValue<string | null>({
+      value: options.value,
+      defaultValue: options.defaultValue ?? null,
+      onChange: options.onChange,
+      isBlocked: isGroupDisabled,
+    });
+
+    rawValue = controlled.value;
+    getSelectedList = () => {
+      const current = controlled.get();
+      return current !== null ? [current] : [];
+    };
+    isSelected = (itemValue: string) => mapReactive(controlled.value, (val) => val === itemValue);
+    toggleSelected = (itemValue: string) => {
+      const current = controlled.get();
+      if (current === itemValue) {
+        if (disallowEmptySelection) return false;
+        controlled.setValue(null);
+      } else {
+        controlled.setValue(itemValue);
+      }
+      return true;
+    };
   }
 
-  const focusedKey: Value<string | null> = createValue<string | null>(initialSelected[0] ?? null);
+  const initialSelected = getSelectedList();
+  const focusedKey: Value<string | null> = createValue<string | null>(initialSelected[0] ?? null, { hydrate: false });
 
   const items: ItemEntry[] = [];
 
-  const isSelected = (value: string): DerivedValue<boolean> => {
-    return internalState.as((vals) => vals.includes(value));
-  };
+  const getItemTabIndex = (
+    value: string,
+    itemDisabled: ReactiveValue<boolean> = false,
+  ): ReactiveValue<number | undefined> => {
+    return combineReactive([isDisabled, itemDisabled, rawValue, focusedKey], () => {
+      if (isGroupDisabled() || unwrapValue(itemDisabled)) {
+        return -1;
+      }
 
-  const getItemTabIndex = (value: string, isItemDisabled: () => boolean): DerivedValue<number | undefined> => {
-    return mergeValues(
-      () => {
-        if (isDisabled() || isItemDisabled()) {
-          return -1;
-        }
+      const currentFocused = focusedKey();
+      if (currentFocused !== null) {
+        return currentFocused === value ? 0 : -1;
+      }
 
-        const currentFocused = focusedKey();
-        if (currentFocused !== null) {
-          return currentFocused === value ? 0 : -1;
-        }
+      // Fallback: if no focused item, pick first enabled selected item or first enabled item
+      const selected = getSelectedList();
+      if (selected.length > 0) {
+        const firstSelected = selected[0];
+        return firstSelected === value ? 0 : -1;
+      }
 
-        // Fallback: if no focused item, pick first enabled selected item or first enabled item
-        const selected = internalState();
-        if (selected.length > 0) {
-          const firstSelected = selected[0];
-          return firstSelected === value ? 0 : -1;
-        }
+      const firstEnabled = items.find((item) => !item.isItemDisabled());
+      if (firstEnabled) {
+        return firstEnabled.value === value ? 0 : -1;
+      }
 
-        const firstEnabled = items.find((item) => !item.isItemDisabled());
-        if (firstEnabled) {
-          return firstEnabled.value === value ? 0 : -1;
-        }
-
-        return 0;
-      },
-      { parents: [isDisabled, internalState, focusedKey] },
-    );
+      return 0;
+    });
   };
 
   const toggle = (value: string) => {
-    if (isDisabled()) return;
+    if (isGroupDisabled()) return;
 
     const entry = items.find((item) => item.value === value);
     if (entry?.isItemDisabled()) return;
 
-    const current = internalState();
-
-    if (multiple) {
-      let nextList: string[];
-      if (current.includes(value)) {
-        if (disallowEmptySelection && current.length <= 1) return;
-        nextList = current.filter((k) => k !== value);
-      } else {
-        nextList = [...current, value];
-      }
-      internalState(nextList);
+    if (toggleSelected(value)) {
       focusedKey(value);
-      (options.onChange as ((val: string[]) => void) | undefined)?.(nextList);
-    } else {
-      let nextVal: string | null = null;
-      let nextList: string[] = [];
-      if (current.includes(value)) {
-        if (disallowEmptySelection) return;
-        nextVal = null;
-        nextList = [];
-      } else {
-        nextVal = value;
-        nextList = [value];
-      }
-      internalState(nextList);
-      focusedKey(value);
-      (options.onChange as ((val: string | null) => void) | undefined)?.(nextVal);
     }
   };
 
-  const registerItem = (value: string, el: HTMLElement, isItemDisabled: () => boolean): (() => void) => {
+  const registerItem = (
+    value: string,
+    el: HTMLElement,
+    itemDisabled: ReactiveValue<boolean> = false,
+  ): CleanupFunction => {
+    const isItemDisabled = () => isGroupDisabled() || Boolean(unwrapValue(itemDisabled));
     const entry: ItemEntry = { value, el, isItemDisabled };
     items.push(entry);
 
-    // If no focused key was set, set to first registered enabled item
-    if (focusedKey() === null && !isItemDisabled()) {
+    // If the currently focused item is disabled, move focusability to another enabled item
+    if (focusedKey() === value && isItemDisabled()) {
+      const nextEnabled = items.find((item) => !item.isItemDisabled());
+      focusedKey(nextEnabled ? nextEnabled.value : null);
+    } else if (focusedKey() === null && !isItemDisabled()) {
+      // If no focused key was set, set to first registered enabled item
       focusedKey(value);
     }
 
+    const unwatchDisabled = isObservable(itemDisabled)
+      ? itemDisabled.watch((disabled) => {
+          if (disabled && focusedKey() === value) {
+            const nextEnabled = items.find((item) => !item.isItemDisabled());
+            focusedKey(nextEnabled ? nextEnabled.value : null);
+          } else if (!disabled && !isGroupDisabled() && focusedKey() === null) {
+            focusedKey(value);
+          }
+        })
+      : undefined;
+
     return () => {
+      unwatchDisabled?.();
       const idx = items.indexOf(entry);
       if (idx !== -1) {
         items.splice(idx, 1);
@@ -164,7 +182,7 @@ export function useToggleGroup(options: UseToggleGroupOptions = {}): UseToggleGr
   };
 
   const handleItemKeyDown = (e: KeyboardEvent, currentKey: string) => {
-    const isHorizontal = orientation === "horizontal";
+    const isHorizontal = unwrapValue(orientation) === "horizontal";
     const nextKey = isHorizontal ? "ArrowRight" : "ArrowDown";
     const prevKey = isHorizontal ? "ArrowLeft" : "ArrowUp";
 
@@ -182,6 +200,9 @@ export function useToggleGroup(options: UseToggleGroupOptions = {}): UseToggleGr
     inClient(() => {
       // Space or Enter toggles the focused item
       if (e.key === "Enter" || e.key === " ") {
+        if (isGroupDisabled()) return;
+        const entry = items.find((item) => item.value === currentKey);
+        if (entry?.isItemDisabled()) return;
         e.preventDefault();
         toggle(currentKey);
         return;
@@ -189,7 +210,7 @@ export function useToggleGroup(options: UseToggleGroupOptions = {}): UseToggleGr
 
       // Filter and sort items according to document order
       const validItems = items
-        .filter((item) => item.el.isConnected && !item.isItemDisabled() && !isDisabled())
+        .filter((item) => item.el.isConnected && !item.isItemDisabled())
         .sort((a, b) => {
           if (a.el === b.el) return 0;
           return a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_PRECEDING ? 1 : -1;
@@ -234,16 +255,16 @@ export function useToggleGroup(options: UseToggleGroupOptions = {}): UseToggleGr
     });
   };
 
-  const derivedValue: DerivedValue<string | null | string[]> = multiple
-    ? internalState.as((vals) => vals)
-    : internalState.as((vals) => vals[0] ?? null);
+  const exposedValue: ObservableValue<string | null | string[]> = isObservable(rawValue)
+    ? (rawValue as ObservableValue<string | null | string[]>)
+    : createValue<string | null | string[]>(rawValue, { hydrate: false, readOnly: true });
 
   return {
     id,
     orientation,
     multiple,
     isDisabled,
-    value: derivedValue,
+    value: exposedValue,
     isSelected,
     getItemTabIndex,
     toggle,

@@ -1,7 +1,8 @@
 import type {
-  DerivedValue,
+  ARIARole,
+  CleanupFunction,
   ObservableValue,
-  ReactiveARIAMixin,
+  ReactiveARIAValue,
   ReactiveValue,
   SeidrChild,
   SeidrElementProps,
@@ -16,8 +17,10 @@ export interface ToggleGroupItemData {
   value: string;
   /** Display label or child content. */
   label?: SeidrChild;
+  /** Optional accessible label for the item. */
+  ariaLabel?: ReactiveARIAValue<string>;
   /** Whether this individual item is disabled. */
-  disabled?: boolean | ObservableValue<boolean>;
+  disabled?: ReactiveValue<boolean>;
   /** Optional custom props forwarded to the item element. */
   props?: Omit<ToggleGroupItemProps<"button">, "instance" | "value">;
 }
@@ -48,7 +51,7 @@ export type UseToggleGroupOptions = (ToggleGroupSingleOptions | ToggleGroupMulti
   /** Unique ID for the toggle group container. */
   id?: string;
   /** Visual and navigation axis: "horizontal" | "vertical". Defaults to "horizontal". */
-  orientation?: ToggleGroupOrientation;
+  orientation?: ReactiveValue<ToggleGroupOrientation>;
   /** Whether the entire toggle group is disabled. */
   disabled?: ReactiveValue<boolean>;
   /** Whether empty selection is disallowed. Defaults to false (clicking active item deselects it). */
@@ -61,17 +64,17 @@ export interface UseToggleGroupResult {
   /** Unique ID of the toggle group. */
   id: string;
   /** Group orientation: "horizontal" | "vertical". */
-  orientation: ToggleGroupOrientation;
+  orientation: ReactiveValue<ToggleGroupOrientation>;
   /** Whether multiple selection is allowed. */
   multiple: boolean;
-  /** Read-only derived observable of group disabled state. */
-  isDisabled: DerivedValue<boolean>;
-  /** Read-only derived observable of the current selected value(s). */
-  value: DerivedValue<string | null | string[]>;
-  /** Returns a derived observable boolean indicating whether an item key is currently pressed/selected. */
-  isSelected: (value: string) => DerivedValue<boolean>;
-  /** Returns a derived observable tabIndex (0, -1, or undefined) for roving focus. */
-  getItemTabIndex: (value: string, isItemDisabled: () => boolean) => DerivedValue<number | undefined>;
+  /** Group disabled state (static or reactive). */
+  isDisabled: ReactiveValue<boolean>;
+  /** Read-only observable of the current selected value(s). */
+  value: ObservableValue<string | null | string[]>;
+  /** Returns a static or derived boolean indicating whether an item key is currently pressed/selected. */
+  isSelected: (value: string) => ReactiveValue<boolean>;
+  /** Returns a static or derived tabIndex (0, -1, or undefined) for roving focus. */
+  getItemTabIndex: (value: string, itemDisabled?: ReactiveValue<boolean>) => ReactiveValue<number | undefined>;
   /** Toggles the selected state of an item. */
   toggle: (value: string) => void;
   /** The currently focused item key for roving tabIndex. */
@@ -79,7 +82,7 @@ export interface UseToggleGroupResult {
   /** Handles keyboard events for roving navigation on an item. */
   handleItemKeyDown: (e: KeyboardEvent, value: string) => void;
   /** Registers a DOM item for layout-aware roving focus navigation. Returns cleanup function. */
-  registerItem: (value: string, el: HTMLElement, isItemDisabled: () => boolean) => () => void;
+  registerItem: (value: string, el: HTMLElement, itemDisabled?: ReactiveValue<boolean>) => CleanupFunction;
 }
 
 export interface ToggleGroupListRenderOptions {
@@ -109,6 +112,8 @@ export interface ToggleGroupSubcomponentProps {
   instance?: UseToggleGroupResult;
   /** Semantic component identifier for CSS styling. */
   dataComponent?: string;
+  /** Semantic part identifier for CSS styling. */
+  dataPart?: string;
 }
 
 export type ToggleGroupRootProps<T extends keyof SeidrElementTagNameMap = "div"> = SeidrElementProps<T> &
@@ -116,21 +121,30 @@ export type ToggleGroupRootProps<T extends keyof SeidrElementTagNameMap = "div">
     as?: T;
   };
 
-export type ToggleGroupItemProps<T extends keyof SeidrElementTagNameMap = "button"> = SeidrElementProps<T> &
+export type ToggleGroupItemProps<T extends keyof SeidrElementTagNameMap = "button"> = Omit<
+  SeidrElementProps<T>,
+  "disabled" | "type" | "role" | "tabIndex" | "value"
+> &
   ToggleGroupSubcomponentProps & {
     as?: T;
     value: string;
-    type?: string;
-    disabled?: boolean | ObservableValue<boolean>;
+    type?: ReactiveValue<string>;
+    role?: ReactiveARIAValue<ARIARole>;
+    tabIndex?: ReactiveValue<number> | ObservableValue<number | undefined>;
+    disabled?: ReactiveValue<boolean>;
   };
 
-export type ToggleGroupProps<T extends keyof SeidrElementTagNameMap = "button"> = UseToggleGroupOptions & {
-  /** Polymorphic tag name for the root element. Defaults to "div". */
-  as?: T;
-  /** Declarative array or reactive observable of item descriptions. */
-  items?: ReactiveValue<ToggleGroupItemData[]>;
-  /** Props passed directly to ToggleGroup.Root. */
-  rootProps?: Omit<ToggleGroupRootProps<T>, "instance">;
-  /** Children elements rendered inside ToggleGroup.Root. */
-  children?: SeidrChild;
-} & ReactiveARIAMixin;
+export type ToggleGroupProps<T extends keyof SeidrElementTagNameMap = "div"> = UseToggleGroupOptions &
+  Omit<
+    SeidrElementProps<T>,
+    "id" | "value" | "defaultValue" | "onChange" | "disabled" | "children" | "as" | "items" | "rootProps"
+  > & {
+    /** Polymorphic tag name for the root element. Defaults to "div". */
+    as?: T;
+    /** Declarative array or reactive observable of item descriptions. */
+    items?: ReactiveValue<ToggleGroupItemData[]>;
+    /** Props passed directly to ToggleGroup.Root. */
+    rootProps?: Omit<ToggleGroupRootProps<T>, "instance">;
+    /** Children elements rendered inside ToggleGroup.Root. */
+    children?: SeidrChild;
+  };

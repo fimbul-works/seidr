@@ -1,4 +1,4 @@
-import { createComponent, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
+import { createComponent, createRef, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -362,5 +362,228 @@ describeDualMode("ToggleGroup", ({ getDocument, isSSR }) => {
     expect(items[1]?.textContent).toContain("Prefixed: Option 2");
     expect(items[0]?.classList.contains("custom-item")).toBe(true);
     expect(items[0]?.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("forwards ARIA and DOM rest props in Tier-1 ToggleGroup and defaults to div", () => {
+    const root = setup(() =>
+      ToggleGroup({
+        id: "tg-rest-props",
+        ariaLabel: "Formatting controls",
+        className: "custom-root",
+        dataTest: "my-group",
+        items: [{ value: "a", label: "A" }],
+      }),
+    );
+
+    const groupEl = root.querySelector("[role='group']") as HTMLElement;
+    expect(groupEl).not.toBeNull();
+    expect(groupEl.tagName.toLowerCase()).toBe("div");
+    expect(groupEl.getAttribute("aria-label")).toBe("Formatting controls");
+    expect(groupEl.classList.contains("custom-root")).toBe(true);
+    expect(groupEl.getAttribute("data-test")).toBe("my-group");
+  });
+
+  it("supports controlled read-only DerivedValue in single and multiple modes without crashing", () => {
+    if (isSSR) return;
+
+    const singleSource = createValue<string | null>("left");
+    const singleDerived = singleSource.as((v) => v);
+    const onSingleChange = vi.fn((next: string | null) => singleSource(next));
+
+    const root1 = setup(() =>
+      ToggleGroup({
+        id: "tg-derived-single",
+        value: singleDerived,
+        onChange: onSingleChange,
+        items: [
+          { value: "left", label: "Left" },
+          { value: "right", label: "Right" },
+        ],
+      }),
+    );
+
+    const singleItems = root1.querySelectorAll("[data-part='Item']") as NodeListOf<HTMLButtonElement>;
+    expect(singleItems[0]?.getAttribute("aria-pressed")).toBe("true");
+    singleItems[1]?.click();
+    expect(onSingleChange).toHaveBeenCalledWith("right");
+    expect(singleItems[1]?.getAttribute("aria-pressed")).toBe("true");
+    expect(singleItems[0]?.getAttribute("aria-pressed")).toBe("false");
+
+    unmount();
+    target.remove();
+
+    const multiSource = createValue<string[]>(["bold"]);
+    const multiDerived = multiSource.as((v) => v);
+    const onMultiChange = vi.fn((next: string[]) => multiSource(next));
+
+    const root2 = setup(() =>
+      ToggleGroup({
+        id: "tg-derived-multi",
+        multiple: true,
+        value: multiDerived,
+        onChange: onMultiChange,
+        items: [
+          { value: "bold", label: "Bold" },
+          { value: "italic", label: "Italic" },
+        ],
+      }),
+    );
+
+    const multiItems = root2.querySelectorAll("[data-part='Item']") as NodeListOf<HTMLButtonElement>;
+    expect(multiItems[0]?.getAttribute("aria-pressed")).toBe("true");
+    multiItems[1]?.click();
+    expect(onMultiChange).toHaveBeenCalledWith(["bold", "italic"]);
+    expect(multiItems[1]?.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("updates item tabIndex reactively when item disabled observable changes", () => {
+    if (isSSR) return;
+
+    const firstDisabled = createValue(false);
+    const root = setup(() => {
+      const group = createToggleGroup({ id: "tg-reactive-disabled", defaultValue: "a" });
+      return group.Root({}, [
+        group.Item({ value: "a", disabled: firstDisabled }, "A"),
+        group.Item({ value: "b" }, "B"),
+      ]);
+    });
+
+    const [btnA, btnB] = Array.from(root.querySelectorAll("[data-part='Item']")) as HTMLButtonElement[];
+    expect(btnA.tabIndex).toBe(0);
+    expect(btnB.tabIndex).toBe(-1);
+
+    firstDisabled(true);
+    expect(btnA.disabled).toBe(true);
+    expect(btnA.tabIndex).toBe(-1);
+    expect(btnB.tabIndex).toBe(0);
+
+    firstDisabled(false);
+    expect(btnA.disabled).toBe(false);
+  });
+
+  it("renders non-button ToggleGroupItem with role='button', aria-disabled, no native disabled/type, and userRef forwarding", () => {
+    if (isSSR) return;
+
+    const divRef = createRef<HTMLDivElement>();
+    const isItemDisabled = createValue(false);
+    const onUserClick = vi.fn();
+
+    const root = setup(() => {
+      const group = createToggleGroup({ id: "tg-non-button", defaultValue: "one" });
+      return group.Root({}, [
+        group.Item(
+          {
+            as: "div",
+            value: "one",
+            ref: divRef,
+            disabled: isItemDisabled,
+            onclick: onUserClick,
+          },
+          "One",
+        ),
+        group.Item({ as: "div", value: "two" }, "Two"),
+      ]);
+    });
+
+    const items = root.querySelectorAll("[data-part='Item']");
+    const itemOne = items[0] as HTMLDivElement;
+
+    expect(itemOne.tagName.toLowerCase()).toBe("div");
+    expect(itemOne.getAttribute("role")).toBe("button");
+    expect(itemOne.hasAttribute("type")).toBe(false);
+    expect(itemOne.hasAttribute("disabled")).toBe(false);
+    expect(itemOne.hasAttribute("aria-disabled")).toBe(false);
+    expect(divRef()).toBe(itemOne);
+
+    // Click toggles off
+    itemOne.click();
+    expect(onUserClick).toHaveBeenCalledTimes(1);
+    expect(itemOne.getAttribute("aria-pressed")).toBe("false");
+
+    // Disable item reactively
+    isItemDisabled(true);
+    expect(itemOne.getAttribute("aria-disabled")).toBe("true");
+    expect(itemOne.hasAttribute("data-disabled")).toBe(true);
+    expect(itemOne.hasAttribute("disabled")).toBe(false);
+
+    // Click ignored while disabled
+    itemOne.click();
+    expect(itemOne.getAttribute("aria-pressed")).toBe("false");
+
+    // Unmount clears forwarded ref
+    unmount();
+    expect(divRef()).toBeNull();
+  });
+
+  it("respects defaultPrevented in composed user onclick and onkeydown handlers", () => {
+    if (isSSR) return;
+
+    const root = setup(() => {
+      const group = createToggleGroup({ id: "tg-prevent-default" });
+      return group.Root({}, [
+        group.Item(
+          {
+            value: "guarded",
+            onclick: (e: MouseEvent) => e.preventDefault(),
+            onkeydown: (e: KeyboardEvent) => e.preventDefault(),
+          },
+          "Guarded",
+        ),
+      ]);
+    });
+
+    const btn = root.querySelector("[data-part='Item']") as HTMLButtonElement;
+    btn.click();
+    expect(btn.getAttribute("aria-pressed")).toBe("false");
+
+    btn.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true }));
+    expect(btn.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("tracks inner observables on item.disabled, item.label, and item.ariaLabel inside List()", () => {
+    if (isSSR) return;
+
+    const itemDisabled = createValue(false);
+    const itemLabel = createValue("Initial");
+    const itemAriaLabel = createValue<string | undefined>("Initial aria");
+
+    const itemsValue = createValue([
+      {
+        value: "dyn",
+        label: itemLabel,
+        ariaLabel: itemAriaLabel,
+        disabled: itemDisabled,
+      },
+      {
+        value: "other",
+        label: "Other",
+      },
+    ]);
+
+    const root = setup(() =>
+      ToggleGroup({
+        id: "tg-inner-obs",
+        defaultValue: "dyn",
+        items: itemsValue,
+      }),
+    );
+
+    const [dynBtn, otherBtn] = Array.from(root.querySelectorAll("[data-part='Item']")) as HTMLButtonElement[];
+    expect(dynBtn.textContent).toBe("Initial");
+    expect(dynBtn.getAttribute("aria-label")).toBe("Initial aria");
+    expect(dynBtn.disabled).toBe(false);
+    expect(dynBtn.tabIndex).toBe(0);
+
+    // Mutate inner observables without replacing items array
+    itemLabel("Updated");
+    itemAriaLabel("Updated aria");
+    itemDisabled(true);
+
+    expect(dynBtn.textContent).toBe("Updated");
+    expect(dynBtn.getAttribute("aria-label")).toBe("Updated aria");
+    expect(dynBtn.disabled).toBe(true);
+    expect(dynBtn.hasAttribute("data-disabled")).toBe(true);
+    expect(dynBtn.tabIndex).toBe(-1);
+    expect(otherBtn.tabIndex).toBe(0);
   });
 });

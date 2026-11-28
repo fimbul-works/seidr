@@ -41,6 +41,7 @@ export const HoverCardShowcase = createComponent(() => {
               showArrow: true,
               openDelay: 200,
               closeDelay: 200,
+              contentProps: { style: { zIndex: 2000 } },
               content: $div({ className: "hc-profile-card" }, [
                 $div({ className: "hc-profile-header" }, [
                   $div({ className: "hc-avatar" }, "F"),

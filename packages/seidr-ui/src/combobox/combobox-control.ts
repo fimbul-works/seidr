@@ -1,7 +1,10 @@
-import { isFn } from "@fimbul-works/hvat";
 import {
   $,
-  createRef,
+  composeRefs,
+  getComponentScope,
+  isRef,
+  onUnmounted,
+  type Ref,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -30,26 +33,24 @@ export function ComboboxControl<T extends keyof SeidrElementTagNameMap = "div">(
     throw new SeidrError("ComboboxControl requires an instance coordinator");
   }
 
-  const internalRef = createRef<SeidrElementTagNameMap[T]>();
+  const controlRef = combobox.controlRef as unknown as Ref<SeidrElementTagNameMap[T]>;
+  const mergedRef = isRef(userRef) ? composeRefs<SeidrElementTagNameMap[T]>(controlRef, userRef) : controlRef;
 
-  internalRef.bind((el) => {
-    if (userRef && el && isFn(userRef)) {
-      Reflect.apply(userRef, null, [el]);
-    }
-    combobox.controlRef(el as unknown as HTMLElement);
-  });
+  if (isRef(userRef) && getComponentScope()) {
+    onUnmounted(() => {
+      combobox.controlRef(null);
+      userRef(null);
+    });
+  }
 
   return $(
     as,
     {
-      ref: internalRef,
+      ref: mergedRef,
       id: customId ?? combobox.controlId,
       dataComponent,
       dataPart: DATA_PART_CONTROL,
-      dataExpanded: combobox.isOpen.as((o) => (o ? "" : undefined)),
-      dataClosed: combobox.isOpen.as((o) => (!o ? "" : undefined)),
-      dataDisabled: combobox.isDisabled.as((d) => (d ? "" : undefined)),
-      dataReadonly: combobox.isReadOnly.as((r) => (r ? "" : undefined)),
+      ...combobox.dataset,
       ...rest,
     } as SeidrElementProps<T>,
     children,

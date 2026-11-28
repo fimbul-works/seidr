@@ -1,8 +1,9 @@
-import { $, createComponent, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
+import { createComponent, createRef, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
-import { Combobox, createCombobox } from "./index.js";
+import type { ValidationState } from "../form-control/types.js";
+import { Combobox, type ComboboxInstance, createCombobox } from "./index.js";
 
 describeDualMode("Combobox", ({ getDocument, isSSR }) => {
   let target: HTMLElement;
@@ -45,6 +46,7 @@ describeDualMode("Combobox", ({ getDocument, isSSR }) => {
     expect(labelEl).not.toBeNull();
     expect(labelEl.textContent).toBe("Favorite Fruit");
     expect(labelEl.id).toBe("fruit-cb-label");
+    expect(labelEl.getAttribute("for")).toBe("fruit-cb-input");
 
     const controlEl = root.querySelector("[data-part='Control']") as HTMLElement;
     expect(controlEl).not.toBeNull();
@@ -56,6 +58,11 @@ describeDualMode("Combobox", ({ getDocument, isSSR }) => {
     expect(inputEl.getAttribute("aria-haspopup")).toBe("listbox");
     expect(inputEl.getAttribute("aria-autocomplete")).toBe("list");
     expect(inputEl.getAttribute("aria-expanded")).toBe("false");
+    expect(inputEl.getAttribute("aria-labelledby")).toBe("fruit-cb-label");
+    expect(inputEl.getAttribute("aria-describedby")).toBeNull();
+    expect(inputEl.getAttribute("autocomplete")).toBe("off");
+    expect(inputEl.getAttribute("autocorrect")).toBe("off");
+    expect(String(inputEl.getAttribute("spellcheck"))).toBe("false");
     expect(inputEl.getAttribute("placeholder")).toBe("Type to search...");
     expect(inputEl.id).toBe("fruit-cb-input");
 
@@ -64,10 +71,62 @@ describeDualMode("Combobox", ({ getDocument, isSSR }) => {
     expect(triggerEl.tagName.toLowerCase()).toBe("button");
     expect(String(triggerEl.getAttribute("tabindex"))).toBe("-1");
 
-    const hiddenSelect = root.querySelector("[data-part='HiddenSelect']") as HTMLElement;
+    const hiddenSelect = root.querySelector("[data-part='HiddenSelect']") as HTMLSelectElement;
     expect(hiddenSelect).not.toBeNull();
     expect(hiddenSelect.getAttribute("aria-hidden")).toBe("true");
     expect(String(hiddenSelect.getAttribute("tabindex"))).toBe("-1");
+    if (!isSSR) {
+      expect(hiddenSelect.value).toBe("");
+    }
+  });
+
+  it("integrates FormControl for description, errorMessage, validationState, and ARIA linkage without crashing", () => {
+    let validationState: ReturnType<typeof createValue<ValidationState | undefined>> | undefined;
+
+    const root = setup(() => {
+      validationState = createValue<ValidationState | undefined>(undefined);
+      return Combobox({
+        id: "fc-cb",
+        label: "Country",
+        description: "Choose your country of residence.",
+        errorMessage: "Country is required.",
+        validationState,
+        required: true,
+        options: [
+          { value: "dk", label: "Denmark" },
+          { value: "se", label: "Sweden" },
+        ],
+      });
+    });
+
+    const rootEl = root.querySelector("[data-part='Root']") as HTMLElement;
+    const inputEl = root.querySelector("[data-part='Input']") as HTMLInputElement;
+    const descEl = root.querySelector("[data-part='Description']") as HTMLElement;
+
+    expect(descEl).not.toBeNull();
+    expect(descEl.getAttribute("data-component")).toBe("Combobox");
+    expect(descEl.textContent).toBe("Choose your country of residence.");
+    expect(root.querySelector("[data-part='ErrorMessage']")).toBeNull();
+    expect(inputEl.getAttribute("aria-describedby")).toBe("fc-cb-description");
+    expect(inputEl.getAttribute("aria-required")).toBe("true");
+    expect(rootEl.hasAttribute("data-required")).toBe(true);
+
+    if (!isSSR) {
+      validationState?.("invalid");
+      const errEl = root.querySelector("[data-part='ErrorMessage']") as HTMLElement;
+      expect(errEl).not.toBeNull();
+      expect(errEl.getAttribute("data-component")).toBe("Combobox");
+      expect(errEl.textContent).toBe("Country is required.");
+      expect(rootEl.hasAttribute("data-invalid")).toBe(true);
+      expect(inputEl.getAttribute("aria-invalid")).toBe("true");
+      expect(inputEl.getAttribute("aria-describedby")).toBe("fc-cb-description fc-cb-error-message");
+
+      validationState?.("valid");
+      expect(root.querySelector("[data-part='ErrorMessage']")).toBeNull();
+      expect(rootEl.hasAttribute("data-valid")).toBe(true);
+      expect(inputEl.getAttribute("aria-invalid")).toBeNull();
+      expect(inputEl.getAttribute("aria-describedby")).toBe("fc-cb-description");
+    }
   });
 
   it("supports fine-grained composition via createCombobox (Tier 2)", () => {
@@ -141,6 +200,28 @@ describeDualMode("Combobox", ({ getDocument, isSSR }) => {
     expect(items[0]?.textContent).toContain("Avocado");
   });
 
+  it("does not render empty ItemDescription when option has no description", () => {
+    if (isSSR) return;
+
+    const root = setup(() =>
+      Combobox({
+        id: "desc-cb",
+        options: [
+          { value: "plain", label: "Plain Option" },
+          { value: "detailed", label: "Detailed Option", description: "Extra context" },
+        ],
+      }),
+    );
+
+    const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
+    triggerEl.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, cancelable: true }));
+
+    const items = root.querySelectorAll("[data-part='Item']");
+    expect(items.length).toBe(2);
+    expect(items[0]?.querySelector("[data-part='ItemDescription']")).toBeNull();
+    expect(items[1]?.querySelector("[data-part='ItemDescription']")?.textContent).toBe("Extra context");
+  });
+
   it("clicking trigger button opens dropdown showing all options", () => {
     if (isSSR) return;
 
@@ -167,6 +248,106 @@ describeDualMode("Combobox", ({ getDocument, isSSR }) => {
 
     const items = root.querySelectorAll("[data-part='Item']");
     expect(items.length).toBe(3);
+  });
+
+  it("uses virtual focus so keyboard navigation never steals DOM focus from input and updates aria-activedescendant", () => {
+    if (isSSR) return;
+
+    const onChange = vi.fn();
+    const root = setup(() =>
+      Combobox({
+        id: "vfocus-cb",
+        onChange,
+        options: [
+          { value: "apple", label: "Apple" },
+          { value: "banana", label: "Banana" },
+          { value: "cherry", label: "Cherry" },
+        ],
+      }),
+    );
+
+    const inputEl = root.querySelector("[data-part='Input']") as HTMLInputElement;
+    inputEl.focus();
+    expect(getDocument().activeElement).toBe(inputEl);
+
+    // ArrowDown opens and highlights first item without stealing focus
+    inputEl.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    const items = root.querySelectorAll<HTMLElement>("[data-part='Item']");
+    expect(items.length).toBe(3);
+    expect(getDocument().activeElement).toBe(inputEl);
+    expect(items[0]?.getAttribute("tabindex")).toBeNull();
+    expect(inputEl.getAttribute("aria-activedescendant")).toBe(items[0]?.id);
+
+    // ArrowDown highlights second item while keeping DOM focus on input
+    inputEl.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    expect(getDocument().activeElement).toBe(inputEl);
+    expect(inputEl.getAttribute("aria-activedescendant")).toBe(items[1]?.id);
+
+    // ArrowUp moves highlight back to first item while keeping DOM focus on input
+    inputEl.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
+    expect(getDocument().activeElement).toBe(inputEl);
+    expect(inputEl.getAttribute("aria-activedescendant")).toBe(items[0]?.id);
+
+    // Enter selects highlighted item and closes, clearing aria-activedescendant
+    inputEl.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(onChange).toHaveBeenCalledWith("apple");
+    expect(inputEl.getAttribute("aria-activedescendant")).toBeNull();
+    expect(getDocument().activeElement).toBe(inputEl);
+  });
+
+  it("handles read-only DerivedValue for controlled open, inputValue, and value without crashing", () => {
+    if (isSSR) return;
+
+    const openSource = createValue(false);
+    const inputSource = createValue("");
+    const valueSource = createValue<string | null>(null);
+
+    const derivedOpen = openSource.as((v) => v);
+    const derivedInput = inputSource.as((v) => v);
+    const derivedValue = valueSource.as((v) => v);
+
+    const onOpenChange = vi.fn((next: boolean) => openSource(next));
+    const onInputChange = vi.fn((next: string) => inputSource(next));
+    const onChange = vi.fn((next: string | null) => valueSource(next));
+
+    const root = setup(() =>
+      Combobox({
+        id: "controlled-cb",
+        open: derivedOpen,
+        onOpenChange,
+        inputValue: derivedInput,
+        onInputChange,
+        value: derivedValue,
+        onChange,
+        options: [
+          { value: "apple", label: "Apple" },
+          { value: "banana", label: "Banana" },
+        ],
+      }),
+    );
+
+    const inputEl = root.querySelector("[data-part='Input']") as HTMLInputElement;
+    const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
+
+    // Trigger open via controlled DerivedValue without throwing
+    triggerEl.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, cancelable: true }));
+    expect(onOpenChange).toHaveBeenCalledWith(true, "manual");
+    expect(root.querySelector("[data-part='Content']")).not.toBeNull();
+
+    // Type into input via controlled DerivedValue without throwing
+    inputEl.value = "ban";
+    inputEl.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(onInputChange).toHaveBeenCalledWith("ban");
+    expect(inputSource()).toBe("ban");
+
+    // Select item via controlled DerivedValue without throwing
+    const items = root.querySelectorAll<HTMLElement>("[data-part='Item']");
+    expect(items.length).toBe(1);
+    items[0]?.click();
+    expect(onChange).toHaveBeenCalledWith("banana");
+    expect(valueSource()).toBe("banana");
+    expect(inputEl.value).toBe("Banana");
+    expect(openSource()).toBe(false);
   });
 
   it("keyboard navigation with ArrowDown and Enter selects item", () => {
@@ -301,6 +482,7 @@ describeDualMode("Combobox", ({ getDocument, isSSR }) => {
         id: "grouped-cb",
         options: [
           {
+            type: "section",
             key: "fruits",
             label: "Fruits",
             items: [
@@ -309,6 +491,7 @@ describeDualMode("Combobox", ({ getDocument, isSSR }) => {
             ],
           },
           {
+            type: "section",
             key: "veggies",
             label: "Vegetables",
             items: [{ value: "carrot", label: "Carrot" }],
@@ -332,10 +515,11 @@ describeDualMode("Combobox", ({ getDocument, isSSR }) => {
     }
   });
 
-  it("supports form reset listener", () => {
+  it("supports form reset listener (including while readOnly)", () => {
     if (isSSR) return;
 
-    let cbInstance: any;
+    let cbInstance: ComboboxInstance | undefined;
+    const readOnly = createValue(false);
     const form = getDocument().createElement("form");
     getDocument().body.appendChild(form);
 
@@ -346,6 +530,7 @@ describeDualMode("Combobox", ({ getDocument, isSSR }) => {
       cbInstance = createCombobox({
         id: "form-cb",
         defaultValue: "initial-val",
+        readOnly,
         options: [
           { value: "initial-val", label: "Initial Value" },
           { value: "other-val", label: "Other Value" },
@@ -364,19 +549,51 @@ describeDualMode("Combobox", ({ getDocument, isSSR }) => {
     expect(inputEl.value).toBe("Initial Value");
 
     // Select other value
-    cbInstance.listbox.toggleOrSelect("other-val");
+    cbInstance?.listbox.toggleOrSelect("other-val");
     expect(inputEl.value).toBe("Other Value");
 
-    // Reset form
+    // Lock readOnly and reset form: reset must bypass readOnly interaction guard
+    readOnly(true);
     form.reset();
 
     expect(inputEl.value).toBe("Initial Value");
-    expect(cbInstance.selectedOptions()[0]?.value).toBe("initial-val");
+    expect(cbInstance?.selectedOptions()[0]?.value).toBe("initial-val");
 
     form.remove();
   });
 
-  it("supports portaling content via portalTarget", () => {
+  it("syncs ComboboxHiddenSelect options and autofill changes", () => {
+    if (isSSR) return;
+
+    const onChange = vi.fn();
+    const root = setup(() =>
+      Combobox({
+        id: "hidden-select-cb",
+        name: "fruit",
+        onChange,
+        options: [
+          { value: "apple", label: "Apple" },
+          { value: "banana", label: "Banana" },
+        ],
+      }),
+    );
+
+    const selectEl = root.querySelector("[data-part='HiddenSelect']") as HTMLSelectElement;
+    const inputEl = root.querySelector("[data-part='Input']") as HTMLInputElement;
+
+    // Empty option + 2 items
+    expect(selectEl.options.length).toBe(3);
+    expect(selectEl.value).toBe("");
+
+    // Simulate browser autofill on the hidden select
+    selectEl.value = "banana";
+    selectEl.dispatchEvent(new Event("change", { bubbles: true }));
+
+    expect(onChange).toHaveBeenCalledWith("banana");
+    expect(inputEl.value).toBe("Banana");
+  });
+
+  it("supports Option A portaling via portalTarget and Tier-2 Portal without double-portaling or mutation", () => {
     if (isSSR) return;
 
     const portalHost = getDocument().createElement("div");
@@ -402,7 +619,7 @@ describeDualMode("Combobox", ({ getDocument, isSSR }) => {
       triggerEl.dispatchEvent(new MouseEvent("click", { bubbles: true }));
 
       expect(root.querySelector("[data-part='Content']")).toBeNull();
-      expect(portalHost.querySelector("[data-part='Content']")).not.toBeNull();
+      expect(portalHost.querySelectorAll("[data-part='Content']").length).toBe(1);
 
       const items = portalHost.querySelectorAll("[data-part='Item']");
       expect(items.length).toBe(2);
@@ -410,9 +627,38 @@ describeDualMode("Combobox", ({ getDocument, isSSR }) => {
       (items[0] as HTMLElement).click();
       expect(onChange).toHaveBeenCalledWith("apple");
       expect(portalHost.querySelector("[data-part='Content']")).toBeNull();
+
+      // Re-open to verify portalTarget was NOT mutated/cleared
+      triggerEl.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, cancelable: true }));
+      expect(portalHost.querySelectorAll("[data-part='Content']").length).toBe(1);
     } finally {
       portalHost.remove();
     }
+  });
+
+  it("supports forceMount on Content and forwards user refs cleanly", () => {
+    if (isSSR) return;
+
+    const inputRef = createRef<HTMLInputElement>();
+    const contentRef = createRef<HTMLDivElement>();
+
+    const root = setup(() =>
+      Combobox({
+        id: "force-cb",
+        forceMount: true,
+        inputProps: { ref: inputRef },
+        contentProps: { ref: contentRef },
+        options: [{ value: "a", label: "Alpha" }],
+      }),
+    );
+
+    expect(root.querySelector("[data-part='Content']")).not.toBeNull();
+    expect(inputRef()).toBe(root.querySelector("[data-part='Input']"));
+    expect(contentRef()).toBe(root.querySelector("[data-part='Content']"));
+
+    unmount();
+    expect(inputRef()).toBeNull();
+    expect(contentRef()).toBeNull();
   });
 
   it("passes axe accessibility checks", async () => {
@@ -422,6 +668,7 @@ describeDualMode("Combobox", ({ getDocument, isSSR }) => {
       Combobox({
         id: "a11y-cb",
         label: "Accessible Combobox",
+        description: "Pick an option.",
         options: [
           { value: "1", label: "Option 1" },
           { value: "2", label: "Option 2" },

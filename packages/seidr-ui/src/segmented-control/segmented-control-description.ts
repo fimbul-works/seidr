@@ -1,4 +1,4 @@
-import { type SeidrChild, type SeidrElementProps, type SeidrElementTagNameMap, SeidrError } from "@fimbul-works/seidr";
+import { type SeidrChild, type SeidrElementTagNameMap, SeidrError } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_SEGMENTED_CONTROL } from "../constants.js";
 import { FormControlDescription, type FormControlDescriptionProps } from "../form-control/form-control-description.js";
 import type { UseSegmentedControlResult } from "./types.js";
@@ -16,8 +16,11 @@ export interface SegmentedControlDescriptionOptions<T extends keyof SeidrElement
   instance?: UseSegmentedControlResult;
 }
 
-export type SegmentedControlDescriptionProps<T extends keyof SeidrElementTagNameMap = "span"> =
-  SegmentedControlDescriptionOptions<T> & SeidrElementProps<T>;
+export type SegmentedControlDescriptionProps<T extends keyof SeidrElementTagNameMap = "span"> = Omit<
+  FormControlDescriptionProps<T>,
+  "instance" | "as"
+> &
+  SegmentedControlDescriptionOptions<T>;
 
 /**
  * The description text or element giving additional information about the segmented control.
@@ -26,7 +29,7 @@ export function SegmentedControlDescription<T extends keyof SeidrElementTagNameM
   props: SegmentedControlDescriptionProps<T>,
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
-  const { as = "span" as T, instance: sc, ...rest } = props;
+  const { as = "span" as T, instance: sc, dataComponent = DATA_COMPONENT_SEGMENTED_CONTROL, ...rest } = props;
 
   if (!sc) {
     throw new SeidrError("SegmentedControlDescription requires an instance coordinator");
@@ -36,8 +39,7 @@ export function SegmentedControlDescription<T extends keyof SeidrElementTagNameM
     {
       as,
       instance: sc.formControl,
-      ...sc.dataset,
-      dataComponent: DATA_COMPONENT_SEGMENTED_CONTROL,
+      dataComponent,
       ...rest,
     } as FormControlDescriptionProps<T>,
     children,

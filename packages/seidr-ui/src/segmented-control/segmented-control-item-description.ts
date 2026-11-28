@@ -1,4 +1,4 @@
-import { type SeidrChild, type SeidrElementProps, type SeidrElementTagNameMap, SeidrError } from "@fimbul-works/seidr";
+import { type SeidrChild, type SeidrElementTagNameMap, SeidrError } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_SEGMENTED_CONTROL, DATA_PART_ITEM_DESCRIPTION } from "../constants.js";
 import {
   RadioGroupItemDescription,
@@ -19,8 +19,11 @@ export interface SegmentedControlItemDescriptionOptions<T extends keyof SeidrEle
   instance?: UseSegmentedControlItemResult;
 }
 
-export type SegmentedControlItemDescriptionProps<T extends keyof SeidrElementTagNameMap = "span"> =
-  SegmentedControlItemDescriptionOptions<T> & SeidrElementProps<T>;
+export type SegmentedControlItemDescriptionProps<T extends keyof SeidrElementTagNameMap = "span"> = Omit<
+  RadioGroupItemDescriptionProps<T>,
+  "instance" | "as"
+> &
+  SegmentedControlItemDescriptionOptions<T>;
 
 /**
  * Descriptive text associated with an individual segment option.
@@ -29,7 +32,13 @@ export function SegmentedControlItemDescription<T extends keyof SeidrElementTagN
   props: SegmentedControlItemDescriptionProps<T>,
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
-  const { as = "span" as T, instance: item, ...rest } = props;
+  const {
+    as = "span" as T,
+    instance: item,
+    dataComponent = DATA_COMPONENT_SEGMENTED_CONTROL,
+    dataPart = DATA_PART_ITEM_DESCRIPTION,
+    ...rest
+  } = props;
 
   if (!item) {
     throw new SeidrError("SegmentedControlItemDescription requires an instance coordinator");
@@ -39,8 +48,8 @@ export function SegmentedControlItemDescription<T extends keyof SeidrElementTagN
     {
       as,
       instance: item,
-      dataComponent: DATA_COMPONENT_SEGMENTED_CONTROL,
-      dataPart: DATA_PART_ITEM_DESCRIPTION,
+      dataComponent,
+      dataPart,
       ...rest,
     } as RadioGroupItemDescriptionProps<T>,
     children,

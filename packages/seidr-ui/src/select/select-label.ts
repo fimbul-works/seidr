@@ -1,11 +1,7 @@
-import {
-  $,
-  type SeidrChild,
-  type SeidrElementProps,
-  type SeidrElementTagNameMap,
-  SeidrError,
-} from "@fimbul-works/seidr";
-import { DATA_COMPONENT_SELECT, DATA_PART_LABEL } from "../constants.js";
+import { type SeidrChild, type SeidrElementTagNameMap, SeidrError, unwrapValue } from "@fimbul-works/seidr";
+import { DATA_COMPONENT_SELECT } from "../constants.js";
+import { FormControlLabel, type FormControlLabelProps } from "../form-control/form-control-label.js";
+import { composeEventHandlers } from "../utils/events.js";
 import type { SelectLabelProps } from "./types.js";
 
 /**
@@ -19,7 +15,6 @@ export function SelectLabel<T extends keyof SeidrElementTagNameMap = "span">(
     as = "span" as T,
     instance: select,
     dataComponent = DATA_COMPONENT_SELECT,
-    id: userId,
     onclick: userOnClick,
     ...rest
   } = props;
@@ -28,25 +23,24 @@ export function SelectLabel<T extends keyof SeidrElementTagNameMap = "span">(
     throw new SeidrError("SelectLabel requires an instance coordinator");
   }
 
-  const handleClick = (e: MouseEvent) => {
-    if (typeof userOnClick === "function") {
-      Reflect.apply(userOnClick, e.currentTarget, [e]);
-    }
-    if (!e.defaultPrevented && !select.isDisabled()) {
-      select.triggerRef()?.focus();
-    }
-  };
+  const handleClick = composeEventHandlers<PointerEvent>(
+    userOnClick,
+    () => {
+      if (!unwrapValue(select.isDisabled)) {
+        select.triggerRef()?.focus();
+      }
+    },
+    { checkDefaultPrevented: true },
+  );
 
-  return $(
-    as,
+  return FormControlLabel<T>(
     {
-      id: userId ?? select.labelId,
+      as,
+      instance: select.formControl,
       dataComponent,
-      dataPart: DATA_PART_LABEL,
-      dataDisabled: select.isDisabled.as((d) => (d ? "" : undefined)),
       onclick: handleClick,
       ...rest,
-    } as SeidrElementProps<T>,
+    } as FormControlLabelProps<T>,
     children,
   );
 }

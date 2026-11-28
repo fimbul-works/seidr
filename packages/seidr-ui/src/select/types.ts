@@ -1,15 +1,20 @@
 import type {
+  ARIARole,
+  CleanupFunction,
   DerivedValue,
+  Observable,
   ObservableValue,
+  ReactiveARIAValue,
   ReactiveValue,
   Ref,
   SeidrChild,
   SeidrElementProps,
   SeidrElementTagNameMap,
-  Value,
 } from "@fimbul-works/seidr";
 import type { FormControlDescriptionProps } from "../form-control/form-control-description.js";
 import type { FormControlErrorMessageProps } from "../form-control/form-control-error-message.js";
+import type { FormControlLabelProps } from "../form-control/form-control-label.js";
+import type { FormControlDataSet, UseFormControlResult, ValidationState } from "../form-control/types.js";
 import type {
   ListboxItemData,
   ListboxItemDescriptionProps,
@@ -17,24 +22,44 @@ import type {
   ListboxItemInstance,
   ListboxItemLabelProps,
   ListboxItemProps,
-  ListboxListRenderOptions,
   ListboxNode,
   ListboxSectionData,
   ListboxSectionLabelProps,
   ListboxSectionProps,
   UseListboxItemOptions,
-  UseListboxItemResult,
   UseListboxResult,
 } from "../listbox/types.js";
 import type { PopperArrowProps, UsePopperOptions, UsePopperResult } from "../popper/types.js";
+import type { CollectionListRenderOptions, ReactiveNodeList } from "../utils/collection.js";
+import type { DisclosureDataSet } from "../utils/dataset.js";
+import type { OverlayPortalProps } from "../utils/portal.js";
 
-export type SelectItemData<T = any> = ListboxItemData<T>;
-export type SelectSectionData<T = any> = ListboxSectionData<T>;
-export type SelectNode<T = any> = ListboxNode<T>;
-export type SelectOptionItem<T = any> = ListboxItemData<T>;
+export type SelectItemData<T = unknown> = ListboxItemData<T>;
+export type SelectSectionData<T = unknown> = ListboxSectionData<T>;
+export type SelectNode<T = unknown> = ListboxNode<T>;
+export type SelectOptionItem<T = unknown> = ListboxItemData<T>;
+
+/** Key constraint that allows `string` when generic `T` is `unknown` and strict `keyof T` otherwise. */
+export type SelectOptionKey<T> = unknown extends T ? string : keyof T;
+
+/** Bivariant getter for option/group properties so typed callbacks work in both Tier 1 and Tier 2. */
+export type SelectOptionGetter<T, R> = {
+  bivarianceHack(item: T): R;
+}["bivarianceHack"];
+
+/** Supported input value types for Select selection state. */
+export type SelectValueInput<Option = unknown> = string | string[] | Option | Option[] | null | undefined;
+
+/**
+ * Callback invoked when Select selection changes.
+ * Uses bivariant method syntax so single-select, multi-select, and typed Option handlers are accepted without `any`.
+ */
+export type SelectChangeHandler<Option = unknown> = {
+  bivarianceHack(value: Option | Option[] | string | string[] | null): void;
+}["bivarianceHack"];
 
 /** Configuration options for the headless `useSelect` hook. */
-export interface UseSelectOptions<Option = any, OptGroup = any>
+export interface UseSelectOptions<Option = unknown, OptGroup = unknown>
   extends Omit<UsePopperOptions, "anchorRef" | "contentRef"> {
   /** Optional custom ID for the select container. */
   id?: string;
@@ -49,28 +74,30 @@ export interface UseSelectOptions<Option = any, OptGroup = any>
   onOpenChange?: (open: boolean) => void;
 
   /** Options array or reactive observable. */
-  options?: ReactiveValue<Array<Option | OptGroup | SelectNode<Option>>>;
+  options?:
+    | readonly (Option | OptGroup | SelectNode<Option>)[]
+    | Observable<readonly (Option | OptGroup | SelectNode<Option>)[]>;
 
   /** Property name or getter to use as value key. */
-  optionValue?: keyof Option | ((option: Option) => string);
+  optionValue?: SelectOptionKey<Option> | SelectOptionGetter<Option, string>;
 
   /** Property name or getter to use as text value for typeahead. */
-  optionTextValue?: keyof Option | ((option: Option) => string);
+  optionTextValue?: SelectOptionKey<Option> | SelectOptionGetter<Option, string>;
 
   /** Property name or getter to use as disabled flag. */
-  optionDisabled?: keyof Option | ((option: Option) => boolean);
+  optionDisabled?: SelectOptionKey<Option> | SelectOptionGetter<Option, boolean>;
 
   /** Property name or getter that refers to children options of an option group. */
-  optionGroupChildren?: keyof OptGroup | ((group: OptGroup) => Option[]);
+  optionGroupChildren?: SelectOptionKey<OptGroup> | SelectOptionGetter<OptGroup, readonly Option[]>;
 
   /** Controlled selected value(s). */
-  value?: ReactiveValue<string | string[] | Option | Option[] | null>;
+  value?: SelectValueInput<Option> | Observable<SelectValueInput<Option>>;
 
   /** Default selected value(s) for uncontrolled mode. */
-  defaultValue?: string | string[] | Option | Option[] | null;
+  defaultValue?: SelectValueInput<Option>;
 
   /** Callback fired when the selected value changes. */
-  onChange?: (value: any) => void;
+  onChange?: SelectChangeHandler<Option>;
 
   /** Whether the select allows multiple selections. */
   multiple?: boolean;
@@ -91,77 +118,95 @@ export interface UseSelectOptions<Option = any, OptGroup = any>
   disallowTypeAhead?: boolean;
 
   /** Whether the select is disabled. */
-  disabled?: boolean | ObservableValue<boolean>;
+  disabled?: ReactiveValue<boolean>;
 
   /** Whether the select is read-only. */
-  readOnly?: boolean | ObservableValue<boolean>;
+  readOnly?: ReactiveValue<boolean>;
 
   /** Whether the select is required in a form. */
-  required?: boolean | ObservableValue<boolean>;
+  required?: ReactiveValue<boolean>;
 
   /** Validation state of the select. */
-  validationState?: "valid" | "invalid";
+  validationState?: ReactiveValue<ValidationState | undefined>;
 
   /** Name of the select for form submission. */
-  name?: string;
+  name?: ReactiveValue<string>;
 
   /** Content or text to display when no option is selected. */
   placeholder?: SeidrChild;
 
   /** Whether to keep the content mounted when closed (e.g. for CSS exit transitions). */
-  forceMount?: boolean;
+  forceMount?: ReactiveValue<boolean>;
 
   /** Optional target element to portal the dropdown content into (e.g. `getDocument().body`). */
   portalTarget?: HTMLElement;
 }
 
 /** Return interface of `useSelect`. */
-export interface UseSelectResult<Option = any> {
+export interface UseSelectResult<Option = unknown> {
   /** Unique component ID. */
   id: string;
 
-  /** Child IDs for ARIA linkage. */
+  /** Default child IDs for ARIA linkage. */
   triggerId: string;
   valueId: string;
   listboxId: string;
-  labelId: string;
-  descriptionId: string;
-  errorMessageId: string;
+
+  /** Registered FormControl label ID (`undefined` when no label is mounted). */
+  labelId: ObservableValue<string | undefined>;
+
+  /** Registered FormControl description ID (`undefined` when no description is mounted). */
+  descriptionId: ObservableValue<string | undefined>;
+
+  /** Registered FormControl error message ID (`undefined` when no error message is mounted/invalid). */
+  errorMessageId: ObservableValue<string | undefined>;
+
+  /** Registered value element ID (`undefined` when no value element is mounted). */
+  registeredValueId: ObservableValue<string | undefined>;
+
+  /** Registers or overrides the value element ID for trigger `aria-labelledby`. Returns a cleanup function. */
+  registerValueId: (id: ReactiveValue<string> | ObservableValue<string | undefined>) => CleanupFunction;
 
   /** DOM Element Refs. */
   triggerRef: Ref<HTMLElement>;
   contentRef: Ref<HTMLElement>;
   listboxRef: Ref<HTMLElement>;
 
-  /** Reactive open state. */
-  isOpen: Value<boolean>;
+  /** Reactive or static open state. */
+  isOpen: ReactiveValue<boolean>;
 
   /** Open the dropdown. */
   open: (focusStrategy?: "first" | "last" | boolean) => void;
 
   /** Close the dropdown. */
-  close: () => void;
+  close: (restoreFocus?: boolean) => void;
 
   /** Toggle the dropdown open state. */
   toggle: (focusStrategy?: "first" | "last" | boolean) => void;
 
   /** Whether select is disabled. */
-  isDisabled: DerivedValue<boolean>;
+  isDisabled: ObservableValue<boolean>;
 
   /** Whether select is read-only. */
-  isReadOnly: DerivedValue<boolean>;
+  isReadOnly: ObservableValue<boolean>;
 
   /** Whether select is required. */
-  isRequired: DerivedValue<boolean>;
+  isRequired: ObservableValue<boolean>;
+
+  /** Whether select is currently invalid. */
+  isInvalid: ObservableValue<boolean>;
+
+  /** Whether select is currently valid. */
+  isValid: ObservableValue<boolean>;
+
+  /** Reactive validation state (`"valid" | "invalid" | undefined`). */
+  validationState: ObservableValue<ValidationState | undefined>;
 
   /** Whether multi-selection is enabled. */
   isMultiple: boolean;
 
-  /** Form field name. */
-  name?: string;
-
-  /** Form validation state. */
-  validationState?: "valid" | "invalid";
+  /** Reactive form field name. */
+  name: DerivedValue<string | undefined>;
 
   /** Placeholder text or child. */
   placeholder?: SeidrChild;
@@ -169,8 +214,20 @@ export interface UseSelectResult<Option = any> {
   /** Whether selection is currently empty. */
   isEmpty: DerivedValue<boolean>;
 
-  /** Normalized options observable. */
-  normalizedOptions: ObservableValue<SelectNode<Option>[]>;
+  /** Normalized options list (static array or reactive observable). */
+  normalizedOptions: ReactiveValue<SelectNode<Option>[]>;
+
+  /** Guarded updater for setting selected keys programmatically (e.g. autofill sync). */
+  setSelectedValues: (values: string[]) => void;
+
+  /** Composed FormControl coordinator. */
+  formControl: UseFormControlResult;
+
+  /** Disclosure dataset attributes (`dataExpanded`, `dataClosed`). */
+  disclosureDataSet: DisclosureDataSet;
+
+  /** Combined FormControl + Disclosure dataset attributes. */
+  dataset: FormControlDataSet & DisclosureDataSet;
 
   /** Headless Listbox coordinator. */
   listbox: UseListboxResult;
@@ -179,13 +236,16 @@ export interface UseSelectResult<Option = any> {
   popper: UsePopperResult;
 
   /** Whether content should be kept mounted when closed. */
-  forceMount: boolean;
+  forceMount?: ReactiveValue<boolean>;
 
-  /** Optional target element to portal the dropdown content into. */
-  portalTarget?: HTMLElement;
+  /** Optional default target element to portal the dropdown content into. */
+  readonly portalTarget?: HTMLElement;
 
-  /** Accessible label computation for the trigger. */
+  /** Accessible `aria-labelledby` computation combining mounted label and value IDs. */
   ariaLabelledBy: DerivedValue<string | undefined>;
+
+  /** Accessible `aria-describedby` computation from composed FormControl. */
+  ariaDescribedBy: DerivedValue<string | undefined>;
 
   /** Close on selection flag. */
   closeOnSelection: boolean;
@@ -208,7 +268,7 @@ export interface SelectRootOptions<T extends keyof SeidrElementTagNameMap = "div
   as?: T;
   instance?: UseSelectResult;
   dataComponent?: string;
-  role?: string;
+  role?: ReactiveARIAValue<ARIARole>;
 }
 
 export type SelectRootProps<T extends keyof SeidrElementTagNameMap = "div"> = SelectRootOptions<T> &
@@ -217,19 +277,18 @@ export type SelectRootProps<T extends keyof SeidrElementTagNameMap = "div"> = Se
 export interface SelectLabelOptions<T extends keyof SeidrElementTagNameMap = "span"> {
   as?: T;
   instance?: UseSelectResult;
+  htmlFor?: ReactiveValue<string>;
   dataComponent?: string;
+  dataPart?: string;
 }
 
 export type SelectLabelProps<T extends keyof SeidrElementTagNameMap = "span"> = SelectLabelOptions<T> &
-  Omit<SeidrElementProps<T>, keyof SelectLabelOptions<T>>;
+  Omit<FormControlLabelProps<T>, "instance" | "as" | "htmlFor" | "dataComponent" | "dataPart">;
 
 export interface SelectTriggerOptions<T extends keyof SeidrElementTagNameMap = "button"> {
   as?: T;
   instance?: UseSelectResult;
   dataComponent?: string;
-  ariaLabel?: string;
-  ariaLabelledBy?: string;
-  ariaDescribedBy?: string;
 }
 
 export type SelectTriggerProps<T extends keyof SeidrElementTagNameMap = "button"> = SelectTriggerOptions<T> &
@@ -259,15 +318,11 @@ export interface SelectContentOptions<T extends keyof SeidrElementTagNameMap = "
   as?: T;
   instance?: UseSelectResult;
   dataComponent?: string;
-  /** Optional target element to portal the content into. Overrides `instance.portalTarget`. */
-  portalTarget?: HTMLElement;
+  /** Keep content mounted in the DOM when closed (e.g. for CSS transitions). */
+  forceMount?: ReactiveValue<boolean>;
 }
 
-export interface SelectPortalProps {
-  /** Target element to portal into. Defaults to `instance.portalTarget ?? getDocument().body`. */
-  target?: HTMLElement;
-  instance?: UseSelectResult;
-}
+export type SelectPortalProps = OverlayPortalProps;
 
 export type SelectContentProps<T extends keyof SeidrElementTagNameMap = "div"> = SelectContentOptions<T> &
   Omit<SeidrElementProps<T>, keyof SelectContentOptions<T>>;
@@ -297,15 +352,28 @@ export interface SelectHiddenSelectOptions {
 export type SelectHiddenSelectProps = SelectHiddenSelectOptions &
   Omit<SeidrElementProps<"select">, keyof SelectHiddenSelectOptions>;
 
-export type SelectArrowProps<T extends keyof SeidrElementTagNameMap = "div"> = PopperArrowProps<T>;
-export type SelectDescriptionProps<T extends keyof SeidrElementTagNameMap = "div"> = FormControlDescriptionProps<T>;
-export type SelectErrorMessageProps<T extends keyof SeidrElementTagNameMap = "div"> = FormControlErrorMessageProps<T>;
+export type SelectArrowProps<T extends keyof SeidrElementTagNameMap = "div"> = Omit<PopperArrowProps<T>, "instance">;
+export type SelectDescriptionProps<T extends keyof SeidrElementTagNameMap = "div"> = Omit<
+  FormControlDescriptionProps<T>,
+  "instance"
+>;
+export type SelectErrorMessageProps<T extends keyof SeidrElementTagNameMap = "div"> = Omit<
+  FormControlErrorMessageProps<T>,
+  "instance"
+>;
+
+export type SelectListRenderOptions<Option = unknown> = CollectionListRenderOptions<
+  SelectItemData<Option>,
+  SelectSectionData<Option>,
+  ListboxItemInstance,
+  Omit<SelectItemProps, "instance" | "value">
+>;
 
 // ---------------------------------------------------------------------------
 // Tier 2 Coordinator Instance Interface
 // ---------------------------------------------------------------------------
 
-export interface SelectInstance<Option = any> extends UseSelectResult<Option> {
+export interface SelectInstance<Option = unknown> extends UseSelectResult<Option> {
   createItem: (options: UseListboxItemOptions) => ListboxItemInstance;
 
   Root: <T extends keyof SeidrElementTagNameMap = "div">(
@@ -350,21 +418,6 @@ export interface SelectInstance<Option = any> extends UseSelectResult<Option> {
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
-  ItemLabel: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: Omit<SelectItemLabelProps<T>, "instance"> & { instance?: UseListboxItemResult },
-    children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
-
-  ItemDescription: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: Omit<SelectItemDescriptionProps<T>, "instance"> & { instance?: UseListboxItemResult },
-    children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
-
-  ItemIndicator: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: Omit<SelectItemIndicatorProps<T>, "instance"> & { instance?: UseListboxItemResult },
-    children?: SeidrChild,
-  ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
-
   Section: <T extends keyof SeidrElementTagNameMap = "li">(
     props?: SelectSectionProps<T>,
     children?: SeidrChild,
@@ -375,7 +428,7 @@ export interface SelectInstance<Option = any> extends UseSelectResult<Option> {
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
-  HiddenSelect: (props?: SelectHiddenSelectProps) => SeidrElementTagNameMap["select"];
+  HiddenSelect: (props?: Omit<SelectHiddenSelectProps, "instance">) => SeidrElementTagNameMap["select"];
 
   Arrow: <T extends keyof SeidrElementTagNameMap = "div">(props?: SelectArrowProps<T>) => SeidrElementTagNameMap[T];
 
@@ -389,18 +442,22 @@ export interface SelectInstance<Option = any> extends UseSelectResult<Option> {
     children?: SeidrChild,
   ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
 
-  List: (items: ReactiveValue<SelectNode<Option>[]>, options?: ListboxListRenderOptions) => SeidrChild;
+  List: (items: ReactiveNodeList<SelectNode<Option>>, options?: SelectListRenderOptions<Option>) => SeidrChild;
 }
 
 // ---------------------------------------------------------------------------
 // Tier 1 All-in-One Component Props
 // ---------------------------------------------------------------------------
 
-export interface SelectProps<Option = any, OptGroup = any> extends UseSelectOptions<Option, OptGroup> {
+export interface SelectProps<Option = unknown, OptGroup = unknown> extends UseSelectOptions<Option, OptGroup> {
   label?: SeidrChild;
   description?: SeidrChild;
   errorMessage?: SeidrChild;
   indicator?: SeidrChild;
+  /** When `true`, portals floating content via `instance.Portal`. Defaults to `true` if `portalTarget` is provided, otherwise `false`. */
+  portal?: boolean;
+  /** Extra props forwarded to `instance.Portal` when portaling is active. */
+  portalProps?: SelectPortalProps;
   rootProps?: Omit<SelectRootProps<"div">, "instance">;
   labelProps?: Omit<SelectLabelProps<"span">, "instance">;
   triggerProps?: Omit<SelectTriggerProps<"button">, "instance">;
@@ -408,5 +465,8 @@ export interface SelectProps<Option = any, OptGroup = any> extends UseSelectOpti
   iconProps?: Omit<SelectIconProps<"span">, "instance">;
   contentProps?: Omit<SelectContentProps<"div">, "instance">;
   listboxProps?: Omit<SelectListboxProps<"ul">, "instance">;
-  itemProps?: Record<string, any>;
+  itemProps?: Omit<SelectItemProps, "instance" | "value">;
+  descriptionProps?: SelectDescriptionProps<"div">;
+  errorMessageProps?: SelectErrorMessageProps<"div">;
+  hiddenSelectProps?: Omit<SelectHiddenSelectProps, "instance">;
 }

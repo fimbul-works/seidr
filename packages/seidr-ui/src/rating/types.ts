@@ -6,17 +6,22 @@ import type {
   SeidrChild,
   SeidrElementProps,
   SeidrElementTagNameMap,
-  Value,
 } from "@fimbul-works/seidr";
-import type { UseFormControlOptions, UseFormControlResult } from "../form-control/types.js";
-import type { MenubarOrientation } from "../menubar/types.js";
+import type { FormControlDescriptionOptions } from "../form-control/form-control-description.js";
+import type { FormControlErrorMessageOptions } from "../form-control/form-control-error-message.js";
+import type { FormControlLabelOptions } from "../form-control/form-control-label.js";
+import type { FormControlDataSet, UseFormControlOptions, UseFormControlResult } from "../form-control/types.js";
+import type { Direction } from "../hooks/use-direction.js";
 
+export type RatingOrientation = "horizontal" | "vertical";
 export type RatingItemState = "checked" | "unchecked" | "half";
 
+export interface RatingDataSet extends FormControlDataSet {
+  dataOrientation: ReactiveValue<RatingOrientation>;
+}
+
 export interface UseRatingOptions extends UseFormControlOptions {
-  /** Unique identifier for the rating component. */
-  id?: string;
-  /** Custom data-component attribute prefix. Defaults to "rating". */
+  /** Custom data-component attribute prefix. Defaults to "Rating". */
   dataComponent?: string;
   /** Controlled value of the rating. */
   value?: ReactiveValue<number>;
@@ -25,47 +30,55 @@ export interface UseRatingOptions extends UseFormControlOptions {
   /** Event handler called when the rating value changes. */
   onChange?: (value: number) => void;
   /** Maximum score/stars available. Defaults to 5. */
-  max?: number;
+  max?: ReactiveValue<number>;
   /** Whether half-star precision is allowed (e.g. 2.5, 3.5). Defaults to false. */
   allowHalf?: boolean;
   /** Whether clicking the active rating resets the score to 0. Defaults to true. */
   allowClear?: boolean;
   /** The orientation of the rating control. Defaults to "horizontal". */
-  orientation?: MenubarOrientation;
+  orientation?: ReactiveValue<RatingOrientation>;
   /** Accessible label for the rating group. */
-  ariaLabel?: string;
+  ariaLabel?: ReactiveValue<string>;
 }
 
 export interface UseRatingResult {
   /** Base identifier for the rating component. */
-  id: string;
+  id: ReactiveValue<string>;
   /** Custom data-component prefix. */
   dataComponent: string;
-  /** Committed rating score. */
-  value: Value<number>;
-  /** Preview rating score during hover, or null when not hovering. */
-  hoveredValue: Value<number | null>;
+  /** Optional accessible label forwarded to RatingRoot. */
+  ariaLabel?: ReactiveValue<string>;
+  /** Read-only observable of the committed rating score. */
+  value: ObservableValue<number>;
+  /** Read-only observable of the hover preview rating score, or null when not hovering. */
+  hoveredValue: ObservableValue<number | null>;
   /** Effective displayed rating score (hoveredValue ?? value). */
   displayValue: DerivedValue<number>;
   /** Maximum rating score. */
-  max: number;
+  max: ReactiveValue<number>;
   /** Whether half-star precision is active. */
   allowHalf: boolean;
   /** Whether clicking the active value resets to 0. */
   allowClear: boolean;
   /** Orientation of the rating group. */
-  orientation: MenubarOrientation;
+  orientation: ReactiveValue<RatingOrientation>;
+  /** Current reactive reading direction from useDirection(). */
+  direction: ObservableValue<Direction>;
   /** Whether the rating control is disabled. */
-  isDisabled: DerivedValue<boolean>;
+  isDisabled: ObservableValue<boolean>;
   /** Whether the rating control is read-only. */
-  isReadOnly: DerivedValue<boolean>;
+  isReadOnly: ObservableValue<boolean>;
   /** Embedded form control manager. */
   formControl: UseFormControlResult;
+  /** Reactive semantic dataset attributes shared across parts. */
+  dataset: RatingDataSet;
   /** Ref to the root container element. */
   rootRef: Ref<HTMLElement>;
-  /** Sets the committed rating value. */
+  /** Registers or unregisters an item DOM element for keyboard focus movement. */
+  registerItem: (itemVal: number, el: HTMLElement | null) => void;
+  /** Sets the committed rating value (guarded against disabled/readonly). */
   setValue: (val: number) => void;
-  /** Sets the hover preview value. */
+  /** Sets the hover preview value (guarded against disabled/readonly). */
   setHoveredValue: (val: number | null) => void;
   /** Commits an item's rating score. */
   commitItemValue: (itemVal: number) => void;
@@ -73,7 +86,7 @@ export interface UseRatingResult {
   handleItemPointerMove: (e: PointerEvent, itemVal: number, target: HTMLElement) => void;
   /** Handles pointer entering an item. */
   handleItemPointerEnter: (e: PointerEvent, itemVal: number, target: HTMLElement) => void;
-  /** Keyboard handler for roving arrow keys and Home/End. */
+  /** Keyboard handler for orientation/RTL-aware arrow keys and Home/End. */
   handleRootKeyDown: (e: KeyboardEvent) => void;
   /** Derives the reactive state ("checked" | "unchecked" | "half") for a specific score item. */
   getItemState: (itemVal: number) => DerivedValue<RatingItemState>;
@@ -86,15 +99,15 @@ export interface UseRatingResult {
 export interface RatingRootOptions<T extends keyof SeidrElementTagNameMap = "div"> {
   as?: T;
   dataComponent?: string;
+  dataPart?: string;
   instance?: UseRatingResult;
   children?: SeidrChild;
 }
 export type RatingRootProps<T extends keyof SeidrElementTagNameMap = "div"> = RatingRootOptions<T> &
   SeidrElementProps<T>;
 
-export interface RatingLabelOptions<T extends keyof SeidrElementTagNameMap = "span"> {
-  as?: T;
-  dataComponent?: string;
+export interface RatingLabelOptions<T extends keyof SeidrElementTagNameMap = "span">
+  extends Omit<FormControlLabelOptions<T>, "instance"> {
   instance?: UseRatingResult;
   children?: SeidrChild;
 }
@@ -104,16 +117,19 @@ export type RatingLabelProps<T extends keyof SeidrElementTagNameMap = "span"> = 
 export interface RatingItemOptions<T extends keyof SeidrElementTagNameMap = "span"> {
   as?: T;
   value: number;
+  tabIndex?: ReactiveValue<number | undefined>;
   dataComponent?: string;
+  dataPart?: string;
   instance?: UseRatingResult;
   children?: SeidrChild;
 }
 export type RatingItemProps<T extends keyof SeidrElementTagNameMap = "span"> = RatingItemOptions<T> &
-  Omit<SeidrElementProps<T>, "value">;
+  Omit<SeidrElementProps<T>, "value" | "tabIndex">;
 
 export interface RatingItemIndicatorOptions<T extends keyof SeidrElementTagNameMap = "span"> {
   as?: T;
   dataComponent?: string;
+  dataPart?: string;
   instance?: UseRatingResult;
   itemValue?: number;
   fullIcon?: SeidrChild;
@@ -124,18 +140,16 @@ export interface RatingItemIndicatorOptions<T extends keyof SeidrElementTagNameM
 export type RatingItemIndicatorProps<T extends keyof SeidrElementTagNameMap = "span"> = RatingItemIndicatorOptions<T> &
   SeidrElementProps<T>;
 
-export interface RatingDescriptionOptions<T extends keyof SeidrElementTagNameMap = "span"> {
-  as?: T;
-  dataComponent?: string;
+export interface RatingDescriptionOptions<T extends keyof SeidrElementTagNameMap = "span">
+  extends Omit<FormControlDescriptionOptions<T>, "instance"> {
   instance?: UseRatingResult;
   children?: SeidrChild;
 }
 export type RatingDescriptionProps<T extends keyof SeidrElementTagNameMap = "span"> = RatingDescriptionOptions<T> &
   SeidrElementProps<T>;
 
-export interface RatingErrorMessageOptions<T extends keyof SeidrElementTagNameMap = "span"> {
-  as?: T;
-  dataComponent?: string;
+export interface RatingErrorMessageOptions<T extends keyof SeidrElementTagNameMap = "span">
+  extends Omit<FormControlErrorMessageOptions<T>, "instance"> {
   instance?: UseRatingResult;
   children?: SeidrChild;
 }
@@ -144,7 +158,10 @@ export type RatingErrorMessageProps<T extends keyof SeidrElementTagNameMap = "sp
 
 export interface RatingHiddenInputOptions {
   instance?: UseRatingResult;
+  dataComponent?: string;
+  dataPart?: string;
 }
+export type RatingHiddenInputProps = RatingHiddenInputOptions & Omit<SeidrElementProps<"input">, "type" | "value">;
 
 // ---------------------------------------------------------------------------
 // Coordinator Instance (Tier 2) & High-Level Component Props (Tier 1)
@@ -153,42 +170,42 @@ export interface RatingHiddenInputOptions {
 export interface RatingInstance extends UseRatingResult {
   /** Root container element factory (role="radiogroup"). */
   Root: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: RatingRootProps<T>,
+    props?: Omit<RatingRootProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   /** Accessible label element factory. */
   Label: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: RatingLabelProps<T>,
+    props?: Omit<RatingLabelProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   /** Individual rating score item factory (role="radio"). */
   Item: <T extends keyof SeidrElementTagNameMap = "span">(
-    props: RatingItemProps<T>,
+    props: Omit<RatingItemProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   /** Score item indicator factory rendering full/half/empty states. */
   ItemIndicator: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: RatingItemIndicatorProps<T>,
+    props?: Omit<RatingItemIndicatorProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   /** Helper description text element factory. */
   Description: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: RatingDescriptionProps<T>,
+    props?: Omit<RatingDescriptionProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   /** Error message element factory (rendered when invalid). */
   ErrorMessage: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: RatingErrorMessageProps<T>,
+    props?: Omit<RatingErrorMessageProps<T>, "instance">,
     children?: SeidrChild,
   ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
 
   /** Hidden input for standard native HTML form submissions. */
-  HiddenInput: (props?: RatingHiddenInputOptions) => SeidrElementTagNameMap["input"];
+  HiddenInput: (props?: Omit<RatingHiddenInputProps, "instance">) => SeidrElementTagNameMap["input"];
 }
 
 export interface RatingProps<T extends keyof SeidrElementTagNameMap = "div"> extends UseRatingOptions {
@@ -207,9 +224,19 @@ export interface RatingProps<T extends keyof SeidrElementTagNameMap = "div"> ext
   /** Custom empty star icon. */
   emptyIcon?: SeidrChild;
   /** Custom element props for the root element. */
-  rootProps?: Partial<RatingRootProps<T>>;
+  rootProps?: Omit<RatingRootProps<T>, "instance">;
+  /** Custom element props for the items group container. */
+  groupProps?: SeidrElementProps<"div">;
   /** Custom element props for each item element. */
-  itemProps?: Partial<RatingItemProps>;
+  itemProps?: Partial<Omit<RatingItemProps, "instance" | "value">>;
+  /** Custom element props for the label element. */
+  labelProps?: Omit<RatingLabelProps, "instance">;
+  /** Custom element props for the description element. */
+  descriptionProps?: Omit<RatingDescriptionProps, "instance">;
+  /** Custom element props for the error message element. */
+  errorMessageProps?: Omit<RatingErrorMessageProps, "instance">;
+  /** Custom element props for the hidden input element. */
+  hiddenInputProps?: Omit<RatingHiddenInputProps, "instance">;
   /** Direct children when composing manually. */
   children?: SeidrChild;
 }

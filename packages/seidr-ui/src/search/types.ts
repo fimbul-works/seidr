@@ -1,10 +1,9 @@
 import type {
   DerivedValue,
-  ReactiveValue,
+  ObservableValue,
   SeidrChild,
   SeidrElementProps,
   SeidrElementTagNameMap,
-  Value,
 } from "@fimbul-works/seidr";
 import type {
   ComboboxArrowProps,
@@ -23,7 +22,9 @@ import type {
   ComboboxItemProps,
   ComboboxLabelProps,
   ComboboxListboxProps,
+  ComboboxListRenderOptions,
   ComboboxNode,
+  ComboboxPortalProps,
   ComboboxRootProps,
   ComboboxSectionData,
   ComboboxSectionLabelProps,
@@ -32,14 +33,16 @@ import type {
   UseComboboxOptions,
   UseComboboxResult,
 } from "../combobox/types.js";
-import type { ListboxListRenderOptions, UseListboxItemOptions } from "../listbox/types.js";
+import type { UseListboxItemOptions } from "../listbox/types.js";
+import type { ReactiveNodeList } from "../utils/collection.js";
+import type { OverlayPortalHelper } from "../utils/portal.js";
 
-export type SearchItemData<T = any> = ComboboxItemData<T>;
-export type SearchSectionData<T = any> = ComboboxSectionData<T>;
-export type SearchNode<T = any> = ComboboxNode<T>;
+export type SearchItemData<T = unknown> = ComboboxItemData<T>;
+export type SearchSectionData<T = unknown> = ComboboxSectionData<T>;
+export type SearchNode<T = unknown> = ComboboxNode<T>;
 
 /** Configuration options for the headless `useSearch` hook. */
-export interface UseSearchOptions<Option = any, OptGroup = any>
+export interface UseSearchOptions<Option = unknown, OptGroup = unknown>
   extends Omit<UseComboboxOptions<Option, OptGroup>, "defaultFilter" | "onInputChange"> {
   /** Debounce milliseconds before making suggestion requests. Defaults to 0 (no debounce). */
   debounceOptionsMillisecond?: number;
@@ -49,9 +52,9 @@ export interface UseSearchOptions<Option = any, OptGroup = any>
 }
 
 /** Return interface of `useSearch`. */
-export interface UseSearchResult<Option = any> extends UseComboboxResult<Option> {
+export interface UseSearchResult<Option = unknown> extends UseComboboxResult<Option> {
   /** Reactive state indicating whether async suggestion fetching is currently in progress. */
-  isLoadingSuggestions: Value<boolean>;
+  isLoadingSuggestions: ObservableValue<boolean>;
 
   /** Derived boolean indicating whether the search returned zero results. */
   noResult: DerivedValue<boolean>;
@@ -86,6 +89,7 @@ export type SearchControlProps<T extends keyof SeidrElementTagNameMap = "div"> =
 export type SearchInputProps<T extends keyof SeidrElementTagNameMap = "input"> = ComboboxInputProps<T>;
 export type SearchTriggerProps<T extends keyof SeidrElementTagNameMap = "button"> = ComboboxTriggerProps<T>;
 export type SearchIconProps<T extends keyof SeidrElementTagNameMap = "span"> = ComboboxIconProps<T>;
+export type SearchPortalProps = ComboboxPortalProps;
 export type SearchContentProps<T extends keyof SeidrElementTagNameMap = "div"> = ComboboxContentProps<T>;
 export type SearchListboxProps<T extends keyof SeidrElementTagNameMap = "ul"> = ComboboxListboxProps<T>;
 export type SearchItemProps<T extends keyof SeidrElementTagNameMap = "li"> = ComboboxItemProps<T>;
@@ -102,76 +106,67 @@ export type SearchArrowProps<T extends keyof SeidrElementTagNameMap = "div"> = C
 
 export interface SearchItemInstance extends ComboboxItemInstance {}
 
+export type SearchListRenderOptions<Option = unknown> = ComboboxListRenderOptions<Option>;
+
 /** Compound instance returned by `createSearch`. */
-export interface SearchInstance<Option = any> extends UseSearchResult<Option> {
+export interface SearchInstance<Option = unknown> extends UseSearchResult<Option> {
   createItem: (options: UseListboxItemOptions) => SearchItemInstance;
 
   Root: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: SearchRootProps<T>,
+    props?: Omit<SearchRootProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   Label: <T extends keyof SeidrElementTagNameMap = "label">(
-    props?: SearchLabelProps<T>,
+    props?: Omit<SearchLabelProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   Control: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: SearchControlProps<T>,
+    props?: Omit<SearchControlProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
-  Input: <T extends keyof SeidrElementTagNameMap = "input">(props?: SearchInputProps<T>) => SeidrElementTagNameMap[T];
+  Input: <T extends keyof SeidrElementTagNameMap = "input">(
+    props?: Omit<SearchInputProps<T>, "instance">,
+  ) => SeidrElementTagNameMap[T];
 
   Trigger: <T extends keyof SeidrElementTagNameMap = "button">(
-    props?: SearchTriggerProps<T>,
+    props?: Omit<SearchTriggerProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   Icon: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: SearchIconProps<T>,
+    props?: Omit<SearchIconProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   Indicator: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: SearchIndicatorProps<T>,
+    props?: Omit<SearchIndicatorProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   NoResult: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: SearchNoResultProps<T>,
+    props?: Omit<SearchNoResultProps<T>, "instance">,
     children?: SeidrChild,
   ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
 
+  Portal: OverlayPortalHelper;
+
   Content: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: SearchContentProps<T>,
+    props?: Omit<SearchContentProps<T>, "instance">,
     children?: SeidrChild,
   ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
 
   Listbox: <T extends keyof SeidrElementTagNameMap = "ul">(
-    props?: SearchListboxProps<T>,
+    props?: Omit<SearchListboxProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   Item: <T extends keyof SeidrElementTagNameMap = "li">(
-    props: SearchItemProps<T>,
+    props: Omit<SearchItemProps<T>, "instance"> & { value: string },
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
-
-  ItemLabel: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: SearchItemLabelProps<T>,
-    children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
-
-  ItemDescription: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: SearchItemDescriptionProps<T>,
-    children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
-
-  ItemIndicator: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: SearchItemIndicatorProps<T>,
-    children?: SeidrChild,
-  ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
 
   Section: <T extends keyof SeidrElementTagNameMap = "li">(
     props?: SearchSectionProps<T>,
@@ -183,40 +178,53 @@ export interface SearchInstance<Option = any> extends UseSearchResult<Option> {
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
-  HiddenSelect: (props?: SearchHiddenSelectProps) => SeidrElementTagNameMap["select"];
+  HiddenSelect: (props?: Omit<SearchHiddenSelectProps, "instance">) => SeidrElementTagNameMap["select"];
 
-  Arrow: <T extends keyof SeidrElementTagNameMap = "div">(props?: SearchArrowProps<T>) => SeidrElementTagNameMap[T];
+  Arrow: <T extends keyof SeidrElementTagNameMap = "div">(
+    props?: Omit<SearchArrowProps<T>, "instance">,
+  ) => SeidrElementTagNameMap[T];
 
   Description: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: SearchDescriptionProps<T>,
+    props?: Omit<SearchDescriptionProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   ErrorMessage: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: SearchErrorMessageProps<T>,
+    props?: Omit<SearchErrorMessageProps<T>, "instance">,
     children?: SeidrChild,
   ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
 
-  List: (items: ReactiveValue<SearchNode<Option>[]>, options?: ListboxListRenderOptions) => SeidrChild;
+  List: (items: ReactiveNodeList<SearchNode<Option>>, options?: SearchListRenderOptions<Option>) => SeidrChild;
 }
 
 // ---------------------------------------------------------------------------
 // Tier 1 All-in-One Component Props
 // ---------------------------------------------------------------------------
 
-export interface SearchProps<Option = any, OptGroup = any> extends UseSearchOptions<Option, OptGroup> {
+export interface SearchProps<Option = unknown, OptGroup = unknown> extends UseSearchOptions<Option, OptGroup> {
   label?: SeidrChild;
   description?: SeidrChild;
   errorMessage?: SeidrChild;
+  /** Visual icon/content rendered inside `Search.Indicator` when not loading (defaults to `Search.Icon`). */
   indicator?: SeidrChild;
+  /** Visual indicator rendered inside `Search.Indicator` while async suggestions are loading. */
   loadingIndicator?: SeidrChild;
+  /** Selection indicator rendered inside each selected option's `ItemIndicator`. */
+  itemIndicator?: SeidrChild;
   noResult?: SeidrChild;
+  labelProps?: Omit<SearchLabelProps<"label">, "instance">;
+  descriptionProps?: Omit<SearchDescriptionProps<"div">, "instance">;
+  errorMessageProps?: Omit<SearchErrorMessageProps<"div">, "instance">;
   inputProps?: Omit<SearchInputProps<"input">, "instance">;
   triggerProps?: Omit<SearchTriggerProps<"button">, "instance">;
+  iconProps?: Omit<SearchIconProps<"span">, "instance">;
+  indicatorProps?: Omit<SearchIndicatorProps<"span">, "instance">;
+  noResultProps?: Omit<SearchNoResultProps<"div">, "instance">;
   controlProps?: Omit<SearchControlProps<"div">, "instance">;
+  portalProps?: Omit<SearchPortalProps, "children">;
   contentProps?: Omit<SearchContentProps<"div">, "instance">;
   listboxProps?: Omit<SearchListboxProps<"ul">, "instance">;
   rootProps?: Omit<SearchRootProps<"div">, "instance">;
   hiddenSelectProps?: Omit<SearchHiddenSelectProps, "instance">;
-  itemProps?: Partial<SearchItemProps<"li">>;
+  itemProps?: Omit<SearchItemProps<"li">, "instance" | "value">;
 }

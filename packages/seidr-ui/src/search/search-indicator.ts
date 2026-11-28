@@ -7,6 +7,7 @@ import {
   Show,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_SEARCH, DATA_PART_INDICATOR } from "../constants.js";
+import { toDataAttr } from "../utils/reactive.js";
 import type { SearchIndicatorProps } from "./types.js";
 
 /**
@@ -44,7 +45,7 @@ export function SearchIndicator<T extends keyof SeidrElementTagNameMap = "span">
       ariaHidden: "true",
       dataComponent,
       dataPart: DATA_PART_INDICATOR,
-      dataLoading: search.isLoadingSuggestions.as((l) => (l ? "" : undefined)),
+      dataLoading: toDataAttr(search.isLoadingSuggestions),
       ...rest,
     } as SeidrElementProps<T>,
     indicatorChild,

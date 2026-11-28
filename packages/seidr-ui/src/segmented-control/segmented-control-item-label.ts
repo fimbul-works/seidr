@@ -1,10 +1,4 @@
-import {
-  type ReactiveValue,
-  type SeidrChild,
-  type SeidrElementProps,
-  type SeidrElementTagNameMap,
-  SeidrError,
-} from "@fimbul-works/seidr";
+import { type ReactiveValue, type SeidrChild, type SeidrElementTagNameMap, SeidrError } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_SEGMENTED_CONTROL, DATA_PART_ITEM_LABEL } from "../constants.js";
 import { RadioGroupItemLabel, type RadioGroupItemLabelProps } from "../radio-group/radio-group-item-label.js";
 import type { UseSegmentedControlItemResult } from "./types.js";
@@ -27,8 +21,11 @@ export interface SegmentedControlItemLabelOptions<T extends keyof SeidrElementTa
   htmlFor?: ReactiveValue<string>;
 }
 
-export type SegmentedControlItemLabelProps<T extends keyof SeidrElementTagNameMap = "label"> =
-  SegmentedControlItemLabelOptions<T> & SeidrElementProps<T>;
+export type SegmentedControlItemLabelProps<T extends keyof SeidrElementTagNameMap = "label"> = Omit<
+  RadioGroupItemLabelProps<T>,
+  "instance" | "as" | "htmlFor"
+> &
+  SegmentedControlItemLabelOptions<T>;
 
 /**
  * The accessible label associated with an individual segment option.
@@ -37,7 +34,13 @@ export function SegmentedControlItemLabel<T extends keyof SeidrElementTagNameMap
   props: SegmentedControlItemLabelProps<T>,
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
-  const { as = "label" as T, instance: item, ...rest } = props;
+  const {
+    as = "label" as T,
+    instance: item,
+    dataComponent = DATA_COMPONENT_SEGMENTED_CONTROL,
+    dataPart = DATA_PART_ITEM_LABEL,
+    ...rest
+  } = props;
 
   if (!item) {
     throw new SeidrError("SegmentedControlItemLabel requires an instance coordinator");
@@ -47,8 +50,8 @@ export function SegmentedControlItemLabel<T extends keyof SeidrElementTagNameMap
     {
       as,
       instance: item,
-      dataComponent: DATA_COMPONENT_SEGMENTED_CONTROL,
-      dataPart: DATA_PART_ITEM_LABEL,
+      dataComponent,
+      dataPart,
       ...rest,
     } as RadioGroupItemLabelProps<T>,
     children,

@@ -1,9 +1,12 @@
-import { isFn, isObj } from "@fimbul-works/hvat";
 import {
   $,
+  composeRefs,
   createRef,
   type DerivedValue,
-  Portal,
+  getComponentScope,
+  isRef,
+  mergeStyleProps,
+  onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -13,10 +16,13 @@ import {
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_SELECT, DATA_PART_CONTENT } from "../constants.js";
 import { PopperPositioner } from "../popper/popper-positioner.js";
+import { orReactive } from "../utils/reactive.js";
 import type { SelectContentProps } from "./types.js";
 
 /**
  * Floating content container element for a Select dropdown.
+ * Under Option A portal ownership, `SelectContent` never portals itself directly;
+ * wrap it in `instance.Portal(...)` when portaling is desired.
  */
 export function SelectContent<T extends keyof SeidrElementTagNameMap = "div">(
   props: SelectContentProps<T> = {} as SelectContentProps<T>,
@@ -26,7 +32,7 @@ export function SelectContent<T extends keyof SeidrElementTagNameMap = "div">(
     as = "div" as T,
     instance: select,
     dataComponent = DATA_COMPONENT_SELECT,
-    portalTarget,
+    forceMount: contentForceMount,
     ref: userRef,
     style: userStyle,
     ...rest
@@ -36,30 +42,33 @@ export function SelectContent<T extends keyof SeidrElementTagNameMap = "div">(
     throw new SeidrError("SelectContent requires an instance coordinator");
   }
 
-  const internalRef = createRef<SeidrElementTagNameMap[T]>();
+  const shouldMount = wrapValue(orReactive(contentForceMount, select.forceMount, select.isOpen));
 
-  internalRef.bind((el) => {
-    if (userRef && el && isFn(userRef)) {
-      Reflect.apply(userRef, null, [el]);
+  const renderContent = (): SeidrChild => {
+    const internalRef = createRef<SeidrElementTagNameMap[T]>();
+    const mergedRef = isRef(userRef) ? composeRefs(internalRef, userRef) : internalRef;
+
+    internalRef.bind((el) => {
+      select.contentRef(el);
+    });
+
+    if (getComponentScope()) {
+      onUnmounted(() => {
+        select.contentRef(null);
+        if (isRef(userRef)) {
+          userRef(null);
+        }
+      });
     }
-    select.contentRef(el as unknown as HTMLElement);
-  });
-
-  const renderContent = (): SeidrElementTagNameMap[T] => {
-    const baseStyle: Record<string, string | number> = {
-      position: "relative",
-    };
-    const combinedStyle = isObj(userStyle) ? { ...baseStyle, ...userStyle } : baseStyle;
 
     const contentEl = $(
       as,
       {
-        ref: internalRef,
+        ref: mergedRef,
         dataComponent,
         dataPart: DATA_PART_CONTENT,
-        dataExpanded: select.isOpen.as((o) => (o ? "" : undefined)),
-        dataClosed: select.isOpen.as((o) => (!o ? "" : undefined)),
-        style: combinedStyle,
+        ...select.disclosureDataSet,
+        style: mergeStyleProps({ position: "relative" }, userStyle),
         ...rest,
       } as SeidrElementProps<T>,
       children,
@@ -71,20 +80,8 @@ export function SelectContent<T extends keyof SeidrElementTagNameMap = "div">(
         dataComponent,
       },
       contentEl,
-    ) as unknown as SeidrElementTagNameMap[T];
+    );
   };
 
-  const renderMaybePortaled = (): SeidrElementTagNameMap[T] => {
-    const target = portalTarget ?? select.portalTarget;
-    if (target) {
-      return Portal(target, renderContent, "SelectPortal") as unknown as SeidrElementTagNameMap[T];
-    }
-    return renderContent();
-  };
-
-  if (select.forceMount) {
-    return wrapValue(renderMaybePortaled()) as unknown as DerivedValue<SeidrElementTagNameMap[T] | null>;
-  }
-
-  return Show(select.isOpen, renderMaybePortaled) as DerivedValue<SeidrElementTagNameMap[T] | null>;
+  return Show(shouldMount, renderContent) as DerivedValue<SeidrElementTagNameMap[T] | null>;
 }

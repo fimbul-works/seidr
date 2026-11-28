@@ -1,4 +1,5 @@
-import { createComponent, isValue, List, type ReactiveValue, type SeidrChild } from "@fimbul-works/seidr";
+import { isUndef } from "@fimbul-works/hvat";
+import { createComponent, type ReactiveValue, type SeidrChild } from "@fimbul-works/seidr";
 import { createSegmentedControl } from "./create-segmented-control.js";
 import type { SegmentedControlDescriptionProps } from "./segmented-control-description.js";
 import type { SegmentedControlErrorMessageProps } from "./segmented-control-error-message.js";
@@ -24,28 +25,28 @@ export interface SegmentedControlProps extends UseSegmentedControlOptions {
   items?: ReactiveValue<SegmentedControlItemDescriptor[]>;
 
   /** Props passed to SegmentedControl.Root. */
-  rootProps?: SegmentedControlRootProps;
+  rootProps?: Omit<SegmentedControlRootProps, "instance">;
 
   /** Props passed to SegmentedControl.Indicator. */
-  indicatorProps?: SegmentedControlIndicatorProps;
+  indicatorProps?: Omit<SegmentedControlIndicatorProps, "instance">;
 
   /** Props passed to SegmentedControl.Label. */
-  labelProps?: SegmentedControlLabelProps;
+  labelProps?: Omit<SegmentedControlLabelProps, "instance">;
 
   /** Props passed to SegmentedControl.Description. */
-  descriptionProps?: SegmentedControlDescriptionProps;
+  descriptionProps?: Omit<SegmentedControlDescriptionProps, "instance">;
 
   /** Props passed to SegmentedControl.ErrorMessage. */
-  errorMessageProps?: SegmentedControlErrorMessageProps;
+  errorMessageProps?: Omit<SegmentedControlErrorMessageProps, "instance">;
 }
 
 /**
  * Unified all-in-one SegmentedControl factory function.
  * Creates an accessible segmented control with sliding indicator, WAI-ARIA radiogroup,
  * and form-control integration in one call.
- * Supports static item arrays, reactive observable arrays (dynamic lists), or custom children.
+ * Supports static item arrays or reactive observable arrays (dynamic lists).
  */
-export const SegmentedControl = createComponent((props: SegmentedControlProps = {}, children?: SeidrChild) => {
+export const SegmentedControl = createComponent((props: SegmentedControlProps = {}) => {
   const {
     className,
     label,
@@ -62,14 +63,13 @@ export const SegmentedControl = createComponent((props: SegmentedControlProps = 
 
   const sc = createSegmentedControl(segmentedControlOptions);
 
-  const itemElements: SeidrChild = children !== undefined ? children : items !== undefined ? sc.List(items) : [];
-
+  const itemElements: SeidrChild = !isUndef(items) ? sc.List(items) : [];
   const renderedItems = Array.isArray(itemElements) ? itemElements : [itemElements];
 
-  return sc.Root({ className, ...rootProps } as SegmentedControlRootProps, [
-    label ? sc.Label(labelProps, label) : null,
-    description ? sc.Description(descriptionProps, description) : null,
-    errorMessage ? sc.ErrorMessage(errorMessageProps, errorMessage) : null,
+  return sc.Root({ className, ...rootProps }, [
+    !isUndef(label) ? sc.Label(labelProps, label) : null,
+    !isUndef(description) ? sc.Description(descriptionProps, description) : null,
+    !isUndef(errorMessage) ? sc.ErrorMessage(errorMessageProps, errorMessage) : null,
     sc.Indicator(indicatorProps),
     ...renderedItems,
   ]);

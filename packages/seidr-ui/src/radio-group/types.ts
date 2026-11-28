@@ -1,6 +1,6 @@
 import type {
+  CleanupFunction,
   DerivedValue,
-  ObservableValue,
   ReactiveARIAMixin,
   ReactiveValue,
   Ref,
@@ -10,6 +10,7 @@ import type {
   Value,
 } from "@fimbul-works/seidr";
 import type { FormControlDataSet, UseFormControlOptions, UseFormControlResult } from "../form-control/types.js";
+import type { DataAttrValue } from "../utils/dataset.js";
 import type { RadioGroupDescriptionProps } from "./radio-group-description.js";
 import type { RadioGroupErrorMessageProps } from "./radio-group-error-message.js";
 import type { RadioGroupItemProps } from "./radio-group-item.js";
@@ -26,7 +27,7 @@ export type RadioGroupOrientation = "horizontal" | "vertical";
 export interface RadioGroupDataSet extends FormControlDataSet {}
 
 export interface RadioGroupItemDataSet extends RadioGroupDataSet {
-  dataChecked?: ObservableValue<string | undefined>;
+  dataChecked?: DataAttrValue;
 }
 
 export interface UseRadioGroupOptions extends Omit<UseFormControlOptions, "fieldId"> {
@@ -50,7 +51,7 @@ export interface UseRadioGroupOptions extends Omit<UseFormControlOptions, "field
    * The axis the radio group items should align with.
    * @default "vertical"
    */
-  orientation?: RadioGroupOrientation;
+  orientation?: ReactiveValue<RadioGroupOrientation>;
 }
 
 export interface UseRadioGroupResult {
@@ -61,13 +62,13 @@ export interface UseRadioGroupResult {
   name: DerivedValue<string | undefined>;
 
   /** The reactive read-only selected value of the group. */
-  value: DerivedValue<string>;
+  value: ReactiveValue<string>;
 
   /** Reads the current selected value. */
   selectedValue: () => string;
 
   /** The layout axis orientation. */
-  orientation: RadioGroupOrientation;
+  orientation: ReactiveValue<RadioGroupOrientation>;
 
   /** Sets the selected value if the group is not disabled or readOnly. */
   setSelectedValue: (value: string) => void;
@@ -111,16 +112,16 @@ export interface UseRadioGroupItemOptions {
 
 export interface UseRadioGroupItemResult {
   /** Unique ID of the radio item container. */
-  id: DerivedValue<string>;
+  id: ReactiveValue<string>;
 
   /** Value represented by this radio item. */
   value: string;
 
   /** Reactive boolean indicating if this radio item is currently selected. */
-  isSelected: DerivedValue<boolean>;
+  isSelected: ReactiveValue<boolean>;
 
   /** Reactive boolean indicating if this radio item is disabled (item disabled OR group disabled). */
-  isDisabled: DerivedValue<boolean>;
+  isDisabled: ReactiveValue<boolean>;
 
   /** Reactive boolean indicating if the hidden radio input is currently focused. */
   isFocused: Value<boolean>;
@@ -144,16 +145,25 @@ export interface UseRadioGroupItemResult {
   fieldProps: SeidrElementProps<"input">;
 
   /** ID for the input element. */
-  inputId: DerivedValue<string>;
+  inputId: ReactiveValue<string>;
 
   /** ID for the label element. */
-  labelId: DerivedValue<string>;
+  labelId: ReactiveValue<string>;
 
   /** ID for the description element. */
-  descriptionId: DerivedValue<string>;
+  descriptionId: ReactiveValue<string>;
+
+  /** Combined aria-describedby referencing group descriptions/errors and item description when mounted. */
+  ariaDescribedBy: ReactiveValue<string | undefined>;
+
+  /** Registers an item description ID so it is linked into the radio input's aria-describedby. */
+  registerDescription: (id?: ReactiveValue<string>) => CleanupFunction;
 }
 
 export interface RadioGroupItemDescriptor {
+  /** Optional custom ID for this item container. */
+  id?: ReactiveValue<string>;
+
   /** The value of the radio item. */
   value: string;
 
@@ -164,120 +174,104 @@ export interface RadioGroupItemDescriptor {
   description?: SeidrChild;
 
   /** Whether this individual item is disabled. */
-  disabled?: boolean;
+  disabled?: ReactiveValue<boolean>;
 
   /** Optional custom indicator element. */
   indicator?: SeidrChild;
 
   /** Props passed to Item container. */
-  itemProps?: RadioGroupItemProps;
+  itemProps?: Omit<RadioGroupItemProps, "instance">;
 
   /** Props passed to ItemInput. */
-  inputProps?: RadioGroupItemInputProps;
+  inputProps?: Omit<RadioGroupItemInputProps, "instance">;
 
   /** Props passed to ItemControl. */
-  controlProps?: RadioGroupItemControlProps;
+  controlProps?: Omit<RadioGroupItemControlProps, "instance">;
 
   /** Props passed to ItemIndicator. */
-  indicatorProps?: RadioGroupItemIndicatorProps;
+  indicatorProps?: Omit<RadioGroupItemIndicatorProps, "instance">;
 
   /** Props passed to the content wrapper enclosing label and description. */
   contentProps?: SeidrElementProps<"div">;
 
   /** Props passed to ItemLabel. */
-  labelProps?: RadioGroupItemLabelProps;
+  labelProps?: Omit<RadioGroupItemLabelProps, "instance">;
 
   /** Props passed to ItemDescription. */
-  descriptionProps?: RadioGroupItemDescriptionProps;
+  descriptionProps?: Omit<RadioGroupItemDescriptionProps, "instance">;
 }
+
+export type RadioGroupItemHelperProps<T extends keyof SeidrElementTagNameMap = "div"> = RadioGroupItemDescriptor &
+  Omit<SeidrElementProps<T>, keyof RadioGroupItemDescriptor | "as"> & {
+    /** The HTML element tag name to render. @default "div" */
+    as?: T;
+  };
 
 export interface RadioGroupItemInstance extends UseRadioGroupItemResult {
   Root: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: RadioGroupItemProps<T>,
+    props?: Omit<RadioGroupItemProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   Item: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: RadioGroupItemProps<T>,
+    props?: Omit<RadioGroupItemProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
-  Input: (props?: RadioGroupItemInputProps) => HTMLInputElement;
-  ItemInput: (props?: RadioGroupItemInputProps) => HTMLInputElement;
+  Input: (props?: Omit<RadioGroupItemInputProps, "instance">) => HTMLInputElement;
+  ItemInput: (props?: Omit<RadioGroupItemInputProps, "instance">) => HTMLInputElement;
   Control: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: RadioGroupItemControlProps<T>,
+    props?: Omit<RadioGroupItemControlProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   ItemControl: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: RadioGroupItemControlProps<T>,
+    props?: Omit<RadioGroupItemControlProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   Indicator: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: RadioGroupItemIndicatorProps<T>,
+    props?: Omit<RadioGroupItemIndicatorProps<T>, "instance">,
     children?: SeidrChild,
   ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
   ItemIndicator: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: RadioGroupItemIndicatorProps<T>,
+    props?: Omit<RadioGroupItemIndicatorProps<T>, "instance">,
     children?: SeidrChild,
   ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
   Label: <T extends keyof SeidrElementTagNameMap = "label">(
-    props?: RadioGroupItemLabelProps<T>,
+    props?: Omit<RadioGroupItemLabelProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   ItemLabel: <T extends keyof SeidrElementTagNameMap = "label">(
-    props?: RadioGroupItemLabelProps<T>,
+    props?: Omit<RadioGroupItemLabelProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   Description: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: RadioGroupItemDescriptionProps<T>,
+    props?: Omit<RadioGroupItemDescriptionProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   ItemDescription: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: RadioGroupItemDescriptionProps<T>,
+    props?: Omit<RadioGroupItemDescriptionProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 }
 
 export interface RadioGroupInstance extends UseRadioGroupResult {
   Root: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: RadioGroupRootProps<T>,
+    props?: Omit<RadioGroupRootProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   Label: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: RadioGroupLabelProps<T>,
+    props?: Omit<RadioGroupLabelProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   Description: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: RadioGroupDescriptionProps<T>,
+    props?: Omit<RadioGroupDescriptionProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   ErrorMessage: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: RadioGroupErrorMessageProps<T>,
+    props?: Omit<RadioGroupErrorMessageProps<T>, "instance">,
     children?: SeidrChild,
   ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
-  Item: (
-    optionsOrProps: UseRadioGroupItemOptions & {
-      label?: SeidrChild;
-      description?: SeidrChild;
-      indicator?: SeidrChild;
-      [key: string]: any;
-    },
+  Item: <T extends keyof SeidrElementTagNameMap = "div">(
+    optionsOrProps: RadioGroupItemHelperProps<T>,
     children?: SeidrChild,
-  ) => HTMLElement;
+  ) => SeidrElementTagNameMap[T];
   createItem: (options: UseRadioGroupItemOptions) => RadioGroupItemInstance;
-  ItemInput: (props?: RadioGroupItemInputProps) => HTMLInputElement;
-  ItemControl: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: RadioGroupItemControlProps<T>,
-    children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
-  ItemIndicator: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: RadioGroupItemIndicatorProps<T>,
-    children?: SeidrChild,
-  ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
-  ItemLabel: <T extends keyof SeidrElementTagNameMap = "label">(
-    props?: RadioGroupItemLabelProps<T>,
-    children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
-  ItemDescription: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: RadioGroupItemDescriptionProps<T>,
-    children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
 }

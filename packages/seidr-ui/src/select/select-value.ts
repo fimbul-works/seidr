@@ -1,25 +1,18 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
-  mergeValues,
+  getComponentScope,
+  onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
+  unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_SELECT, DATA_PART_VALUE } from "../constants.js";
-import type { SelectItemData, SelectNode, SelectValueProps } from "./types.js";
-
-function flattenItems(nodes: SelectNode[]): SelectItemData[] {
-  const result: SelectItemData[] = [];
-  for (const node of nodes) {
-    if (node.type === "section") {
-      result.push(...flattenItems(node.items));
-    } else {
-      result.push(node);
-    }
-  }
-  return result;
-}
+import { flattenNodes } from "../utils/collection.js";
+import { combineReactive, toDataAttr } from "../utils/reactive.js";
+import type { SelectItemData, SelectSectionData, SelectValueProps } from "./types.js";
 
 /**
  * Element reflecting the currently selected value or placeholder within a Select.
@@ -42,51 +35,53 @@ export function SelectValue<T extends keyof SeidrElementTagNameMap = "span">(
     throw new SeidrError("SelectValue requires an instance coordinator");
   }
 
+  const resolvedId = userId ?? select.valueId;
+  const unregisterValueId = select.registerValueId(resolvedId);
+  if (getComponentScope()) {
+    onUnmounted(unregisterValueId);
+  }
+
   let content: SeidrChild;
 
-  if (children !== undefined && children !== null) {
+  if (!isUndef(children) && children !== null) {
     content = children;
   } else {
-    content = mergeValues(
-      () => {
-        const currentSelected = select.listbox.selectedValues();
-        const allNodes = select.normalizedOptions();
+    content = combineReactive([select.listbox.selectedValues, select.normalizedOptions], () => {
+      const currentSelected = select.listbox.selectedValues();
+      const allNodes = unwrapValue(select.normalizedOptions);
 
-        if (currentSelected.length === 0) {
-          return placeholder ?? select.placeholder ?? "";
-        }
+      if (currentSelected.length === 0) {
+        return placeholder ?? select.placeholder ?? "";
+      }
 
-        const flat = flattenItems(allNodes);
+      const flat = flattenNodes<SelectItemData, SelectSectionData>(allNodes);
 
-        const selectedNodes = currentSelected.map((val) => {
-          const match = flat.find((i) => i.value === val);
-          return match ?? { value: val, label: val, textValue: val, disabled: false };
-        });
+      const selectedNodes: SelectItemData[] = currentSelected.map((val) => {
+        const match = flat.find((i) => i.value === val);
+        return match ?? { value: val, label: val, textValue: val, disabled: false };
+      });
 
-        if (formatValue) {
-          return formatValue(selectedNodes);
-        }
+      if (formatValue) {
+        return formatValue(selectedNodes);
+      }
 
-        if (select.isMultiple) {
-          return selectedNodes.map((i) => i.textValue ?? String(i.label ?? i.value)).join(", ");
-        }
+      if (select.isMultiple) {
+        return selectedNodes.map((i) => i.textValue ?? String(i.label ?? i.value)).join(", ");
+      }
 
-        const first = selectedNodes[0];
-        return first ? (first.label ?? first.textValue ?? first.value) : (placeholder ?? select.placeholder ?? "");
-      },
-      {
-        parents: [select.isEmpty, select.listbox.selectedValues, select.normalizedOptions],
-      },
-    );
+      const first = selectedNodes[0];
+      return first ? (first.label ?? first.textValue ?? first.value) : (placeholder ?? select.placeholder ?? "");
+    });
   }
 
   return $(
     as,
     {
-      id: userId ?? select.valueId,
+      id: resolvedId,
       dataComponent,
       dataPart: DATA_PART_VALUE,
-      dataPlaceholderShown: select.isEmpty.as((empty) => (empty ? "" : undefined)),
+      dataPlaceholderShown: toDataAttr(select.isEmpty),
+      ...select.formControl.dataset,
       ...rest,
     } as SeidrElementProps<T>,
     content,

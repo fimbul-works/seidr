@@ -1,18 +1,5 @@
-import { isObj } from "@fimbul-works/hvat";
-import {
-  $,
-  type DerivedValue,
-  getDocument,
-  List,
-  Portal,
-  type ReactiveValue,
-  type SeidrChild,
-  type SeidrElementTagNameMap,
-  SeidrError,
-  Show,
-  type Value,
-  wrapValue,
-} from "@fimbul-works/seidr";
+import { isStr } from "@fimbul-works/hvat";
+import type { DerivedValue, SeidrChild, SeidrElementTagNameMap } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_COMBOBOX } from "../constants.js";
 import type { FormControlDescriptionProps } from "../form-control/form-control-description.js";
 import { FormControlDescription } from "../form-control/form-control-description.js";
@@ -27,18 +14,17 @@ import { ListboxSectionLabel } from "../listbox/listbox-section-label.js";
 import type {
   ListboxItemDescriptionProps,
   ListboxItemIndicatorProps,
-  ListboxItemInstance,
   ListboxItemLabelProps,
   ListboxItemProps,
-  ListboxListRenderOptions,
   ListboxSectionLabelProps,
   ListboxSectionProps,
   UseListboxItemOptions,
-  UseListboxItemResult,
 } from "../listbox/types.js";
 import { useListboxItem } from "../listbox/use-listbox-item.js";
 import { PopperArrow } from "../popper/popper-arrow.js";
 import type { PopperArrowProps } from "../popper/types.js";
+import { createCollectionListHelper } from "../utils/collection.js";
+import { createOverlayPortal } from "../utils/portal.js";
 import { ComboboxContent } from "./combobox-content.js";
 import { ComboboxControl } from "./combobox-control.js";
 import { ComboboxHiddenSelect } from "./combobox-hidden-select.js";
@@ -66,8 +52,6 @@ import type {
   ComboboxItemProps,
   ComboboxLabelProps,
   ComboboxListboxProps,
-  ComboboxNode,
-  ComboboxPortalProps,
   ComboboxRootProps,
   ComboboxSectionData,
   ComboboxSectionLabelProps,
@@ -78,12 +62,12 @@ import type {
 import { useCombobox } from "./use-combobox.js";
 
 /**
- * Creates a headless Combobox state coordinator with pre-bound compound element helpers.
+ * Creates a headless Combobox state coordinator with pre-bound compound element helpers (Tier 2).
  */
-export function createCombobox<Option = any, OptGroup = any>(
+export function createCombobox<Option = unknown, OptGroup = unknown>(
   options: UseComboboxOptions<Option, OptGroup>,
 ): ComboboxInstance<Option> {
-  const instance = useCombobox(options);
+  const instance = useCombobox<Option, OptGroup>(options);
 
   const createItem = (itemOptions: UseListboxItemOptions): ComboboxItemInstance => {
     const itemResult = useListboxItem(instance.listbox, itemOptions);
@@ -101,7 +85,6 @@ export function createCombobox<Option = any, OptGroup = any>(
           listbox: instance.listbox,
           value: itemOptions.value,
           dataComponent: DATA_COMPONENT_COMBOBOX,
-          id: `${instance.id}-item-${itemOptions.value}`,
           ...itemProps,
         } as ListboxItemProps<T>,
         children,
@@ -163,103 +146,77 @@ export function createCombobox<Option = any, OptGroup = any>(
   };
 
   const Root = <T extends keyof SeidrElementTagNameMap = "div">(
-    props: ComboboxRootProps<T> = {} as ComboboxRootProps<T>,
+    props: Omit<ComboboxRootProps<T>, "instance"> = {} as Omit<ComboboxRootProps<T>, "instance">,
     children?: SeidrChild,
-  ) => ComboboxRoot({ instance, dataComponent: DATA_COMPONENT_COMBOBOX, ...props }, children);
+  ) => ComboboxRoot({ instance, dataComponent: DATA_COMPONENT_COMBOBOX, ...props } as ComboboxRootProps<T>, children);
 
   const Label = <T extends keyof SeidrElementTagNameMap = "label">(
-    props: ComboboxLabelProps<T> = {} as ComboboxLabelProps<T>,
+    props: Omit<ComboboxLabelProps<T>, "instance"> = {} as Omit<ComboboxLabelProps<T>, "instance">,
     children?: SeidrChild,
-  ) => ComboboxLabel({ instance, dataComponent: DATA_COMPONENT_COMBOBOX, ...props }, children);
+  ) => ComboboxLabel({ instance, dataComponent: DATA_COMPONENT_COMBOBOX, ...props } as ComboboxLabelProps<T>, children);
 
   const Control = <T extends keyof SeidrElementTagNameMap = "div">(
-    props: ComboboxControlProps<T> = {} as ComboboxControlProps<T>,
+    props: Omit<ComboboxControlProps<T>, "instance"> = {} as Omit<ComboboxControlProps<T>, "instance">,
     children?: SeidrChild,
-  ) => ComboboxControl({ instance, dataComponent: DATA_COMPONENT_COMBOBOX, ...props }, children);
+  ) =>
+    ComboboxControl(
+      { instance, dataComponent: DATA_COMPONENT_COMBOBOX, ...props } as ComboboxControlProps<T>,
+      children,
+    );
 
   const Input = <T extends keyof SeidrElementTagNameMap = "input">(
-    props: ComboboxInputProps<T> = {} as ComboboxInputProps<T>,
-  ) => ComboboxInput({ instance, dataComponent: DATA_COMPONENT_COMBOBOX, ...props });
+    props: Omit<ComboboxInputProps<T>, "instance"> = {} as Omit<ComboboxInputProps<T>, "instance">,
+  ) => ComboboxInput({ instance, dataComponent: DATA_COMPONENT_COMBOBOX, ...props } as ComboboxInputProps<T>);
 
   const Trigger = <T extends keyof SeidrElementTagNameMap = "button">(
-    props: ComboboxTriggerProps<T> = {} as ComboboxTriggerProps<T>,
+    props: Omit<ComboboxTriggerProps<T>, "instance"> = {} as Omit<ComboboxTriggerProps<T>, "instance">,
     children?: SeidrChild,
-  ) => ComboboxTrigger({ instance, dataComponent: DATA_COMPONENT_COMBOBOX, ...props }, children);
+  ) =>
+    ComboboxTrigger(
+      { instance, dataComponent: DATA_COMPONENT_COMBOBOX, ...props } as ComboboxTriggerProps<T>,
+      children,
+    );
 
   const Icon = <T extends keyof SeidrElementTagNameMap = "span">(
-    props: ComboboxIconProps<T> = {} as ComboboxIconProps<T>,
+    props: Omit<ComboboxIconProps<T>, "instance"> = {} as Omit<ComboboxIconProps<T>, "instance">,
     children?: SeidrChild,
-  ) => ComboboxIcon({ instance, dataComponent: DATA_COMPONENT_COMBOBOX, ...props }, children);
+  ) => ComboboxIcon({ instance, dataComponent: DATA_COMPONENT_COMBOBOX, ...props } as ComboboxIconProps<T>, children);
 
-  const PortalHelper = (props: ComboboxPortalProps = {}, children?: SeidrChild): SeidrChild => {
-    const target = props.target ?? instance.portalTarget ?? getDocument().body;
-    instance.portalTarget = undefined;
-    const renderPortal = () => Portal(target, () => children ?? null, "ComboboxPortal");
-    if (instance.forceMount) {
-      return renderPortal();
-    }
-    return Show(instance.isOpen, renderPortal);
-  };
+  const Portal = createOverlayPortal({
+    defaultTarget: instance.portalTarget,
+    name: "ComboboxPortal",
+  });
 
   const Content = <T extends keyof SeidrElementTagNameMap = "div">(
-    props: ComboboxContentProps<T> = {} as ComboboxContentProps<T>,
+    props: Omit<ComboboxContentProps<T>, "instance"> = {} as Omit<ComboboxContentProps<T>, "instance">,
     children?: SeidrChild,
-  ) => ComboboxContent({ instance, dataComponent: DATA_COMPONENT_COMBOBOX, ...props }, children);
+  ) =>
+    ComboboxContent(
+      { instance, dataComponent: DATA_COMPONENT_COMBOBOX, ...props } as ComboboxContentProps<T>,
+      children,
+    );
 
   const Listbox = <T extends keyof SeidrElementTagNameMap = "ul">(
-    props: ComboboxListboxProps<T> = {} as ComboboxListboxProps<T>,
+    props: Omit<ComboboxListboxProps<T>, "instance"> = {} as Omit<ComboboxListboxProps<T>, "instance">,
     children?: SeidrChild,
-  ) => ComboboxListbox({ instance, dataComponent: DATA_COMPONENT_COMBOBOX, ...props }, children);
-
-  const Item = <T extends keyof SeidrElementTagNameMap = "li">(props: ComboboxItemProps<T>, children?: SeidrChild) =>
-    ListboxItem(
-      {
-        listbox: instance.listbox,
-        dataComponent: DATA_COMPONENT_COMBOBOX,
-        id: `${instance.id}-item-${props.value}`,
-        ...props,
-      },
+  ) =>
+    ComboboxListbox(
+      { instance, dataComponent: DATA_COMPONENT_COMBOBOX, ...props } as ComboboxListboxProps<T>,
       children,
     );
 
-  const ItemLabel = <T extends keyof SeidrElementTagNameMap = "div">(
-    props: ComboboxItemLabelProps<T> = {} as ComboboxItemLabelProps<T>,
+  const Item = <T extends keyof SeidrElementTagNameMap = "li">(
+    props: Omit<ComboboxItemProps<T>, "instance"> & { value: string },
     children?: SeidrChild,
   ) => {
-    const itemInst = props.instance;
-    if (!itemInst) {
-      throw new SeidrError("ComboboxItemLabel requires an item instance");
-    }
-    return ListboxItemLabel(
-      { instance: itemInst, dataComponent: DATA_COMPONENT_COMBOBOX, ...props } as ListboxItemLabelProps<T>,
-      children,
-    );
-  };
-
-  const ItemDescription = <T extends keyof SeidrElementTagNameMap = "div">(
-    props: ComboboxItemDescriptionProps<T> = {} as ComboboxItemDescriptionProps<T>,
-    children?: SeidrChild,
-  ) => {
-    const itemInst = props.instance;
-    if (!itemInst) {
-      throw new SeidrError("ComboboxItemDescription requires an item instance");
-    }
-    return ListboxItemDescription(
-      { instance: itemInst, dataComponent: DATA_COMPONENT_COMBOBOX, ...props } as ListboxItemDescriptionProps<T>,
-      children,
-    );
-  };
-
-  const ItemIndicator = <T extends keyof SeidrElementTagNameMap = "div">(
-    props: ComboboxItemIndicatorProps<T> = {} as ComboboxItemIndicatorProps<T>,
-    children?: SeidrChild,
-  ) => {
-    const itemInst = props.instance;
-    if (!itemInst) {
-      throw new SeidrError("ComboboxItemIndicator requires an item instance");
-    }
-    return ListboxItemIndicator(
-      { instance: itemInst, dataComponent: DATA_COMPONENT_COMBOBOX, ...props } as ListboxItemIndicatorProps<T>,
+    const itemInstance = useListboxItem(instance.listbox, {
+      value: props.value,
+      disabled: props.disabled,
+      textValue: props.textValue,
+      id: isStr(props.id) ? props.id : undefined,
+    });
+    return ListboxItem(
+      { instance: itemInstance, dataComponent: DATA_COMPONENT_COMBOBOX, ...props } as ListboxItemProps<T>,
       children,
     );
   };
@@ -279,11 +236,15 @@ export function createCombobox<Option = any, OptGroup = any>(
       children,
     );
 
-  const HiddenSelect = (props: ComboboxHiddenSelectProps = {}) =>
-    ComboboxHiddenSelect({ instance, dataComponent: DATA_COMPONENT_COMBOBOX, ...props });
+  const HiddenSelect = (props: Omit<ComboboxHiddenSelectProps, "instance"> = {}) =>
+    ComboboxHiddenSelect({
+      instance,
+      dataComponent: DATA_COMPONENT_COMBOBOX,
+      ...props,
+    } as ComboboxHiddenSelectProps);
 
   const Arrow = <T extends keyof SeidrElementTagNameMap = "div">(
-    props: ComboboxArrowProps<T> = {} as ComboboxArrowProps<T>,
+    props: Omit<ComboboxArrowProps<T>, "instance"> = {} as Omit<ComboboxArrowProps<T>, "instance">,
   ): SeidrElementTagNameMap[T] =>
     PopperArrow<T>({
       instance: instance.popper,
@@ -292,12 +253,12 @@ export function createCombobox<Option = any, OptGroup = any>(
     } as PopperArrowProps<T>);
 
   const Description = <T extends keyof SeidrElementTagNameMap = "div">(
-    props: ComboboxDescriptionProps<T> = {} as ComboboxDescriptionProps<T>,
+    props: Omit<ComboboxDescriptionProps<T>, "instance"> = {} as Omit<ComboboxDescriptionProps<T>, "instance">,
     children?: SeidrChild,
   ): SeidrElementTagNameMap[T] =>
     FormControlDescription<T>(
       {
-        id: instance.descriptionId,
+        instance: instance.formControl,
         dataComponent: DATA_COMPONENT_COMBOBOX,
         ...props,
       } as FormControlDescriptionProps<T>,
@@ -305,103 +266,29 @@ export function createCombobox<Option = any, OptGroup = any>(
     );
 
   const ErrorMessage = <T extends keyof SeidrElementTagNameMap = "div">(
-    props: ComboboxErrorMessageProps<T> = {} as ComboboxErrorMessageProps<T>,
+    props: Omit<ComboboxErrorMessageProps<T>, "instance"> = {} as Omit<ComboboxErrorMessageProps<T>, "instance">,
     children?: SeidrChild,
   ): DerivedValue<SeidrElementTagNameMap[T] | null> =>
     FormControlErrorMessage<T>(
       {
-        id: instance.errorMessageId,
+        instance: instance.formControl,
         dataComponent: DATA_COMPONENT_COMBOBOX,
         ...props,
       } as FormControlErrorMessageProps<T>,
       children,
     );
 
-  const ListHelper = (
-    itemsProp: ReactiveValue<ComboboxNode<Option>[]>,
-    listOptions: ListboxListRenderOptions = {},
-  ): SeidrChild => {
-    const { renderItem, renderSection, indicator, itemProps } = listOptions;
-    const itemsObservable = wrapValue(itemsProp) as Value<ComboboxNode<Option>[]>;
-
-    const defaultRenderItem = (itemVal: Value<ComboboxItemData<Option>>): SeidrChild => {
-      const itemKey = itemVal().value;
-      return Item({
-        value: itemKey,
-        label: itemVal.as((i) => i.label ?? i.value),
-        textValue: itemVal().textValue,
-        description: itemVal.as((i) => i.description),
-        disabled: itemVal.as((i) => Boolean(i.disabled)),
-        indicator,
-        ...(itemProps ?? {}),
-      });
-    };
-
-    const defaultRenderSection = (sectionVal: Value<ComboboxSectionData>): SeidrChild => {
-      const secKey = sectionVal().key;
-      const sectionItems = sectionVal.as((s) => s.items ?? []) as Value<ComboboxItemData[]>;
-      return Section({ id: secKey }, [
-        SectionLabel(
-          {},
-          sectionVal.as((s) => s.label),
-        ),
-        $("ul", { role: "group" }, [
-          List<ComboboxItemData, string>(
-            sectionItems,
-            (item) => item.value,
-            (childItemVal) => {
-              const childKey = childItemVal().value;
-              if (renderItem) {
-                const childItemInstance = createItem({
-                  value: childKey,
-                  disabled: childItemVal().disabled,
-                  textValue: childItemVal().textValue,
-                });
-                return renderItem(childItemVal, childKey, childItemInstance);
-              }
-              return defaultRenderItem(childItemVal);
-            },
-          ),
-        ]),
-      ]);
-    };
-
-    return List<ComboboxNode<Option>, string>(
-      itemsObservable,
-      (node) => {
-        if (isObj(node) && "key" in node && typeof (node as ComboboxSectionData).key === "string") {
-          return (node as ComboboxSectionData).key;
-        }
-        return (node as ComboboxItemData).value;
-      },
-      (nodeVal, nodeKey) => {
-        const initialNode = nodeVal();
-        const isSec =
-          isObj(initialNode) && "items" in initialNode && Array.isArray((initialNode as ComboboxSectionData).items);
-
-        if (isSec) {
-          const secVal = nodeVal as unknown as Value<ComboboxSectionData>;
-          const secKey = secVal().key;
-          if (renderSection) {
-            return renderSection(secVal, secKey);
-          }
-          return defaultRenderSection(secVal);
-        }
-
-        const itemVal = nodeVal as unknown as Value<ComboboxItemData<Option>>;
-        const itemKey = itemVal().value;
-        if (renderItem) {
-          const itemInstance = createItem({
-            value: itemKey,
-            disabled: itemVal().disabled,
-            textValue: itemVal().textValue,
-          });
-          return renderItem(itemVal, itemKey, itemInstance);
-        }
-        return defaultRenderItem(itemVal);
-      },
-    );
-  };
+  const ListHelper = createCollectionListHelper<
+    ComboboxItemData<Option>,
+    ComboboxSectionData<Option>,
+    ComboboxItemInstance,
+    Omit<ComboboxItemProps, "instance" | "value">
+  >({
+    createItem,
+    Item,
+    Section,
+    SectionLabel,
+  });
 
   return {
     ...instance,
@@ -412,13 +299,10 @@ export function createCombobox<Option = any, OptGroup = any>(
     Input,
     Trigger,
     Icon,
-    Portal: PortalHelper,
+    Portal,
     Content,
     Listbox,
     Item,
-    ItemLabel,
-    ItemDescription,
-    ItemIndicator,
     Section,
     SectionLabel,
     HiddenSelect,

@@ -1,20 +1,22 @@
-import { createRef, type ReactiveARIAMixin, useId, wrapValue } from "@fimbul-works/seidr";
+import { createRef, type ReactiveARIAMixin, type ReactiveValue, useId } from "@fimbul-works/seidr";
 import { useFormControl } from "../form-control/use-form-control.js";
-import { useControllableValue } from "../hooks/use-controllable-value.js";
 import { useFormResetListener } from "../hooks/use-form-reset-listener.js";
-import type { RadioGroupDataSet, UseRadioGroupOptions, UseRadioGroupResult } from "./types.js";
+import { createControlledValue } from "../utils/controlled.js";
+import { toARIABool } from "../utils/reactive.js";
+import type { RadioGroupDataSet, RadioGroupOrientation, UseRadioGroupOptions, UseRadioGroupResult } from "./types.js";
 
 /**
  * Headless hook providing reactive state, WAI-ARIA coordination, and form control
  * bindings for an accessible RadioGroup component.
  */
 export function useRadioGroup(options: UseRadioGroupOptions = {}): UseRadioGroupResult {
-  const id = wrapValue(options.id ?? useId("RadioGroup"));
-  const orientation = options.orientation ?? "vertical";
-  const name = wrapValue(options.name ?? id());
+  const baseId: ReactiveValue<string> = options.id ?? useId("RadioGroup");
+  const orientation: ReactiveValue<RadioGroupOrientation> = options.orientation ?? "vertical";
+  const name: ReactiveValue<string> = options.name ?? baseId;
+  const defaultValue = options.defaultValue ?? "";
 
   const formControl = useFormControl({
-    id,
+    id: baseId,
     name,
     validationState: options.validationState,
     required: options.required,
@@ -22,42 +24,45 @@ export function useRadioGroup(options: UseRadioGroupOptions = {}): UseRadioGroup
     readOnly: options.readOnly,
   });
 
-  const internalState = useControllableValue<string>({
+  const isBlocked = () => formControl.isReadOnly() || formControl.isDisabled();
+
+  const valueControl = createControlledValue<string>({
     value: options.value,
-    defaultValue: options.defaultValue ?? "",
+    defaultValue,
     onChange: options.onChange,
+    isBlocked,
   });
 
   const rootRef = createRef<HTMLElement>();
 
-  const isBlocked = () => formControl.isReadOnly() || formControl.isDisabled();
+  const syncNativeInputs = (nextValue: string) => {
+    const root = rootRef();
+    if (!root) return;
+    const inputs = root.querySelectorAll("input");
+    for (const el of inputs) {
+      const radio = el as HTMLInputElement;
+      if (radio.type === "radio") {
+        radio.checked = radio.value === nextValue;
+      }
+    }
+  };
 
-  const isDefaultValue = (val: string) => val === (options.defaultValue ?? "");
-  const isSelectedValue = (val: string) => val === internalState();
+  const isDefaultValue = (val: string) => val === defaultValue;
+  const isSelectedValue = (val: string) => val === valueControl.get();
 
   const setSelectedValue = (newValue: string) => {
     if (isBlocked()) {
       return;
     }
 
-    internalState(newValue);
-
-    // Synchronize native input elements if present in DOM
-    const root = rootRef();
-    if (root) {
-      const inputs = root.querySelectorAll("input");
-      for (const el of inputs) {
-        const radio = el as HTMLInputElement;
-        if (radio.type === "radio") {
-          radio.checked = radio.value === newValue;
-        }
-      }
-    }
+    valueControl.setValue(newValue);
+    syncNativeInputs(valueControl.get());
   };
 
-  // When form resets, restore initial default value
+  // When form resets, restore initial default value (bypasses disabled/readOnly guard)
   useFormResetListener(rootRef, () => {
-    setSelectedValue(options.defaultValue ?? "");
+    valueControl.reset(defaultValue);
+    syncNativeInputs(valueControl.get());
   });
 
   const dataset: RadioGroupDataSet = {
@@ -66,20 +71,20 @@ export function useRadioGroup(options: UseRadioGroupOptions = {}): UseRadioGroup
 
   const ariaProps: ReactiveARIAMixin = {
     role: "radiogroup",
-    "aria-orientation": orientation,
-    "aria-invalid": formControl.isInvalid.as((v) => (v ? "true" : undefined)),
-    "aria-required": formControl.isRequired.as((v) => (v ? "true" : undefined)),
-    "aria-disabled": formControl.isDisabled.as((v) => (v ? "true" : undefined)),
-    "aria-readonly": formControl.isReadOnly.as((v) => (v ? "true" : undefined)),
-    "aria-labelledby": formControl.ariaLabelledBy,
-    "aria-describedby": formControl.ariaDescribedBy,
+    ariaOrientation: orientation,
+    ariaInvalid: toARIABool(formControl.isInvalid),
+    ariaRequired: toARIABool(formControl.isRequired),
+    ariaDisabled: toARIABool(formControl.isDisabled),
+    ariaReadOnly: toARIABool(formControl.isReadOnly),
+    ariaLabelledBy: formControl.ariaLabelledBy,
+    ariaDescribedBy: formControl.ariaDescribedBy,
   };
 
   return {
     id: formControl.id,
     name: formControl.name,
-    value: internalState.as((v) => v),
-    selectedValue: () => internalState(),
+    value: valueControl.value,
+    selectedValue: valueControl.get,
     orientation,
     setSelectedValue,
     isDefaultValue,

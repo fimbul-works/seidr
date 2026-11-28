@@ -1,13 +1,19 @@
-import { isFn } from "@fimbul-works/hvat";
 import {
   $,
+  composeRefs,
   createRef,
+  getComponentScope,
+  isRef,
+  onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_SELECT, DATA_PART_LISTBOX } from "../constants.js";
+import { combineARIALabelledBy, extractARIAProps } from "../utils/aria.js";
+import { composeEventHandlers } from "../utils/events.js";
+import { toARIABool } from "../utils/reactive.js";
 import type { SelectListboxProps } from "./types.js";
 
 /**
@@ -25,59 +31,75 @@ export function SelectListbox<T extends keyof SeidrElementTagNameMap = "ul">(
     ref: userRef,
     onkeydown: userOnKeyDown,
     onfocusin: userOnFocusIn,
-    ...rest
+    ...rawRest
   } = props;
 
   if (!select) {
     throw new SeidrError("SelectListbox requires an instance coordinator");
   }
 
+  const [ariaProps, rest] = extractARIAProps(rawRest);
+
   const internalRef = createRef<SeidrElementTagNameMap[T]>();
+  const mergedRef = isRef(userRef) ? composeRefs(internalRef, userRef) : internalRef;
 
   internalRef.bind((el) => {
-    if (userRef && el && isFn(userRef)) {
-      Reflect.apply(userRef, null, [el]);
-    }
-    select.listboxRef(el as unknown as HTMLElement);
+    select.listboxRef(el);
   });
 
-  const handleKeyDown = (e: KeyboardEvent) => {
-    if (typeof userOnKeyDown === "function") {
-      Reflect.apply(userOnKeyDown, e.currentTarget, [e]);
-    }
-    if (e.defaultPrevented) return;
+  if (getComponentScope()) {
+    onUnmounted(() => {
+      select.listboxRef(null);
+      if (isRef(userRef)) {
+        userRef(null);
+      }
+    });
+  }
 
-    if (e.key === "Escape") {
-      e.preventDefault();
-      e.stopPropagation();
-      select.close();
-      return;
-    }
+  const handleKeyDown = composeEventHandlers<KeyboardEvent>(
+    userOnKeyDown,
+    (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        select.close();
+        return;
+      }
 
-    select.listbox.handleRootKeyDown(e);
-  };
+      select.listbox.handleRootKeyDown(e);
+    },
+    { checkDefaultPrevented: true },
+  );
 
-  const handleFocusIn = (e: FocusEvent) => {
-    if (typeof userOnFocusIn === "function") {
-      Reflect.apply(userOnFocusIn, e.currentTarget, [e]);
-    }
-    if (!e.defaultPrevented) {
+  const handleFocusIn = composeEventHandlers<FocusEvent>(
+    userOnFocusIn,
+    (e) => {
       select.listbox.handleRootFocus(e);
-    }
-  };
+    },
+    { checkDefaultPrevented: true },
+  );
+
+  const ariaLabelledBy = combineARIALabelledBy({
+    ariaLabelledBy: ariaProps.ariaLabelledBy,
+    ariaLabel: ariaProps.ariaLabel,
+    internalLabelId: select.formControl.labelId,
+  });
 
   return $(
     as,
     {
-      ref: internalRef,
+      ref: mergedRef,
       id: userId ?? select.listboxId,
       role: "listbox",
       dataComponent,
       dataPart: DATA_PART_LISTBOX,
-      tabindex: -1,
+      tabIndex: -1,
       ariaOrientation: select.listbox.orientation,
-      ariaMultiselectable: select.isMultiple ? "true" : undefined,
-      ariaLabelledby: select.labelId,
+      ariaMultiSelectable: toARIABool(select.isMultiple),
+      ariaLabel: ariaProps.ariaLabel,
+      ariaLabelledBy,
+      ariaDescribedBy: ariaProps.ariaDescribedBy,
+      ariaErrorMessage: ariaProps.ariaErrorMessage,
       onkeydown: handleKeyDown,
       onfocusin: handleFocusIn,
       ...rest,

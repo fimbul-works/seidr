@@ -53,6 +53,16 @@
   user-select: none;
 }
 
+[data-component="Rating"][data-part="Group"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+[data-component="Rating"][data-part="Group"][data-orientation="vertical"] {
+  flex-direction: column;
+}
+
 [data-component="Rating"][data-part="Label"] {
   font-size: 0.875rem;
   font-weight: 500;
@@ -66,6 +76,11 @@
 
 [data-theme*="dark"] [data-component="Rating"][data-part="Description"] {
   color: #9ca3af;
+}
+
+[data-component="Rating"][data-part="ErrorMessage"] {
+  font-size: 0.75rem;
+  color: #dc2626;
 }
 
 [data-component="Rating"][data-part="Item"] {
@@ -120,37 +135,36 @@
   color: #4b5563;
 }
 
-[data-component="Rating"][data-part="ItemIndicator"][data-state="checked"] {
+[data-component="Rating"][data-part="ItemIndicator"][data-highlighted],
+[data-component="Rating"][data-part="ItemIndicator"][data-half] {
   color: #f59e0b; /* bright amber */
 }
 
-[data-component="Rating"][data-part="ItemIndicator"][data-state="half"] {
-  color: #f59e0b;
-}
-
-/* Custom Emoji / Heart / Flame Indicators */
-.rating-flame [data-component="Rating"][data-part="ItemIndicator"] {
+/* Custom Emoji / Heart / Flame Variants */
+[data-component="Rating"][data-variant="flame"] [data-component="Rating"][data-part="ItemIndicator"] {
   font-size: 1.5rem;
   filter: grayscale(1) opacity(0.35);
   transition: filter 150ms ease;
 }
 
-.rating-flame [data-component="Rating"][data-part="ItemIndicator"][data-state="checked"],
-.rating-flame [data-component="Rating"][data-part="ItemIndicator"][data-state="half"] {
+[data-component="Rating"][data-variant="flame"] [data-component="Rating"][data-part="ItemIndicator"][data-highlighted],
+[data-component="Rating"][data-variant="flame"] [data-component="Rating"][data-part="ItemIndicator"][data-half] {
   filter: none;
 }
 
-.rating-heart [data-component="Rating"][data-part="ItemIndicator"] {
+[data-component="Rating"][data-variant="heart"] [data-component="Rating"][data-part="ItemIndicator"] {
   font-size: 1.5rem;
   color: #e5e7eb;
   transition: color 150ms ease;
 }
 
-[data-theme*="dark"] .rating-heart [data-component="Rating"][data-part="ItemIndicator"] {
+[data-theme*="dark"]
+  [data-component="Rating"][data-variant="heart"]
+  [data-component="Rating"][data-part="ItemIndicator"] {
   color: #374151;
 }
 
-.rating-heart [data-component="Rating"][data-part="ItemIndicator"][data-state="checked"],
-.rating-heart [data-component="Rating"][data-part="ItemIndicator"][data-state="half"] {
+[data-component="Rating"][data-variant="heart"] [data-component="Rating"][data-part="ItemIndicator"][data-highlighted],
+[data-component="Rating"][data-variant="heart"] [data-component="Rating"][data-part="ItemIndicator"][data-half] {
   color: #ef4444; /* red-500 */
 }

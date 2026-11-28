@@ -1,4 +1,4 @@
-import { type SeidrChild, type SeidrElementProps, type SeidrElementTagNameMap, SeidrError } from "@fimbul-works/seidr";
+import { type SeidrChild, type SeidrElementTagNameMap, SeidrError } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_RADIO_GROUP } from "../constants.js";
 import { FormControlLabel, type FormControlLabelProps } from "../form-control/form-control-label.js";
 import type { UseRadioGroupResult } from "./types.js";
@@ -16,8 +16,11 @@ export interface RadioGroupLabelOptions<T extends keyof SeidrElementTagNameMap =
   instance?: UseRadioGroupResult;
 }
 
-export type RadioGroupLabelProps<T extends keyof SeidrElementTagNameMap = "span"> = RadioGroupLabelOptions<T> &
-  SeidrElementProps<T>;
+export type RadioGroupLabelProps<T extends keyof SeidrElementTagNameMap = "span"> = Omit<
+  FormControlLabelProps<T>,
+  "instance" | "as"
+> &
+  RadioGroupLabelOptions<T>;
 
 /**
  * The label that gives the user information on the radio group.
@@ -26,7 +29,7 @@ export function RadioGroupLabel<T extends keyof SeidrElementTagNameMap = "span">
   props: RadioGroupLabelProps<T>,
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
-  const { as = "span" as T, instance: rg, ...rest } = props;
+  const { as = "span" as T, instance: rg, dataComponent = DATA_COMPONENT_RADIO_GROUP, ...rest } = props;
 
   if (!rg) {
     throw new SeidrError("RadioGroupLabel requires an instance coordinator");
@@ -36,8 +39,7 @@ export function RadioGroupLabel<T extends keyof SeidrElementTagNameMap = "span">
     {
       as,
       instance: rg.formControl,
-      ...rg.dataset,
-      dataComponent: DATA_COMPONENT_RADIO_GROUP,
+      dataComponent,
       ...rest,
     } as FormControlLabelProps<T>,
     children,

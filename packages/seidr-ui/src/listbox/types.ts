@@ -1,12 +1,16 @@
 import type {
+  ARIARole,
   DerivedValue,
+  Observable,
   ObservableValue,
+  ReactiveARIAValue,
   ReactiveValue,
   SeidrChild,
   SeidrElementProps,
   SeidrElementTagNameMap,
-  Value,
 } from "@fimbul-works/seidr";
+import type { CollectionListRenderOptions, ReactiveNodeList } from "../utils/collection.js";
+import type { SelectionDataSet } from "../utils/dataset.js";
 
 /** Selection modes supported by Listbox. */
 export type ListboxSelectionMode = "single" | "multiple" | "none";
@@ -14,8 +18,20 @@ export type ListboxSelectionMode = "single" | "multiple" | "none";
 /** Visual orientation of the listbox. */
 export type ListboxOrientation = "vertical" | "horizontal";
 
+/** Supported input value types for Listbox selection state. */
+export type ListboxValueInput = string | string[] | Set<string> | null | undefined;
+
+/**
+ * Callback invoked when Listbox selection changes.
+ * Uses bivariant method syntax so single-select `(v: string | null) => void`,
+ * multi-select `(v: string[]) => void`, and union handlers are all accepted without `any`.
+ */
+export type ListboxChangeHandler = {
+  bivarianceHack(value: string | string[] | null): void;
+}["bivarianceHack"];
+
 /** High-level data item definition for options rendered in Listbox. */
-export interface ListboxItemData<T = any> {
+export interface ListboxItemData<T = unknown> {
   type?: "item";
   value: string;
   label?: SeidrChild;
@@ -26,7 +42,7 @@ export interface ListboxItemData<T = any> {
 }
 
 /** High-level section definition for grouped options rendered in Listbox. */
-export interface ListboxSectionData<T = any> {
+export interface ListboxSectionData<T = unknown> {
   type: "section";
   key: string;
   label: SeidrChild;
@@ -34,10 +50,10 @@ export interface ListboxSectionData<T = any> {
   rawValue?: T;
 }
 
-export type ListboxNode<T = any> = ListboxItemData<T> | ListboxSectionData<T>;
+export type ListboxNode<T = unknown> = ListboxItemData<T> | ListboxSectionData<T>;
 
-/** Alias for backward compatibility */
-export type ListboxOptionItem<T = any> = ListboxItemData<T>;
+/** Alias for backward compatibility. */
+export type ListboxOptionItem<T = unknown> = ListboxItemData<T>;
 
 /** Configuration options for the headless `useListbox` hook. */
 export interface UseListboxOptions {
@@ -51,16 +67,16 @@ export interface UseListboxOptions {
   selectionMode?: ListboxSelectionMode;
 
   /** Controlled selected value(s). */
-  value?: ReactiveValue<string | string[] | Set<string>>;
+  value?: ListboxValueInput | Observable<ListboxValueInput>;
 
   /** Initial selected value(s) for uncontrolled mode. */
-  defaultValue?: string | string[] | Set<string>;
+  defaultValue?: ListboxValueInput;
 
   /** Callback fired when the selection changes. */
-  onChange?: (value: any) => void;
+  onChange?: ListboxChangeHandler;
 
   /** Alias callback fired when the selection changes. */
-  onValueChange?: (value: any) => void;
+  onValueChange?: ListboxChangeHandler;
 
   /** Whether empty selection is disallowed. */
   disallowEmptySelection?: boolean;
@@ -78,13 +94,20 @@ export interface UseListboxOptions {
   shouldFocusOnHover?: boolean;
 
   /**
+   * When `true`, keyboard and pointer navigation updates `highlightedValue` / `activeDescendantId`
+   * without moving DOM focus to option elements (used by Combobox / Search so the `<input>` keeps focus).
+   * @default false
+   */
+  shouldUseVirtualFocus?: boolean;
+
+  /**
    * The axis along which keyboard navigation moves.
    * @default "vertical"
    */
   orientation?: ListboxOrientation;
 
   /** Whether the entire listbox is disabled. */
-  disabled?: boolean | ObservableValue<boolean>;
+  disabled?: ReactiveValue<boolean>;
 
   /** Whether typeahead searching is disabled. */
   disallowTypeAhead?: boolean;
@@ -115,29 +138,35 @@ export interface UseListboxResult {
   /** Whether keyboard navigation wraps at bounds. */
   shouldFocusWrap: boolean;
 
-  /** Whether hover moves focus. */
+  /** Whether hover moves focus/highlight. */
   shouldFocusOnHover: boolean;
+
+  /** Whether navigation uses virtual focus (`aria-activedescendant`) instead of DOM `.focus()`. */
+  shouldUseVirtualFocus: boolean;
 
   /** Whether typeahead is disabled. */
   disallowTypeAhead: boolean;
 
   /** Reactive array of selected string keys. */
-  selectedValues: Value<string[]>;
+  selectedValues: ObservableValue<string[]>;
 
   /** Reactive key of currently highlighted/focused item. */
-  highlightedValue: Value<string | null>;
+  highlightedValue: ObservableValue<string | null>;
 
-  /** Derived boolean indicating whether listbox is disabled. */
-  isDisabled: DerivedValue<boolean>;
+  /** Derived DOM element ID of the currently highlighted option (for `aria-activedescendant`). */
+  activeDescendantId: DerivedValue<string | undefined>;
+
+  /** Static or reactive boolean indicating whether listbox is disabled. */
+  isDisabled: ReactiveValue<boolean>;
 
   /** Check if a specific item is selected. */
-  isSelected: (value: string) => DerivedValue<boolean>;
+  isSelected: (value: string) => ReactiveValue<boolean>;
 
   /** Check if a specific item is highlighted. */
   isHighlighted: (value: string) => DerivedValue<boolean>;
 
-  /** Get the roving tab index for an item. */
-  getItemTabIndex: (value: string, isItemDisabled: () => boolean) => DerivedValue<number>;
+  /** Get the roving tab index for an item (returns `undefined` under virtual focus). */
+  getItemTabIndex: (value: string, itemDisabled: ReactiveValue<boolean>) => ReactiveValue<number | undefined>;
 
   /** Toggle or select a specific item value. */
   toggleOrSelect: (value: string) => void;
@@ -154,15 +183,15 @@ export interface UseListboxResult {
   /** Keydown handler to attach directly to an item option. */
   handleItemKeyDown: (e: KeyboardEvent, value: string) => void;
 
-  /** Focus handler for the root element to focus the active item. */
+  /** Focus handler for the root element to focus or highlight the active item. */
   handleRootFocus: (e: FocusEvent) => void;
 }
 
 /** Options for configuring an individual listbox item state. */
 export interface UseListboxItemOptions {
   value: string;
-  disabled?: boolean | ObservableValue<boolean>;
-  textValue?: string;
+  disabled?: ReactiveValue<boolean>;
+  textValue?: ReactiveValue<string | undefined>;
   id?: string;
 }
 
@@ -170,12 +199,14 @@ export interface UseListboxItemOptions {
 export interface UseListboxItemResult {
   id: string;
   value: string;
-  isSelected: DerivedValue<boolean>;
+  textValue?: ReactiveValue<string | undefined>;
+  isSelected: ReactiveValue<boolean>;
   isHighlighted: DerivedValue<boolean>;
-  isDisabled: DerivedValue<boolean>;
-  tabIndex: DerivedValue<number>;
-  labelId: Value<string | undefined>;
-  descriptionId: Value<string | undefined>;
+  isDisabled: ReactiveValue<boolean>;
+  tabIndex: ReactiveValue<number | undefined>;
+  dataset: SelectionDataSet;
+  labelId: ObservableValue<string | undefined>;
+  descriptionId: ObservableValue<string | undefined>;
   registerLabelId: (id: string) => () => void;
   registerDescriptionId: (id: string) => () => void;
   listbox: UseListboxResult;
@@ -189,7 +220,7 @@ export interface ListboxRootOptions<T extends keyof SeidrElementTagNameMap = "ul
   as?: T;
   instance?: UseListboxResult;
   dataComponent?: string;
-  role?: string;
+  role?: ReactiveARIAValue<ARIARole>;
   onfocusin?: (e: FocusEvent) => void;
 }
 
@@ -201,13 +232,10 @@ export interface ListboxItemOptions<T extends keyof SeidrElementTagNameMap = "li
   instance?: UseListboxItemResult;
   listbox?: UseListboxResult;
   value: string;
-  disabled?: boolean | ObservableValue<boolean>;
-  textValue?: string;
+  disabled?: ReactiveValue<boolean>;
+  textValue?: ReactiveValue<string | undefined>;
   dataComponent?: string;
-  role?: string;
-  ariaLabel?: string;
-  ariaLabelledBy?: string;
-  ariaDescribedBy?: string;
+  role?: ReactiveARIAValue<ARIARole>;
   label?: SeidrChild;
   description?: SeidrChild;
   indicator?: SeidrChild;
@@ -237,7 +265,7 @@ export type ListboxItemDescriptionProps<T extends keyof SeidrElementTagNameMap =
 export interface ListboxItemIndicatorOptions<T extends keyof SeidrElementTagNameMap = "div"> {
   as?: T;
   instance?: UseListboxItemResult;
-  forceMount?: boolean;
+  forceMount?: ReactiveValue<boolean>;
   dataComponent?: string;
 }
 
@@ -247,7 +275,7 @@ export type ListboxItemIndicatorProps<T extends keyof SeidrElementTagNameMap = "
 export interface ListboxSectionOptions<T extends keyof SeidrElementTagNameMap = "li"> {
   as?: T;
   dataComponent?: string;
-  role?: string;
+  role?: ReactiveARIAValue<ARIARole>;
 }
 
 export type ListboxSectionProps<T extends keyof SeidrElementTagNameMap = "li"> = ListboxSectionOptions<T> &
@@ -256,7 +284,7 @@ export type ListboxSectionProps<T extends keyof SeidrElementTagNameMap = "li"> =
 export interface ListboxSectionLabelOptions<T extends keyof SeidrElementTagNameMap = "span"> {
   as?: T;
   dataComponent?: string;
-  role?: string;
+  role?: ReactiveARIAValue<ARIARole>;
 }
 
 export type ListboxSectionLabelProps<T extends keyof SeidrElementTagNameMap = "span"> = ListboxSectionLabelOptions<T> &
@@ -303,12 +331,12 @@ export interface ListboxBoundItemHelpers {
 
 export interface ListboxItemInstance extends UseListboxItemResult, ListboxBoundItemHelpers {}
 
-export interface ListboxListRenderOptions {
-  renderItem?: (itemValue: Value<ListboxItemData>, key: string, item: ListboxItemInstance) => SeidrChild;
-  renderSection?: (sectionValue: Value<ListboxSectionData>, key: string) => SeidrChild;
-  indicator?: SeidrChild;
-  itemProps?: Record<string, any>;
-}
+export type ListboxListRenderOptions<T = unknown> = CollectionListRenderOptions<
+  ListboxItemData<T>,
+  ListboxSectionData<T>,
+  ListboxItemInstance,
+  Omit<ListboxItemProps, "instance" | "value">
+>;
 
 /** Tier 2 Coordinator instance returned by `createListbox`. */
 export interface ListboxInstance extends UseListboxResult {
@@ -324,21 +352,6 @@ export interface ListboxInstance extends UseListboxResult {
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
-  ItemLabel: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: Omit<ListboxItemLabelProps<T>, "instance"> & { instance?: UseListboxItemResult },
-    children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
-
-  ItemDescription: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: Omit<ListboxItemDescriptionProps<T>, "instance"> & { instance?: UseListboxItemResult },
-    children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
-
-  ItemIndicator: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: Omit<ListboxItemIndicatorProps<T>, "instance"> & { instance?: UseListboxItemResult },
-    children?: SeidrChild,
-  ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
-
   Section: <T extends keyof SeidrElementTagNameMap = "li">(
     props?: ListboxSectionProps<T>,
     children?: SeidrChild,
@@ -349,15 +362,16 @@ export interface ListboxInstance extends UseListboxResult {
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
-  List: (items: ReactiveValue<ListboxNode[]>, options?: ListboxListRenderOptions) => SeidrChild;
+  List: (items: ReactiveNodeList<ListboxNode>, options?: ListboxListRenderOptions) => SeidrChild;
 }
 
 /** Tier 1 All-in-One Component Props. */
 export interface ListboxOptions<T extends keyof SeidrElementTagNameMap = "ul"> extends UseListboxOptions {
   as?: T;
-  items?: ReactiveValue<ListboxNode[]>;
+  items?: ReactiveNodeList<ListboxNode>;
+  children?: SeidrChild;
   rootProps?: Omit<ListboxRootProps<T>, "instance" | "as">;
-  itemProps?: Record<string, any>;
+  itemProps?: Omit<ListboxItemProps, "instance" | "value">;
   indicator?: SeidrChild;
 }
 

@@ -1,10 +1,4 @@
-import type {
-  DerivedValue,
-  ReactiveValue,
-  SeidrChild,
-  SeidrElementProps,
-  SeidrElementTagNameMap,
-} from "@fimbul-works/seidr";
+import type { DerivedValue, ReactiveValue, SeidrChild, SeidrElementTagNameMap } from "@fimbul-works/seidr";
 import { SeidrError } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_SEGMENTED_CONTROL, DATA_PART_ITEM_INDICATOR } from "../constants.js";
 import {
@@ -33,8 +27,11 @@ export interface SegmentedControlItemIndicatorOptions<T extends keyof SeidrEleme
   forceMount?: ReactiveValue<boolean>;
 }
 
-export type SegmentedControlItemIndicatorProps<T extends keyof SeidrElementTagNameMap = "div"> =
-  SegmentedControlItemIndicatorOptions<T> & SeidrElementProps<T>;
+export type SegmentedControlItemIndicatorProps<T extends keyof SeidrElementTagNameMap = "div"> = Omit<
+  RadioGroupItemIndicatorProps<T>,
+  "instance" | "as" | "forceMount"
+> &
+  SegmentedControlItemIndicatorOptions<T>;
 
 /**
  * The visual indicator rendered when the segment item is in a checked state.
@@ -43,7 +40,13 @@ export function SegmentedControlItemIndicator<T extends keyof SeidrElementTagNam
   props: SegmentedControlItemIndicatorProps<T>,
   children?: SeidrChild,
 ): DerivedValue<SeidrElementTagNameMap[T] | null> {
-  const { as = "div" as T, instance: item, ...rest } = props;
+  const {
+    as = "div" as T,
+    instance: item,
+    dataComponent = DATA_COMPONENT_SEGMENTED_CONTROL,
+    dataPart = DATA_PART_ITEM_INDICATOR,
+    ...rest
+  } = props;
 
   if (!item) {
     throw new SeidrError("SegmentedControlItemIndicator requires an instance coordinator");
@@ -53,8 +56,8 @@ export function SegmentedControlItemIndicator<T extends keyof SeidrElementTagNam
     {
       as,
       instance: item,
-      dataComponent: DATA_COMPONENT_SEGMENTED_CONTROL,
-      dataPart: DATA_PART_ITEM_INDICATOR,
+      dataComponent,
+      dataPart,
       ...rest,
     } as RadioGroupItemIndicatorProps<T>,
     children,

@@ -25,10 +25,20 @@ export interface RadioGroupItemLabelOptions<T extends keyof SeidrElementTagNameM
    * The id of the input that this label is associated with.
    */
   htmlFor?: ReactiveValue<string>;
+
+  /**
+   * Component identifier override for delegating components.
+   */
+  dataComponent?: string;
+
+  /**
+   * Part identifier override.
+   */
+  dataPart?: string;
 }
 
 export type RadioGroupItemLabelProps<T extends keyof SeidrElementTagNameMap = "label"> = RadioGroupItemLabelOptions<T> &
-  SeidrElementProps<T>;
+  Omit<SeidrElementProps<T>, keyof RadioGroupItemLabelOptions<T>>;
 
 /**
  * The accessible label associated with an individual radio option.
@@ -37,7 +47,15 @@ export function RadioGroupItemLabel<T extends keyof SeidrElementTagNameMap = "la
   props: RadioGroupItemLabelProps<T>,
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
-  const { as = "label" as T, instance: item, id, htmlFor, ...rest } = props;
+  const {
+    as = "label" as T,
+    instance: item,
+    id,
+    htmlFor,
+    dataComponent = DATA_COMPONENT_RADIO_GROUP,
+    dataPart = DATA_PART_ITEM_LABEL,
+    ...rest
+  } = props;
 
   if (!item) {
     throw new SeidrError("RadioGroupItemLabel requires an instance coordinator");
@@ -46,13 +64,13 @@ export function RadioGroupItemLabel<T extends keyof SeidrElementTagNameMap = "la
   const effectiveHtmlFor = as === "label" ? (htmlFor ?? item.inputId) : undefined;
 
   return $(
-    as as T,
+    as,
     {
       id: id ?? item.labelId,
       htmlFor: effectiveHtmlFor,
       ...item.dataset,
-      dataComponent: DATA_COMPONENT_RADIO_GROUP,
-      dataPart: DATA_PART_ITEM_LABEL,
+      dataComponent,
+      dataPart,
       ...rest,
     } as SeidrElementProps<T>,
     children,

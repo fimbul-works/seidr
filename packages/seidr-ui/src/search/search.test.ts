@@ -2,6 +2,7 @@ import { createComponent, createValue, mount, type SeidrChild } from "@fimbul-wo
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import type { ValidationState } from "../form-control/types.js";
 import { createSearch, Search } from "./index.js";
 
 describeDualMode("Search", ({ getDocument, isSSR }) => {
@@ -11,6 +12,7 @@ describeDualMode("Search", ({ getDocument, isSSR }) => {
   afterEach(() => {
     unmount?.();
     target?.remove();
+    vi.useRealTimers();
   });
 
   const setup = (factory: () => SeidrChild) => {
@@ -52,35 +54,78 @@ describeDualMode("Search", ({ getDocument, isSSR }) => {
     expect(indicatorEl).not.toBeNull();
   });
 
-  it("supports fine-grained composition via createSearch (Tier 2)", () => {
+  it("integrates FormControl for description, errorMessage, and validationState without crashing", () => {
     const root = setup(() => {
-      const search = createSearch({
-        id: "custom-search",
-        defaultValue: "opt-1",
-        options: [{ value: "opt-1", label: "Option 1" }],
+      const validationState = createValue<ValidationState | undefined>("invalid");
+      return Search({
+        id: "fc-search",
+        label: "Search Repo",
+        description: "Find a repository by name.",
+        errorMessage: "Please select a repository.",
+        validationState,
+        options: [{ value: "seidr", label: "Seidr" }],
       });
-
-      const item1 = search.createItem({ value: "opt-1" });
-
-      return search.Root({}, [
-        search.Label({}, "Custom Search"),
-        search.Control({}, [search.Input(), search.Trigger({}, [search.Indicator({ loadingComponent: "..." }, "🔍")])]),
-        search.Content({}, [
-          search.Listbox({}, [
-            item1.Root({}, [item1.Label({}, "Option 1")]),
-            search.NoResult({}, "No matching options found"),
-          ]),
-        ]),
-        search.HiddenSelect(),
-      ]);
     });
 
-    const rootEl = root.querySelector("[data-part='Root']");
-    expect(rootEl).not.toBeNull();
-    expect(rootEl?.getAttribute("data-component")).toBe("Search");
-
     const inputEl = root.querySelector("[data-part='Input']") as HTMLInputElement;
-    expect(inputEl.value).toBe("Option 1");
+    const descEl = root.querySelector("[data-part='Description']") as HTMLElement;
+    const errEl = root.querySelector("[data-part='ErrorMessage']") as HTMLElement;
+
+    expect(descEl).not.toBeNull();
+    expect(descEl.getAttribute("data-component")).toBe("Search");
+    expect(errEl).not.toBeNull();
+    expect(errEl.getAttribute("data-component")).toBe("Search");
+    expect(inputEl.getAttribute("aria-invalid")).toBe("true");
+    expect(inputEl.getAttribute("aria-describedby")).toBe("fc-search-description fc-search-error-message");
+  });
+
+  it("supports fine-grained composition via createSearch (Tier 2) including Portal", () => {
+    const portalHost = getDocument().createElement("div");
+    getDocument().body.appendChild(portalHost);
+
+    try {
+      const root = setup(() => {
+        const search = createSearch({
+          id: "custom-search",
+          defaultValue: "opt-1",
+          options: [{ value: "opt-1", label: "Option 1" }],
+        });
+
+        const item1 = search.createItem({ value: "opt-1" });
+
+        return search.Root({}, [
+          search.Label({}, "Custom Search"),
+          search.Control({}, [
+            search.Input(),
+            search.Trigger({}, [search.Indicator({ loadingComponent: "..." }, "🔍")]),
+          ]),
+          search.Portal(
+            { target: portalHost },
+            search.Content({}, [
+              search.Listbox({}, [item1.Root({}, [item1.Label({}, "Option 1")])]),
+              search.NoResult({}, "No matching options found"),
+            ]),
+          ),
+          search.HiddenSelect(),
+        ]);
+      });
+
+      const rootEl = root.querySelector("[data-part='Root']");
+      expect(rootEl).not.toBeNull();
+      expect(rootEl?.getAttribute("data-component")).toBe("Search");
+
+      const inputEl = root.querySelector("[data-part='Input']") as HTMLInputElement;
+      expect(inputEl.value).toBe("Option 1");
+
+      if (!isSSR) {
+        const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
+        triggerEl.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, cancelable: true }));
+        expect(root.querySelector("[data-part='Content']")).toBeNull();
+        expect(portalHost.querySelector("[data-part='Content']")).not.toBeNull();
+      }
+    } finally {
+      portalHost.remove();
+    }
   });
 
   it("triggers debounced onInputChange callback and toggles loading indicator", async () => {
@@ -131,16 +176,131 @@ describeDualMode("Search", ({ getDocument, isSSR }) => {
 
     expect(indicatorEl.hasAttribute("data-loading")).toBe(false);
     expect(indicatorEl.textContent).toContain("🔍");
-
-    vi.useRealTimers();
   });
 
-  it("displays NoResult when options are empty", () => {
+  it("prevents async race conditions with monotonic sequence counter and cancels debounce on item select", async () => {
+    if (isSSR) return;
+
+    vi.useFakeTimers();
+    const resolvers: Array<() => void> = [];
+    const asyncQuery = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolvers.push(resolve);
+        }),
+    );
+
+    const root = setup(() =>
+      Search({
+        id: "race-search",
+        debounceOptionsMillisecond: 100,
+        onInputChange: asyncQuery,
+        loadingIndicator: "Loading...",
+        indicator: "🔍",
+        options: [
+          { value: "alpha", label: "Alpha" },
+          { value: "beta", label: "Beta" },
+        ],
+      }),
+    );
+
+    const inputEl = root.querySelector("[data-part='Input']") as HTMLInputElement;
+    const indicatorEl = root.querySelector("[data-part='Indicator']") as HTMLElement;
+
+    // Query 1 fires
+    inputEl.value = "a";
+    inputEl.dispatchEvent(new Event("input", { bubbles: true }));
+    vi.advanceTimersByTime(100);
+    expect(asyncQuery).toHaveBeenCalledTimes(1);
+    expect(indicatorEl.hasAttribute("data-loading")).toBe(true);
+
+    // Query 2 fires before Query 1 resolves
+    inputEl.value = "al";
+    inputEl.dispatchEvent(new Event("input", { bubbles: true }));
+    vi.advanceTimersByTime(100);
+    expect(asyncQuery).toHaveBeenCalledTimes(2);
+    expect(indicatorEl.hasAttribute("data-loading")).toBe(true);
+
+    // Stale Query 1 resolves first: loading MUST stay true because Query 2 is still in flight
+    resolvers[0]!();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(indicatorEl.hasAttribute("data-loading")).toBe(true);
+
+    // Query 2 resolves: loading clears
+    resolvers[1]!();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(indicatorEl.hasAttribute("data-loading")).toBe(false);
+
+    // Start a debounced Query 3, then select an item before timer fires
+    inputEl.value = "b";
+    inputEl.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(indicatorEl.hasAttribute("data-loading")).toBe(true);
+
+    const items = root.querySelectorAll<HTMLElement>("[data-part='Item']");
+    expect(items.length).toBe(2);
+    items[1]?.click();
+
+    // Pending debounce timer is cancelled and loading immediately resets without firing another fetch
+    expect(indicatorEl.hasAttribute("data-loading")).toBe(false);
+    expect(inputEl.value).toBe("Beta");
+    vi.advanceTimersByTime(200);
+    expect(asyncQuery).toHaveBeenCalledTimes(2);
+  });
+
+  it("preserves search input on blur by default (noResetInputOnBlur = true)", () => {
+    if (isSSR) return;
+
+    const root = setup(() =>
+      Search({
+        id: "blur-search",
+        options: [{ value: "a", label: "Alpha" }],
+      }),
+    );
+
+    const inputEl = root.querySelector("[data-part='Input']") as HTMLInputElement;
+    inputEl.value = "my query";
+    inputEl.dispatchEvent(new Event("input", { bubbles: true }));
+    inputEl.dispatchEvent(new FocusEvent("blur", { bubbles: true }));
+
+    expect(inputEl.value).toBe("my query");
+  });
+
+  it("separates Search indicator from ItemIndicator via indicator and itemIndicator props", () => {
+    if (isSSR) return;
+
+    const root = setup(() =>
+      Search({
+        id: "indicators-search",
+        defaultValue: "a",
+        indicator: "🔍",
+        itemIndicator: "✓",
+        options: [
+          { value: "a", label: "Alpha" },
+          { value: "b", label: "Beta" },
+        ],
+      }),
+    );
+
+    const searchIndicator = root.querySelector("[data-part='Indicator']") as HTMLElement;
+    expect(searchIndicator.textContent).toBe("🔍");
+
+    const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
+    triggerEl.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, cancelable: true }));
+
+    const itemIndicator = root.querySelector("[data-part='ItemIndicator']") as HTMLElement;
+    expect(itemIndicator).not.toBeNull();
+    expect(itemIndicator.textContent).toBe("✓");
+  });
+
+  it("displays NoResult as a valid sibling of Listbox inside Content when options are empty", () => {
     if (isSSR) return;
 
     const root = setup(() =>
       Search({
         id: "empty-search",
+        label: "Empty Search",
         noResult: "No items match your query",
         options: [],
       }),
@@ -149,18 +309,25 @@ describeDualMode("Search", ({ getDocument, isSSR }) => {
     const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
     triggerEl.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, cancelable: true }));
 
+    const contentEl = root.querySelector("[data-part='Content']") as HTMLElement;
+    const listboxEl = root.querySelector("[data-part='Listbox']") as HTMLElement;
     const noResultEl = root.querySelector("[data-part='NoResult']") as HTMLElement;
+
     expect(noResultEl).not.toBeNull();
     expect(noResultEl.textContent).toBe("No items match your query");
+    // NoResult must NOT be nested inside <ul role="listbox">
+    expect(listboxEl.contains(noResultEl)).toBe(false);
+    expect(noResultEl.parentElement).toBe(contentEl);
   });
 
-  it("passes axe accessibility checks", async () => {
+  it("passes axe accessibility checks (closed and open with NoResult)", async () => {
     if (isSSR) return;
 
     const root = setup(() =>
       Search({
         id: "a11y-search",
         label: "Accessible Search",
+        noResult: "No matches",
         options: [
           { value: "1", label: "Option 1" },
           { value: "2", label: "Option 2" },

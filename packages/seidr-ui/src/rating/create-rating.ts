@@ -5,6 +5,8 @@ import {
   type SeidrElementProps,
   type SeidrElementTagNameMap,
 } from "@fimbul-works/seidr";
+import { DATA_PART_HIDDEN_INPUT } from "../constants.js";
+import { mapReactive } from "../utils/reactive.js";
 import { RatingDescription } from "./rating-description.js";
 import { RatingErrorMessage } from "./rating-error-message.js";
 import { RatingItem } from "./rating-item.js";
@@ -14,7 +16,7 @@ import { RatingRoot } from "./rating-root.js";
 import type {
   RatingDescriptionProps,
   RatingErrorMessageProps,
-  RatingHiddenInputOptions,
+  RatingHiddenInputProps,
   RatingInstance,
   RatingItemIndicatorProps,
   RatingItemProps,
@@ -32,49 +34,58 @@ export function createRating(options: UseRatingOptions = {}): RatingInstance {
   const rating = useRating(options);
 
   const Root = <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: RatingRootProps<T>,
+    props?: Omit<RatingRootProps<T>, "instance">,
     children?: SeidrChild,
-  ): SeidrElementTagNameMap[T] => RatingRoot<T>({ instance: rating, ...props } as RatingRootProps<T>, children);
+  ): SeidrElementTagNameMap[T] => RatingRoot<T>({ ...props, instance: rating } as RatingRootProps<T>, children);
 
   const Label = <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: RatingLabelProps<T>,
+    props?: Omit<RatingLabelProps<T>, "instance">,
     children?: SeidrChild,
-  ): SeidrElementTagNameMap[T] => RatingLabel<T>({ instance: rating, ...props } as RatingLabelProps<T>, children);
+  ): SeidrElementTagNameMap[T] => RatingLabel<T>({ ...props, instance: rating } as RatingLabelProps<T>, children);
 
   const Item = <T extends keyof SeidrElementTagNameMap = "span">(
-    props: RatingItemProps<T>,
+    props: Omit<RatingItemProps<T>, "instance">,
     children?: SeidrChild,
-  ): SeidrElementTagNameMap[T] => RatingItem<T>({ instance: rating, ...props } as RatingItemProps<T>, children);
+  ): SeidrElementTagNameMap[T] => RatingItem<T>({ ...props, instance: rating } as RatingItemProps<T>, children);
 
   const ItemIndicator = <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: RatingItemIndicatorProps<T>,
+    props?: Omit<RatingItemIndicatorProps<T>, "instance">,
     children?: SeidrChild,
   ): SeidrElementTagNameMap[T] =>
-    RatingItemIndicator<T>({ instance: rating, ...props } as RatingItemIndicatorProps<T>, children);
+    RatingItemIndicator<T>({ ...props, instance: rating } as RatingItemIndicatorProps<T>, children);
 
   const Description = <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: RatingDescriptionProps<T>,
+    props?: Omit<RatingDescriptionProps<T>, "instance">,
     children?: SeidrChild,
   ): SeidrElementTagNameMap[T] =>
-    RatingDescription<T>({ instance: rating, ...props } as RatingDescriptionProps<T>, children);
+    RatingDescription<T>({ ...props, instance: rating } as RatingDescriptionProps<T>, children);
 
   const ErrorMessage = <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: RatingErrorMessageProps<T>,
+    props?: Omit<RatingErrorMessageProps<T>, "instance">,
     children?: SeidrChild,
   ): DerivedValue<SeidrElementTagNameMap[T] | null> =>
-    RatingErrorMessage<T>({ instance: rating, ...props } as RatingErrorMessageProps<T>, children);
+    RatingErrorMessage<T>({ ...props, instance: rating } as RatingErrorMessageProps<T>, children);
 
-  const HiddenInput = (props?: RatingHiddenInputOptions): SeidrElementTagNameMap["input"] => {
+  const HiddenInput = (props?: Omit<RatingHiddenInputProps, "instance">): SeidrElementTagNameMap["input"] => {
+    const {
+      instance: _ignored,
+      dataComponent,
+      dataPart = DATA_PART_HIDDEN_INPUT,
+      ...rest
+    } = (props ?? {}) as RatingHiddenInputProps;
+
     return $("input", {
       type: "hidden",
       name: rating.formControl.name,
-      value: rating.value.as((v) => String(v)),
+      value: mapReactive(rating.value, String),
       disabled: rating.isDisabled,
+      readOnly: rating.isReadOnly,
       required: rating.formControl.isRequired,
-      "aria-hidden": "true",
-      tabindex: -1,
-      style: { display: "none" },
-      ...props,
+      ariaHidden: "true",
+      tabIndex: -1,
+      dataComponent: dataComponent ?? rating.dataComponent,
+      dataPart,
+      ...rest,
     } as SeidrElementProps<"input">);
   };
 

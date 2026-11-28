@@ -1,4 +1,16 @@
-import { createComponent, isValue, List, type ReactiveValue, type SeidrChild } from "@fimbul-works/seidr";
+import { isUndef } from "@fimbul-works/hvat";
+import {
+  $,
+  createComponent,
+  isObservable,
+  List,
+  type ReactiveValue,
+  type SeidrChild,
+  Show,
+  unwrapValue,
+  wrapValue,
+} from "@fimbul-works/seidr";
+import { combineReactive } from "../utils/reactive.js";
 import { createRadioGroup } from "./create-radio-group.js";
 import type { RadioGroupDescriptionProps } from "./radio-group-description.js";
 import type { RadioGroupErrorMessageProps } from "./radio-group-error-message.js";
@@ -23,24 +35,24 @@ export interface RadioGroupProps extends UseRadioGroupOptions {
   items?: ReactiveValue<RadioGroupItemDescriptor[]>;
 
   /** Props passed to RadioGroup.Root. */
-  rootProps?: RadioGroupRootProps;
+  rootProps?: Omit<RadioGroupRootProps, "instance">;
 
   /** Props passed to RadioGroup.Label. */
-  labelProps?: RadioGroupLabelProps;
+  labelProps?: Omit<RadioGroupLabelProps, "instance">;
 
   /** Props passed to RadioGroup.Description. */
-  descriptionProps?: RadioGroupDescriptionProps;
+  descriptionProps?: Omit<RadioGroupDescriptionProps, "instance">;
 
   /** Props passed to RadioGroup.ErrorMessage. */
-  errorMessageProps?: RadioGroupErrorMessageProps;
+  errorMessageProps?: Omit<RadioGroupErrorMessageProps, "instance">;
 }
 
 /**
  * Unified all-in-one RadioGroup factory function.
  * Creates an accessible radio group with full WAI-ARIA and form-control integration in one call.
- * Supports static item arrays, reactive observable arrays (dynamic radio groups), or custom children.
+ * Supports static item arrays or reactive observable arrays (dynamic radio groups).
  */
-export const RadioGroup = createComponent((props: RadioGroupProps = {}, children?: SeidrChild) => {
+export const RadioGroup = createComponent((props: RadioGroupProps = {}) => {
   const {
     className,
     label,
@@ -56,23 +68,61 @@ export const RadioGroup = createComponent((props: RadioGroupProps = {}, children
 
   const rg = createRadioGroup(radioGroupOptions);
 
-  const itemElements: SeidrChild =
-    children !== undefined
-      ? children
-      : isValue<RadioGroupItemDescriptor[]>(items)
-        ? List(
-            items,
-            (item) => item.value,
-            (itemVal) => rg.Item(itemVal()),
-          )
-        : (items?.map((item) => rg.Item(item)) ?? []);
+  const itemElements: SeidrChild = isObservable<RadioGroupItemDescriptor[]>(items)
+    ? List(
+        items,
+        (item) => item.value,
+        (itemVal) => {
+          const initial = itemVal();
+          const itemDisabled = combineReactive([itemVal, initial.disabled], () =>
+            Boolean(unwrapValue(itemVal().disabled)),
+          );
+          const itemInst = rg.createItem({
+            value: initial.value,
+            disabled: itemDisabled,
+            id: initial.id,
+          });
+
+          const hasLabel = combineReactive([itemVal, initial.label], () => !isUndef(unwrapValue(itemVal().label)));
+          const labelChild = combineReactive([itemVal, initial.label], () => unwrapValue(itemVal().label) ?? null);
+          const hasDesc = combineReactive(
+            [itemVal, initial.description],
+            () => !isUndef(unwrapValue(itemVal().description)),
+          );
+          const descChild = combineReactive(
+            [itemVal, initial.description],
+            () => unwrapValue(itemVal().description) ?? null,
+          );
+          const indicatorChild = combineReactive(
+            [itemVal, initial.indicator],
+            () => unwrapValue(itemVal().indicator) ?? null,
+          );
+
+          const labelEl = Show(wrapValue(hasLabel), () => itemInst.Label(initial.labelProps, labelChild));
+          const descEl = Show(wrapValue(hasDesc), () => itemInst.Description(initial.descriptionProps, descChild));
+
+          const hasTextWrapper = Boolean(
+            initial.contentProps || (!isUndef(initial.label) && !isUndef(initial.description)),
+          );
+          const textContent: SeidrChild = hasTextWrapper
+            ? $("div", { ...(initial.contentProps ?? {}) }, [labelEl, descEl])
+            : [labelEl, descEl];
+
+          return itemInst.Root(initial.itemProps, [
+            itemInst.Input(initial.inputProps),
+            itemInst.Control(initial.controlProps, [itemInst.Indicator(initial.indicatorProps, indicatorChild)]),
+            textContent,
+          ]);
+        },
+      )
+    : (items?.map((item) => rg.Item({ ...item })) ?? []);
 
   const renderedItems = Array.isArray(itemElements) ? itemElements : [itemElements];
 
-  return rg.Root({ className, ...rootProps } as RadioGroupRootProps, [
-    label ? rg.Label(labelProps, label) : null,
-    description ? rg.Description(descriptionProps, description) : null,
-    errorMessage ? rg.ErrorMessage(errorMessageProps, errorMessage) : null,
+  return rg.Root({ className, ...rootProps }, [
+    !isUndef(label) ? rg.Label(labelProps, label) : null,
+    !isUndef(description) ? rg.Description(descriptionProps, description) : null,
+    !isUndef(errorMessage) ? rg.ErrorMessage(errorMessageProps, errorMessage) : null,
     ...renderedItems,
   ]);
 }, "RadioGroup");

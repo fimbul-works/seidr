@@ -1,8 +1,22 @@
 import { isUndef } from "@fimbul-works/hvat";
-import { $, List, type ReactiveValue, type SeidrChild, type Value, wrapValue } from "@fimbul-works/seidr";
-import { SegmentedControlDescription } from "./segmented-control-description.js";
-import { SegmentedControlErrorMessage } from "./segmented-control-error-message.js";
-import { SegmentedControlIndicator } from "./segmented-control-indicator.js";
+import {
+  $,
+  isObservable,
+  List,
+  type ReactiveValue,
+  type SeidrChild,
+  type SeidrElementTagNameMap,
+  Show,
+  unwrapValue,
+  wrapValue,
+} from "@fimbul-works/seidr";
+import { combineReactive } from "../utils/reactive.js";
+import { SegmentedControlDescription, type SegmentedControlDescriptionProps } from "./segmented-control-description.js";
+import {
+  SegmentedControlErrorMessage,
+  type SegmentedControlErrorMessageProps,
+} from "./segmented-control-error-message.js";
+import { SegmentedControlIndicator, type SegmentedControlIndicatorProps } from "./segmented-control-indicator.js";
 import { SegmentedControlItem, type SegmentedControlItemProps } from "./segmented-control-item.js";
 import {
   SegmentedControlItemControl,
@@ -18,11 +32,12 @@ import {
 } from "./segmented-control-item-indicator.js";
 import { SegmentedControlItemInput, type SegmentedControlItemInputProps } from "./segmented-control-item-input.js";
 import { SegmentedControlItemLabel, type SegmentedControlItemLabelProps } from "./segmented-control-item-label.js";
-import { SegmentedControlLabel } from "./segmented-control-label.js";
-import { SegmentedControlRoot } from "./segmented-control-root.js";
+import { SegmentedControlLabel, type SegmentedControlLabelProps } from "./segmented-control-label.js";
+import { SegmentedControlRoot, type SegmentedControlRootProps } from "./segmented-control-root.js";
 import type {
   SegmentedControlInstance,
   SegmentedControlItemDescriptor,
+  SegmentedControlItemHelperProps,
   SegmentedControlItemInstance,
   SegmentedControlListRenderOptions,
   UseSegmentedControlItemOptions,
@@ -40,23 +55,46 @@ export function createSegmentedControl(options: UseSegmentedControlOptions = {})
   const createItem = (itemOptions: UseSegmentedControlItemOptions): SegmentedControlItemInstance => {
     const itemInstance = useSegmentedControlItem(instance, itemOptions);
 
-    const Root = (props: SegmentedControlItemProps<any> = {}, children?: SeidrChild) =>
-      SegmentedControlItem({ instance: itemInstance, ...props }, children);
+    const Root = <T extends keyof SeidrElementTagNameMap = "div">(
+      props?: Omit<SegmentedControlItemProps<T>, "instance">,
+      children?: SeidrChild,
+    ) => SegmentedControlItem<T>({ instance: itemInstance, ...props } as SegmentedControlItemProps<T>, children);
 
-    const Input = (props: SegmentedControlItemInputProps = {}) =>
+    const Input = (props?: Omit<SegmentedControlItemInputProps, "instance">) =>
       SegmentedControlItemInput({ instance: itemInstance, ...props });
 
-    const Control = (props: SegmentedControlItemControlProps<any> = {}, children?: SeidrChild) =>
-      SegmentedControlItemControl({ instance: itemInstance, ...props }, children);
+    const Control = <T extends keyof SeidrElementTagNameMap = "div">(
+      props?: Omit<SegmentedControlItemControlProps<T>, "instance">,
+      children?: SeidrChild,
+    ) =>
+      SegmentedControlItemControl<T>(
+        { instance: itemInstance, ...props } as SegmentedControlItemControlProps<T>,
+        children,
+      );
 
-    const Indicator = (props: SegmentedControlItemIndicatorProps<any> = {}, children?: SeidrChild) =>
-      SegmentedControlItemIndicator({ instance: itemInstance, ...props }, children);
+    const Indicator = <T extends keyof SeidrElementTagNameMap = "div">(
+      props?: Omit<SegmentedControlItemIndicatorProps<T>, "instance">,
+      children?: SeidrChild,
+    ) =>
+      SegmentedControlItemIndicator<T>(
+        { instance: itemInstance, ...props } as SegmentedControlItemIndicatorProps<T>,
+        children,
+      );
 
-    const Label = (props: SegmentedControlItemLabelProps<any> = {}, children?: SeidrChild) =>
-      SegmentedControlItemLabel({ instance: itemInstance, ...props }, children);
+    const Label = <T extends keyof SeidrElementTagNameMap = "label">(
+      props?: Omit<SegmentedControlItemLabelProps<T>, "instance">,
+      children?: SeidrChild,
+    ) =>
+      SegmentedControlItemLabel<T>({ instance: itemInstance, ...props } as SegmentedControlItemLabelProps<T>, children);
 
-    const Description = (props: SegmentedControlItemDescriptionProps<any> = {}, children?: SeidrChild) =>
-      SegmentedControlItemDescription({ instance: itemInstance, ...props }, children);
+    const Description = <T extends keyof SeidrElementTagNameMap = "span">(
+      props?: Omit<SegmentedControlItemDescriptionProps<T>, "instance">,
+      children?: SeidrChild,
+    ) =>
+      SegmentedControlItemDescription<T>(
+        { instance: itemInstance, ...props } as SegmentedControlItemDescriptionProps<T>,
+        children,
+      );
 
     return {
       ...itemInstance,
@@ -75,7 +113,10 @@ export function createSegmentedControl(options: UseSegmentedControlOptions = {})
     };
   };
 
-  const Item = (itemOptionsOrProps: SegmentedControlItemDescriptor & Record<string, any>, children?: SeidrChild) => {
+  const Item = <T extends keyof SeidrElementTagNameMap = "div">(
+    itemOptionsOrProps: SegmentedControlItemHelperProps<T>,
+    children?: SeidrChild,
+  ): SeidrElementTagNameMap[T] => {
     const {
       value,
       disabled,
@@ -97,14 +138,19 @@ export function createSegmentedControl(options: UseSegmentedControlOptions = {})
     const itemInstance = useSegmentedControlItem(instance, { value, disabled, id });
 
     if (!isUndef(children)) {
-      return SegmentedControlItem({ instance: itemInstance, ...(itemProps ?? {}), ...rootProps }, [
-        SegmentedControlItemInput({ instance: itemInstance, ...(inputProps ?? {}) }),
-        ...(Array.isArray(children) ? children : [children]),
-      ]);
+      return SegmentedControlItem<T>(
+        { instance: itemInstance, ...(itemProps ?? {}), ...rootProps } as SegmentedControlItemProps<T>,
+        [
+          SegmentedControlItemInput({ instance: itemInstance, ...(inputProps ?? {}) }),
+          ...(Array.isArray(children) ? children : [children]),
+        ],
+      );
     }
 
-    const labelEl = label ? SegmentedControlItemLabel({ instance: itemInstance, ...(labelProps ?? {}) }, label) : null;
-    const descEl = description
+    const labelEl = !isUndef(label)
+      ? SegmentedControlItemLabel({ instance: itemInstance, ...(labelProps ?? {}) }, label)
+      : null;
+    const descEl = !isUndef(description)
       ? SegmentedControlItemDescription({ instance: itemInstance, ...(descriptionProps ?? {}) }, description)
       : null;
 
@@ -119,11 +165,10 @@ export function createSegmentedControl(options: UseSegmentedControlOptions = {})
         ])
       : null;
 
-    return SegmentedControlItem({ instance: itemInstance, ...(itemProps ?? {}), ...rootProps }, [
-      SegmentedControlItemInput({ instance: itemInstance, ...(inputProps ?? {}) }),
-      controlEl,
-      textContent,
-    ]);
+    return SegmentedControlItem<T>(
+      { instance: itemInstance, ...(itemProps ?? {}), ...rootProps } as SegmentedControlItemProps<T>,
+      [SegmentedControlItemInput({ instance: itemInstance, ...(inputProps ?? {}) }), controlEl, textContent],
+    );
   };
 
   const ListComponent = (
@@ -131,30 +176,91 @@ export function createSegmentedControl(options: UseSegmentedControlOptions = {})
     listOptions: SegmentedControlListRenderOptions = {},
   ): SeidrChild => {
     const { renderItem, itemProps } = listOptions;
-    const itemsObservable = wrapValue(itemsProp);
+
+    if (!isObservable<SegmentedControlItemDescriptor[]>(itemsProp) && !renderItem) {
+      return itemsProp.map((descriptor) =>
+        Item({
+          ...(itemProps ?? {}),
+          ...descriptor,
+          itemProps: { ...(itemProps?.itemProps ?? {}), ...(descriptor.itemProps ?? {}) },
+          inputProps: { ...(itemProps?.inputProps ?? {}), ...(descriptor.inputProps ?? {}) },
+          controlProps: { ...(itemProps?.controlProps ?? {}), ...(descriptor.controlProps ?? {}) },
+          indicatorProps: { ...(itemProps?.indicatorProps ?? {}), ...(descriptor.indicatorProps ?? {}) },
+          labelProps: { ...(itemProps?.labelProps ?? {}), ...(descriptor.labelProps ?? {}) },
+          descriptionProps: { ...(itemProps?.descriptionProps ?? {}), ...(descriptor.descriptionProps ?? {}) },
+          ...(itemProps?.contentProps || descriptor.contentProps
+            ? { contentProps: { ...(itemProps?.contentProps ?? {}), ...(descriptor.contentProps ?? {}) } }
+            : {}),
+        }),
+      );
+    }
+
+    const itemsObservable = isObservable<SegmentedControlItemDescriptor[]>(itemsProp)
+      ? itemsProp
+      : wrapValue(itemsProp);
 
     return List<SegmentedControlItemDescriptor, string>(
       itemsObservable,
       (item) => item.value,
       (itemVal) => {
-        const descriptor = itemVal();
-        const itemKey = descriptor.value;
+        const initial = itemVal();
+        const itemKey = initial.value;
+        const itemDisabled = combineReactive([itemVal, initial.disabled, itemProps?.disabled], () =>
+          Boolean(unwrapValue(itemVal().disabled ?? itemProps?.disabled)),
+        );
+        const itemInst = createItem({
+          value: itemKey,
+          disabled: itemDisabled,
+          id: initial.id ?? itemProps?.id,
+        });
+
         if (renderItem) {
-          const itemInst = createItem({
-            value: itemKey,
-            disabled: descriptor.disabled,
-            id: descriptor.id,
-          });
           return renderItem(itemVal, itemKey, itemInst);
         }
-        return Item({
-          value: itemKey,
-          label: itemVal.as((i) => i.label ?? i.value),
-          description: itemVal.as((i) => i.description),
-          disabled: itemVal.as((i) => Boolean(i.disabled)),
-          indicator: descriptor.indicator,
-          ...(itemProps ?? {}),
-        });
+
+        const mergedItemProps = { ...(itemProps?.itemProps ?? {}), ...(initial.itemProps ?? {}) };
+        const mergedInputProps = { ...(itemProps?.inputProps ?? {}), ...(initial.inputProps ?? {}) };
+        const mergedControlProps = { ...(itemProps?.controlProps ?? {}), ...(initial.controlProps ?? {}) };
+        const mergedIndicatorProps = { ...(itemProps?.indicatorProps ?? {}), ...(initial.indicatorProps ?? {}) };
+        const mergedLabelProps = { ...(itemProps?.labelProps ?? {}), ...(initial.labelProps ?? {}) };
+        const mergedDescProps = { ...(itemProps?.descriptionProps ?? {}), ...(initial.descriptionProps ?? {}) };
+        const mergedContentProps =
+          itemProps?.contentProps || initial.contentProps
+            ? { ...(itemProps?.contentProps ?? {}), ...(initial.contentProps ?? {}) }
+            : undefined;
+
+        const control = initial.control ?? itemProps?.control ?? true;
+
+        const hasLabel = combineReactive([itemVal, initial.label], () => !isUndef(unwrapValue(itemVal().label)));
+        const labelChild = combineReactive([itemVal, initial.label], () => unwrapValue(itemVal().label) ?? null);
+        const hasDesc = combineReactive(
+          [itemVal, initial.description],
+          () => !isUndef(unwrapValue(itemVal().description)),
+        );
+        const descChild = combineReactive(
+          [itemVal, initial.description],
+          () => unwrapValue(itemVal().description) ?? null,
+        );
+        const indicatorChild = combineReactive(
+          [itemVal, initial.indicator, itemProps?.indicator],
+          () => unwrapValue(itemVal().indicator ?? itemProps?.indicator) ?? null,
+        );
+
+        const labelEl = Show(wrapValue(hasLabel), () => itemInst.Label(mergedLabelProps, labelChild));
+        const descEl = Show(wrapValue(hasDesc), () => itemInst.Description(mergedDescProps, descChild));
+
+        const hasTextWrapper = Boolean(
+          mergedContentProps || (!isUndef(initial.label) && !isUndef(initial.description)),
+        );
+        const textContent: SeidrChild = hasTextWrapper
+          ? $("div", { ...(mergedContentProps ?? {}) }, [labelEl, descEl])
+          : [labelEl, descEl];
+
+        const controlEl = control
+          ? itemInst.Control(mergedControlProps, [itemInst.Indicator(mergedIndicatorProps, indicatorChild)])
+          : null;
+
+        return itemInst.Root(mergedItemProps, [itemInst.Input(mergedInputProps), controlEl, textContent]);
       },
     );
   };
@@ -162,19 +268,27 @@ export function createSegmentedControl(options: UseSegmentedControlOptions = {})
   return {
     ...instance,
     createItem,
-    Root: (props = {}, children) => SegmentedControlRoot({ instance, ...props }, children),
-    Indicator: (props = {}, children) => SegmentedControlIndicator({ instance, ...props }, children),
-    Label: (props = {}, children) => SegmentedControlLabel({ instance, ...instance.dataset, ...props }, children),
-    Description: (props = {}, children) =>
-      SegmentedControlDescription({ instance, ...instance.dataset, ...props }, children),
-    ErrorMessage: (props = {}, children) =>
-      SegmentedControlErrorMessage({ instance, ...instance.dataset, ...props }, children),
+    Root: <T extends keyof SeidrElementTagNameMap = "div">(
+      props?: Omit<SegmentedControlRootProps<T>, "instance">,
+      children?: SeidrChild,
+    ) => SegmentedControlRoot<T>({ instance, ...props } as SegmentedControlRootProps<T>, children),
+    Indicator: <T extends keyof SeidrElementTagNameMap = "div">(
+      props?: Omit<SegmentedControlIndicatorProps<T>, "instance">,
+      children?: SeidrChild,
+    ) => SegmentedControlIndicator<T>({ instance, ...props } as SegmentedControlIndicatorProps<T>, children),
+    Label: <T extends keyof SeidrElementTagNameMap = "span">(
+      props?: Omit<SegmentedControlLabelProps<T>, "instance">,
+      children?: SeidrChild,
+    ) => SegmentedControlLabel<T>({ instance, ...props } as SegmentedControlLabelProps<T>, children),
+    Description: <T extends keyof SeidrElementTagNameMap = "span">(
+      props?: Omit<SegmentedControlDescriptionProps<T>, "instance">,
+      children?: SeidrChild,
+    ) => SegmentedControlDescription<T>({ instance, ...props } as SegmentedControlDescriptionProps<T>, children),
+    ErrorMessage: <T extends keyof SeidrElementTagNameMap = "span">(
+      props?: Omit<SegmentedControlErrorMessageProps<T>, "instance">,
+      children?: SeidrChild,
+    ) => SegmentedControlErrorMessage<T>({ instance, ...props } as SegmentedControlErrorMessageProps<T>, children),
     Item,
-    ItemInput: (props = {}) => SegmentedControlItemInput(props),
-    ItemControl: (props = {}, children) => SegmentedControlItemControl(props, children),
-    ItemIndicator: (props = {}, children) => SegmentedControlItemIndicator(props, children),
-    ItemLabel: (props = {}, children) => SegmentedControlItemLabel(props, children),
-    ItemDescription: (props = {}, children) => SegmentedControlItemDescription(props, children),
     List: ListComponent,
   };
 }

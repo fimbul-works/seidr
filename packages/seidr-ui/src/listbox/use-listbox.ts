@@ -1,26 +1,31 @@
+import { isArr, isStr } from "@fimbul-works/hvat";
 import {
   createValue,
   type DerivedValue,
+  getComponentScope,
   inClient,
-  isValue,
-  mergeValues,
+  isObservable,
+  onUnmounted,
+  type ReactiveValue,
   unwrapValue,
   useId,
   type Value,
-  wrapValue,
 } from "@fimbul-works/seidr";
+import { combineReactive, mapReactive } from "../utils/reactive.js";
 import type { ListboxItemRegistration, UseListboxOptions, UseListboxResult } from "./types.js";
 
+const handledEvents = new WeakSet<KeyboardEvent>();
+
 /**
- * Normalizes user input values (string, array, Set) into a string array.
+ * Normalizes user input values (string, array, Set, Iterable) into a string array.
  */
 function normalizeValues(raw: unknown): string[] {
   if (raw === undefined || raw === null) return [];
-  if (typeof raw === "string") return raw ? [raw] : [];
-  if (Array.isArray(raw)) return raw.map(String);
-  if (raw instanceof Set) return Array.from(raw).map(String);
-  if (typeof (raw as Iterable<string>)[Symbol.iterator] === "function") {
-    return Array.from(raw as Iterable<string>).map(String);
+  if (isStr(raw)) return raw ? [raw] : [];
+  if (isArr(raw)) return raw.map(String);
+  if (raw instanceof Set) return Array.from(raw, String);
+  if (typeof raw === "object" && Symbol.iterator in raw) {
+    return Array.from(raw as Iterable<unknown>, String);
   }
   return [];
 }
@@ -35,14 +40,14 @@ export function useListbox(options: UseListboxOptions = {}): UseListboxResult {
     disallowEmptySelection = false,
     shouldFocusWrap = true,
     shouldFocusOnHover = true,
+    shouldUseVirtualFocus = false,
     orientation = "vertical",
     disallowTypeAhead = false,
     autoFocus = false,
   } = options;
 
   const id = customId ?? useId("Listbox");
-  const disabledObservable = wrapValue(options.disabled ?? false);
-  const isDisabled: DerivedValue<boolean> = disabledObservable.as(Boolean);
+  const isDisabled = mapReactive(options.disabled ?? false, Boolean);
 
   const computeInitialSelected = (): string[] => {
     const rawVal = unwrapValue(options.value);
@@ -57,22 +62,30 @@ export function useListbox(options: UseListboxOptions = {}): UseListboxResult {
   };
 
   const initialSelected = computeInitialSelected();
-  const selectedValues: Value<string[]> = createValue<string[]>(initialSelected);
+  const selectedValues: Value<string[]> = createValue<string[]>(initialSelected, { hydrate: false });
 
   // Sync if controlled value changes externally
-  if (isValue(options.value)) {
+  if (isObservable(options.value)) {
     options.value.watch((nextVal) => {
       selectedValues(normalizeValues(nextVal));
     });
   }
 
-  const highlightedValue: Value<string | null> = createValue<string | null>(initialSelected[0] ?? null);
+  const highlightedValue: Value<string | null> = createValue<string | null>(initialSelected[0] ?? null, {
+    hydrate: false,
+  });
 
   const items: ListboxItemRegistration[] = [];
 
-  const isSelected = (value: string): DerivedValue<boolean> => {
+  const activeDescendantId: DerivedValue<string | undefined> = highlightedValue.as((key) => {
+    if (key === null) return undefined;
+    const entry = items.find((item) => item.value === key);
+    return entry?.el.id || `${id}-item-${key}`;
+  });
+
+  const isSelected = (value: string): ReactiveValue<boolean> => {
     if (selectionMode === "none") {
-      return disabledObservable.as(() => false);
+      return false;
     }
     return selectedValues.as((vals) => vals.includes(value));
   };
@@ -81,33 +94,34 @@ export function useListbox(options: UseListboxOptions = {}): UseListboxResult {
     return highlightedValue.as((curr) => curr === value);
   };
 
-  const getItemTabIndex = (value: string, isItemDisabled: () => boolean): DerivedValue<number> => {
-    return mergeValues(
-      () => {
-        if (isDisabled() || isItemDisabled()) {
-          return -1;
-        }
+  const getItemTabIndex = (value: string, itemDisabled: ReactiveValue<boolean>): ReactiveValue<number | undefined> => {
+    if (shouldUseVirtualFocus) {
+      return undefined;
+    }
 
-        const currentHighlighted = highlightedValue();
-        if (currentHighlighted !== null) {
-          return currentHighlighted === value ? 0 : -1;
-        }
+    return combineReactive([isDisabled, itemDisabled, selectedValues, highlightedValue], () => {
+      if (unwrapValue(isDisabled) || unwrapValue(itemDisabled)) {
+        return -1;
+      }
 
-        // Fallback: first selected item or first registered enabled item
-        const selected = selectedValues();
-        if (selected.length > 0) {
-          return selected[0] === value ? 0 : -1;
-        }
+      const currentHighlighted = highlightedValue();
+      if (currentHighlighted !== null) {
+        return currentHighlighted === value ? 0 : -1;
+      }
 
-        const firstEnabled = items.find((item) => !item.isItemDisabled());
-        if (firstEnabled) {
-          return firstEnabled.value === value ? 0 : -1;
-        }
+      // Fallback: first selected item or first registered enabled item
+      const selected = selectedValues();
+      if (selected.length > 0) {
+        return selected[0] === value ? 0 : -1;
+      }
 
-        return 0;
-      },
-      { parents: [isDisabled, selectedValues, highlightedValue] },
-    );
+      const firstEnabled = items.find((item) => !item.isItemDisabled());
+      if (firstEnabled) {
+        return firstEnabled.value === value ? 0 : -1;
+      }
+
+      return 0;
+    });
   };
 
   const highlightValue = (value: string | null) => {
@@ -115,7 +129,7 @@ export function useListbox(options: UseListboxOptions = {}): UseListboxResult {
   };
 
   const toggleOrSelect = (value: string) => {
-    if (isDisabled() || selectionMode === "none") return;
+    if (unwrapValue(isDisabled) || selectionMode === "none") return;
 
     const entry = items.find((item) => item.value === value);
     if (entry?.isItemDisabled()) return;
@@ -138,12 +152,23 @@ export function useListbox(options: UseListboxOptions = {}): UseListboxResult {
       // Single selection
       if (current.includes(value)) {
         if (disallowEmptySelection) return;
+        selectedValues([]);
+        highlightedValue(value);
+        notifyChange?.(null);
+        return;
       }
       const nextList = [value];
       selectedValues(nextList);
       highlightedValue(value);
       notifyChange?.(value);
     }
+  };
+
+  const focusEntryIfNeeded = (entry: ListboxItemRegistration) => {
+    if (shouldUseVirtualFocus) return;
+    inClient(() => {
+      entry.el.focus?.();
+    });
   };
 
   const moveFocus = (direction: "next" | "prev" | "first" | "last") => {
@@ -183,26 +208,36 @@ export function useListbox(options: UseListboxOptions = {}): UseListboxResult {
 
     if (target) {
       highlightedValue(target.value);
-      inClient(() => {
-        target.el.focus?.();
-      });
+      focusEntryIfNeeded(target);
     }
   };
 
   let typeaheadBuffer = "";
   let typeaheadTimer: ReturnType<typeof setTimeout> | null = null;
 
+  const clearTypeaheadTimer = () => {
+    if (typeaheadTimer !== null) {
+      clearTimeout(typeaheadTimer);
+      typeaheadTimer = null;
+    }
+  };
+
+  if (getComponentScope()) {
+    onUnmounted(clearTypeaheadTimer);
+  }
+
   const handleTypeahead = (char: string) => {
     if (disallowTypeAhead) return;
 
-    if (typeaheadTimer) {
-      clearTimeout(typeaheadTimer);
-    }
+    clearTypeaheadTimer();
 
     typeaheadBuffer += char.toLowerCase();
-    typeaheadTimer = setTimeout(() => {
-      typeaheadBuffer = "";
-    }, 500);
+    inClient(() => {
+      typeaheadTimer = setTimeout(() => {
+        typeaheadBuffer = "";
+        typeaheadTimer = null;
+      }, 500);
+    });
 
     const enabled = items.filter((it) => !it.isItemDisabled());
     if (enabled.length === 0) return;
@@ -220,9 +255,7 @@ export function useListbox(options: UseListboxOptions = {}): UseListboxResult {
 
     if (match) {
       highlightedValue(match.value);
-      inClient(() => {
-        match.el.focus?.();
-      });
+      focusEntryIfNeeded(match);
     }
   };
 
@@ -255,13 +288,13 @@ export function useListbox(options: UseListboxOptions = {}): UseListboxResult {
   };
 
   const handleRootKeyDown = (e: KeyboardEvent) => {
-    if (e.defaultPrevented || (e as unknown as { _listboxHandled?: boolean })._listboxHandled) return;
+    if (e.defaultPrevented || handledEvents.has(e)) return;
     handleKeyboardEvent(e);
   };
 
   const handleItemKeyDown = (e: KeyboardEvent, value: string) => {
-    if (e.defaultPrevented || (e as unknown as { _listboxHandled?: boolean })._listboxHandled) return;
-    (e as unknown as { _listboxHandled?: boolean })._listboxHandled = true;
+    if (e.defaultPrevented || handledEvents.has(e)) return;
+    handledEvents.add(e);
     highlightedValue(value);
     handleKeyboardEvent(e);
   };
@@ -279,9 +312,7 @@ export function useListbox(options: UseListboxOptions = {}): UseListboxResult {
 
     if (targetEntry) {
       highlightedValue(targetEntry.value);
-      inClient(() => {
-        targetEntry.el.focus?.();
-      });
+      focusEntryIfNeeded(targetEntry);
     }
   };
 
@@ -294,7 +325,7 @@ export function useListbox(options: UseListboxOptions = {}): UseListboxResult {
       }
     }
 
-    if (autoFocus && items.length === 1 && !entry.isItemDisabled()) {
+    if (autoFocus && !shouldUseVirtualFocus && items.length === 1 && !entry.isItemDisabled()) {
       inClient(() => {
         entry.el.focus?.();
       });
@@ -318,9 +349,11 @@ export function useListbox(options: UseListboxOptions = {}): UseListboxResult {
     selectionMode,
     shouldFocusWrap,
     shouldFocusOnHover,
+    shouldUseVirtualFocus,
     disallowTypeAhead,
     selectedValues,
     highlightedValue,
+    activeDescendantId,
     isDisabled,
     isSelected,
     isHighlighted,

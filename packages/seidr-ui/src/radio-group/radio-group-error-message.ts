@@ -1,10 +1,4 @@
-import {
-  type DerivedValue,
-  type SeidrChild,
-  type SeidrElementProps,
-  type SeidrElementTagNameMap,
-  SeidrError,
-} from "@fimbul-works/seidr";
+import { type DerivedValue, type SeidrChild, type SeidrElementTagNameMap, SeidrError } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_RADIO_GROUP } from "../constants.js";
 import {
   FormControlErrorMessage,
@@ -25,8 +19,11 @@ export interface RadioGroupErrorMessageOptions<T extends keyof SeidrElementTagNa
   instance?: UseRadioGroupResult;
 }
 
-export type RadioGroupErrorMessageProps<T extends keyof SeidrElementTagNameMap = "span"> =
-  RadioGroupErrorMessageOptions<T> & SeidrElementProps<T>;
+export type RadioGroupErrorMessageProps<T extends keyof SeidrElementTagNameMap = "span"> = Omit<
+  FormControlErrorMessageProps<T>,
+  "instance" | "as"
+> &
+  RadioGroupErrorMessageOptions<T>;
 
 /**
  * The error message displayed when the radio group is in an invalid state.
@@ -35,7 +32,7 @@ export function RadioGroupErrorMessage<T extends keyof SeidrElementTagNameMap = 
   props: RadioGroupErrorMessageProps<T>,
   children?: SeidrChild,
 ): DerivedValue<SeidrElementTagNameMap[T] | null> {
-  const { as = "span" as T, instance: rg, ...rest } = props;
+  const { as = "span" as T, instance: rg, dataComponent = DATA_COMPONENT_RADIO_GROUP, ...rest } = props;
 
   if (!rg) {
     throw new SeidrError("RadioGroupErrorMessage requires an instance coordinator");
@@ -45,8 +42,7 @@ export function RadioGroupErrorMessage<T extends keyof SeidrElementTagNameMap = 
     {
       as,
       instance: rg.formControl,
-      ...rg.dataset,
-      dataComponent: DATA_COMPONENT_RADIO_GROUP,
+      dataComponent,
       ...rest,
     } as FormControlErrorMessageProps<T>,
     children,

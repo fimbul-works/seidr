@@ -61,7 +61,7 @@ export const ComboboxShowcase = createComponent(() => {
             label: "Favorite Fruit",
             placeholder: "Search fruits...",
             value: singleValue,
-            onChange: (val: any) => singleValue(val?.value ?? val),
+            onChange: (val: string | null) => singleValue(val ?? ""),
             indicator: "✓",
             options: [
               { value: "apple", label: "Apple" },

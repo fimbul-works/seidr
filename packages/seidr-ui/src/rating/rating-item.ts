@@ -1,15 +1,23 @@
-import { isFn } from "@fimbul-works/hvat";
 import {
   $,
+  composeRefs,
   createRef,
   type DerivedValue,
+  isRef,
+  onUnmounted,
+  type Ref,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
+  unwrapValue,
 } from "@fimbul-works/seidr";
-import { DATA_COMPONENT_RATING, DATA_PART_ITEM } from "../constants.js";
+import { DATA_PART_ITEM } from "../constants.js";
+import { extractARIAProps } from "../utils/aria.js";
+import { composeEventHandlers } from "../utils/events.js";
+import { combineReactive, mapReactive, toARIABool, toARIABoolStrict, toDataAttr } from "../utils/reactive.js";
 import type { RatingItemProps, RatingItemState } from "./types.js";
+import { resolveChildren } from "./util.js";
 
 /**
  * Individual score item within a Rating group (role="radio").
@@ -22,9 +30,12 @@ export function RatingItem<T extends keyof SeidrElementTagNameMap = "span">(
     as = "span" as T,
     value,
     instance,
-    dataComponent = DATA_COMPONENT_RATING,
+    dataComponent,
+    dataPart = DATA_PART_ITEM,
     ref: userRef,
+    tabIndex: customTabIndex,
     onclick: userOnClick,
+    onkeydown: userOnKeyDown,
     onpointermove: userOnPointerMove,
     onpointerenter: userOnPointerEnter,
     children: propsChildren,
@@ -39,90 +50,107 @@ export function RatingItem<T extends keyof SeidrElementTagNameMap = "span">(
     throw new SeidrError("RatingItem requires a numeric 'value' prop");
   }
 
-  const internalRef = createRef<SeidrElementTagNameMap[T]>();
+  const [ariaProps, cleanRest] = extractARIAProps(rest);
 
-  internalRef.bind((el) => {
-    if (userRef && el && isFn(userRef)) {
-      Reflect.apply(userRef, null, [el]);
+  const internalRef: Ref<SeidrElementTagNameMap[T]> = createRef();
+
+  const unbind = internalRef.bind((el) => {
+    instance.registerItem(value, typeof HTMLElement !== "undefined" && el instanceof HTMLElement ? el : null);
+  });
+
+  onUnmounted(() => {
+    unbind();
+    instance.registerItem(value, null);
+    if (isRef(userRef)) {
+      userRef(null);
     }
   });
+
+  const effectiveRef = isRef(userRef)
+    ? composeRefs<SeidrElementTagNameMap[T]>(internalRef, userRef as Ref<SeidrElementTagNameMap[T]>)
+    : internalRef;
 
   const state: DerivedValue<RatingItemState> = instance.getItemState(value);
 
-  const isCurrentActive: DerivedValue<boolean> = instance.value.as((v) => {
-    if (v === value) return true;
-    if (v === 0 && value === 1) return true;
-    return false;
-  });
+  const isChecked = mapReactive(instance.value, (v) => v > 0 && Math.ceil(v) === value);
 
-  const isHighlighted: DerivedValue<boolean> = instance.hoveredValue.as((hv) => {
-    if (hv === null) return false;
-    const threshold = instance.allowHalf ? value - 0.5 : value;
-    return hv >= threshold;
-  });
+  const tabIndex =
+    customTabIndex ??
+    combineReactive([instance.isDisabled, instance.value], () => {
+      if (unwrapValue(instance.isDisabled)) return undefined;
+      const v = unwrapValue(instance.value);
+      const activeVal = v <= 0 ? 1 : Math.ceil(v);
+      return activeVal === value ? 0 : -1;
+    });
 
-  const handleClick = (e: MouseEvent) => {
-    if (isFn(userOnClick)) {
-      Reflect.apply(userOnClick, e.currentTarget, [e]);
-    }
-    if (e.defaultPrevented) return;
-    instance.commitItemValue(value);
-  };
+  const handleClick = composeEventHandlers<PointerEvent>(
+    userOnClick,
+    () => {
+      instance.commitItemValue(value);
+    },
+    { checkDefaultPrevented: true },
+  );
 
-  const handlePointerMove = (e: PointerEvent) => {
-    if (isFn(userOnPointerMove)) {
-      Reflect.apply(userOnPointerMove, e.currentTarget, [e]);
-    }
-    if (e.defaultPrevented) return;
+  const handleKeyDown = composeEventHandlers<KeyboardEvent>(
+    userOnKeyDown,
+    (e) => {
+      if (unwrapValue(instance.isDisabled) || unwrapValue(instance.isReadOnly)) return;
+      if (e.key === " " || e.key === "Enter") {
+        e.preventDefault();
+        instance.commitItemValue(value);
+      }
+    },
+    { checkDefaultPrevented: true },
+  );
 
-    const el = internalRef();
-    if (el) {
-      instance.handleItemPointerMove(e, value, el as HTMLElement);
-    }
-  };
+  const handlePointerMove = composeEventHandlers<PointerEvent>(
+    userOnPointerMove,
+    (e) => {
+      const el = internalRef();
+      if (typeof HTMLElement !== "undefined" && el instanceof HTMLElement) {
+        instance.handleItemPointerMove(e, value, el);
+      }
+    },
+    { checkDefaultPrevented: true },
+  );
 
-  const handlePointerEnter = (e: PointerEvent) => {
-    if (isFn(userOnPointerEnter)) {
-      Reflect.apply(userOnPointerEnter, e.currentTarget, [e]);
-    }
-    if (e.defaultPrevented) return;
-
-    const el = internalRef();
-    if (el) {
-      instance.handleItemPointerEnter(e, value, el as HTMLElement);
-    }
-  };
-
-  const resolvedChildren: (SeidrChild | undefined)[] = [];
-  if (children) {
-    if (Array.isArray(children)) resolvedChildren.push(...children);
-    else resolvedChildren.push(children);
-  }
-  if (propsChildren) {
-    if (Array.isArray(propsChildren)) resolvedChildren.push(...propsChildren);
-    else resolvedChildren.push(propsChildren);
-  }
+  const handlePointerEnter = composeEventHandlers<PointerEvent>(
+    userOnPointerEnter,
+    (e) => {
+      const el = internalRef();
+      if (typeof HTMLElement !== "undefined" && el instanceof HTMLElement) {
+        instance.handleItemPointerEnter(e, value, el);
+      }
+    },
+    { checkDefaultPrevented: true },
+  );
 
   return $(
     as,
     {
-      ref: internalRef,
+      ref: effectiveRef,
       role: "radio",
-      "aria-label": `${value} ${value === 1 ? "star" : "stars"}`,
-      "aria-checked": state.as((s) => (s === "checked" ? "true" : "false")),
-      tabindex: isCurrentActive.as((a) => (a ? 0 : -1)),
-      dataComponent,
-      dataPart: DATA_PART_ITEM,
+      ariaLabel: ariaProps.ariaLabel ?? `${value} ${value === 1 ? "star" : "stars"}`,
+      ariaLabelledBy: ariaProps.ariaLabelledBy,
+      ariaDescribedBy: ariaProps.ariaDescribedBy,
+      ariaErrorMessage: ariaProps.ariaErrorMessage,
+      ariaChecked: toARIABoolStrict(isChecked),
+      ariaDisabled: toARIABool(instance.isDisabled),
+      tabIndex,
+      ...instance.dataset,
+      dataComponent: dataComponent ?? instance.dataComponent,
+      dataPart,
       dataValue: String(value),
       dataState: state,
-      dataHighlighted: isHighlighted.as((h) => (h ? "" : undefined)),
-      dataDisabled: instance.isDisabled.as((d) => (d ? "" : undefined)),
-      dataReadonly: instance.isReadOnly.as((r) => (r ? "" : undefined)),
+      dataChecked: toDataAttr(isChecked),
+      dataHighlighted: state.as((s) => (s !== "unchecked" ? "" : undefined)),
+      dataHalf: state.as((s) => (s === "half" ? "" : undefined)),
       onclick: handleClick,
+      onkeydown: handleKeyDown,
       onpointermove: handlePointerMove,
       onpointerenter: handlePointerEnter,
-      ...rest,
+      ...cleanRest,
     } as SeidrElementProps<T>,
-    resolvedChildren,
+    resolveChildren(children, propsChildren),
   );
 }

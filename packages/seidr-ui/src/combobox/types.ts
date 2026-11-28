@@ -1,16 +1,18 @@
 import type {
+  ARIARole,
   DerivedValue,
+  Observable,
   ObservableValue,
+  ReactiveARIAValue,
   ReactiveValue,
   Ref,
   SeidrChild,
   SeidrElementProps,
   SeidrElementTagNameMap,
-  Value,
 } from "@fimbul-works/seidr";
 import type { FormControlDescriptionProps } from "../form-control/form-control-description.js";
 import type { FormControlErrorMessageProps } from "../form-control/form-control-error-message.js";
-import type { ValidationState } from "../form-control/types.js";
+import type { FormControlDataSet, UseFormControlResult, ValidationState } from "../form-control/types.js";
 import type {
   ListboxBoundItemHelpers,
   ListboxItemData,
@@ -19,31 +21,45 @@ import type {
   ListboxItemInstance,
   ListboxItemLabelProps,
   ListboxItemProps,
-  ListboxListRenderOptions,
   ListboxNode,
   ListboxSectionData,
   ListboxSectionLabelProps,
   ListboxSectionProps,
   UseListboxItemOptions,
-  UseListboxItemResult,
   UseListboxResult,
 } from "../listbox/types.js";
 import type { PopperArrowProps, UsePopperOptions, UsePopperResult } from "../popper/types.js";
+import type { CollectionListRenderOptions, ReactiveNodeList } from "../utils/collection.js";
+import type { DisclosureDataSet } from "../utils/dataset.js";
+import type { OverlayPortalHelper, OverlayPortalProps } from "../utils/portal.js";
 
-export type ComboboxItemData<T = any> = ListboxItemData<T>;
-export type ComboboxSectionData<T = any> = ListboxSectionData<T>;
-export type ComboboxNode<T = any> = ListboxNode<T>;
+export type ComboboxItemData<T = unknown> = ListboxItemData<T>;
+export type ComboboxSectionData<T = unknown> = ListboxSectionData<T>;
+export type ComboboxNode<T = unknown> = ListboxNode<T>;
 
 export type ComboboxTriggerMode = "input" | "focus" | "manual";
 
-export type ComboboxFilter<Option = any> =
+export type ComboboxFilter<Option = unknown> =
   | "contains"
   | "startsWith"
   | "endsWith"
   | ((item: ComboboxItemData<Option>, query: string) => boolean);
 
+/**
+ * Callback invoked when Combobox selection changes.
+ * Uses bivariant method syntax so single-select `(v: string | null) => void`,
+ * multi-select `(v: string[]) => void`, typed option handlers, and union handlers
+ * are all accepted without `any`.
+ */
+export type ComboboxChangeHandler<Option = unknown> = {
+  bivarianceHack(value: Option | string | (Option | string)[] | null): void;
+}["bivarianceHack"];
+
+/** Combined disclosure and form-control data attributes for Combobox parts. */
+export type ComboboxDataSet = DisclosureDataSet & FormControlDataSet;
+
 /** Configuration options for the headless `useCombobox` hook. */
-export interface UseComboboxOptions<Option = any, OptGroup = any>
+export interface UseComboboxOptions<Option = unknown, _OptGroup = unknown>
   extends Omit<UsePopperOptions, "anchorRef" | "contentRef"> {
   /** Optional custom ID for the combobox container. */
   id?: string;
@@ -58,13 +74,20 @@ export interface UseComboboxOptions<Option = any, OptGroup = any>
   onOpenChange?: (isOpen: boolean, triggerMode?: ComboboxTriggerMode) => void;
 
   /** The controlled value of the combobox (selected value(s)). */
-  value?: ReactiveValue<string | string[] | Option | Option[] | null>;
+  value?:
+    | string
+    | string[]
+    | Option
+    | Option[]
+    | null
+    | undefined
+    | Observable<string | string[] | Option | Option[] | null | undefined>;
 
   /** Default value for uncontrolled mode. */
-  defaultValue?: string | string[] | Option | Option[];
+  defaultValue?: string | string[] | Option | Option[] | null;
 
   /** Event handler called when the selected value changes. */
-  onChange?: (value: any) => void;
+  onChange?: ComboboxChangeHandler<Option>;
 
   /** Controlled text value of the `<input>` element. */
   inputValue?: ReactiveValue<string>;
@@ -75,8 +98,8 @@ export interface UseComboboxOptions<Option = any, OptGroup = any>
   /** Event handler called when the input text value changes. */
   onInputChange?: (value: string) => void;
 
-  /** Array of available options or section groups (can be reactive). */
-  options: ReactiveValue<ComboboxNode<Option>[]>;
+  /** Array of available options or section groups (can be static or reactive). */
+  options: ReactiveNodeList<ComboboxNode<Option>>;
 
   /**
    * The interaction mode required to open the dropdown.
@@ -127,7 +150,7 @@ export interface UseComboboxOptions<Option = any, OptGroup = any>
   required?: ReactiveValue<boolean>;
 
   /** Form field name for form submission. */
-  name?: string;
+  name?: ReactiveValue<string>;
 
   /** Validation state: "valid" | "invalid" | undefined. */
   validationState?: ReactiveValue<ValidationState | undefined>;
@@ -136,14 +159,20 @@ export interface UseComboboxOptions<Option = any, OptGroup = any>
   placeholder?: SeidrChild;
 
   /** Whether to keep the content mounted when closed (e.g. for CSS exit transitions). */
-  forceMount?: boolean;
+  forceMount?: ReactiveValue<boolean>;
+
+  /**
+   * Whether Tier-1 `Combobox` wraps `Content` inside `Portal`.
+   * Defaults to `true` when `portalTarget` is provided, otherwise `false`.
+   */
+  portal?: boolean;
 
   /** Optional target element to portal the dropdown content into (e.g. `getDocument().body`). */
   portalTarget?: HTMLElement;
 }
 
 /** Return interface of `useCombobox`. */
-export interface UseComboboxResult<Option = any> {
+export interface UseComboboxResult<Option = unknown> {
   /** Unique component ID. */
   id: string;
 
@@ -152,9 +181,9 @@ export interface UseComboboxResult<Option = any> {
   inputId: string;
   triggerId: string;
   listboxId: string;
-  labelId: string;
-  descriptionId: string;
-  errorMessageId: string;
+  labelId: ObservableValue<string | undefined>;
+  descriptionId: ObservableValue<string | undefined>;
+  errorMessageId: ObservableValue<string | undefined>;
 
   /** DOM Element Refs. */
   controlRef: Ref<HTMLElement>;
@@ -163,8 +192,8 @@ export interface UseComboboxResult<Option = any> {
   contentRef: Ref<HTMLElement>;
   listboxRef: Ref<HTMLElement>;
 
-  /** Reactive open state. */
-  isOpen: Value<boolean>;
+  /** Reactive open state (read-only view). */
+  isOpen: ObservableValue<boolean>;
 
   /** Open the dropdown. */
   open: (focusStrategy?: "first" | "last" | boolean, triggerMode?: ComboboxTriggerMode) => void;
@@ -175,8 +204,8 @@ export interface UseComboboxResult<Option = any> {
   /** Toggle the dropdown open state. */
   toggle: (focusStrategy?: "first" | "last" | boolean, triggerMode?: ComboboxTriggerMode) => void;
 
-  /** Input value reactive state. */
-  inputValue: Value<string>;
+  /** Input value reactive state (read-only view). */
+  inputValue: ObservableValue<string>;
 
   /** Set input text value directly. */
   setInputValue: (value: string) => void;
@@ -185,22 +214,31 @@ export interface UseComboboxResult<Option = any> {
   resetInputValue: () => void;
 
   /** Whether combobox is disabled. */
-  isDisabled: DerivedValue<boolean>;
+  isDisabled: ObservableValue<boolean>;
 
   /** Whether combobox is read-only. */
-  isReadOnly: DerivedValue<boolean>;
+  isReadOnly: ObservableValue<boolean>;
 
   /** Whether combobox is required. */
-  isRequired: DerivedValue<boolean>;
+  isRequired: ObservableValue<boolean>;
 
   /** Whether multi-selection is enabled. */
   isMultiple: boolean;
 
   /** Form field name. */
-  name?: string;
+  name: DerivedValue<string | undefined>;
 
   /** Validation state. */
   validationState: ObservableValue<ValidationState | undefined>;
+
+  /** Composed FormControl coordinator for Label, Description, ErrorMessage, and ARIA linkage. */
+  formControl: UseFormControlResult;
+
+  /** Disclosure dataset (`data-expanded`, `data-closed`, `data-disabled`). */
+  disclosureDataSet: DisclosureDataSet;
+
+  /** Combined disclosure and form-control dataset. */
+  dataset: ComboboxDataSet;
 
   /** Placeholder text/content. */
   placeholder?: SeidrChild;
@@ -209,13 +247,16 @@ export interface UseComboboxResult<Option = any> {
   isEmpty: DerivedValue<boolean>;
 
   /** All available options (unfiltered). */
-  allOptions: DerivedValue<ComboboxNode<Option>[]>;
+  allOptions: ObservableValue<readonly ComboboxNode<Option>[]>;
 
   /** Currently displayed/filtered options. */
-  displayedOptions: DerivedValue<ComboboxNode<Option>[]>;
+  displayedOptions: DerivedValue<readonly ComboboxNode<Option>[]>;
 
   /** Currently selected option items. */
   selectedOptions: DerivedValue<ComboboxItemData<Option>[]>;
+
+  /** Update the selected values programmatically (used by HiddenSelect autofill sync). */
+  setSelectedValues: (values: string[]) => void;
 
   /** Remove an option from the current selection. */
   remove: (option: ComboboxItemData<Option> | string) => void;
@@ -230,10 +271,10 @@ export interface UseComboboxResult<Option = any> {
   popper: UsePopperResult;
 
   /** Whether content is force mounted. */
-  forceMount: boolean;
+  forceMount: ReactiveValue<boolean>;
 
   /** Optional target element to portal the dropdown content into. */
-  portalTarget?: HTMLElement;
+  readonly portalTarget?: HTMLElement;
 
   /** Dynamic ARIA active descendant ID for the focused listbox item. */
   activeDescendantId: DerivedValue<string | undefined>;
@@ -256,6 +297,7 @@ export interface ComboboxRootOptions<T extends keyof SeidrElementTagNameMap = "d
   as?: T;
   instance?: UseComboboxResult;
   dataComponent?: string;
+  role?: ReactiveARIAValue<ARIARole>;
 }
 
 export type ComboboxRootProps<T extends keyof SeidrElementTagNameMap = "div"> = ComboboxRootOptions<T> &
@@ -265,6 +307,7 @@ export interface ComboboxLabelOptions<T extends keyof SeidrElementTagNameMap = "
   as?: T;
   instance?: UseComboboxResult;
   dataComponent?: string;
+  htmlFor?: ReactiveValue<string>;
 }
 
 export type ComboboxLabelProps<T extends keyof SeidrElementTagNameMap = "label"> = ComboboxLabelOptions<T> &
@@ -283,9 +326,6 @@ export interface ComboboxInputOptions<T extends keyof SeidrElementTagNameMap = "
   as?: T;
   instance?: UseComboboxResult;
   dataComponent?: string;
-  ariaLabel?: string;
-  ariaLabelledBy?: string;
-  ariaDescribedBy?: string;
 }
 
 export type ComboboxInputProps<T extends keyof SeidrElementTagNameMap = "input"> = ComboboxInputOptions<T> &
@@ -295,7 +335,6 @@ export interface ComboboxTriggerOptions<T extends keyof SeidrElementTagNameMap =
   as?: T;
   instance?: UseComboboxResult;
   dataComponent?: string;
-  ariaLabel?: string;
 }
 
 export type ComboboxTriggerProps<T extends keyof SeidrElementTagNameMap = "button"> = ComboboxTriggerOptions<T> &
@@ -314,15 +353,11 @@ export interface ComboboxContentOptions<T extends keyof SeidrElementTagNameMap =
   as?: T;
   instance?: UseComboboxResult;
   dataComponent?: string;
-  /** Optional target element to portal the content into. Overrides `instance.portalTarget`. */
-  portalTarget?: HTMLElement;
+  /** Used to force mounting when more control is needed (e.g. CSS exit animations). */
+  forceMount?: ReactiveValue<boolean>;
 }
 
-export interface ComboboxPortalProps {
-  /** Target element to portal into. Defaults to `instance.portalTarget ?? getDocument().body`. */
-  target?: HTMLElement;
-  instance?: UseComboboxResult;
-}
+export type ComboboxPortalProps = OverlayPortalProps;
 
 export type ComboboxContentProps<T extends keyof SeidrElementTagNameMap = "div"> = ComboboxContentOptions<T> &
   Omit<SeidrElementProps<T>, keyof ComboboxContentOptions<T>>;
@@ -365,68 +400,62 @@ export interface ComboboxBoundItemHelpers extends ListboxBoundItemHelpers {}
 
 export interface ComboboxItemInstance extends ListboxItemInstance {}
 
+export type ComboboxListRenderOptions<Option = unknown> = CollectionListRenderOptions<
+  ComboboxItemData<Option>,
+  ComboboxSectionData<Option>,
+  ComboboxItemInstance,
+  Omit<ComboboxItemProps, "instance" | "value">
+>;
+
 /** Compound instance returned by `createCombobox`. */
-export interface ComboboxInstance<Option = any> extends UseComboboxResult<Option> {
+export interface ComboboxInstance<Option = unknown> extends UseComboboxResult<Option> {
   createItem: (options: UseListboxItemOptions) => ComboboxItemInstance;
 
   Root: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: ComboboxRootProps<T>,
+    props?: Omit<ComboboxRootProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   Label: <T extends keyof SeidrElementTagNameMap = "label">(
-    props?: ComboboxLabelProps<T>,
+    props?: Omit<ComboboxLabelProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   Control: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: ComboboxControlProps<T>,
+    props?: Omit<ComboboxControlProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
-  Input: <T extends keyof SeidrElementTagNameMap = "input">(props?: ComboboxInputProps<T>) => SeidrElementTagNameMap[T];
+  Input: <T extends keyof SeidrElementTagNameMap = "input">(
+    props?: Omit<ComboboxInputProps<T>, "instance">,
+  ) => SeidrElementTagNameMap[T];
 
   Trigger: <T extends keyof SeidrElementTagNameMap = "button">(
-    props?: ComboboxTriggerProps<T>,
+    props?: Omit<ComboboxTriggerProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   Icon: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: ComboboxIconProps<T>,
+    props?: Omit<ComboboxIconProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
-  Portal: (props?: ComboboxPortalProps, children?: SeidrChild) => SeidrChild;
+  Portal: OverlayPortalHelper;
 
   Content: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: ComboboxContentProps<T>,
+    props?: Omit<ComboboxContentProps<T>, "instance">,
     children?: SeidrChild,
   ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
 
   Listbox: <T extends keyof SeidrElementTagNameMap = "ul">(
-    props?: ComboboxListboxProps<T>,
+    props?: Omit<ComboboxListboxProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   Item: <T extends keyof SeidrElementTagNameMap = "li">(
-    props: ComboboxItemProps<T>,
+    props: Omit<ComboboxItemProps<T>, "instance"> & { value: string },
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
-
-  ItemLabel: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: ComboboxItemLabelProps<T>,
-    children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
-
-  ItemDescription: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: ComboboxItemDescriptionProps<T>,
-    children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
-
-  ItemIndicator: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: ComboboxItemIndicatorProps<T>,
-    children?: SeidrChild,
-  ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
 
   Section: <T extends keyof SeidrElementTagNameMap = "li">(
     props?: ComboboxSectionProps<T>,
@@ -438,38 +467,45 @@ export interface ComboboxInstance<Option = any> extends UseComboboxResult<Option
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
-  HiddenSelect: (props?: ComboboxHiddenSelectProps) => SeidrElementTagNameMap["select"];
+  HiddenSelect: (props?: Omit<ComboboxHiddenSelectProps, "instance">) => SeidrElementTagNameMap["select"];
 
-  Arrow: <T extends keyof SeidrElementTagNameMap = "div">(props?: ComboboxArrowProps<T>) => SeidrElementTagNameMap[T];
+  Arrow: <T extends keyof SeidrElementTagNameMap = "div">(
+    props?: Omit<ComboboxArrowProps<T>, "instance">,
+  ) => SeidrElementTagNameMap[T];
 
   Description: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: ComboboxDescriptionProps<T>,
+    props?: Omit<ComboboxDescriptionProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   ErrorMessage: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: ComboboxErrorMessageProps<T>,
+    props?: Omit<ComboboxErrorMessageProps<T>, "instance">,
     children?: SeidrChild,
   ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
 
-  List: (items: ReactiveValue<ComboboxNode<Option>[]>, options?: ListboxListRenderOptions) => SeidrChild;
+  List: (items: ReactiveNodeList<ComboboxNode<Option>>, options?: ComboboxListRenderOptions<Option>) => SeidrChild;
 }
 
 // ---------------------------------------------------------------------------
 // Tier 1 All-in-One Component Props
 // ---------------------------------------------------------------------------
 
-export interface ComboboxProps<Option = any, OptGroup = any> extends UseComboboxOptions<Option, OptGroup> {
+export interface ComboboxProps<Option = unknown, OptGroup = unknown> extends UseComboboxOptions<Option, OptGroup> {
   label?: SeidrChild;
   description?: SeidrChild;
   errorMessage?: SeidrChild;
   indicator?: SeidrChild;
+  labelProps?: Omit<ComboboxLabelProps<"label">, "instance">;
+  descriptionProps?: Omit<ComboboxDescriptionProps<"div">, "instance">;
+  errorMessageProps?: Omit<ComboboxErrorMessageProps<"div">, "instance">;
   inputProps?: Omit<ComboboxInputProps<"input">, "instance">;
   triggerProps?: Omit<ComboboxTriggerProps<"button">, "instance">;
+  iconProps?: Omit<ComboboxIconProps<"span">, "instance">;
   controlProps?: Omit<ComboboxControlProps<"div">, "instance">;
+  portalProps?: Omit<ComboboxPortalProps, "children">;
   contentProps?: Omit<ComboboxContentProps<"div">, "instance">;
   listboxProps?: Omit<ComboboxListboxProps<"ul">, "instance">;
   rootProps?: Omit<ComboboxRootProps<"div">, "instance">;
   hiddenSelectProps?: Omit<ComboboxHiddenSelectProps, "instance">;
-  itemProps?: Partial<ComboboxItemProps<"li">>;
+  itemProps?: Omit<ComboboxItemProps<"li">, "instance" | "value">;
 }

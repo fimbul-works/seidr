@@ -1,3 +1,4 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   type SeidrChild,
@@ -21,7 +22,7 @@ export function SelectIcon<T extends keyof SeidrElementTagNameMap = "span">(
     throw new SeidrError("SelectIcon requires an instance coordinator");
   }
 
-  const iconChildren = children !== undefined && children !== null ? children : "▼";
+  const iconChildren = !isUndef(children) && children !== null ? children : "▼";
 
   return $(
     as,
@@ -29,9 +30,8 @@ export function SelectIcon<T extends keyof SeidrElementTagNameMap = "span">(
       dataComponent,
       dataPart: DATA_PART_ICON,
       ariaHidden: "true",
-      dataExpanded: select.isOpen.as((o) => (o ? "" : undefined)),
-      dataClosed: select.isOpen.as((o) => (!o ? "" : undefined)),
-      dataDisabled: select.isDisabled.as((d) => (d ? "" : undefined)),
+      ...select.disclosureDataSet,
+      dataDisabled: select.formControl.dataset.dataDisabled,
       ...rest,
     } as SeidrElementProps<T>,
     iconChildren,

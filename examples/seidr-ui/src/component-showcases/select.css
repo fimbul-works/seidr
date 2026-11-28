@@ -79,6 +79,10 @@
   border-color: hsl(217, 91%, 60%);
 }
 
+[data-component="Select"][data-part="Trigger"][data-invalid] {
+  border-color: hsl(0, 84%, 60%);
+}
+
 [data-component="Select"][data-part="Trigger"][data-disabled] {
   opacity: 0.5;
   cursor: not-allowed;
@@ -103,6 +107,16 @@
 
 [data-component="Select"][data-part="Trigger"][data-expanded] [data-part="Icon"] {
   transform: rotate(180deg);
+}
+
+[data-component="Select"][data-part="Description"] {
+  font-size: 0.8rem;
+  color: hsl(220, 10%, 60%);
+}
+
+[data-component="Select"][data-part="ErrorMessage"] {
+  font-size: 0.8rem;
+  color: hsl(0, 84%, 65%);
 }
 
 /* Floating Content */
@@ -164,6 +178,11 @@
 
 [data-component="Select"][data-part="ItemLabel"] {
   font-weight: 500;
+}
+
+[data-component="Select"][data-part="ItemDescription"] {
+  font-size: 0.75rem;
+  color: hsl(220, 10%, 60%);
 }
 
 [data-component="Select"][data-part="ItemIndicator"] {

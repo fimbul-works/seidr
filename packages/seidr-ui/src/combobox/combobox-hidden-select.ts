@@ -1,48 +1,103 @@
-import { $, List, mergeStyleProps, type SeidrElementTagNameMap, SeidrError } from "@fimbul-works/seidr";
+import {
+  $,
+  createValue,
+  List,
+  mergeStyleProps,
+  type SeidrChild,
+  type SeidrElementProps,
+  type SeidrElementTagNameMap,
+  SeidrError,
+} from "@fimbul-works/seidr";
 import { DATA_COMPONENT_COMBOBOX, DATA_PART_HIDDEN_SELECT, VISUALLY_HIDDEN_STYLES } from "../constants.js";
-import type { ComboboxHiddenSelectProps, ComboboxItemData } from "./types.js";
+import { flattenNodes } from "../utils/collection.js";
+import { composeEventHandlers } from "../utils/events.js";
+import type { ComboboxHiddenSelectProps, ComboboxItemData, ComboboxSectionData } from "./types.js";
 
 /**
- * Visually hidden native `<select>` element for standard form submissions.
+ * Visually hidden native `<select>` element for standard form submissions and browser autofill.
  */
 export function ComboboxHiddenSelect(props: ComboboxHiddenSelectProps = {}): SeidrElementTagNameMap["select"] {
-  const { instance: combobox, dataComponent = DATA_COMPONENT_COMBOBOX, style: userStyle, ...rest } = props;
+  const {
+    instance: combobox,
+    dataComponent = DATA_COMPONENT_COMBOBOX,
+    name: customName,
+    disabled: customDisabled,
+    required: customRequired,
+    style: userStyle,
+    onchange: userOnChange,
+    ...rest
+  } = props;
 
   if (!combobox) {
     throw new SeidrError("ComboboxHiddenSelect requires an instance coordinator");
   }
 
-  const selectedOptionsObservable = combobox.selectedOptions;
+  const allFlattened = combobox.allOptions.as((nodes) =>
+    flattenNodes<ComboboxItemData, ComboboxSectionData>(nodes ?? []),
+  );
+  const optionsState = createValue<readonly ComboboxItemData[]>(allFlattened(), { hydrate: false });
+  allFlattened.watch((next) => {
+    optionsState(next);
+  });
+
+  const handleChange = composeEventHandlers<Event>(
+    userOnChange,
+    (e) => {
+      const selectEl = e.currentTarget as HTMLSelectElement | null;
+      if (!selectEl) return;
+
+      if (combobox.isMultiple) {
+        const vals = Array.from(selectEl.selectedOptions)
+          .map((opt) => opt.value)
+          .filter(Boolean);
+        combobox.setSelectedValues(vals);
+      } else {
+        const val = selectEl.value;
+        combobox.setSelectedValues(val ? [val] : []);
+      }
+    },
+    { checkDefaultPrevented: true },
+  );
+
+  const optionChildren: SeidrChild[] = [];
+  if (!combobox.isMultiple) {
+    optionChildren.push($("option", { value: "", selected: combobox.isEmpty }));
+  }
+
+  optionChildren.push(
+    List<ComboboxItemData, string>(
+      optionsState,
+      (item) => item.value,
+      (itemVal) => {
+        const itemKey = itemVal().value;
+        return $(
+          "option",
+          {
+            value: itemVal.as((i) => i.value),
+            disabled: itemVal.as((i) => Boolean(i.disabled)),
+            selected: combobox.listbox.isSelected(itemKey),
+          },
+          [itemVal.as((i) => i.label ?? i.value)],
+        );
+      },
+    ),
+  );
 
   return $(
     "select",
     {
+      ...rest,
       tabIndex: -1,
       ariaHidden: "true",
-      name: combobox.name,
-      disabled: combobox.isDisabled,
-      required: combobox.isRequired,
+      name: customName ?? combobox.name,
+      disabled: customDisabled ?? combobox.isDisabled,
+      required: customRequired ?? combobox.isRequired,
       multiple: combobox.isMultiple ? true : undefined,
       dataComponent,
       dataPart: DATA_PART_HIDDEN_SELECT,
       style: mergeStyleProps(VISUALLY_HIDDEN_STYLES, userStyle),
-      ...rest,
-    },
-    [
-      List<ComboboxItemData, string>(
-        selectedOptionsObservable,
-        (item) => item.value,
-        (itemVal) => {
-          return $(
-            "option",
-            {
-              value: itemVal.as((i) => i.value),
-              selected: true,
-            },
-            [itemVal.as((i) => i.label ?? i.value)],
-          );
-        },
-      ),
-    ],
+      onchange: handleChange,
+    } as SeidrElementProps<"select">,
+    optionChildren,
   );
 }

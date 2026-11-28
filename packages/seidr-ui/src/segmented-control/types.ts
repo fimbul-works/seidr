@@ -1,6 +1,6 @@
 import type {
+  CleanupFunction,
   DerivedValue,
-  ObservableValue,
   ReactiveARIAMixin,
   ReactiveValue,
   Ref,
@@ -11,6 +11,7 @@ import type {
 } from "@fimbul-works/seidr";
 import type { FormControlDataSet, UseFormControlOptions, UseFormControlResult } from "../form-control/types.js";
 import type { UseRadioGroupItemResult } from "../radio-group/types.js";
+import type { DataAttrValue } from "../utils/dataset.js";
 import type { SegmentedControlDescriptionProps } from "./segmented-control-description.js";
 import type { SegmentedControlErrorMessageProps } from "./segmented-control-error-message.js";
 import type { SegmentedControlIndicatorProps } from "./segmented-control-indicator.js";
@@ -28,7 +29,7 @@ export type SegmentedControlOrientation = "horizontal" | "vertical";
 export interface SegmentedControlDataSet extends FormControlDataSet {}
 
 export interface SegmentedControlItemDataSet extends SegmentedControlDataSet {
-  dataChecked?: ObservableValue<string | undefined>;
+  dataChecked?: DataAttrValue;
 }
 
 export interface UseSegmentedControlOptions extends Omit<UseFormControlOptions, "fieldId"> {
@@ -52,7 +53,7 @@ export interface UseSegmentedControlOptions extends Omit<UseFormControlOptions, 
    * The axis the segmented control items should align with.
    * @default "horizontal"
    */
-  orientation?: SegmentedControlOrientation;
+  orientation?: ReactiveValue<SegmentedControlOrientation>;
 }
 
 export interface UseSegmentedControlResult {
@@ -63,13 +64,13 @@ export interface UseSegmentedControlResult {
   name: DerivedValue<string | undefined>;
 
   /** The reactive read-only selected value of the group. */
-  value: DerivedValue<string>;
+  value: ReactiveValue<string>;
 
   /** Reads the current selected value. */
   selectedValue: () => string;
 
   /** The layout axis orientation. */
-  orientation: SegmentedControlOrientation;
+  orientation: ReactiveValue<SegmentedControlOrientation>;
 
   /** Sets the selected value if the control is not disabled or readOnly. */
   setSelectedValue: (value: string) => void;
@@ -96,10 +97,11 @@ export interface UseSegmentedControlResult {
   selectedItemElement: Value<HTMLElement | null>;
 
   /**
-   * Registers a segment item element to track position for the sliding indicator.
+   * Registers a segment item element to track position for the sliding indicator
+   * and fallback selection on dynamic removal.
    * Returns an unregister cleanup function.
    */
-  registerItem: (value: string, el: HTMLElement) => () => void;
+  registerItem: (value: string, el: HTMLElement, isDisabled?: () => boolean) => CleanupFunction;
 }
 
 export interface UseSegmentedControlItemOptions {
@@ -148,68 +150,75 @@ export interface SegmentedControlItemDescriptor {
   control?: boolean;
 
   /** Props passed to Item container. */
-  itemProps?: SegmentedControlItemProps;
+  itemProps?: Omit<SegmentedControlItemProps, "instance">;
 
   /** Props passed to ItemInput. */
-  inputProps?: SegmentedControlItemInputProps;
+  inputProps?: Omit<SegmentedControlItemInputProps, "instance">;
 
   /** Props passed to ItemControl. */
-  controlProps?: SegmentedControlItemControlProps;
+  controlProps?: Omit<SegmentedControlItemControlProps, "instance">;
 
   /** Props passed to ItemIndicator. */
-  indicatorProps?: SegmentedControlItemIndicatorProps;
+  indicatorProps?: Omit<SegmentedControlItemIndicatorProps, "instance">;
 
   /** Props passed to the content wrapper enclosing label and description. */
   contentProps?: SeidrElementProps<"div">;
 
   /** Props passed to ItemLabel. */
-  labelProps?: SegmentedControlItemLabelProps;
+  labelProps?: Omit<SegmentedControlItemLabelProps, "instance">;
 
   /** Props passed to ItemDescription. */
-  descriptionProps?: SegmentedControlItemDescriptionProps;
+  descriptionProps?: Omit<SegmentedControlItemDescriptionProps, "instance">;
 }
+
+export type SegmentedControlItemHelperProps<T extends keyof SeidrElementTagNameMap = "div"> =
+  SegmentedControlItemDescriptor &
+    Omit<SeidrElementProps<T>, keyof SegmentedControlItemDescriptor | "as"> & {
+      /** The HTML element tag name to render. @default "div" */
+      as?: T;
+    };
 
 export interface SegmentedControlItemInstance extends UseSegmentedControlItemResult {
   Root: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: SegmentedControlItemProps<T>,
+    props?: Omit<SegmentedControlItemProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   Item: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: SegmentedControlItemProps<T>,
+    props?: Omit<SegmentedControlItemProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
-  Input: (props?: SegmentedControlItemInputProps) => HTMLInputElement;
-  ItemInput: (props?: SegmentedControlItemInputProps) => HTMLInputElement;
+  Input: (props?: Omit<SegmentedControlItemInputProps, "instance">) => HTMLInputElement;
+  ItemInput: (props?: Omit<SegmentedControlItemInputProps, "instance">) => HTMLInputElement;
   Control: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: SegmentedControlItemControlProps<T>,
+    props?: Omit<SegmentedControlItemControlProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   ItemControl: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: SegmentedControlItemControlProps<T>,
+    props?: Omit<SegmentedControlItemControlProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   Indicator: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: SegmentedControlItemIndicatorProps<T>,
+    props?: Omit<SegmentedControlItemIndicatorProps<T>, "instance">,
     children?: SeidrChild,
   ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
   ItemIndicator: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: SegmentedControlItemIndicatorProps<T>,
+    props?: Omit<SegmentedControlItemIndicatorProps<T>, "instance">,
     children?: SeidrChild,
   ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
   Label: <T extends keyof SeidrElementTagNameMap = "label">(
-    props?: SegmentedControlItemLabelProps<T>,
+    props?: Omit<SegmentedControlItemLabelProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   ItemLabel: <T extends keyof SeidrElementTagNameMap = "label">(
-    props?: SegmentedControlItemLabelProps<T>,
+    props?: Omit<SegmentedControlItemLabelProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   Description: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: SegmentedControlItemDescriptionProps<T>,
+    props?: Omit<SegmentedControlItemDescriptionProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   ItemDescription: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: SegmentedControlItemDescriptionProps<T>,
+    props?: Omit<SegmentedControlItemDescriptionProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 }
@@ -226,41 +235,27 @@ export interface SegmentedControlListRenderOptions {
 export interface SegmentedControlInstance extends UseSegmentedControlResult {
   createItem: (options: UseSegmentedControlItemOptions) => SegmentedControlItemInstance;
   Root: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: SegmentedControlRootProps<T>,
+    props?: Omit<SegmentedControlRootProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   Indicator: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: SegmentedControlIndicatorProps<T>,
+    props?: Omit<SegmentedControlIndicatorProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   Label: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: SegmentedControlLabelProps<T>,
+    props?: Omit<SegmentedControlLabelProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   Description: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: SegmentedControlDescriptionProps<T>,
+    props?: Omit<SegmentedControlDescriptionProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   ErrorMessage: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: SegmentedControlErrorMessageProps<T>,
+    props?: Omit<SegmentedControlErrorMessageProps<T>, "instance">,
     children?: SeidrChild,
   ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
-  Item: (optionsOrProps: SegmentedControlItemDescriptor & Record<string, any>, children?: SeidrChild) => HTMLElement;
-  ItemInput: (props?: SegmentedControlItemInputProps) => HTMLInputElement;
-  ItemControl: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: SegmentedControlItemControlProps<T>,
-    children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
-  ItemIndicator: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: SegmentedControlItemIndicatorProps<T>,
-    children?: SeidrChild,
-  ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
-  ItemLabel: <T extends keyof SeidrElementTagNameMap = "label">(
-    props?: SegmentedControlItemLabelProps<T>,
-    children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
-  ItemDescription: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: SegmentedControlItemDescriptionProps<T>,
+  Item: <T extends keyof SeidrElementTagNameMap = "div">(
+    optionsOrProps: SegmentedControlItemHelperProps<T>,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   List: (

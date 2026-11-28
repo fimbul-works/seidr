@@ -1,11 +1,13 @@
 export { createRating } from "./create-rating.js";
 export { Rating } from "./rating.js";
 export type {
+  RatingDataSet,
   RatingDescriptionOptions,
   RatingDescriptionProps,
   RatingErrorMessageOptions,
   RatingErrorMessageProps,
   RatingHiddenInputOptions,
+  RatingHiddenInputProps,
   RatingInstance,
   RatingItemIndicatorOptions,
   RatingItemIndicatorProps,
@@ -14,6 +16,7 @@ export type {
   RatingItemState,
   RatingLabelOptions,
   RatingLabelProps,
+  RatingOrientation,
   RatingProps,
   RatingRootOptions,
   RatingRootProps,

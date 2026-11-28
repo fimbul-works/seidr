@@ -46,7 +46,7 @@ export const SearchShowcase = createComponent(() => {
     id: "fine-grained-search",
     options: ALL_PACKAGES,
     value: customSelected,
-    onChange: (val) => customSelected(val ?? ""),
+    onChange: (val: string | null) => customSelected(val ?? ""),
   });
 
   return $section({ className: "card" }, [
@@ -72,9 +72,11 @@ export const SearchShowcase = createComponent(() => {
             options: searchResults,
             debounceOptionsMillisecond: 250,
             onInputChange: handleQueryChange,
-            loadingIndicator: $span({ className: "search-spinner" }),
+            indicator: "🔍",
+            loadingIndicator: $span({ ariaHidden: "true" }),
+            itemIndicator: "✓",
             noResult: "No matching packages found.",
-            onChange: (val) => selectedPackage(val ?? ""),
+            onChange: (val: string | null) => selectedPackage(val ?? ""),
           }),
           $p({ className: "search-value-text" }, [
             "Selected: ",
@@ -95,10 +97,8 @@ export const SearchShowcase = createComponent(() => {
               customSearch.Trigger({}, [customSearch.Icon({}, "🔍")]),
             ]),
             customSearch.Content({}, [
-              customSearch.Listbox({}, [
-                customSearch.NoResult({}, "Nothing matched."),
-                customSearch.List(customSearch.displayedOptions),
-              ]),
+              customSearch.Listbox({}, [customSearch.List(customSearch.displayedOptions, { indicator: "✓" })]),
+              customSearch.NoResult({}, "Nothing matched."),
             ]),
           ]),
           $p({ className: "search-value-text" }, [
@@ -129,7 +129,9 @@ Search({
     const res = await fetch(\`/api/search?q=\${query}\`);
     searchResults(await res.json());
   },
-  loadingIndicator: $span({ className: "spinner" }),
+  indicator: "🔍",
+  loadingIndicator: $span({ ariaHidden: "true" }),
+  itemIndicator: "✓",
   noResult: "No matching results.",
   onChange: (val) => console.log("Selected:", val),
 });
@@ -144,10 +146,8 @@ search.Root({}, [
     search.Trigger({}, [search.Icon()]),
   ]),
   search.Content({}, [
-    search.Listbox({}, [
-      search.NoResult({}, "No results found"),
-      search.List(search.displayedOptions),
-    ]),
+    search.Listbox({}, [search.List(search.displayedOptions, { indicator: "✓" })]),
+    search.NoResult({}, "No results found"),
   ]),
 ]);`,
       }),

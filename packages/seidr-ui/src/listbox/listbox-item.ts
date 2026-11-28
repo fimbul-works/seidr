@@ -1,16 +1,23 @@
-import { isFn, isUndef } from "@fimbul-works/hvat";
+import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
+  composeRefs,
   createRef,
   inClient,
-  mergeValues,
+  isRef,
+  isValue,
   onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
+  Show,
+  unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_LISTBOX, DATA_PART_ITEM } from "../constants.js";
+import { combineARIADescribedBy, combineARIALabelledBy, extractARIAProps } from "../utils/aria.js";
+import { composeEventHandlers } from "../utils/events.js";
+import { toARIABoolStrict } from "../utils/reactive.js";
 import { ListboxItemDescription } from "./listbox-item-description.js";
 import { ListboxItemIndicator } from "./listbox-item-indicator.js";
 import { ListboxItemLabel } from "./listbox-item-label.js";
@@ -32,6 +39,7 @@ export function ListboxItem<T extends keyof SeidrElementTagNameMap = "li">(
     disabled: itemDisabled,
     textValue,
     dataComponent = DATA_COMPONENT_LISTBOX,
+    role = "option",
     label,
     description,
     indicator,
@@ -42,11 +50,10 @@ export function ListboxItem<T extends keyof SeidrElementTagNameMap = "li">(
     onpointermove: userOnPointerMove,
     onpointerdown: userOnPointerDown,
     onpointerup: userOnPointerUp,
-    ariaLabel,
-    ariaLabelledBy: userARIALabelledBy,
-    ariaDescribedBy: userARIADescribedBy,
-    ...rest
+    ...rawRest
   } = props;
+
+  const [ariaProps, rest] = extractARIAProps(rawRest);
 
   let item: UseListboxItemResult;
   if (explicitInstance) {
@@ -57,127 +64,124 @@ export function ListboxItem<T extends keyof SeidrElementTagNameMap = "li">(
     throw new SeidrError("ListboxItem requires an instance coordinator or a listbox coordinator");
   }
 
+  const resolvedTextValue = textValue !== undefined ? textValue : item.textValue;
+
   let unregister: (() => void) | undefined;
   const itemRef = createRef<SeidrElementTagNameMap[T]>();
+  const mergedRef = isRef(userRef) ? composeRefs(itemRef, userRef) : itemRef;
 
   itemRef.bind((el) => {
-    if (userRef && el && isFn(userRef)) {
-      Reflect.apply(userRef, null, [el]);
-    }
     if (el) {
       unregister?.();
       unregister = item.listbox.registerItem({
         value,
         el,
-        isItemDisabled: () => item.isDisabled(),
-        textValue: () => textValue ?? el.textContent?.trim() ?? value,
+        isItemDisabled: () => unwrapValue(item.isDisabled),
+        textValue: () => unwrapValue(resolvedTextValue) ?? el.textContent?.trim() ?? value,
       });
     }
   });
 
   onUnmounted(() => {
     unregister?.();
+    if (isRef(userRef)) {
+      userRef(null);
+    }
   });
 
   let isPointerDown = false;
   let lastSelectedTime = 0;
 
   const triggerSelection = () => {
-    if (item.isDisabled()) return;
+    if (unwrapValue(item.isDisabled)) return;
     lastSelectedTime = Date.now();
     item.listbox.toggleOrSelect(value);
   };
 
-  const handlePointerDown = (e: PointerEvent) => {
-    if (isFn(userOnPointerDown)) {
-      Reflect.apply(userOnPointerDown, e.currentTarget, [e]);
+  const handlePointerDown = composeEventHandlers<PointerEvent>(userOnPointerDown, (e) => {
+    if (item.listbox.shouldUseVirtualFocus) {
+      e.preventDefault();
     }
     isPointerDown = true;
-  };
+  });
 
-  const handlePointerUp = (e: PointerEvent) => {
-    if (isFn(userOnPointerUp)) {
-      Reflect.apply(userOnPointerUp, e.currentTarget, [e]);
-    }
+  const handlePointerUp = composeEventHandlers<PointerEvent>(userOnPointerUp, (e) => {
     if (isPointerDown && (e.button === 0 || isUndef(e.button))) {
       isPointerDown = false;
       triggerSelection();
     }
-  };
+  });
 
-  const handleClick = (e: MouseEvent) => {
-    if (isFn(userOnClick)) {
-      Reflect.apply(userOnClick, e.currentTarget, [e]);
-    }
-    if (e.defaultPrevented || item.isDisabled()) return;
-    if (Date.now() - lastSelectedTime < 60) return;
-    triggerSelection();
-  };
-
-  const handlePointerMove = (e: PointerEvent) => {
-    if (isFn(userOnPointerMove)) {
-      Reflect.apply(userOnPointerMove, e.currentTarget, [e]);
-    }
-    if (e.defaultPrevented || item.isDisabled() || e.pointerType !== "mouse") return;
-    if (item.listbox.shouldFocusOnHover) {
-      item.listbox.highlightValue(value);
-      inClient(() => {
-        (e.currentTarget as HTMLElement).focus?.();
-      });
-    }
-  };
-
-  const handleFocus = (e: FocusEvent) => {
-    if (isFn(userOnFocus)) {
-      Reflect.apply(userOnFocus, e.currentTarget, [e]);
-    }
-    if (!item.isDisabled()) {
-      item.listbox.highlightValue(value);
-    }
-  };
-
-  const handleKeyDown = (e: KeyboardEvent) => {
-    if (isFn(userOnKeyDown)) {
-      Reflect.apply(userOnKeyDown, e.currentTarget, [e]);
-    }
-    if (e.defaultPrevented) return;
-    item.listbox.handleItemKeyDown(e, value);
-  };
-
-  const ariaSelected =
-    item.listbox.selectionMode === "none" ? undefined : item.isSelected.as((s) => (s ? "true" : "false"));
-
-  const ariaDisabled = item.isDisabled.as((d) => (d ? "true" : "false"));
-
-  const ariaLabelledBy = mergeValues(
+  const handleClick = composeEventHandlers<PointerEvent>(
+    userOnClick,
     () => {
-      if (userARIALabelledBy) return userARIALabelledBy;
-      const registeredId = item.labelId();
-      return registeredId || undefined;
+      if (unwrapValue(item.isDisabled)) return;
+      if (Date.now() - lastSelectedTime < 60) return;
+      triggerSelection();
     },
-    { parents: [item.labelId] },
+    { checkDefaultPrevented: true },
   );
 
-  const ariaDescribedBy = mergeValues(
-    () => {
-      if (userARIADescribedBy) return userARIADescribedBy;
-      const registeredId = item.descriptionId();
-      return registeredId || undefined;
+  const handlePointerMove = composeEventHandlers<PointerEvent>(
+    userOnPointerMove,
+    (e) => {
+      if (unwrapValue(item.isDisabled) || e.pointerType !== "mouse") return;
+      if (item.listbox.shouldFocusOnHover) {
+        item.listbox.highlightValue(value);
+        if (!item.listbox.shouldUseVirtualFocus) {
+          inClient(() => {
+            itemRef()?.focus?.();
+          });
+        }
+      }
     },
-    { parents: [item.descriptionId] },
+    { checkDefaultPrevented: true },
   );
+
+  const handleFocus = composeEventHandlers<FocusEvent>(userOnFocus, () => {
+    if (!unwrapValue(item.isDisabled)) {
+      item.listbox.highlightValue(value);
+    }
+  });
+
+  const handleKeyDown = composeEventHandlers<KeyboardEvent>(
+    userOnKeyDown,
+    (e) => {
+      item.listbox.handleItemKeyDown(e, value);
+    },
+    { checkDefaultPrevented: true },
+  );
+
+  const ariaSelected = item.listbox.selectionMode === "none" ? undefined : toARIABoolStrict(item.isSelected);
+  const ariaDisabled = toARIABoolStrict(item.isDisabled);
+
+  const ariaLabelledBy = combineARIALabelledBy({
+    ariaLabelledBy: ariaProps.ariaLabelledBy,
+    ariaLabel: ariaProps.ariaLabel,
+    internalLabelId: item.labelId,
+  });
+
+  const ariaDescribedBy = combineARIADescribedBy({
+    ariaDescribedBy: ariaProps.ariaDescribedBy,
+    internalDescribedBy: item.descriptionId,
+  });
 
   let itemContent: SeidrChild = children ?? [];
-  if (isUndef(children) && (label || description || indicator)) {
+  if (isUndef(children) && (!isUndef(label) || !isUndef(description) || !isUndef(indicator))) {
     const parts: SeidrChild[] = [];
-    if (label) {
-      parts.push(ListboxItemLabel({ instance: item }, label));
+    if (!isUndef(label) && label !== null) {
+      parts.push(ListboxItemLabel({ instance: item, dataComponent }, label));
     }
-    if (description) {
-      parts.push(ListboxItemDescription({ instance: item }, description));
+    if (!isUndef(description) && description !== null) {
+      if (isValue(description)) {
+        const hasDescription = description.as((d) => !isUndef(d) && d !== null && d !== "");
+        parts.push(Show(hasDescription, () => ListboxItemDescription({ instance: item, dataComponent }, description)));
+      } else if (description !== "") {
+        parts.push(ListboxItemDescription({ instance: item, dataComponent }, description));
+      }
     }
-    if (indicator) {
-      parts.push(ListboxItemIndicator({ instance: item }, indicator));
+    if (!isUndef(indicator) && indicator !== null) {
+      parts.push(ListboxItemIndicator({ instance: item, dataComponent }, indicator));
     }
     itemContent = parts;
   }
@@ -185,20 +189,19 @@ export function ListboxItem<T extends keyof SeidrElementTagNameMap = "li">(
   return $(
     as,
     {
-      ref: itemRef,
+      ref: mergedRef,
       id: item.id,
-      role: "option",
+      role,
       dataComponent,
       dataPart: DATA_PART_ITEM,
       dataKey: value,
-      dataSelected: item.isSelected.as((s) => (s ? "" : undefined)),
-      dataHighlighted: item.isHighlighted.as((h) => (h ? "" : undefined)),
-      dataDisabled: item.isDisabled.as((d) => (d ? "" : undefined)),
+      ...item.dataset,
       ariaSelected,
       ariaDisabled,
-      ariaLabel,
-      ariaLabelledby: ariaLabelledBy,
-      ariaDescribedby: ariaDescribedBy,
+      ariaLabel: ariaProps.ariaLabel,
+      ariaLabelledBy,
+      ariaDescribedBy,
+      ariaErrorMessage: ariaProps.ariaErrorMessage,
       tabIndex: item.tabIndex,
       onclick: handleClick,
       onpointerdown: handlePointerDown,

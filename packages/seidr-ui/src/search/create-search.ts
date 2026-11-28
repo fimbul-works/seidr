@@ -1,15 +1,5 @@
-import { isObj } from "@fimbul-works/hvat";
-import {
-  $,
-  type DerivedValue,
-  List,
-  type ReactiveValue,
-  type SeidrChild,
-  type SeidrElementTagNameMap,
-  SeidrError,
-  type Value,
-  wrapValue,
-} from "@fimbul-works/seidr";
+import { isStr } from "@fimbul-works/hvat";
+import type { DerivedValue, SeidrChild, SeidrElementTagNameMap } from "@fimbul-works/seidr";
 import { ComboboxContent } from "../combobox/combobox-content.js";
 import { ComboboxControl } from "../combobox/combobox-control.js";
 import { ComboboxHiddenSelect } from "../combobox/combobox-hidden-select.js";
@@ -35,7 +25,6 @@ import type {
   ListboxItemIndicatorProps,
   ListboxItemLabelProps,
   ListboxItemProps,
-  ListboxListRenderOptions,
   ListboxSectionLabelProps,
   ListboxSectionProps,
   UseListboxItemOptions,
@@ -43,6 +32,8 @@ import type {
 import { useListboxItem } from "../listbox/use-listbox-item.js";
 import { PopperArrow } from "../popper/popper-arrow.js";
 import type { PopperArrowProps } from "../popper/types.js";
+import { createCollectionListHelper } from "../utils/collection.js";
+import { createOverlayPortal } from "../utils/portal.js";
 import { SearchIndicator } from "./search-indicator.js";
 import { SearchNoResult } from "./search-no-result.js";
 import type {
@@ -64,7 +55,6 @@ import type {
   SearchItemProps,
   SearchLabelProps,
   SearchListboxProps,
-  SearchNode,
   SearchNoResultProps,
   SearchRootProps,
   SearchSectionData,
@@ -76,12 +66,12 @@ import type {
 import { useSearch } from "./use-search.js";
 
 /**
- * Creates a headless Search state coordinator with pre-bound compound element helpers.
+ * Creates a headless Search state coordinator with pre-bound compound element helpers (Tier 2).
  */
-export function createSearch<Option = any, OptGroup = any>(
+export function createSearch<Option = unknown, OptGroup = unknown>(
   options: UseSearchOptions<Option, OptGroup>,
 ): SearchInstance<Option> {
-  const instance = useSearch(options);
+  const instance = useSearch<Option, OptGroup>(options);
 
   const createItem = (itemOptions: UseListboxItemOptions): SearchItemInstance => {
     const itemResult = useListboxItem(instance.listbox, itemOptions);
@@ -96,7 +86,6 @@ export function createSearch<Option = any, OptGroup = any>(
           listbox: instance.listbox,
           value: itemOptions.value,
           dataComponent: DATA_COMPONENT_SEARCH,
-          id: `${instance.id}-item-${itemOptions.value}`,
           ...itemProps,
         } as ListboxItemProps<T>,
         children,
@@ -158,103 +147,72 @@ export function createSearch<Option = any, OptGroup = any>(
   };
 
   const Root = <T extends keyof SeidrElementTagNameMap = "div">(
-    props: SearchRootProps<T> = {} as SearchRootProps<T>,
+    props: Omit<SearchRootProps<T>, "instance"> = {} as Omit<SearchRootProps<T>, "instance">,
     children?: SeidrChild,
-  ) => ComboboxRoot({ instance, dataComponent: DATA_COMPONENT_SEARCH, ...props }, children);
+  ) => ComboboxRoot({ instance, dataComponent: DATA_COMPONENT_SEARCH, ...props } as SearchRootProps<T>, children);
 
   const Label = <T extends keyof SeidrElementTagNameMap = "label">(
-    props: SearchLabelProps<T> = {} as SearchLabelProps<T>,
+    props: Omit<SearchLabelProps<T>, "instance"> = {} as Omit<SearchLabelProps<T>, "instance">,
     children?: SeidrChild,
-  ) => ComboboxLabel({ instance, dataComponent: DATA_COMPONENT_SEARCH, ...props }, children);
+  ) => ComboboxLabel({ instance, dataComponent: DATA_COMPONENT_SEARCH, ...props } as SearchLabelProps<T>, children);
 
   const Control = <T extends keyof SeidrElementTagNameMap = "div">(
-    props: SearchControlProps<T> = {} as SearchControlProps<T>,
+    props: Omit<SearchControlProps<T>, "instance"> = {} as Omit<SearchControlProps<T>, "instance">,
     children?: SeidrChild,
-  ) => ComboboxControl({ instance, dataComponent: DATA_COMPONENT_SEARCH, ...props }, children);
+  ) => ComboboxControl({ instance, dataComponent: DATA_COMPONENT_SEARCH, ...props } as SearchControlProps<T>, children);
 
   const Input = <T extends keyof SeidrElementTagNameMap = "input">(
-    props: SearchInputProps<T> = {} as SearchInputProps<T>,
-  ) => ComboboxInput({ instance, dataComponent: DATA_COMPONENT_SEARCH, ...props });
+    props: Omit<SearchInputProps<T>, "instance"> = {} as Omit<SearchInputProps<T>, "instance">,
+  ) => ComboboxInput({ instance, dataComponent: DATA_COMPONENT_SEARCH, ...props } as SearchInputProps<T>);
 
   const Trigger = <T extends keyof SeidrElementTagNameMap = "button">(
-    props: SearchTriggerProps<T> = {} as SearchTriggerProps<T>,
+    props: Omit<SearchTriggerProps<T>, "instance"> = {} as Omit<SearchTriggerProps<T>, "instance">,
     children?: SeidrChild,
-  ) => ComboboxTrigger({ instance, dataComponent: DATA_COMPONENT_SEARCH, ...props }, children);
+  ) => ComboboxTrigger({ instance, dataComponent: DATA_COMPONENT_SEARCH, ...props } as SearchTriggerProps<T>, children);
 
   const Icon = <T extends keyof SeidrElementTagNameMap = "span">(
-    props: SearchIconProps<T> = {} as SearchIconProps<T>,
+    props: Omit<SearchIconProps<T>, "instance"> = {} as Omit<SearchIconProps<T>, "instance">,
     children?: SeidrChild,
-  ) => ComboboxIcon({ instance, dataComponent: DATA_COMPONENT_SEARCH, ...props }, children);
+  ) => ComboboxIcon({ instance, dataComponent: DATA_COMPONENT_SEARCH, ...props } as SearchIconProps<T>, children);
 
   const Indicator = <T extends keyof SeidrElementTagNameMap = "span">(
-    props: SearchIndicatorProps<T> = {} as SearchIndicatorProps<T>,
+    props: Omit<SearchIndicatorProps<T>, "instance"> = {} as Omit<SearchIndicatorProps<T>, "instance">,
     children?: SeidrChild,
-  ) => SearchIndicator({ instance, dataComponent: DATA_COMPONENT_SEARCH, ...props }, children);
+  ) =>
+    SearchIndicator({ instance, dataComponent: DATA_COMPONENT_SEARCH, ...props } as SearchIndicatorProps<T>, children);
 
   const NoResult = <T extends keyof SeidrElementTagNameMap = "div">(
-    props: SearchNoResultProps<T> = {} as SearchNoResultProps<T>,
+    props: Omit<SearchNoResultProps<T>, "instance"> = {} as Omit<SearchNoResultProps<T>, "instance">,
     children?: SeidrChild,
-  ) => SearchNoResult({ instance, dataComponent: DATA_COMPONENT_SEARCH, ...props }, children);
+  ) => SearchNoResult({ instance, dataComponent: DATA_COMPONENT_SEARCH, ...props } as SearchNoResultProps<T>, children);
+
+  const Portal = createOverlayPortal({
+    defaultTarget: instance.portalTarget,
+    name: "SearchPortal",
+  });
 
   const Content = <T extends keyof SeidrElementTagNameMap = "div">(
-    props: SearchContentProps<T> = {} as SearchContentProps<T>,
+    props: Omit<SearchContentProps<T>, "instance"> = {} as Omit<SearchContentProps<T>, "instance">,
     children?: SeidrChild,
-  ) => ComboboxContent({ instance, dataComponent: DATA_COMPONENT_SEARCH, ...props }, children);
+  ) => ComboboxContent({ instance, dataComponent: DATA_COMPONENT_SEARCH, ...props } as SearchContentProps<T>, children);
 
   const Listbox = <T extends keyof SeidrElementTagNameMap = "ul">(
-    props: SearchListboxProps<T> = {} as SearchListboxProps<T>,
+    props: Omit<SearchListboxProps<T>, "instance"> = {} as Omit<SearchListboxProps<T>, "instance">,
     children?: SeidrChild,
-  ) => ComboboxListbox({ instance, dataComponent: DATA_COMPONENT_SEARCH, ...props }, children);
+  ) => ComboboxListbox({ instance, dataComponent: DATA_COMPONENT_SEARCH, ...props } as SearchListboxProps<T>, children);
 
-  const Item = <T extends keyof SeidrElementTagNameMap = "li">(props: SearchItemProps<T>, children?: SeidrChild) =>
-    ListboxItem(
-      {
-        listbox: instance.listbox,
-        dataComponent: DATA_COMPONENT_SEARCH,
-        id: `${instance.id}-item-${props.value}`,
-        ...props,
-      },
-      children,
-    );
-
-  const ItemLabel = <T extends keyof SeidrElementTagNameMap = "div">(
-    props: SearchItemLabelProps<T> = {} as SearchItemLabelProps<T>,
+  const Item = <T extends keyof SeidrElementTagNameMap = "li">(
+    props: Omit<SearchItemProps<T>, "instance"> & { value: string },
     children?: SeidrChild,
   ) => {
-    const itemInst = props.instance;
-    if (!itemInst) {
-      throw new SeidrError("SearchItemLabel requires an item instance");
-    }
-    return ListboxItemLabel(
-      { instance: itemInst, dataComponent: DATA_COMPONENT_SEARCH, ...props } as ListboxItemLabelProps<T>,
-      children,
-    );
-  };
-
-  const ItemDescription = <T extends keyof SeidrElementTagNameMap = "div">(
-    props: SearchItemDescriptionProps<T> = {} as SearchItemDescriptionProps<T>,
-    children?: SeidrChild,
-  ) => {
-    const itemInst = props.instance;
-    if (!itemInst) {
-      throw new SeidrError("SearchItemDescription requires an item instance");
-    }
-    return ListboxItemDescription(
-      { instance: itemInst, dataComponent: DATA_COMPONENT_SEARCH, ...props } as ListboxItemDescriptionProps<T>,
-      children,
-    );
-  };
-
-  const ItemIndicator = <T extends keyof SeidrElementTagNameMap = "div">(
-    props: SearchItemIndicatorProps<T> = {} as SearchItemIndicatorProps<T>,
-    children?: SeidrChild,
-  ) => {
-    const itemInst = props.instance;
-    if (!itemInst) {
-      throw new SeidrError("SearchItemIndicator requires an item instance");
-    }
-    return ListboxItemIndicator(
-      { instance: itemInst, dataComponent: DATA_COMPONENT_SEARCH, ...props } as ListboxItemIndicatorProps<T>,
+    const itemInstance = useListboxItem(instance.listbox, {
+      value: props.value,
+      disabled: props.disabled,
+      textValue: props.textValue,
+      id: isStr(props.id) ? props.id : undefined,
+    });
+    return ListboxItem(
+      { instance: itemInstance, dataComponent: DATA_COMPONENT_SEARCH, ...props } as ListboxItemProps<T>,
       children,
     );
   };
@@ -271,11 +229,15 @@ export function createSearch<Option = any, OptGroup = any>(
   ): SeidrElementTagNameMap[T] =>
     ListboxSectionLabel<T>({ dataComponent: DATA_COMPONENT_SEARCH, ...props } as ListboxSectionLabelProps<T>, children);
 
-  const HiddenSelect = (props: SearchHiddenSelectProps = {}) =>
-    ComboboxHiddenSelect({ instance, dataComponent: DATA_COMPONENT_SEARCH, ...props });
+  const HiddenSelect = (props: Omit<SearchHiddenSelectProps, "instance"> = {}) =>
+    ComboboxHiddenSelect({
+      instance,
+      dataComponent: DATA_COMPONENT_SEARCH,
+      ...props,
+    } as SearchHiddenSelectProps);
 
   const Arrow = <T extends keyof SeidrElementTagNameMap = "div">(
-    props: SearchArrowProps<T> = {} as SearchArrowProps<T>,
+    props: Omit<SearchArrowProps<T>, "instance"> = {} as Omit<SearchArrowProps<T>, "instance">,
   ): SeidrElementTagNameMap[T] =>
     PopperArrow<T>({
       instance: instance.popper,
@@ -284,12 +246,12 @@ export function createSearch<Option = any, OptGroup = any>(
     } as PopperArrowProps<T>);
 
   const Description = <T extends keyof SeidrElementTagNameMap = "div">(
-    props: SearchDescriptionProps<T> = {} as SearchDescriptionProps<T>,
+    props: Omit<SearchDescriptionProps<T>, "instance"> = {} as Omit<SearchDescriptionProps<T>, "instance">,
     children?: SeidrChild,
   ): SeidrElementTagNameMap[T] =>
     FormControlDescription<T>(
       {
-        id: instance.descriptionId,
+        instance: instance.formControl,
         dataComponent: DATA_COMPONENT_SEARCH,
         ...props,
       } as FormControlDescriptionProps<T>,
@@ -297,103 +259,29 @@ export function createSearch<Option = any, OptGroup = any>(
     );
 
   const ErrorMessage = <T extends keyof SeidrElementTagNameMap = "div">(
-    props: SearchErrorMessageProps<T> = {} as SearchErrorMessageProps<T>,
+    props: Omit<SearchErrorMessageProps<T>, "instance"> = {} as Omit<SearchErrorMessageProps<T>, "instance">,
     children?: SeidrChild,
   ): DerivedValue<SeidrElementTagNameMap[T] | null> =>
     FormControlErrorMessage<T>(
       {
-        id: instance.errorMessageId,
+        instance: instance.formControl,
         dataComponent: DATA_COMPONENT_SEARCH,
         ...props,
       } as FormControlErrorMessageProps<T>,
       children,
     );
 
-  const ListHelper = (
-    itemsProp: ReactiveValue<SearchNode<Option>[]>,
-    listOptions: ListboxListRenderOptions = {},
-  ): SeidrChild => {
-    const { renderItem, renderSection, indicator, itemProps } = listOptions;
-    const itemsObservable = wrapValue(itemsProp) as Value<SearchNode<Option>[]>;
-
-    const defaultRenderItem = (itemVal: Value<SearchItemData<Option>>): SeidrChild => {
-      const itemKey = itemVal().value;
-      return Item({
-        value: itemKey,
-        label: itemVal.as((i) => i.label ?? i.value),
-        textValue: itemVal().textValue,
-        description: itemVal.as((i) => i.description),
-        disabled: itemVal.as((i) => Boolean(i.disabled)),
-        indicator,
-        ...(itemProps ?? {}),
-      });
-    };
-
-    const defaultRenderSection = (sectionVal: Value<SearchSectionData>): SeidrChild => {
-      const secKey = sectionVal().key;
-      const sectionItems = sectionVal.as((s) => s.items ?? []) as Value<SearchItemData[]>;
-      return Section({ id: secKey }, [
-        SectionLabel(
-          {},
-          sectionVal.as((s) => s.label),
-        ),
-        $("ul", { role: "group" }, [
-          List<SearchItemData, string>(
-            sectionItems,
-            (item) => item.value,
-            (childItemVal) => {
-              const childKey = childItemVal().value;
-              if (renderItem) {
-                const childItemInstance = createItem({
-                  value: childKey,
-                  disabled: childItemVal().disabled,
-                  textValue: childItemVal().textValue,
-                });
-                return renderItem(childItemVal, childKey, childItemInstance);
-              }
-              return defaultRenderItem(childItemVal);
-            },
-          ),
-        ]),
-      ]);
-    };
-
-    return List<SearchNode<Option>, string>(
-      itemsObservable,
-      (node) => {
-        if (isObj(node) && "key" in node && typeof (node as SearchSectionData).key === "string") {
-          return (node as SearchSectionData).key;
-        }
-        return (node as SearchItemData).value;
-      },
-      (nodeVal) => {
-        const initialNode = nodeVal();
-        const isSec =
-          isObj(initialNode) && "items" in initialNode && Array.isArray((initialNode as SearchSectionData).items);
-
-        if (isSec) {
-          const secVal = nodeVal as unknown as Value<SearchSectionData>;
-          const secKey = secVal().key;
-          if (renderSection) {
-            return renderSection(secVal, secKey);
-          }
-          return defaultRenderSection(secVal);
-        }
-
-        const itemVal = nodeVal as unknown as Value<SearchItemData<Option>>;
-        const itemKey = itemVal().value;
-        if (renderItem) {
-          const itemInstance = createItem({
-            value: itemKey,
-            disabled: itemVal().disabled,
-            textValue: itemVal().textValue,
-          });
-          return renderItem(itemVal, itemKey, itemInstance);
-        }
-        return defaultRenderItem(itemVal);
-      },
-    );
-  };
+  const ListHelper = createCollectionListHelper<
+    SearchItemData<Option>,
+    SearchSectionData<Option>,
+    SearchItemInstance,
+    Omit<SearchItemProps, "instance" | "value">
+  >({
+    createItem,
+    Item,
+    Section,
+    SectionLabel,
+  });
 
   return {
     ...instance,
@@ -406,12 +294,10 @@ export function createSearch<Option = any, OptGroup = any>(
     Icon,
     Indicator,
     NoResult,
+    Portal,
     Content,
     Listbox,
     Item,
-    ItemLabel,
-    ItemDescription,
-    ItemIndicator,
     Section,
     SectionLabel,
     HiddenSelect,

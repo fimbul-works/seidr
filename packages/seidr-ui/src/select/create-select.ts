@@ -1,23 +1,11 @@
-import { isObj } from "@fimbul-works/hvat";
-import {
-  $,
-  type DerivedValue,
-  getDocument,
-  List,
-  Portal,
-  type ReactiveValue,
-  type SeidrChild,
-  type SeidrElementTagNameMap,
-  SeidrError,
-  Show,
-  type Value,
-  wrapValue,
-} from "@fimbul-works/seidr";
+import { isStr } from "@fimbul-works/hvat";
+import type { DerivedValue, SeidrChild, SeidrElementTagNameMap } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_SELECT } from "../constants.js";
-import type { FormControlDescriptionProps } from "../form-control/form-control-description.js";
-import { FormControlDescription } from "../form-control/form-control-description.js";
-import type { FormControlErrorMessageProps } from "../form-control/form-control-error-message.js";
-import { FormControlErrorMessage } from "../form-control/form-control-error-message.js";
+import { FormControlDescription, type FormControlDescriptionProps } from "../form-control/form-control-description.js";
+import {
+  FormControlErrorMessage,
+  type FormControlErrorMessageProps,
+} from "../form-control/form-control-error-message.js";
 import { ListboxItem } from "../listbox/listbox-item.js";
 import { ListboxItemDescription } from "../listbox/listbox-item-description.js";
 import { ListboxItemIndicator } from "../listbox/listbox-item-indicator.js";
@@ -30,15 +18,15 @@ import type {
   ListboxItemInstance,
   ListboxItemLabelProps,
   ListboxItemProps,
-  ListboxListRenderOptions,
   ListboxSectionLabelProps,
   ListboxSectionProps,
   UseListboxItemOptions,
-  UseListboxItemResult,
 } from "../listbox/types.js";
 import { useListboxItem } from "../listbox/use-listbox-item.js";
 import { PopperArrow } from "../popper/popper-arrow.js";
 import type { PopperArrowProps } from "../popper/types.js";
+import { createCollectionListHelper } from "../utils/collection.js";
+import { createOverlayPortal } from "../utils/portal.js";
 import { SelectContent } from "./select-content.js";
 import { SelectHiddenSelect } from "./select-hidden-select.js";
 import { SelectIcon } from "./select-icon.js";
@@ -62,8 +50,6 @@ import type {
   SelectItemProps,
   SelectLabelProps,
   SelectListboxProps,
-  SelectNode,
-  SelectPortalProps,
   SelectRootProps,
   SelectSectionData,
   SelectSectionLabelProps,
@@ -77,12 +63,10 @@ import { useSelect } from "./use-select.js";
 /**
  * Creates a Select state coordinator instance with pre-bound compound element helpers (Tier 2).
  */
-export function createSelect<Option = any, OptGroup = any>(
+export function createSelect<Option = unknown, OptGroup = unknown>(
   options: UseSelectOptions<Option, OptGroup> = {},
 ): SelectInstance<Option> {
   const instance = useSelect<Option, OptGroup>(options);
-
-  let currentItemInstance: UseListboxItemResult | null = null;
 
   const createItem = (itemOptions: UseListboxItemOptions): ListboxItemInstance => {
     const itemInstance = useListboxItem(instance.listbox, itemOptions);
@@ -166,15 +150,10 @@ export function createSelect<Option = any, OptGroup = any>(
     children?: SeidrChild,
   ) => SelectIcon({ instance, ...props } as SelectIconProps<T>, children);
 
-  const PortalHelper = (props: SelectPortalProps = {}, children?: SeidrChild): SeidrChild => {
-    const target = props.target ?? instance.portalTarget ?? getDocument().body;
-    instance.portalTarget = undefined;
-    const renderPortal = () => Portal(target, () => children ?? null, "SelectPortal");
-    if (instance.forceMount) {
-      return renderPortal();
-    }
-    return Show(instance.isOpen, renderPortal);
-  };
+  const PortalHelper = createOverlayPortal({
+    defaultTarget: options.portalTarget,
+    name: "SelectPortal",
+  });
 
   const Content = <T extends keyof SeidrElementTagNameMap = "div">(
     props: Omit<SelectContentProps<T>, "instance"> = {} as Omit<SelectContentProps<T>, "instance">,
@@ -194,67 +173,10 @@ export function createSelect<Option = any, OptGroup = any>(
       value: props.value,
       disabled: props.disabled,
       textValue: props.textValue,
-      id: typeof props.id === "string" ? props.id : undefined,
+      id: isStr(props.id) ? props.id : undefined,
     });
-    const previous = currentItemInstance;
-    currentItemInstance = itemInstance;
-    try {
-      return ListboxItem(
-        { instance: itemInstance, dataComponent: DATA_COMPONENT_SELECT, ...props } as ListboxItemProps<T>,
-        children,
-      );
-    } finally {
-      currentItemInstance = previous;
-    }
-  };
-
-  const ItemLabel = <T extends keyof SeidrElementTagNameMap = "div">(
-    props: Omit<SelectItemLabelProps<T>, "instance"> & { instance?: UseListboxItemResult } = {} as Omit<
-      SelectItemLabelProps<T>,
-      "instance"
-    > & { instance?: UseListboxItemResult },
-    children?: SeidrChild,
-  ) => {
-    const itemInst = props.instance ?? currentItemInstance;
-    if (!itemInst) {
-      throw new SeidrError("SelectItemLabel requires an item instance or must be rendered inside SelectItem");
-    }
-    return ListboxItemLabel(
-      { instance: itemInst, dataComponent: DATA_COMPONENT_SELECT, ...props } as ListboxItemLabelProps<T>,
-      children,
-    );
-  };
-
-  const ItemDescription = <T extends keyof SeidrElementTagNameMap = "div">(
-    props: Omit<SelectItemDescriptionProps<T>, "instance"> & { instance?: UseListboxItemResult } = {} as Omit<
-      SelectItemDescriptionProps<T>,
-      "instance"
-    > & { instance?: UseListboxItemResult },
-    children?: SeidrChild,
-  ) => {
-    const itemInst = props.instance ?? currentItemInstance;
-    if (!itemInst) {
-      throw new SeidrError("SelectItemDescription requires an item instance or must be rendered inside SelectItem");
-    }
-    return ListboxItemDescription(
-      { instance: itemInst, dataComponent: DATA_COMPONENT_SELECT, ...props } as ListboxItemDescriptionProps<T>,
-      children,
-    );
-  };
-
-  const ItemIndicator = <T extends keyof SeidrElementTagNameMap = "div">(
-    props: Omit<SelectItemIndicatorProps<T>, "instance"> & { instance?: UseListboxItemResult } = {} as Omit<
-      SelectItemIndicatorProps<T>,
-      "instance"
-    > & { instance?: UseListboxItemResult },
-    children?: SeidrChild,
-  ) => {
-    const itemInst = props.instance ?? currentItemInstance;
-    if (!itemInst) {
-      throw new SeidrError("SelectItemIndicator requires an item instance or must be rendered inside SelectItem");
-    }
-    return ListboxItemIndicator(
-      { instance: itemInst, dataComponent: DATA_COMPONENT_SELECT, ...props } as ListboxItemIndicatorProps<T>,
+    return ListboxItem(
+      { instance: itemInstance, dataComponent: DATA_COMPONENT_SELECT, ...props } as ListboxItemProps<T>,
       children,
     );
   };
@@ -271,8 +193,8 @@ export function createSelect<Option = any, OptGroup = any>(
   ): SeidrElementTagNameMap[T] =>
     ListboxSectionLabel<T>({ dataComponent: DATA_COMPONENT_SELECT, ...props } as ListboxSectionLabelProps<T>, children);
 
-  const HiddenSelect = (props: SelectHiddenSelectProps = {}) =>
-    SelectHiddenSelect({ instance, dataComponent: DATA_COMPONENT_SELECT, ...props });
+  const HiddenSelect = (props: Omit<SelectHiddenSelectProps, "instance"> = {}) =>
+    SelectHiddenSelect({ instance, dataComponent: DATA_COMPONENT_SELECT, ...props } as SelectHiddenSelectProps);
 
   const Arrow = <T extends keyof SeidrElementTagNameMap = "div">(
     props: SelectArrowProps<T> = {} as SelectArrowProps<T>,
@@ -289,7 +211,7 @@ export function createSelect<Option = any, OptGroup = any>(
   ): SeidrElementTagNameMap[T] =>
     FormControlDescription<T>(
       {
-        id: instance.descriptionId,
+        instance: instance.formControl,
         dataComponent: DATA_COMPONENT_SELECT,
         ...props,
       } as FormControlDescriptionProps<T>,
@@ -302,98 +224,24 @@ export function createSelect<Option = any, OptGroup = any>(
   ): DerivedValue<SeidrElementTagNameMap[T] | null> =>
     FormControlErrorMessage<T>(
       {
-        id: instance.errorMessageId,
+        instance: instance.formControl,
         dataComponent: DATA_COMPONENT_SELECT,
         ...props,
       } as FormControlErrorMessageProps<T>,
       children,
     );
 
-  const ListHelper = (
-    itemsProp: ReactiveValue<SelectNode<Option>[]>,
-    listOptions: ListboxListRenderOptions = {},
-  ): SeidrChild => {
-    const { renderItem, renderSection, indicator, itemProps } = listOptions;
-    const itemsObservable = wrapValue(itemsProp) as Value<SelectNode<Option>[]>;
-
-    const defaultRenderItem = (itemVal: Value<SelectItemData<Option>>): SeidrChild => {
-      const itemKey = itemVal().value;
-      return Item({
-        value: itemKey,
-        label: itemVal.as((i) => i.label ?? i.value),
-        textValue: itemVal().textValue,
-        description: itemVal.as((i) => i.description),
-        disabled: itemVal.as((i) => Boolean(i.disabled)),
-        indicator,
-        ...(itemProps ?? {}),
-      });
-    };
-
-    const defaultRenderSection = (sectionVal: Value<SelectSectionData<Option>>): SeidrChild => {
-      const secKey = sectionVal().key;
-      const sectionItems = sectionVal.as((s) => s.items ?? []) as Value<SelectItemData<Option>[]>;
-      return Section({ id: secKey }, [
-        SectionLabel(
-          {},
-          sectionVal.as((s) => s.label),
-        ),
-        $("ul", { role: "group" }, [
-          List<SelectItemData<Option>, string>(
-            sectionItems,
-            (item) => item.value,
-            (childItemVal) => {
-              const childKey = childItemVal().value;
-              if (renderItem) {
-                const childItemInstance = createItem({
-                  value: childKey,
-                  disabled: childItemVal().disabled,
-                  textValue: childItemVal().textValue,
-                });
-                return renderItem(childItemVal, childKey, childItemInstance);
-              }
-              return defaultRenderItem(childItemVal);
-            },
-          ),
-        ]),
-      ]);
-    };
-
-    return List<SelectNode<Option>, string>(
-      itemsObservable,
-      (node) =>
-        isObj(node) && "type" in node && (node as any).type === "section"
-          ? (node as SelectSectionData<Option>).key
-          : (node as SelectItemData<Option>).value,
-      (nodeVal) => {
-        const node = nodeVal();
-        const isSection =
-          isObj(node) &&
-          (("type" in node && (node as any).type === "section") ||
-            ("items" in node && Array.isArray((node as any).items)));
-
-        if (isSection) {
-          const secVal = nodeVal as Value<SelectSectionData<Option>>;
-          const secKey = secVal().key;
-          if (renderSection) {
-            return renderSection(secVal, secKey);
-          }
-          return defaultRenderSection(secVal);
-        }
-
-        const itemVal = nodeVal as Value<SelectItemData<Option>>;
-        const itemKey = itemVal().value;
-        if (renderItem) {
-          const itemInstance = createItem({
-            value: itemKey,
-            disabled: itemVal().disabled,
-            textValue: itemVal().textValue,
-          });
-          return renderItem(itemVal, itemKey, itemInstance);
-        }
-        return defaultRenderItem(itemVal);
-      },
-    );
-  };
+  const ListHelper = createCollectionListHelper<
+    SelectItemData<Option>,
+    SelectSectionData<Option>,
+    ListboxItemInstance,
+    Omit<SelectItemProps, "instance" | "value">
+  >({
+    createItem,
+    Item,
+    Section,
+    SectionLabel,
+  });
 
   return {
     ...instance,
@@ -407,9 +255,6 @@ export function createSelect<Option = any, OptGroup = any>(
     Content,
     Listbox,
     Item,
-    ItemLabel,
-    ItemDescription,
-    ItemIndicator,
     Section,
     SectionLabel,
     HiddenSelect,

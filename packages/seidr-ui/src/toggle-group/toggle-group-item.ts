@@ -1,16 +1,20 @@
-import { isFn } from "@fimbul-works/hvat";
 import {
   $,
+  composeRefs,
   createRef,
-  mergeValues,
+  isRef,
   onUnmounted,
+  type Ref,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
-  wrapValue,
+  unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_TOGGLE_GROUP, DATA_PART_ITEM } from "../constants.js";
+import { createSelectionDataSet } from "../utils/dataset.js";
+import { composeEventHandlers } from "../utils/events.js";
+import { orReactive, toARIABool, toARIABoolStrict, toDataAttr } from "../utils/reactive.js";
 import type { ToggleGroupItemProps } from "./types.js";
 
 /**
@@ -24,12 +28,16 @@ export function ToggleGroupItem<T extends keyof SeidrElementTagNameMap = "button
     as = "button" as T,
     instance: toggleGroup,
     value,
-    disabled: itemDisabledProp,
+    disabled: itemDisabledProp = false,
     ref: userRef,
     onclick: userOnClick,
     onkeydown: userOnKeyDown,
     onfocus: userOnFocus,
     type: userType,
+    role: userRole,
+    tabIndex: userTabIndex,
+    dataComponent = DATA_COMPONENT_TOGGLE_GROUP,
+    dataPart = DATA_PART_ITEM,
     ...rest
   } = props;
 
@@ -41,75 +49,78 @@ export function ToggleGroupItem<T extends keyof SeidrElementTagNameMap = "button
     throw new SeidrError("ToggleGroupItem requires a unique 'value' prop");
   }
 
-  const disabledObservable = wrapValue(itemDisabledProp ?? false);
-  const isItemDisabled = () => toggleGroup.isDisabled() || Boolean(disabledObservable());
+  const effectiveDisabled = orReactive(toggleGroup.isDisabled, itemDisabledProp);
 
-  const isItemDisabledDerived = mergeValues(() => toggleGroup.isDisabled() || Boolean(disabledObservable()), {
-    parents: [toggleGroup.isDisabled, disabledObservable],
-  });
+  const internalRef = createRef<HTMLElement>();
+  const itemRef = (isRef<HTMLElement>(userRef)
+    ? composeRefs<HTMLElement>(internalRef, userRef)
+    : internalRef) as unknown as Ref<SeidrElementTagNameMap[T]>;
 
-  let unregister: (() => void) | undefined;
-  const itemRef = createRef<SeidrElementTagNameMap[T]>();
+  if (isRef<HTMLElement>(userRef)) {
+    onUnmounted(() => {
+      userRef(null);
+    });
+  }
 
-  itemRef.bind((el) => {
-    if (userRef && el && isFn(userRef)) {
-      Reflect.apply(userRef, null, [el]);
-    }
+  internalRef.bind((el) => {
     if (el) {
-      unregister?.();
-      unregister = toggleGroup.registerItem(value, el, isItemDisabled);
+      return toggleGroup.registerItem(value, el, effectiveDisabled);
     }
   });
 
-  onUnmounted(() => {
-    unregister?.();
-  });
+  const handleClick = composeEventHandlers(
+    userOnClick,
+    () => {
+      if (unwrapValue(effectiveDisabled)) return;
+      toggleGroup.toggle(value);
+    },
+    { checkDefaultPrevented: true },
+  );
 
-  const handleClick = (e: MouseEvent) => {
-    if (isFn(userOnClick)) {
-      Reflect.apply(userOnClick, e.currentTarget, [e]);
-    }
-    if (e.defaultPrevented || isItemDisabled()) return;
-    toggleGroup.toggle(value);
-  };
+  const handleKeyDown = composeEventHandlers(
+    userOnKeyDown,
+    (e: KeyboardEvent) => {
+      toggleGroup.handleItemKeyDown(e, value);
+    },
+    { checkDefaultPrevented: true },
+  );
 
-  const handleKeyDown = (e: KeyboardEvent) => {
-    if (isFn(userOnKeyDown)) {
-      Reflect.apply(userOnKeyDown, e.currentTarget, [e]);
-    }
-    if (e.defaultPrevented) return;
-    toggleGroup.handleItemKeyDown(e, value);
-  };
-
-  const handleFocus = (e: FocusEvent) => {
-    if (isFn(userOnFocus)) {
-      Reflect.apply(userOnFocus, e.currentTarget, [e]);
-    }
-    if (!isItemDisabled()) {
+  const handleFocus = composeEventHandlers(userOnFocus, () => {
+    if (!unwrapValue(effectiveDisabled)) {
       toggleGroup.focusedKey(value);
     }
-  };
+  });
 
   const isPressed = toggleGroup.isSelected(value);
-  const tabIndex = toggleGroup.getItemTabIndex(value, isItemDisabled);
+  const tabIndex = userTabIndex ?? toggleGroup.getItemTabIndex(value, effectiveDisabled);
+  const isNativeButton = as === "button";
 
   return $(
-    as as T,
+    as,
     {
       ref: itemRef,
-      type: as === "button" ? (userType ?? "button") : undefined,
-      dataComponent: DATA_COMPONENT_TOGGLE_GROUP,
-      dataPart: DATA_PART_ITEM,
       dataOrientation: toggleGroup.orientation,
-      dataDisabled: isItemDisabledDerived.as((d) => (d ? "" : undefined)),
-      disabled: as === "button" ? isItemDisabledDerived.as((d) => (d ? true : undefined)) : undefined,
-      ariaPressed: isPressed.as((p) => (p ? "true" : "false")),
-      dataPressed: isPressed.as((p) => (p ? "" : undefined)),
+      ...createSelectionDataSet({ isDisabled: effectiveDisabled }),
+      ariaPressed: toARIABoolStrict(isPressed),
+      dataPressed: toDataAttr(isPressed),
       tabIndex,
+      ...(isNativeButton
+        ? {
+            type: userType ?? "button",
+            disabled: effectiveDisabled,
+            ...(userRole !== undefined ? { role: userRole } : {}),
+          }
+        : {
+            role: userRole ?? "button",
+            ariaDisabled: toARIABool(effectiveDisabled),
+            ...(userType !== undefined ? { type: userType } : {}),
+          }),
       onclick: handleClick,
       onkeydown: handleKeyDown,
       onfocus: handleFocus,
       ...rest,
+      dataComponent,
+      dataPart,
     } as SeidrElementProps<T>,
     children,
   );

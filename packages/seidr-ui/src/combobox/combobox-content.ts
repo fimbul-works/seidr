@@ -1,9 +1,12 @@
-import { isFn, isObj } from "@fimbul-works/hvat";
 import {
   $,
-  createRef,
+  composeRefs,
   type DerivedValue,
-  Portal,
+  getComponentScope,
+  isRef,
+  mergeStyleProps,
+  onUnmounted,
+  type Ref,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -13,10 +16,12 @@ import {
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_COMBOBOX, DATA_PART_CONTENT } from "../constants.js";
 import { PopperPositioner } from "../popper/popper-positioner.js";
+import { orReactive } from "../utils/reactive.js";
 import type { ComboboxContentProps } from "./types.js";
 
 /**
  * Dropdown overlay container for Combobox listbox content.
+ * Follows Option A portal ownership: never portals itself (portaling is owned solely by `instance.Portal`).
  */
 export function ComboboxContent<T extends keyof SeidrElementTagNameMap = "div">(
   props: ComboboxContentProps<T> = {} as ComboboxContentProps<T>,
@@ -26,7 +31,7 @@ export function ComboboxContent<T extends keyof SeidrElementTagNameMap = "div">(
     as = "div" as T,
     instance: combobox,
     dataComponent = DATA_COMPONENT_COMBOBOX,
-    portalTarget,
+    forceMount,
     ref: userRef,
     style: userStyle,
     ...rest
@@ -37,30 +42,25 @@ export function ComboboxContent<T extends keyof SeidrElementTagNameMap = "div">(
   }
 
   const renderContent = (): SeidrElementTagNameMap[T] => {
-    const internalRef = createRef<SeidrElementTagNameMap[T]>();
+    const contentRef = combobox.contentRef as unknown as Ref<SeidrElementTagNameMap[T]>;
+    const mergedRef = isRef(userRef) ? composeRefs<SeidrElementTagNameMap[T]>(contentRef, userRef) : contentRef;
 
-    internalRef.bind((el) => {
-      if (userRef && el && isFn(userRef)) {
-        Reflect.apply(userRef, null, [el]);
-      }
-      combobox.contentRef(el as unknown as HTMLElement);
-    });
-
-    const baseStyle: Record<string, string | number> = {
-      outline: "none",
-    };
-
-    const combinedStyle = isObj(userStyle) ? { ...baseStyle, ...userStyle } : baseStyle;
+    if (isRef(userRef) && getComponentScope()) {
+      onUnmounted(() => {
+        combobox.contentRef(null);
+        userRef(null);
+      });
+    }
 
     const contentEl = $(
       as,
       {
-        ref: internalRef,
+        ref: mergedRef,
         dataComponent,
         dataPart: DATA_PART_CONTENT,
-        dataExpanded: combobox.isOpen.as((o) => (o ? "" : undefined)),
-        dataClosed: combobox.isOpen.as((o) => (!o ? "" : undefined)),
-        style: combinedStyle,
+        dataExpanded: combobox.disclosureDataSet.dataExpanded,
+        dataClosed: combobox.disclosureDataSet.dataClosed,
+        style: mergeStyleProps({ outline: "none" }, userStyle),
         ...rest,
       } as SeidrElementProps<T>,
       children,
@@ -75,17 +75,10 @@ export function ComboboxContent<T extends keyof SeidrElementTagNameMap = "div">(
     ) as unknown as SeidrElementTagNameMap[T];
   };
 
-  const renderMaybePortaled = (): SeidrElementTagNameMap[T] => {
-    const target = portalTarget ?? combobox.portalTarget;
-    if (target) {
-      return Portal(target, renderContent, "ComboboxPortal") as unknown as SeidrElementTagNameMap[T];
-    }
-    return renderContent();
-  };
+  const shouldMountCondition =
+    forceMount === undefined && combobox.forceMount === false
+      ? combobox.isOpen
+      : orReactive(forceMount, combobox.forceMount, combobox.isOpen);
 
-  if (combobox.forceMount) {
-    return wrapValue(renderMaybePortaled()) as unknown as DerivedValue<SeidrElementTagNameMap[T] | null>;
-  }
-
-  return Show(combobox.isOpen, renderMaybePortaled) as DerivedValue<SeidrElementTagNameMap[T] | null>;
+  return Show(wrapValue(shouldMountCondition), renderContent) as DerivedValue<SeidrElementTagNameMap[T] | null>;
 }

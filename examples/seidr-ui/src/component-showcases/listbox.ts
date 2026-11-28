@@ -6,7 +6,7 @@ import "./listbox.css";
 
 export const ListboxShowcase = createComponent(() => {
   // Reactive state for single selection
-  const singleValue = createValue<string>("solid");
+  const singleValue = createValue<string | null>("solid");
 
   // Reactive state for multi-selection
   const multiValues = createValue<string[]>(["apple", "banana"]);
@@ -17,7 +17,7 @@ export const ListboxShowcase = createComponent(() => {
     { value: "task-2", label: "Add List reactivity", description: "Fine-grained reactive DOM arrays" },
     { value: "task-3", label: "Run dual-mode unit tests", description: "Browser & SSR parity checks" },
   ]);
-  const dynamicSelected = createValue<string>("task-1");
+  const dynamicSelected = createValue<string | null>("task-1");
   let nextTaskId = 4;
 
   // Tier 2 Fine-Grained Coordinator with grouping sections
@@ -48,7 +48,7 @@ export const ListboxShowcase = createComponent(() => {
           Listbox({
             ariaLabel: "Select a framework",
             value: singleValue,
-            onChange: (val: string) => singleValue(val),
+            onChange: (val: string | null) => singleValue(val),
             items: [
               { value: "react", label: "React", description: "Component-based UI library" },
               { value: "solid", label: "SolidJS", description: "Fine-grained reactive signals" },
@@ -158,7 +158,7 @@ export const ListboxShowcase = createComponent(() => {
           Listbox({
             ariaLabel: "Dynamic task backlog",
             value: dynamicSelected,
-            onChange: (val: string) => dynamicSelected(val),
+            onChange: (val: string | null) => dynamicSelected(val),
             items: dynamicItems,
           }),
           $p({ className: "listbox-value-text" }, [

@@ -1,6 +1,6 @@
 import { createComponent, createValue } from "@fimbul-works/seidr";
 import { $button, $div, $h2, $p, $section, $span } from "@fimbul-works/seidr/html";
-import { createSegmentedControl, SegmentedControl } from "@fimbul-works/seidr-ui";
+import { createSegmentedControl, SegmentedControl, type SegmentedControlItemDescriptor } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
 import "./segmented-control.css";
 
@@ -23,8 +23,12 @@ export const SegmentedControlShowcase = createComponent(() => {
     disabled: isDisabled,
   });
 
+  const lightItem = customControl.createItem({ value: "light" });
+  const darkItem = customControl.createItem({ value: "dark" });
+  const systemItem = customControl.createItem({ value: "system" });
+
   // Dynamic segments state for Section 5
-  const dynamicSegments = createValue([
+  const dynamicSegments = createValue<SegmentedControlItemDescriptor[]>([
     { value: "daily", label: "Daily" },
     { value: "weekly", label: "Weekly" },
     { value: "monthly", label: "Monthly" },
@@ -90,17 +94,17 @@ export const SegmentedControlShowcase = createComponent(() => {
           ),
         ]),
 
-        // 3. Fine-Grained Coordinator (Tier 2) with Custom Markup
+        // 3. Fine-Grained Coordinator (Tier 2) with createItem
         $div({ className: "segmented-control-demo" }, [
           $div(
             { className: "segmented-control-section-title" },
-            "3. Fine-Grained Coordinator (createSegmentedControl)",
+            "3. Fine-Grained Coordinator (createSegmentedControl + createItem)",
           ),
           customControl.Root({}, [
             customControl.Indicator({}),
-            customControl.Item({ value: "light" }, [$span("☀️ Light")]),
-            customControl.Item({ value: "dark" }, [$span("🌙 Dark")]),
-            customControl.Item({ value: "system" }, [$span("💻 System")]),
+            lightItem.Root({}, [lightItem.Input(), lightItem.Label({}, "☀️ Light")]),
+            darkItem.Root({}, [darkItem.Input(), darkItem.Label({}, "🌙 Dark")]),
+            systemItem.Root({}, [systemItem.Input(), systemItem.Label({}, "💻 System")]),
           ]),
         ]),
 
@@ -180,13 +184,16 @@ SegmentedControl({
   ],
 });
 
-// Tier 2: Fine-Grained Coordinator
+// Tier 2: Fine-Grained Coordinator with createItem
 const sc = createSegmentedControl({ defaultValue: "grid" });
+const listItem = sc.createItem({ value: "list" });
+const gridItem = sc.createItem({ value: "grid" });
+
 sc.Root({}, [
   sc.Indicator({}),
-  sc.Item({ value: "list" }, "List View"),
-  sc.Item({ value: "grid" }, "Grid View"),
+  listItem.Root({}, [listItem.Input(), listItem.Label({}, "List View")]),
+  gridItem.Root({}, [gridItem.Input(), gridItem.Label({}, "Grid View")]),
 ]);`,
     }),
   ]);
-});
+}, "SegmentedControlShowcase");

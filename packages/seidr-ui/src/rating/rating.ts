@@ -1,18 +1,26 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   createComponent,
+  createValue,
+  isObservable,
+  List,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
+  unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_PART_GROUP } from "../constants.js";
 import { createRating } from "./create-rating.js";
 import type { RatingProps, RatingRootProps } from "./types.js";
 
+const makeItemValues = (count: number): number[] =>
+  Array.from({ length: Math.max(0, Math.floor(count)) }, (_, i) => i + 1);
+
 /**
  * All-in-One Tier 1 Rating component.
  * Provides an accessible, interactive star/score rating input with hover preview,
- * optional half-star precision, roving keyboard navigation, and form reset synchronization.
+ * optional half-star precision, orientation/RTL-aware keyboard navigation, and form reset synchronization.
  */
 export const Rating = createComponent(
   <T extends keyof SeidrElementTagNameMap = "div">(
@@ -27,7 +35,12 @@ export const Rating = createComponent(
       halfIcon,
       emptyIcon,
       rootProps,
+      groupProps,
       itemProps,
+      labelProps,
+      descriptionProps,
+      errorMessageProps,
+      hiddenInputProps,
       children,
       max = 5,
       allowHalf = false,
@@ -42,58 +55,75 @@ export const Rating = createComponent(
       ...ratingOptions,
     });
 
-    const renderedChildren: (SeidrChild | undefined)[] = [];
+    const renderItem = (itemVal: number) =>
+      rating.Item(
+        { value: itemVal, ...(itemProps ?? {}) },
+        rating.ItemIndicator({
+          itemValue: itemVal,
+          fullIcon,
+          halfIcon,
+          emptyIcon,
+        }),
+      );
 
-    if (label) {
-      renderedChildren.push(rating.Label({}, label));
+    const renderedChildren: SeidrChild[] = [];
+
+    if (!isUndef(label)) {
+      renderedChildren.push(rating.Label(labelProps, label));
     }
 
-    if (children) {
+    if (!isUndef(children)) {
       if (Array.isArray(children)) renderedChildren.push(...children);
       else renderedChildren.push(children);
     } else {
+      let itemsContent: SeidrChild;
+      if (isObservable<number>(max)) {
+        const itemValues = createValue<number[]>(makeItemValues(unwrapValue(max)), { hydrate: false });
+        max.watch((nextMax) => {
+          const count = Math.max(0, Math.floor(nextMax));
+          if (count !== itemValues().length) {
+            itemValues(makeItemValues(count));
+          }
+        });
+        itemsContent = List(
+          itemValues,
+          (v) => v,
+          (v) => renderItem(v()),
+          "RatingItems",
+        );
+      } else {
+        itemsContent = makeItemValues(max).map(renderItem);
+      }
+
       const itemsContainer = $(
         "div",
         {
-          style: {
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "0.25rem",
-          },
+          ...rating.dataset,
+          dataComponent: rating.dataComponent,
           dataPart: DATA_PART_GROUP,
+          ...groupProps,
         } as SeidrElementProps<"div">,
-        Array.from({ length: max }, (_, i) => {
-          const itemVal = i + 1;
-          return rating.Item(
-            { value: itemVal, ...(itemProps ?? {}) },
-            rating.ItemIndicator({
-              itemValue: itemVal,
-              fullIcon,
-              halfIcon,
-              emptyIcon,
-            }),
-          );
-        }),
+        itemsContent,
       );
 
       renderedChildren.push(itemsContainer);
     }
 
-    if (description) {
-      renderedChildren.push(rating.Description({}, description));
+    if (!isUndef(description)) {
+      renderedChildren.push(rating.Description(descriptionProps, description));
     }
 
-    if (errorMessage) {
-      renderedChildren.push(rating.ErrorMessage({}, errorMessage));
+    if (!isUndef(errorMessage)) {
+      renderedChildren.push(rating.ErrorMessage(errorMessageProps, errorMessage));
     }
 
-    renderedChildren.push(rating.HiddenInput());
+    renderedChildren.push(rating.HiddenInput(hiddenInputProps));
 
     return rating.Root<T>(
       {
         as,
         ...rootProps,
-      } as RatingRootProps<T>,
+      } as Omit<RatingRootProps<T>, "instance">,
       renderedChildren,
     );
   },

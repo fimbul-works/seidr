@@ -1,6 +1,11 @@
 import { createComponent, createValue } from "@fimbul-works/seidr";
 import { $button, $div, $h2, $p, $section, $span, $strong } from "@fimbul-works/seidr/html";
-import { createRadioGroup, RadioGroup, type RadioGroupItemDescriptor } from "@fimbul-works/seidr-ui";
+import {
+  createRadioGroup,
+  RadioGroup,
+  type RadioGroupItemDescriptor,
+  type RadioGroupOrientation,
+} from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
 import "./radio-group.css";
 
@@ -8,6 +13,7 @@ export const RadioGroupShowcase = createComponent(() => {
   // --- Global Interactive Controls ---
   const isDisabled = createValue(false);
   const isHorizontal = createValue(false);
+  const orientation = isHorizontal.as<RadioGroupOrientation>((h) => (h ? "horizontal" : "vertical"));
 
   // --- Section 2: Controlled Radio Group ---
   const selectedFramework = createValue("reactive");
@@ -24,6 +30,7 @@ export const RadioGroupShowcase = createComponent(() => {
   const shippingGroup = createRadioGroup({
     id: "shipping-radio-group",
     value: shippingMethod,
+    orientation,
     disabled: isDisabled,
     onChange: (val: string) => shippingMethod(val),
     required: true,
@@ -93,7 +100,7 @@ export const RadioGroupShowcase = createComponent(() => {
         $div({ className: "radio-group-demo" }, [
           $div({ className: "radio-group-section-title" }, "1. Unified Helper (Subscription Plans)"),
           RadioGroup({
-            className: isHorizontal.as((h) => (h ? "horizontal" : "")),
+            orientation,
             disabled: isDisabled,
             defaultValue: "pro",
             label: "Select Your Plan",
@@ -134,17 +141,17 @@ export const RadioGroupShowcase = createComponent(() => {
             items: [
               {
                 value: "reactive",
-                itemProps: { className: "row" },
+                itemProps: { dataVariant: "row" },
                 label: "Fine-Grained Reactivity",
               },
               {
                 value: "isomorphic",
-                itemProps: { className: "row" },
+                itemProps: { dataVariant: "row" },
                 label: "Isomorphic SSR",
               },
               {
                 value: "compact",
-                itemProps: { className: "row" },
+                itemProps: { dataVariant: "row" },
                 label: "Minimal Bundle Overhead",
               },
             ],
@@ -154,52 +161,47 @@ export const RadioGroupShowcase = createComponent(() => {
         // 3. Pre-bound Compound Pattern with Validation
         $div({ className: "radio-group-demo" }, [
           $div({ className: "radio-group-section-title" }, "3. Compound Elements & Required Validation"),
-          shippingGroup.Root(
-            {
-              className: isHorizontal.as((h) => (h ? "horizontal" : "")),
-            },
-            [
-              shippingGroup.Label({}, "Delivery Method *"),
-              shippingGroup.Description(
-                {},
-                "Select a delivery option to calculate estimated arrival and shipping costs.",
-              ),
-              shippingGroup.ErrorMessage({}, "⚠️ A delivery method is required before checkout can proceed."),
+          shippingGroup.Root({}, [
+            shippingGroup.Label({}, "Delivery Method *"),
+            shippingGroup.Description(
+              {},
+              "Select a delivery option to calculate estimated arrival and shipping costs.",
+            ),
+            shippingGroup.ErrorMessage({}, "⚠️ A delivery method is required before checkout can proceed."),
 
-              // Item 1: Standard
-              standardItem.Root({}, [
-                standardItem.Input(),
-                standardItem.Control({}, [standardItem.Indicator()]),
-                $div({ className: "radio-item-content" }, [
-                  standardItem.Label({}, "Standard Ground (3-5 days)"),
-                  standardItem.Description({}, "Delivered via postal service. Free."),
-                ]),
-                $span({ className: "radio-item-meta" }, "Free"),
+            // Item 1: Standard
+            standardItem.Root({}, [
+              standardItem.Input(),
+              standardItem.Control({}, [standardItem.Indicator()]),
+              $div({}, [
+                standardItem.Label({}, "Standard Ground (3-5 days)"),
+                standardItem.Description({}, "Delivered via postal service. Free."),
               ]),
+              $span({ dataSlot: "meta" }, "Free"),
+            ]),
 
-              // Item 2: Express
-              expressItem.Root({}, [
-                expressItem.Input(),
-                expressItem.Control({}, [expressItem.Indicator()]),
-                $div({ className: "radio-item-content" }, [
-                  expressItem.Label({}, "Express Courier (1-2 days)"),
-                  expressItem.Description({}, "Guaranteed delivery with door-to-door tracking."),
-                ]),
-                $span({ className: "radio-item-meta" }, "$9.99"),
+            // Item 2: Express
+            expressItem.Root({}, [
+              expressItem.Input(),
+              expressItem.Control({}, [expressItem.Indicator()]),
+              $div({}, [
+                expressItem.Label({}, "Express Courier (1-2 days)"),
+                expressItem.Description({}, "Guaranteed delivery with door-to-door tracking."),
               ]),
+              $span({ dataSlot: "meta" }, "$9.99"),
+            ]),
 
-              // Item 3: Priority Overnight
-              overnightItem.Root({}, [
-                overnightItem.Input(),
-                overnightItem.Control({}, [overnightItem.Indicator()]),
-                $div({ className: "radio-item-content" }, [
-                  overnightItem.Label({}, "Priority Overnight"),
-                  overnightItem.Description({}, "Next business day morning delivery."),
-                ]),
-                $span({ className: "radio-item-meta" }, "$24.99"),
+            // Item 3: Priority Overnight
+            overnightItem.Root({}, [
+              overnightItem.Input(),
+              overnightItem.Control({}, [overnightItem.Indicator()]),
+              $div({}, [
+                overnightItem.Label({}, "Priority Overnight"),
+                overnightItem.Description({}, "Next business day morning delivery."),
               ]),
-            ],
-          ),
+              $span({ dataSlot: "meta" }, "$24.99"),
+            ]),
+          ]),
         ]),
 
         // 4. Dynamic Radio Group via List Reactivity
@@ -222,7 +224,7 @@ export const RadioGroupShowcase = createComponent(() => {
             ),
           ]),
           RadioGroup({
-            className: isHorizontal.as((h) => (h ? "horizontal" : "")),
+            orientation,
             disabled: isDisabled,
             defaultValue: "us-east",
             label: "Deployment Regions",
@@ -235,7 +237,7 @@ export const RadioGroupShowcase = createComponent(() => {
 
     CodeBlock({
       language: "typescript",
-      code: `import { RadioGroup } from "@fimbul-works/seidr-ui";
+      code: `import { RadioGroup, createRadioGroup } from "@fimbul-works/seidr-ui";
 
 // 1. All-in-one unified usage with item descriptors
 RadioGroup({
@@ -249,24 +251,25 @@ RadioGroup({
   ],
 });
 
-// 2. Pre-bound compound usage with reactive validation
-const rg = RadioGroup.create({
+// 2. Pre-bound compound usage with createItem and reactive validation
+const rg = createRadioGroup({
   value: selectedMethod,
   onChange: (val) => selectedMethod(val),
   required: true,
-  validationState: selectedMethod.as(v => v ? "valid" : "invalid"),
+  validationState: selectedMethod.as((v) => (v ? "valid" : "invalid")),
 });
 
 const item = rg.createItem({ value: "standard" });
 
-rg.Root([
-  rg.Label("Delivery Method *"),
-  rg.Description("Select a shipping tier."),
-  rg.ErrorMessage("A delivery method is required."),
-  item.Root({ className: "radio-item-card" }, [
+rg.Root({}, [
+  rg.Label({}, "Delivery Method *"),
+  rg.Description({}, "Select a shipping tier."),
+  rg.ErrorMessage({}, "A delivery method is required."),
+  item.Root({}, [
     item.Input(),
-    item.Control([item.Indicator()]),
-    item.Label("Standard Ground"),
+    item.Control({}, [item.Indicator()]),
+    item.Label({}, "Standard Ground"),
+    item.Description({}, "Delivered via postal service."),
   ]),
 ]);`,
     }),

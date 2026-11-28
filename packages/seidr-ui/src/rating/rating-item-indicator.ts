@@ -6,8 +6,9 @@ import {
   type SeidrElementTagNameMap,
   SeidrError,
 } from "@fimbul-works/seidr";
-import { DATA_COMPONENT_RATING, DATA_PART_ITEM_INDICATOR } from "../constants.js";
+import { DATA_PART_ITEM_INDICATOR } from "../constants.js";
 import type { RatingItemIndicatorProps, RatingItemState } from "./types.js";
+import { resolveChildren } from "./util.js";
 
 /**
  * Visual indicator element inside a RatingItem displaying full, half, or empty states.
@@ -20,7 +21,8 @@ export function RatingItemIndicator<T extends keyof SeidrElementTagNameMap = "sp
     as = "span" as T,
     instance,
     itemValue = 1,
-    dataComponent = DATA_COMPONENT_RATING,
+    dataComponent,
+    dataPart = DATA_PART_ITEM_INDICATOR,
     fullIcon = "★",
     halfIcon = "⯨",
     emptyIcon = "☆",
@@ -33,23 +35,29 @@ export function RatingItemIndicator<T extends keyof SeidrElementTagNameMap = "sp
   }
 
   const state: DerivedValue<RatingItemState> = instance.getItemState(itemValue);
+  const resolvedChildren = resolveChildren(children, propsChildren);
 
-  const iconContent = state.as((s) => {
-    if (children || propsChildren) return (children ?? propsChildren) as SeidrChild;
-    if (s === "checked") return fullIcon;
-    if (s === "half") return halfIcon;
-    return emptyIcon;
-  });
+  const content: SeidrChild =
+    resolvedChildren !== undefined
+      ? resolvedChildren
+      : state.as((s) => {
+          if (s === "checked") return fullIcon;
+          if (s === "half") return halfIcon;
+          return emptyIcon;
+        });
 
   return $(
     as,
     {
-      "aria-hidden": "true",
-      dataComponent,
-      dataPart: DATA_PART_ITEM_INDICATOR,
+      ariaHidden: "true",
+      ...instance.dataset,
+      dataComponent: dataComponent ?? instance.dataComponent,
+      dataPart,
       dataState: state,
+      dataHighlighted: state.as((s) => (s !== "unchecked" ? "" : undefined)),
+      dataHalf: state.as((s) => (s === "half" ? "" : undefined)),
       ...rest,
     } as SeidrElementProps<T>,
-    [iconContent],
+    content,
   );
 }

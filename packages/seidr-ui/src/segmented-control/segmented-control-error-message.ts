@@ -1,10 +1,4 @@
-import {
-  type DerivedValue,
-  type SeidrChild,
-  type SeidrElementProps,
-  type SeidrElementTagNameMap,
-  SeidrError,
-} from "@fimbul-works/seidr";
+import { type DerivedValue, type SeidrChild, type SeidrElementTagNameMap, SeidrError } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_SEGMENTED_CONTROL } from "../constants.js";
 import {
   FormControlErrorMessage,
@@ -25,8 +19,11 @@ export interface SegmentedControlErrorMessageOptions<T extends keyof SeidrElemen
   instance?: UseSegmentedControlResult;
 }
 
-export type SegmentedControlErrorMessageProps<T extends keyof SeidrElementTagNameMap = "span"> =
-  SegmentedControlErrorMessageOptions<T> & SeidrElementProps<T>;
+export type SegmentedControlErrorMessageProps<T extends keyof SeidrElementTagNameMap = "span"> = Omit<
+  FormControlErrorMessageProps<T>,
+  "instance" | "as"
+> &
+  SegmentedControlErrorMessageOptions<T>;
 
 /**
  * The error message displayed when the segmented control is in an invalid state.
@@ -35,7 +32,7 @@ export function SegmentedControlErrorMessage<T extends keyof SeidrElementTagName
   props: SegmentedControlErrorMessageProps<T>,
   children?: SeidrChild,
 ): DerivedValue<SeidrElementTagNameMap[T] | null> {
-  const { as = "span" as T, instance: sc, ...rest } = props;
+  const { as = "span" as T, instance: sc, dataComponent = DATA_COMPONENT_SEGMENTED_CONTROL, ...rest } = props;
 
   if (!sc) {
     throw new SeidrError("SegmentedControlErrorMessage requires an instance coordinator");
@@ -45,8 +42,7 @@ export function SegmentedControlErrorMessage<T extends keyof SeidrElementTagName
     {
       as,
       instance: sc.formControl,
-      ...sc.dataset,
-      dataComponent: DATA_COMPONENT_SEGMENTED_CONTROL,
+      dataComponent,
       ...rest,
     } as FormControlErrorMessageProps<T>,
     children,

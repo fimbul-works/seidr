@@ -1,5 +1,7 @@
 import {
   $,
+  getComponentScope,
+  onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -19,10 +21,20 @@ export interface RadioGroupItemDescriptionOptions<T extends keyof SeidrElementTa
    * Explicit radio group item instance providing reactive state.
    */
   instance?: UseRadioGroupItemResult;
+
+  /**
+   * Component identifier override for delegating components.
+   */
+  dataComponent?: string;
+
+  /**
+   * Part identifier override.
+   */
+  dataPart?: string;
 }
 
 export type RadioGroupItemDescriptionProps<T extends keyof SeidrElementTagNameMap = "span"> =
-  RadioGroupItemDescriptionOptions<T> & SeidrElementProps<T>;
+  RadioGroupItemDescriptionOptions<T> & Omit<SeidrElementProps<T>, keyof RadioGroupItemDescriptionOptions<T>>;
 
 /**
  * Descriptive text associated with an individual radio option.
@@ -31,19 +43,32 @@ export function RadioGroupItemDescription<T extends keyof SeidrElementTagNameMap
   props: RadioGroupItemDescriptionProps<T>,
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
-  const { as = "span" as T, instance: item, id, ...rest } = props;
+  const {
+    as = "span" as T,
+    instance: item,
+    id,
+    dataComponent = DATA_COMPONENT_RADIO_GROUP,
+    dataPart = DATA_PART_ITEM_DESCRIPTION,
+    ...rest
+  } = props;
 
   if (!item) {
     throw new SeidrError("RadioGroupItemDescription requires an instance coordinator");
   }
 
+  const effectiveId = id ?? item.descriptionId;
+  const unregister = item.registerDescription(effectiveId);
+  if (getComponentScope()) {
+    onUnmounted(unregister);
+  }
+
   return $(
-    as as T,
+    as,
     {
-      id: id ?? item.descriptionId,
+      id: effectiveId,
       ...item.dataset,
-      dataComponent: DATA_COMPONENT_RADIO_GROUP,
-      dataPart: DATA_PART_ITEM_DESCRIPTION,
+      dataComponent,
+      dataPart,
       ...rest,
     } as SeidrElementProps<T>,
     children,

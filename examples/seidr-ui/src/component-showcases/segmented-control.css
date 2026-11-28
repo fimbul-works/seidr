@@ -37,7 +37,7 @@
   width: fit-content;
 }
 
-[data-component="SegmentedControl"][data-part="Root"][aria-orientation="vertical"] {
+[data-component="SegmentedControl"][data-part="Root"][data-orientation="vertical"] {
   flex-direction: column;
   align-items: stretch;
   border-radius: 12px;
@@ -64,7 +64,15 @@
   z-index: 0;
 }
 
-[data-component="SegmentedControl"][data-part="Root"][aria-orientation="vertical"]
+[data-component="SegmentedControl"][data-part="Indicator"][data-resizing] {
+  transition: none;
+}
+
+[data-component="SegmentedControl"][data-part="Indicator"][data-state="inactive"] {
+  opacity: 0;
+}
+
+[data-component="SegmentedControl"][data-part="Root"][data-orientation="vertical"]
   [data-component="SegmentedControl"][data-part="Indicator"] {
   top: 0;
   left: 4px;
@@ -88,7 +96,7 @@
   white-space: nowrap;
 }
 
-[data-component="SegmentedControl"][data-part="Root"][aria-orientation="vertical"]
+[data-component="SegmentedControl"][data-part="Root"][data-orientation="vertical"]
   [data-component="SegmentedControl"][data-part="Item"] {
   border-radius: 8px;
   justify-content: flex-start;

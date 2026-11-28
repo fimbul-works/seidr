@@ -1,8 +1,14 @@
 import { createComponent, createValue, getDocument } from "@fimbul-works/seidr";
 import { $button, $div, $h2, $h3, $p, $section, $span } from "@fimbul-works/seidr/html";
-import { createSelect, Select } from "@fimbul-works/seidr-ui";
+import { createSelect, Select, type ValidationState } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
 import "./select.css";
+
+interface OptionItem {
+  value: string;
+  label: string;
+  disabled?: boolean;
+}
 
 export const SelectShowcase = createComponent(() => {
   // Reactive state for single selection
@@ -12,13 +18,17 @@ export const SelectShowcase = createComponent(() => {
   const multiValues = createValue<string[]>(["apple", "banana"]);
 
   // Reactive dynamic options state for Section 4
-  const dynamicSelectOptions = createValue([
+  const dynamicSelectOptions = createValue<OptionItem[]>([
     { value: "alpha", label: "Alpha Team" },
     { value: "bravo", label: "Bravo Team" },
     { value: "charlie", label: "Charlie Team" },
   ]);
   const dynamicSelectVal = createValue<string>("alpha");
   let nextTeamId = 1;
+
+  // Reactive validation state for Section 6
+  const validationState = createValue<ValidationState | undefined>("invalid");
+  const validatedValue = createValue<string | null>(null);
 
   // Tier 2 Fine-Grained Coordinator with grouping sections
   const customSel = createSelect({
@@ -65,7 +75,9 @@ export const SelectShowcase = createComponent(() => {
             label: "Frontend Framework",
             placeholder: "Select a framework...",
             value: singleValue,
-            onChange: (val: any) => singleValue(val?.value ?? val),
+            onChange: (val: OptionItem | null) => {
+              if (val) singleValue(val.value);
+            },
             options: [
               { value: "react", label: "React" },
               { value: "solid", label: "SolidJS" },
@@ -88,7 +100,7 @@ export const SelectShowcase = createComponent(() => {
             placeholder: "Select fruits...",
             multiple: true,
             value: multiValues,
-            onChange: (vals: any[]) => multiValues(vals.map((v) => v?.value ?? v)),
+            onChange: (vals: OptionItem[]) => multiValues(vals.map((v) => v.value)),
             options: [
               { value: "apple", label: "Apple" },
               { value: "banana", label: "Banana" },
@@ -119,6 +131,7 @@ export const SelectShowcase = createComponent(() => {
               ]),
             ]),
             customSel.HiddenSelect(),
+            customSel.Description({}, "Choose a dark or light palette."),
           ]),
         ]),
 
@@ -156,7 +169,9 @@ export const SelectShowcase = createComponent(() => {
             label: "Project Assignment",
             placeholder: "Select team...",
             value: dynamicSelectVal,
-            onChange: (val: any) => dynamicSelectVal(val?.value ?? val),
+            onChange: (val: OptionItem | null) => {
+              if (val) dynamicSelectVal(val.value);
+            },
             options: dynamicSelectOptions,
           }),
           $p({ className: "select-value-text" }, [
@@ -199,6 +214,28 @@ export const SelectShowcase = createComponent(() => {
             ],
           ),
         ]),
+
+        // 6. FormControl Description & Reactive Validation
+        $div({ className: "select-section-box" }, [
+          $h3({ className: "select-heading" }, "6. FormControl Validation & Helper Text"),
+          Select({
+            label: "Deployment Environment",
+            placeholder: "Choose an environment...",
+            description: "Target environment for the next release.",
+            errorMessage: "Please select an environment before deploying.",
+            required: true,
+            validationState,
+            value: validatedValue,
+            onChange: (val: OptionItem | null) => {
+              validatedValue(val ? val.value : null);
+              validationState(val ? "valid" : "invalid");
+            },
+            options: [
+              { value: "staging", label: "Staging" },
+              { value: "production", label: "Production" },
+            ],
+          }),
+        ]),
       ]),
     ]),
 
@@ -211,29 +248,33 @@ const framework = createValue("seidr");
 
 Select({
   label: "Framework",
+  description: "Choose your primary reactive framework.",
   placeholder: "Choose...",
   value: framework,
-  onChange: (val) => framework(val.value),
+  onChange: (val) => val && framework(val.value),
   options: [
     { value: "seidr", label: "Seidr" },
     { value: "solid", label: "SolidJS" },
   ],
 });
 
-// Tier 2: Fine-grained coordinator with dynamic reactive List
+// Tier 2: Fine-grained coordinator with Portal & createItem
 import { createSelect } from "@fimbul-works/seidr-ui";
 
 const sel = createSelect({ options: myOptions });
+const item = sel.createItem({ value: "custom" });
 
 sel.Root({}, [
   sel.Label({}, "Category"),
   sel.Trigger({}, [sel.Value(), sel.Icon()]),
-  sel.Content({}, [
+  sel.Portal({}, sel.Content({}, [
     sel.Listbox({}, [
       sel.List(sel.normalizedOptions),
+      item.Root({}, [item.Label({}, "Custom"), item.Indicator({}, "✓")]),
     ]),
-  ]),
+  ])),
   sel.HiddenSelect(),
+  sel.Description({}, "Select a category."),
 ]);`,
       language: "typescript",
     }),

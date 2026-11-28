@@ -1,13 +1,21 @@
-import { isFn } from "@fimbul-works/hvat";
+import { isTruthy } from "@fimbul-works/hvat";
 import {
   $,
+  composeRefs,
   createRef,
+  getComponentScope,
+  isRef,
+  onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
+  unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_SELECT, DATA_PART_TRIGGER } from "../constants.js";
+import { combineARIADescribedBy, extractARIAProps } from "../utils/aria.js";
+import { composeEventHandlers } from "../utils/events.js";
+import { combineReactive, toARIABool, toARIABoolStrict } from "../utils/reactive.js";
 import type { SelectTriggerProps } from "./types.js";
 
 /**
@@ -23,75 +31,112 @@ export function SelectTrigger<T extends keyof SeidrElementTagNameMap = "button">
     dataComponent = DATA_COMPONENT_SELECT,
     id: userId,
     ref: userRef,
-    ariaLabel,
-    ariaLabelledBy,
-    ariaDescribedBy,
     onkeydown: userOnKeyDown,
     onpointerdown: userOnPointerDown,
     onclick: userOnClick,
-    ...rest
+    ...rawRest
   } = props;
 
   if (!select) {
     throw new SeidrError("SelectTrigger requires an instance coordinator");
   }
 
+  const [ariaProps, rest] = extractARIAProps(rawRest);
+
+  const resolvedId = userId ?? select.triggerId;
+  if (userId !== undefined) {
+    const unregisterField = select.formControl.registerField(resolvedId);
+    if (getComponentScope()) {
+      onUnmounted(unregisterField);
+    }
+  }
+
   const internalRef = createRef<SeidrElementTagNameMap[T]>();
+  const mergedRef = isRef(userRef) ? composeRefs(internalRef, userRef) : internalRef;
 
   internalRef.bind((el) => {
-    if (userRef && el && isFn(userRef)) {
-      Reflect.apply(userRef, null, [el]);
-    }
-    select.triggerRef(el as unknown as HTMLElement);
+    select.triggerRef(el);
   });
 
-  const handleKeyDown = (e: KeyboardEvent) => {
-    if (typeof userOnKeyDown === "function") {
-      Reflect.apply(userOnKeyDown, e.currentTarget, [e]);
-    }
-    if (!e.defaultPrevented) {
+  if (getComponentScope()) {
+    onUnmounted(() => {
+      select.triggerRef(null);
+      if (isRef(userRef)) {
+        userRef(null);
+      }
+    });
+  }
+
+  const handleKeyDown = composeEventHandlers<KeyboardEvent>(
+    userOnKeyDown,
+    (e) => {
       select.handleTriggerKeyDown(e);
-    }
-  };
+    },
+    { checkDefaultPrevented: true },
+  );
 
-  const handlePointerDown = (e: PointerEvent) => {
-    if (typeof userOnPointerDown === "function") {
-      Reflect.apply(userOnPointerDown, e.currentTarget, [e]);
-    }
-    if (!e.defaultPrevented) {
+  const handlePointerDown = composeEventHandlers<PointerEvent>(
+    userOnPointerDown,
+    (e) => {
       select.handleTriggerPointerDown(e);
-    }
-  };
+    },
+    { checkDefaultPrevented: true },
+  );
 
-  const handleClick = (e: MouseEvent) => {
-    if (typeof userOnClick === "function") {
-      Reflect.apply(userOnClick, e.currentTarget, [e]);
-    }
-    if (!e.defaultPrevented) {
+  const handleClick = composeEventHandlers<PointerEvent>(
+    userOnClick,
+    (e) => {
       select.handleTriggerClick(e);
-    }
-  };
+    },
+    { checkDefaultPrevented: true },
+  );
+
+  const ariaLabelledBy = combineReactive(
+    [ariaProps.ariaLabelledBy, ariaProps.ariaLabel, select.formControl.labelId, select.registeredValueId, resolvedId],
+    () => {
+      const customLabelledBy = unwrapValue(ariaProps.ariaLabelledBy);
+      const explicitLabel = unwrapValue(ariaProps.ariaLabel);
+      const labelIdVal = select.formControl.labelId();
+      const valueIdVal = select.registeredValueId();
+      const triggerIdVal = unwrapValue(resolvedId);
+
+      const parts = [
+        customLabelledBy,
+        labelIdVal,
+        explicitLabel != null && (customLabelledBy || labelIdVal || valueIdVal) ? triggerIdVal : undefined,
+        valueIdVal,
+      ].filter(isTruthy);
+
+      return parts.length > 0 ? parts.join(" ") : undefined;
+    },
+  );
+
+  const ariaDescribedBy = combineARIADescribedBy({
+    ariaDescribedBy: ariaProps.ariaDescribedBy,
+    internalDescribedBy: select.formControl.ariaDescribedBy,
+  });
 
   const isButton = as === "button";
 
   return $(
     as,
     {
-      ref: internalRef,
-      id: userId ?? select.triggerId,
+      ref: mergedRef,
+      id: resolvedId,
       type: isButton ? "button" : undefined,
-      disabled: select.isDisabled,
+      disabled: isButton ? select.isDisabled : undefined,
       dataComponent,
       dataPart: DATA_PART_TRIGGER,
-      ariaHaspopup: "listbox",
-      ariaExpanded: select.isOpen.as((o) => (o ? "true" : "false")),
+      ariaHasPopup: "listbox",
+      ariaExpanded: toARIABoolStrict(select.isOpen),
       ariaControls: select.listboxId,
-      ariaLabel,
-      ariaLabelledby: ariaLabelledBy ?? (ariaLabel ? undefined : select.ariaLabelledBy),
-      ariaDescribedby: ariaDescribedBy,
-      dataExpanded: select.isOpen.as((o) => (o ? "" : undefined)),
-      dataClosed: select.isOpen.as((o) => (!o ? "" : undefined)),
-      dataDisabled: select.isDisabled.as((d) => (d ? "" : undefined)),
+      ariaDisabled: isButton ? undefined : toARIABool(select.isDisabled),
+      ariaInvalid: toARIABool(select.isInvalid),
+      ariaLabel: ariaProps.ariaLabel,
+      ariaLabelledBy,
+      ariaDescribedBy,
+      ariaErrorMessage: ariaProps.ariaErrorMessage,
+      ...select.dataset,
       onkeydown: handleKeyDown,
       onpointerdown: handlePointerDown,
       onclick: handleClick,

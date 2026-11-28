@@ -1,7 +1,9 @@
-import { createComponent, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
+import { $, createComponent, createRef, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import type { ValidationState } from "../form-control/types.js";
+import * as SelectExports from "./index.js";
 import { createSelect, Select } from "./index.js";
 
 describeDualMode("Select", ({ getDocument, isSSR }) => {
@@ -156,7 +158,7 @@ describeDualMode("Select", ({ getDocument, isSSR }) => {
     }
   });
 
-  it("closes when clicking outside", () => {
+  it("closes when clicking outside", async () => {
     const root = setup(() =>
       Select({
         id: "outside-select",
@@ -169,6 +171,9 @@ describeDualMode("Select", ({ getDocument, isSSR }) => {
     if (!isSSR) {
       triggerEl.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }));
       expect(triggerEl.getAttribute("aria-expanded")).toBe("true");
+
+      // Wait for useInteractOutside pointerdown listener registration
+      await new Promise((resolve) => setTimeout(resolve, 10));
 
       // Click outside on body
       getDocument().body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "mouse" }));
@@ -518,5 +523,295 @@ describeDualMode("Select", ({ getDocument, isSSR }) => {
 
     const results = await axe(root);
     expect(results).toHaveNoViolations();
+  });
+
+  it("composes FormControl for description, errorMessage, and reactive validationState", async () => {
+    const validationState = createValue<ValidationState | undefined>(undefined, { id: "sel-val-state" });
+
+    const root = setup(() =>
+      Select({
+        id: "fc-select",
+        label: "Country",
+        description: "Select your country of residence.",
+        errorMessage: "Country is required.",
+        required: true,
+        validationState,
+        options: [
+          { value: "no", label: "Norway" },
+          { value: "se", label: "Sweden" },
+        ],
+      }),
+    );
+
+    const rootEl = root.querySelector("[data-part='Root']") as HTMLElement;
+    const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
+    const descEl = root.querySelector("[data-part='Description']") as HTMLElement;
+
+    expect(descEl).not.toBeNull();
+    expect(descEl.getAttribute("data-component")).toBe("Select");
+    expect(descEl.textContent).toBe("Select your country of residence.");
+    expect(root.querySelector("[data-part='ErrorMessage']")).toBeNull();
+    expect(rootEl.hasAttribute("data-required")).toBe(true);
+    expect(rootEl.hasAttribute("data-invalid")).toBe(false);
+    expect(triggerEl.getAttribute("aria-describedby")).toBe("fc-select-description");
+
+    if (!isSSR) {
+      // Flip reactively to invalid
+      validationState("invalid");
+      expect(rootEl.hasAttribute("data-invalid")).toBe(true);
+      expect(rootEl.hasAttribute("data-valid")).toBe(false);
+
+      const errEl = root.querySelector("[data-part='ErrorMessage']") as HTMLElement;
+      expect(errEl).not.toBeNull();
+      expect(errEl.getAttribute("data-component")).toBe("Select");
+      expect(errEl.textContent).toBe("Country is required.");
+      expect(triggerEl.getAttribute("aria-describedby")).toBe("fc-select-description fc-select-error-message");
+
+      const axeResults = await axe(root);
+      expect(axeResults).toHaveNoViolations();
+
+      // Flip reactively to valid
+      validationState("valid");
+      expect(rootEl.hasAttribute("data-valid")).toBe(true);
+      expect(rootEl.hasAttribute("data-invalid")).toBe(false);
+      expect(root.querySelector("[data-part='ErrorMessage']")).toBeNull();
+      expect(triggerEl.getAttribute("aria-describedby")).toBe("fc-select-description");
+    }
+  });
+
+  it("avoids dangling aria-labelledby when no SelectLabel is rendered", () => {
+    const root = setup(() =>
+      Select({
+        id: "no-label-select",
+        defaultOpen: true,
+        options: ["Apple", "Banana"],
+      }),
+    );
+
+    const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
+    expect(triggerEl.getAttribute("aria-labelledby")).toBe("no-label-select-value");
+
+    if (!isSSR) {
+      const listboxEl = root.querySelector("[role='listbox']") as HTMLElement;
+      expect(listboxEl.getAttribute("aria-labelledby")).toBeNull();
+      expect(listboxEl.getAttribute("tabindex")).toBe("-1");
+    }
+  });
+
+  it("reuses keyed option nodes in SelectHiddenSelect and syncs autofill onchange", () => {
+    if (isSSR) return;
+
+    const onChange = vi.fn();
+    const optionsVal = createValue(
+      [
+        { value: "alpha", label: "Alpha" },
+        { value: "beta", label: "Beta" },
+      ],
+      { id: "hidden-keyed-opts" },
+    );
+
+    const root = setup(() =>
+      Select({
+        id: "autofill-select",
+        options: optionsVal,
+        onChange,
+      }),
+    );
+
+    const hiddenSelect = root.querySelector("[data-part='HiddenSelect']") as HTMLSelectElement;
+    const valueEl = root.querySelector("[data-part='Value']") as HTMLElement;
+
+    const initialAlphaOption = hiddenSelect.options[0];
+    expect(initialAlphaOption?.value).toBe("alpha");
+
+    // Append a new option: keyed List preserves existing option DOM node (no innerHTML wipe!)
+    optionsVal((prev) => [...prev, { value: "gamma", label: "Gamma" }]);
+    expect(hiddenSelect.options.length).toBe(3);
+    expect(hiddenSelect.options[0]).toBe(initialAlphaOption);
+
+    // Simulate browser autofill on native hidden <select>
+    hiddenSelect.value = "beta";
+    hiddenSelect.dispatchEvent(new Event("change", { bubbles: true }));
+
+    expect(valueEl.textContent).toBe("Beta");
+    expect(onChange).toHaveBeenCalledWith({ value: "beta", label: "Beta" });
+  });
+
+  it("handles controlled DerivedValue without crashing and supports disallowEmptySelection: false toggle-off", () => {
+    if (isSSR) return;
+
+    const backingValue = createValue<string | null>("apple", { id: "derived-val" });
+    const derivedValue = backingValue.as((v) => v);
+    const backingOpen = createValue(false, { id: "derived-open" });
+    const derivedOpen = backingOpen.as((o) => o);
+
+    const onChange = vi.fn((next: { value: string } | string | null) => {
+      backingValue(next === null ? null : typeof next === "string" ? next : next.value);
+    });
+    const onOpenChange = vi.fn((next: boolean) => {
+      backingOpen(next);
+    });
+
+    const root = setup(() =>
+      Select({
+        id: "controlled-derived-select",
+        value: derivedValue,
+        open: derivedOpen,
+        onChange,
+        onOpenChange,
+        disallowEmptySelection: false,
+        options: [
+          { value: "apple", label: "Apple" },
+          { value: "banana", label: "Banana" },
+        ],
+      }),
+    );
+
+    const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
+    const valueEl = root.querySelector("[data-part='Value']") as HTMLElement;
+    expect(valueEl.textContent).toBe("Apple");
+
+    // Open via controlled DerivedValue
+    triggerEl.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }));
+    expect(onOpenChange).toHaveBeenCalledWith(true);
+    expect(triggerEl.getAttribute("aria-expanded")).toBe("true");
+
+    // Click already-selected Apple to deselect (emits null, not [null])
+    const options = Array.from(root.querySelectorAll("[role='option']")) as HTMLElement[];
+    options[0]?.click();
+    expect(onChange).toHaveBeenCalledWith(null);
+    expect(backingValue()).toBeNull();
+    expect(valueEl.hasAttribute("data-placeholder-shown")).toBe(true);
+  });
+
+  it("supports Tier 2 Option A Portal without mutating portalTarget, forceMount, and skips empty ItemDescription", () => {
+    if (isSSR) return;
+
+    const portalHost = getDocument().createElement("div");
+    getDocument().body.appendChild(portalHost);
+
+    try {
+      const triggerRef = createRef<HTMLButtonElement>();
+      const contentRef = createRef<HTMLDivElement>();
+
+      const root = setup(() => {
+        const sel = createSelect({
+          id: "tier2-portal-select",
+          portalTarget: portalHost,
+          options: [
+            { value: "a", label: "Alpha" },
+            { value: "b", label: "Beta", description: "Second letter" },
+          ],
+        });
+
+        return sel.Root({}, [
+          sel.Label({}, "Greek"),
+          sel.Trigger({ ref: triggerRef }, [sel.Value(), sel.Icon()]),
+          sel.Portal({}, sel.Content({ ref: contentRef }, [sel.Listbox({}, [sel.List(sel.normalizedOptions)])])),
+          sel.Description({}, "Pick a letter"),
+        ]);
+      });
+
+      expect(triggerRef()).not.toBeNull();
+      expect(contentRef()).toBeNull();
+
+      const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
+
+      // Open #1
+      triggerEl.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }));
+      expect(root.querySelector("[data-part='Content']")).toBeNull();
+      expect(portalHost.querySelector("[data-part='Content']")).not.toBeNull();
+      expect(contentRef()).not.toBeNull();
+
+      // Only item with description renders ItemDescription (no empty ItemDescription on Alpha)
+      const descriptions = Array.from(portalHost.querySelectorAll("[data-part='ItemDescription']"));
+      expect(descriptions).toHaveLength(1);
+      expect(descriptions[0]?.textContent).toBe("Second letter");
+
+      // Close #1 -> contentRef cleared
+      triggerEl.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }));
+      expect(portalHost.querySelector("[data-part='Content']")).toBeNull();
+      expect(contentRef()).toBeNull();
+
+      // Open #2 -> still portals into portalHost (portalTarget was NOT mutated)
+      triggerEl.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }));
+      expect(portalHost.querySelector("[data-part='Content']")).not.toBeNull();
+    } finally {
+      portalHost.remove();
+    }
+  });
+
+  it("keeps content mounted when forceMount is true and does not export leaked symbols", () => {
+    expect("SelectFactory" in SelectExports).toBe(false);
+
+    const root = setup(() => {
+      const sel = createSelect({
+        id: "force-mount-select",
+        forceMount: true,
+        options: ["One", "Two"],
+      });
+
+      // Unbound top-level Item* ambient helpers are removed from Tier 2
+      expect("ItemLabel" in sel).toBe(false);
+      expect("ItemDescription" in sel).toBe(false);
+      expect("ItemIndicator" in sel).toBe(false);
+
+      return sel.Root({}, [
+        sel.Trigger({}, [sel.Value()]),
+        sel.Content({}, [sel.Listbox({}, [sel.List(sel.normalizedOptions)])]),
+      ]);
+    });
+
+    const contentEl = root.querySelector("[data-part='Content']") as HTMLElement;
+    expect(contentEl).not.toBeNull();
+    expect(contentEl.hasAttribute("data-closed")).toBe(true);
+    expect(contentEl.hasAttribute("data-expanded")).toBe(false);
+
+    if (!isSSR) {
+      const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
+      triggerEl.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }));
+      expect(contentEl.hasAttribute("data-expanded")).toBe(true);
+      expect(contentEl.hasAttribute("data-closed")).toBe(false);
+    }
+  });
+
+  it("resets via form reset even when readOnly or disabled", () => {
+    if (isSSR) return;
+
+    const readOnly = createValue(false, { id: "reset-ro" });
+    const formRef = createRef<HTMLFormElement>();
+
+    const root = setup(() =>
+      $("form", { ref: formRef }, [
+        Select({
+          id: "reset-ro-select",
+          name: "choice",
+          defaultValue: "one",
+          readOnly,
+          options: [
+            { value: "one", label: "One" },
+            { value: "two", label: "Two" },
+          ],
+        }),
+      ]),
+    );
+
+    const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
+    const valueEl = root.querySelector("[data-part='Value']") as HTMLElement;
+
+    // Select "two" while editable
+    triggerEl.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }));
+    const options = Array.from(root.querySelectorAll("[role='option']")) as HTMLElement[];
+    options[1]?.click();
+    expect(valueEl.textContent).toBe("Two");
+
+    // Lock readOnly and verify user interaction is blocked
+    readOnly(true);
+    triggerEl.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }));
+    expect(triggerEl.getAttribute("aria-expanded")).toBe("false");
+
+    // Form reset still resets back to "One"
+    formRef()?.reset();
+    expect(valueEl.textContent).toBe("One");
   });
 });

@@ -15,13 +15,11 @@ export const RatingShowcase = createComponent(() => {
   const flameRating = createRating({
     max: 5,
     value: flameScore,
-    onChange: (v) => flameScore(v),
   });
 
   const heartRating = createRating({
     max: 5,
     value: heartScore,
-    onChange: (v) => heartScore(v),
   });
 
   return $section({ className: "card" }, [
@@ -31,7 +29,7 @@ export const RatingShowcase = createComponent(() => {
     ]),
     $p(
       { className: "card-desc" },
-      "An accessible star and score rating component with hover preview, optional half-star precision, roving keyboard navigation, clearable state, and form synchronization.",
+      "An accessible star and score rating component with hover preview, optional half-star precision, orientation-aware roving keyboard navigation, clearable state, and form synchronization.",
     ),
 
     // Live Preview
@@ -46,7 +44,6 @@ export const RatingShowcase = createComponent(() => {
               label: "Product Quality",
               description: "Click to select or click current score to clear",
               value: basicScore,
-              onChange: (v) => basicScore(v),
             }),
             $span(
               { className: "rating-score-badge" },
@@ -65,7 +62,6 @@ export const RatingShowcase = createComponent(() => {
               description: "Hover over left or right half of each star",
               allowHalf: true,
               value: halfScore,
-              onChange: (v) => halfScore(v),
             }),
             $span(
               { className: "rating-score-badge" },
@@ -79,33 +75,27 @@ export const RatingShowcase = createComponent(() => {
           $h3({ className: "rating-showcase-heading" }, "3. Custom Emojis (createRating Tier 2)"),
           $div({ className: "rating-row" }, [
             // Flame Difficulty
-            $div({ className: "rating-flame" }, [
-              flameRating.Root({}, [
-                flameRating.Label({}, "Spice Level"),
-                $div(
-                  {
-                    style: {
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "0.25rem",
-                    },
-                    dataPart: "group",
-                  },
-                  Array.from({ length: 5 }, (_, i) => {
-                    const itemVal = i + 1;
-                    return flameRating.Item(
-                      { value: itemVal },
-                      flameRating.ItemIndicator({
-                        itemValue: itemVal,
-                        fullIcon: "🔥",
-                        emptyIcon: "🔥",
-                      }),
-                    );
-                  }),
-                ),
-                flameRating.Description({}, "Spicy taste tolerance test"),
-                flameRating.HiddenInput(),
-              ]),
+            flameRating.Root({ dataVariant: "flame" }, [
+              flameRating.Label({}, "Spice Level"),
+              $div(
+                {
+                  dataComponent: "Rating",
+                  dataPart: "Group",
+                },
+                Array.from({ length: 5 }, (_, i) => {
+                  const itemVal = i + 1;
+                  return flameRating.Item(
+                    { value: itemVal },
+                    flameRating.ItemIndicator({
+                      itemValue: itemVal,
+                      fullIcon: "🔥",
+                      emptyIcon: "🔥",
+                    }),
+                  );
+                }),
+              ),
+              flameRating.Description({}, "Spicy taste tolerance test"),
+              flameRating.HiddenInput(),
             ]),
             $span(
               { className: "rating-score-badge" },
@@ -113,33 +103,27 @@ export const RatingShowcase = createComponent(() => {
             ),
 
             // Heart Satisfaction
-            $div({ className: "rating-heart" }, [
-              heartRating.Root({}, [
-                heartRating.Label({}, "User Satisfaction"),
-                $div(
-                  {
-                    style: {
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "0.25rem",
-                    },
-                    dataPart: "group",
-                  },
-                  Array.from({ length: 5 }, (_, i) => {
-                    const itemVal = i + 1;
-                    return heartRating.Item(
-                      { value: itemVal },
-                      heartRating.ItemIndicator({
-                        itemValue: itemVal,
-                        fullIcon: "❤️",
-                        emptyIcon: "🤍",
-                      }),
-                    );
-                  }),
-                ),
-                heartRating.Description({}, "Rate your experience with Seidr UI"),
-                heartRating.HiddenInput(),
-              ]),
+            heartRating.Root({ dataVariant: "heart" }, [
+              heartRating.Label({}, "User Satisfaction"),
+              $div(
+                {
+                  dataComponent: "Rating",
+                  dataPart: "Group",
+                },
+                Array.from({ length: 5 }, (_, i) => {
+                  const itemVal = i + 1;
+                  return heartRating.Item(
+                    { value: itemVal },
+                    heartRating.ItemIndicator({
+                      itemValue: itemVal,
+                      fullIcon: "❤️",
+                      emptyIcon: "🤍",
+                    }),
+                  );
+                }),
+              ),
+              heartRating.Description({}, "Rate your experience with Seidr UI"),
+              heartRating.HiddenInput(),
             ]),
             $span(
               { className: "rating-score-badge" },
@@ -188,7 +172,6 @@ Rating({
   label: "Product Quality",
   description: "Click star to set score, click again to clear",
   value: score,
-  onChange: (val) => score(val),
 });
 
 // 2. Half-Star Precision

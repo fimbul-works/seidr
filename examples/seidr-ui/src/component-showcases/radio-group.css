@@ -72,29 +72,24 @@
 }
 
 /* Horizontal Orientation Overrides */
-[data-component="RadioGroup"][data-part="Root"][aria-orientation="horizontal"],
-[data-component="RadioGroup"][data-part="Root"].horizontal {
+[data-component="RadioGroup"][data-part="Root"][data-orientation="horizontal"] {
   flex-direction: row;
   flex-wrap: wrap;
   gap: 1rem;
 }
 
-[data-component="RadioGroup"][data-part="Root"][aria-orientation="horizontal"]
+[data-component="RadioGroup"][data-part="Root"][data-orientation="horizontal"]
   > [data-component="RadioGroup"][data-part="Label"],
-[data-component="RadioGroup"][data-part="Root"].horizontal > [data-component="RadioGroup"][data-part="Label"],
-[data-component="RadioGroup"][data-part="Root"][aria-orientation="horizontal"]
+[data-component="RadioGroup"][data-part="Root"][data-orientation="horizontal"]
   > [data-component="RadioGroup"][data-part="Description"],
-[data-component="RadioGroup"][data-part="Root"].horizontal > [data-component="RadioGroup"][data-part="Description"],
-[data-component="RadioGroup"][data-part="Root"][aria-orientation="horizontal"]
-  > [data-component="RadioGroup"][data-part="ErrorMessage"],
-[data-component="RadioGroup"][data-part="Root"].horizontal > [data-component="RadioGroup"][data-part="ErrorMessage"] {
+[data-component="RadioGroup"][data-part="Root"][data-orientation="horizontal"]
+  > [data-component="RadioGroup"][data-part="ErrorMessage"] {
   width: 100%;
   flex-basis: 100%;
 }
 
-[data-component="RadioGroup"][data-part="Root"].horizontal [data-component="RadioGroup"][data-part="Item"]:not(.row),
-[data-component="RadioGroup"][data-part="Root"][aria-orientation="horizontal"]
-  [data-component="RadioGroup"][data-part="Item"]:not(.row) {
+[data-component="RadioGroup"][data-part="Root"][data-orientation="horizontal"]
+  [data-component="RadioGroup"][data-part="Item"]:not([data-variant="row"]) {
   flex: 1 1 240px;
   min-width: 200px;
 }
@@ -133,7 +128,7 @@
 }
 
 /* Simple inline row item */
-[data-component="RadioGroup"][data-part="Item"].row {
+[data-component="RadioGroup"][data-part="Item"][data-variant="row"] {
   display: inline-flex;
   align-items: center;
   gap: 0.625rem;
@@ -146,11 +141,11 @@
   transition: background-color 0.15s ease;
 }
 
-[data-component="RadioGroup"][data-part="Item"].row:hover:not([data-disabled]) {
+[data-component="RadioGroup"][data-part="Item"][data-variant="row"]:hover:not([data-disabled]) {
   background: rgba(255, 255, 255, 0.04);
 }
 
-[data-component="RadioGroup"][data-part="Item"].row[data-checked] {
+[data-component="RadioGroup"][data-part="Item"][data-variant="row"][data-checked] {
   background: rgba(99, 102, 241, 0.1);
   border-color: transparent;
   box-shadow: none;
@@ -187,7 +182,8 @@
     box-shadow 0.2s ease;
 }
 
-[data-component="RadioGroup"][data-part="Item"].row [data-component="RadioGroup"][data-part="ItemControl"] {
+[data-component="RadioGroup"][data-part="Item"][data-variant="row"]
+  [data-component="RadioGroup"][data-part="ItemControl"] {
   margin-top: 0;
 }
 
@@ -232,8 +228,8 @@
   }
 }
 
-/* Item Content Container */
-.radio-item-content {
+/* Item Content Container (Label + Description wrapper) */
+[data-component="RadioGroup"][data-part="Item"] > div:not([data-part]) {
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
@@ -262,7 +258,7 @@
 }
 
 /* Item Badge / Meta Tag */
-.radio-item-meta {
+[data-component="RadioGroup"][data-part="Item"] > [data-slot="meta"] {
   font-size: 0.75rem;
   font-weight: 600;
   padding: 0.15rem 0.5rem;

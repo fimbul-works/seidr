@@ -1,58 +1,96 @@
-import { createComponent, type ReactiveValue } from "@fimbul-works/seidr";
+import { createComponent, type ReactiveValue, type SeidrChild, type SeidrElementTagNameMap } from "@fimbul-works/seidr";
 import { createToggleGroup } from "./create-toggle-group.js";
-import type { ToggleGroupProps, ToggleGroupRootProps, UseToggleGroupOptions } from "./types.js";
+import type { ToggleGroupItemData, ToggleGroupProps, ToggleGroupRootProps, UseToggleGroupOptions } from "./types.js";
 
 /**
  * Unified all-in-one ToggleGroup component (Tier 1).
  * Coordinates a group of toggle buttons with single or multiple selection models.
  */
-export const ToggleGroup = createComponent((props: ToggleGroupProps = {}) => {
-  const {
-    id,
-    orientation = "horizontal",
-    multiple = false,
-    value,
-    defaultValue,
-    onChange,
-    disabled,
-    disallowEmptySelection,
-    loop,
-    as = "div",
-    items,
-    rootProps = {},
-    children,
-  } = props;
+export const ToggleGroup = createComponent(
+  <T extends keyof SeidrElementTagNameMap = "div">(props: ToggleGroupProps<T> = {} as ToggleGroupProps<T>) => {
+    let options: UseToggleGroupOptions;
+    let items: ReactiveValue<ToggleGroupItemData[]> | undefined;
+    let rootProps: Omit<ToggleGroupRootProps<T>, "instance"> | undefined;
+    let children: SeidrChild;
+    let asTag: T;
+    let rest: Omit<ToggleGroupRootProps<T>, "instance">;
 
-  const options: UseToggleGroupOptions = multiple
-    ? {
+    if (props.multiple) {
+      const {
         id,
-        orientation,
-        multiple: true,
-        value: value as ReactiveValue<string[]> | undefined,
-        defaultValue: defaultValue as string[] | undefined,
-        onChange: onChange as ((val: string[]) => void) | undefined,
+        orientation = "horizontal",
+        multiple,
+        value,
+        defaultValue,
+        onChange,
         disabled,
         disallowEmptySelection,
         loop,
-      }
-    : {
+        as = "div" as T,
+        items: itemsProp,
+        rootProps: rootPropsProp,
+        children: childrenProp,
+        ...domRest
+      } = props;
+      options = {
         id,
         orientation,
-        multiple: false,
-        value: value as ReactiveValue<string | null> | undefined,
-        defaultValue: defaultValue as string | null | undefined,
-        onChange: onChange as ((val: string | null) => void) | undefined,
+        multiple,
+        value,
+        defaultValue,
+        onChange,
         disabled,
         disallowEmptySelection,
         loop,
       };
+      items = itemsProp;
+      rootProps = rootPropsProp;
+      children = childrenProp;
+      asTag = as;
+      rest = domRest as Omit<ToggleGroupRootProps<T>, "instance">;
+    } else {
+      const {
+        id,
+        orientation = "horizontal",
+        multiple,
+        value,
+        defaultValue,
+        onChange,
+        disabled,
+        disallowEmptySelection,
+        loop,
+        as = "div" as T,
+        items: itemsProp,
+        rootProps: rootPropsProp,
+        children: childrenProp,
+        ...domRest
+      } = props;
+      options = {
+        id,
+        orientation,
+        multiple,
+        value,
+        defaultValue,
+        onChange,
+        disabled,
+        disallowEmptySelection,
+        loop,
+      };
+      items = itemsProp;
+      rootProps = rootPropsProp;
+      children = childrenProp;
+      asTag = as;
+      rest = domRest as Omit<ToggleGroupRootProps<T>, "instance">;
+    }
 
-  const group = createToggleGroup(options);
+    const group = createToggleGroup(options);
 
-  const renderedItems = items !== undefined ? group.List(items) : null;
+    const renderedItems = items !== undefined ? group.List(items) : null;
 
-  return group.Root(
-    { as, ...rootProps } as Omit<ToggleGroupRootProps<"div">, "instance">,
-    children !== undefined && renderedItems !== null ? [renderedItems, children] : (renderedItems ?? children ?? []),
-  );
-}, "ToggleGroup");
+    return group.Root(
+      { as: asTag, ...rest, ...rootProps } as Omit<ToggleGroupRootProps<T>, "instance">,
+      children !== undefined && renderedItems !== null ? [renderedItems, children] : (renderedItems ?? children ?? []),
+    );
+  },
+  "ToggleGroup",
+);

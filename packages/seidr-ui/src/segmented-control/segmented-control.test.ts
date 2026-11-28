@@ -1,4 +1,4 @@
-import { $, createComponent, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
+import { $, createComponent, createRef, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -116,7 +116,7 @@ describeDualMode("SegmentedControl", ({ getDocument, isSSR }) => {
     if (!isSSR) {
       labels[0]?.click();
       expect(onChange).toHaveBeenCalledTimes(1);
-      expect(onChange).toHaveBeenCalledWith("day", "month");
+      expect(onChange).toHaveBeenCalledWith("day");
       expect(inputs[0]?.checked).toBe(true);
       expect(inputs[2]?.checked).toBe(false);
       expect(items[0]?.getAttribute("data-checked")).toBe("");
@@ -152,7 +152,7 @@ describeDualMode("SegmentedControl", ({ getDocument, isSSR }) => {
     if (!isSSR) {
       const labels = root.querySelectorAll("label");
       labels[1]?.click();
-      expect(onChange).toHaveBeenCalledWith("week", "day");
+      expect(onChange).toHaveBeenCalledWith("week");
 
       setValue("week");
       expect(items[1]?.hasAttribute("data-checked")).toBe(true);
@@ -332,7 +332,7 @@ describeDualMode("SegmentedControl", ({ getDocument, isSSR }) => {
     if (!isSSR) {
       const labels = root.querySelectorAll("label");
       labels[0]?.click();
-      expect(onChange).toHaveBeenCalledWith("list", "grid");
+      expect(onChange).toHaveBeenCalledWith("list");
       expect(inputs[0]?.checked).toBe(true);
       expect(inputs[1]?.checked).toBe(false);
     }
@@ -379,7 +379,7 @@ describeDualMode("SegmentedControl", ({ getDocument, isSSR }) => {
 
       return sc.Root({}, [
         sc.List(dynamicItems, {
-          renderItem: (itemVal, key, inst) =>
+          renderItem: (itemVal, _key, inst) =>
             inst.Root({}, [
               inst.Input(),
               inst.Label(
@@ -421,43 +421,43 @@ describeDualMode("SegmentedControl", ({ getDocument, isSSR }) => {
     if (!isSSR) {
       // ArrowRight from "week" (1) -> "month" (2)
       inputs[1]?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-      expect(onChange).toHaveBeenCalledWith("month", "week");
+      expect(onChange).toHaveBeenCalledWith("month");
       expect(inputs[2]?.checked).toBe(true);
       expect(document.activeElement).toBe(inputs[2]);
 
       // ArrowDown from "month" (2) -> "year" (3)
       inputs[2]?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
-      expect(onChange).toHaveBeenCalledWith("year", "month");
+      expect(onChange).toHaveBeenCalledWith("year");
       expect(inputs[3]?.checked).toBe(true);
       expect(document.activeElement).toBe(inputs[3]);
 
       // ArrowRight from "year" (3) wraps -> "day" (0)
       inputs[3]?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-      expect(onChange).toHaveBeenCalledWith("day", "year");
+      expect(onChange).toHaveBeenCalledWith("day");
       expect(inputs[0]?.checked).toBe(true);
       expect(document.activeElement).toBe(inputs[0]);
 
       // ArrowLeft from "day" (0) wraps -> "year" (3)
       inputs[0]?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
-      expect(onChange).toHaveBeenCalledWith("year", "day");
+      expect(onChange).toHaveBeenCalledWith("year");
       expect(inputs[3]?.checked).toBe(true);
       expect(document.activeElement).toBe(inputs[3]);
 
       // ArrowUp from "year" (3) -> "month" (2)
       inputs[3]?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
-      expect(onChange).toHaveBeenCalledWith("month", "year");
+      expect(onChange).toHaveBeenCalledWith("month");
       expect(inputs[2]?.checked).toBe(true);
       expect(document.activeElement).toBe(inputs[2]);
 
       // Home moves to first item: "day" (0)
       inputs[2]?.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true }));
-      expect(onChange).toHaveBeenCalledWith("day", "month");
+      expect(onChange).toHaveBeenCalledWith("day");
       expect(inputs[0]?.checked).toBe(true);
       expect(document.activeElement).toBe(inputs[0]);
 
       // End moves to last item: "year" (3)
       inputs[0]?.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
-      expect(onChange).toHaveBeenCalledWith("year", "day");
+      expect(onChange).toHaveBeenCalledWith("year");
       expect(inputs[3]?.checked).toBe(true);
       expect(document.activeElement).toBe(inputs[3]);
     }
@@ -482,7 +482,7 @@ describeDualMode("SegmentedControl", ({ getDocument, isSSR }) => {
     if (!isSSR) {
       // Click container of item 1 (week)
       (items[1] as HTMLElement)?.click();
-      expect(onChange).toHaveBeenCalledWith("week", "day");
+      expect(onChange).toHaveBeenCalledWith("week");
       expect(inputs[1]?.checked).toBe(true);
       expect(document.activeElement).toBe(inputs[1]);
     }
@@ -516,5 +516,219 @@ describeDualMode("SegmentedControl", ({ getDocument, isSSR }) => {
     expect(() => SegmentedControlItem({})).toThrow("SegmentedControlItem requires an instance coordinator");
     expect(() => SegmentedControlItemInput({})).toThrow("SegmentedControlItemInput requires an instance coordinator");
     expect(() => SegmentedControlIndicator({})).toThrow("SegmentedControlIndicator requires an instance coordinator");
+  });
+
+  it("should throw SeidrError when SegmentedControlIndicator is called outside a component scope", () => {
+    let sc!: ReturnType<typeof createSegmentedControl>;
+    setup(() => {
+      sc = createSegmentedControl({ defaultValue: "day" });
+      return sc.Root({}, [sc.Item({ value: "day", label: "Day" })]);
+    });
+
+    expect(() => SegmentedControlIndicator({ instance: sc })).toThrow(
+      "SegmentedControlIndicator must be called within a component scope",
+    );
+  });
+
+  it("should automatically reset selection to the first remaining non-disabled option when the selected option is dynamically removed", () => {
+    if (isSSR) return;
+
+    const onChange = vi.fn();
+    let setItems!: (items: SegmentedControlItemDescriptor[]) => void;
+    let scRef!: ReturnType<typeof createSegmentedControl>;
+
+    const root = setup(() => {
+      const itemsVal = createValue<SegmentedControlItemDescriptor[]>([
+        { value: "disabled-first", label: "Disabled First", disabled: true },
+        { value: "alpha", label: "Alpha" },
+        { value: "beta", label: "Beta" },
+        { value: "gamma", label: "Gamma" },
+      ]);
+      setItems = (next) => itemsVal(next);
+
+      scRef = createSegmentedControl({ defaultValue: "gamma", onChange });
+      return scRef.Root({}, [scRef.Indicator({}), scRef.List(itemsVal)]);
+    });
+
+    // Initially "gamma" is selected
+    expect(scRef.selectedValue()).toBe("gamma");
+    const initialItems = root.querySelectorAll("[role='group']");
+    expect(scRef.selectedItemElement()).toBe(initialItems[3]);
+
+    // Remove the currently selected "gamma" -> should skip disabled "disabled-first" and select "alpha"
+    setItems([
+      { value: "disabled-first", label: "Disabled First", disabled: true },
+      { value: "alpha", label: "Alpha" },
+      { value: "beta", label: "Beta" },
+    ]);
+
+    expect(scRef.selectedValue()).toBe("alpha");
+    expect(onChange).toHaveBeenCalledWith("alpha");
+    const afterFirstRemovalItems = root.querySelectorAll("[role='group']");
+    const afterFirstRemovalInputs = root.querySelectorAll("input") as NodeListOf<HTMLInputElement>;
+    expect(afterFirstRemovalInputs[1]?.checked).toBe(true);
+    expect(afterFirstRemovalItems[1]?.hasAttribute("data-checked")).toBe(true);
+    expect(scRef.selectedItemElement()).toBe(afterFirstRemovalItems[1]);
+
+    // Now remove "alpha" -> should select "beta"
+    setItems([
+      { value: "disabled-first", label: "Disabled First", disabled: true },
+      { value: "beta", label: "Beta" },
+    ]);
+
+    expect(scRef.selectedValue()).toBe("beta");
+    expect(onChange).toHaveBeenCalledWith("beta");
+    const afterSecondRemovalItems = root.querySelectorAll("[role='group']");
+    const afterSecondRemovalInputs = root.querySelectorAll("input") as NodeListOf<HTMLInputElement>;
+    expect(afterSecondRemovalInputs[1]?.checked).toBe(true);
+    expect(scRef.selectedItemElement()).toBe(afterSecondRemovalItems[1]);
+
+    // Unmounting the whole SegmentedControl should NOT spuriously fire onChange again
+    const callsBeforeUnmount = onChange.mock.calls.length;
+    unmount();
+    expect(onChange).toHaveBeenCalledTimes(callsBeforeUnmount);
+  });
+
+  it("should automatically reset controlled selection when the selected option is dynamically removed", () => {
+    if (isSSR) return;
+
+    const selected = createValue("monthly");
+    const onChange = vi.fn((val: string) => selected(val));
+    const segments = createValue<SegmentedControlItemDescriptor[]>([
+      { value: "daily", label: "Daily" },
+      { value: "weekly", label: "Weekly" },
+      { value: "monthly", label: "Monthly" },
+    ]);
+
+    const root = setup(() =>
+      SegmentedControl({
+        value: selected,
+        onChange,
+        items: segments,
+      }),
+    );
+
+    expect(selected()).toBe("monthly");
+
+    // Remove the currently selected "monthly" option
+    segments([
+      { value: "daily", label: "Daily" },
+      { value: "weekly", label: "Weekly" },
+    ]);
+
+    expect(selected()).toBe("daily");
+    expect(onChange).toHaveBeenCalledWith("daily");
+    const inputs = root.querySelectorAll("input") as NodeListOf<HTMLInputElement>;
+    expect(inputs[0]?.checked).toBe(true);
+    expect(inputs[1]?.checked).toBe(false);
+  });
+
+  it("should not move selectedItemElement when disabled or readOnly blocks setSelectedValue", () => {
+    if (isSSR) return;
+
+    let sc!: ReturnType<typeof createSegmentedControl>;
+
+    const root = setup(() => {
+      sc = createSegmentedControl({ defaultValue: "day", readOnly: true });
+      return sc.Root({}, [
+        sc.Indicator({}),
+        sc.Item({ value: "day", label: "Day" }),
+        sc.Item({ value: "week", label: "Week" }),
+      ]);
+    });
+
+    const items = root.querySelectorAll("[role='group']");
+    expect(sc.selectedItemElement()).toBe(items[0]);
+
+    // Attempt to change selection while readOnly -> indicator element must stay on items[0]
+    sc.setSelectedValue("week");
+    expect(sc.selectedValue()).toBe("day");
+    expect(sc.selectedItemElement()).toBe(items[0]);
+  });
+
+  it("should not render empty ItemDescription or extra wrapper div when description is omitted in sc.List", () => {
+    const root = setup(() => {
+      const itemsVal = createValue<SegmentedControlItemDescriptor[]>([
+        { value: "day", label: "Day", id: "seg-day", control: false, itemProps: { dataTest: "custom" } },
+        { value: "week", label: "Week", description: "7 days" },
+      ]);
+      return SegmentedControl({
+        defaultValue: "day",
+        items: itemsVal,
+      });
+    });
+
+    const dayItem = root.querySelector("#seg-day") as HTMLElement;
+    const descriptions = root.querySelectorAll("[data-part='ItemDescription']");
+
+    expect(dayItem).not.toBeNull();
+    expect(dayItem.getAttribute("data-test")).toBe("custom");
+    // control: false respected
+    expect(dayItem.querySelector("[data-part='ItemControl']")).toBeNull();
+    // No empty ItemDescription and no extra wrapper div inside dayItem
+    expect(dayItem.querySelector("[data-part='ItemDescription']")).toBeNull();
+    expect(dayItem.querySelectorAll("div").length).toBe(0);
+
+    // Only week item has an ItemDescription, and its input references it via aria-describedby
+    expect(descriptions.length).toBe(1);
+    expect(descriptions[0]?.textContent).toBe("7 days");
+    const inputs = root.querySelectorAll("input") as NodeListOf<HTMLInputElement>;
+    expect(inputs[1]?.getAttribute("aria-describedby")).toContain(descriptions[0]?.id);
+  });
+
+  it("should not leak value/disabled on Item or hook options on Root and should forward refs via composeRefs", () => {
+    if (isSSR) return;
+
+    const userRootRef = createRef<HTMLElement>();
+    const userItemRef = createRef<HTMLElement>();
+
+    const root = setup(() => {
+      const sc = createSegmentedControl({ defaultValue: "day" });
+      const dayItem = sc.createItem({ value: "day", disabled: true });
+      return sc.Root(
+        {
+          ref: userRootRef,
+          name: "leaked",
+          defaultValue: "leaked",
+          disabled: true,
+        },
+        [
+          sc.Indicator({}),
+          dayItem.Root({ ref: userItemRef, value: "day", disabled: true }, [dayItem.Input(), dayItem.Label({}, "Day")]),
+        ],
+      );
+    });
+
+    const radiogroup = root.querySelector("[role='radiogroup']") as HTMLElement;
+    const itemEl = root.querySelector("[role='group']") as HTMLElement;
+
+    expect(radiogroup.getAttribute("data-orientation")).toBe("horizontal");
+    expect(radiogroup.hasAttribute("name")).toBe(false);
+    expect(radiogroup.hasAttribute("defaultvalue")).toBe(false);
+    expect(radiogroup.hasAttribute("disabled")).toBe(false);
+
+    expect(itemEl.hasAttribute("value")).toBe(false);
+    expect(itemEl.hasAttribute("disabled")).toBe(false);
+
+    expect(userRootRef()).toBe(radiogroup);
+    expect(userItemRef()).toBe(itemEl);
+
+    unmount();
+    expect(userRootRef()).toBeNull();
+    expect(userItemRef()).toBeNull();
+  });
+
+  it("should not expose unbound top-level Item* helpers on SegmentedControlInstance", () => {
+    let instance!: ReturnType<typeof createSegmentedControl>;
+    setup(() => {
+      instance = createSegmentedControl();
+      return instance.Root({}, [instance.Item({ value: "a", label: "A" })]);
+    });
+
+    expect("ItemInput" in instance).toBe(false);
+    expect("ItemControl" in instance).toBe(false);
+    expect("ItemIndicator" in instance).toBe(false);
+    expect("ItemLabel" in instance).toBe(false);
+    expect("ItemDescription" in instance).toBe(false);
   });
 });

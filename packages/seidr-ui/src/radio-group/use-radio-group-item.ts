@@ -1,4 +1,14 @@
-import { createRef, createValue, mergeValues, type SeidrElementProps, wrapValue } from "@fimbul-works/seidr";
+import {
+  type CleanupFunction,
+  createRef,
+  createValue,
+  isObservable,
+  type ReactiveValue,
+  type SeidrElementProps,
+  unwrapValue,
+} from "@fimbul-works/seidr";
+import { combineARIADescribedBy } from "../utils/aria.js";
+import { deriveId, mapReactive, orReactive, toDataAttr } from "../utils/reactive.js";
 import type {
   RadioGroupItemDataSet,
   UseRadioGroupItemOptions,
@@ -15,24 +25,20 @@ export function useRadioGroupItem(
   options: UseRadioGroupItemOptions,
 ): UseRadioGroupItemResult {
   const value = options.value;
-  const id = wrapValue(options.id ?? group.id.as((gid) => `${gid}-item-${value}`));
-  const inputId = id.as((bid) => `${bid}-input`);
-  const labelId = id.as((bid) => `${bid}-label`);
-  const descriptionId = id.as((bid) => `${bid}-description`);
+  const id: ReactiveValue<string> = options.id ?? deriveId(group.id, `item-${value}`);
+  const inputId: ReactiveValue<string> = deriveId(id, "input");
+  const labelId: ReactiveValue<string> = deriveId(id, "label");
+  const descriptionId: ReactiveValue<string> = deriveId(id, "description");
 
   const inputRef = createRef<HTMLInputElement>();
   const controlRef = createRef<HTMLElement>();
-  const isFocused = createValue(false);
+  const isFocused = createValue(false, { hydrate: false });
 
-  const isSelected = group.value.as((curr) => curr === value);
-
-  const itemDisabled = wrapValue(options.disabled ?? false);
-  const isDisabled = mergeValues(() => Boolean(group.formControl.isDisabled() || itemDisabled()), {
-    parents: [group.formControl.isDisabled, itemDisabled],
-  });
+  const isSelected: ReactiveValue<boolean> = mapReactive(group.value, (curr) => curr === value);
+  const isDisabled: ReactiveValue<boolean> = orReactive(group.formControl.isDisabled, options.disabled);
 
   const select = () => {
-    if (isDisabled() || group.formControl.isReadOnly()) {
+    if (unwrapValue(isDisabled) || group.formControl.isReadOnly()) {
       return;
     }
     group.setSelectedValue(value);
@@ -40,19 +46,33 @@ export function useRadioGroupItem(
 
   const dataset: RadioGroupItemDataSet = {
     ...group.dataset,
-    dataDisabled: isDisabled.as((d) => (d ? "" : undefined)),
-    dataChecked: isSelected.as((s) => (s ? "" : undefined)),
+    dataDisabled: toDataAttr(isDisabled),
+    dataChecked: toDataAttr(isSelected),
   };
 
-  const ariaDescribedBy = mergeValues(
-    () => {
-      const parts: string[] = [];
-      const groupDesc = group.formControl.ariaDescribedBy();
-      if (groupDesc) parts.push(groupDesc);
-      return parts.length > 0 ? parts.join(" ") : undefined;
-    },
-    { parents: [group.formControl.ariaDescribedBy] },
-  );
+  const registeredDescriptionId = createValue<string | undefined>(undefined, { hydrate: false });
+
+  const registerDescription = (customId?: ReactiveValue<string>): CleanupFunction => {
+    const effectiveId = customId ?? descriptionId;
+    if (isObservable(effectiveId)) {
+      const unbind = effectiveId.bind((val) => {
+        registeredDescriptionId(val);
+      });
+      return () => {
+        unbind();
+        registeredDescriptionId(undefined);
+      };
+    }
+    registeredDescriptionId(effectiveId);
+    return () => {
+      registeredDescriptionId(undefined);
+    };
+  };
+
+  const ariaDescribedBy = combineARIADescribedBy({
+    internalDescribedBy: group.formControl.ariaDescribedBy,
+    ariaDescribedBy: registeredDescriptionId,
+  });
 
   const fieldProps: SeidrElementProps<"input"> = {
     id: inputId,
@@ -63,13 +83,13 @@ export function useRadioGroupItem(
     disabled: isDisabled,
     readOnly: group.formControl.isReadOnly,
     required: group.formControl.isRequired,
-    "aria-labelledby": labelId,
-    "aria-describedby": ariaDescribedBy,
+    ariaLabelledBy: labelId,
+    ariaDescribedBy,
     ...dataset,
   };
 
   return {
-    id: id.as((id) => id),
+    id,
     value,
     isSelected,
     isDisabled,
@@ -83,5 +103,7 @@ export function useRadioGroupItem(
     inputId,
     labelId,
     descriptionId,
+    ariaDescribedBy,
+    registerDescription,
   };
 }

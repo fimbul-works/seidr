@@ -15,7 +15,14 @@ export function ComboboxRoot<T extends keyof SeidrElementTagNameMap = "div">(
   props: ComboboxRootProps<T> = {} as ComboboxRootProps<T>,
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
-  const { as = "div" as T, instance: combobox, dataComponent = DATA_COMPONENT_COMBOBOX, id: customId, ...rest } = props;
+  const {
+    as = "div" as T,
+    instance: combobox,
+    dataComponent = DATA_COMPONENT_COMBOBOX,
+    role = "group",
+    id: customId,
+    ...rest
+  } = props;
 
   if (!combobox) {
     throw new SeidrError("ComboboxRoot requires an instance coordinator");
@@ -25,13 +32,10 @@ export function ComboboxRoot<T extends keyof SeidrElementTagNameMap = "div">(
     as,
     {
       id: customId ?? combobox.id,
-      role: "group",
+      role,
       dataComponent,
       dataPart: DATA_PART_ROOT,
-      dataExpanded: combobox.isOpen.as((o) => (o ? "" : undefined)),
-      dataClosed: combobox.isOpen.as((o) => (!o ? "" : undefined)),
-      dataDisabled: combobox.isDisabled.as((d) => (d ? "" : undefined)),
-      dataReadonly: combobox.isReadOnly.as((r) => (r ? "" : undefined)),
+      ...combobox.dataset,
       ...rest,
     } as SeidrElementProps<T>,
     children,

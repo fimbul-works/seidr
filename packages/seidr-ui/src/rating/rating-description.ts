@@ -1,15 +1,12 @@
-import {
-  $,
-  type SeidrChild,
-  type SeidrElementProps,
-  type SeidrElementTagNameMap,
-  SeidrError,
-} from "@fimbul-works/seidr";
-import { DATA_COMPONENT_RATING, DATA_PART_DESCRIPTION } from "../constants.js";
+import { type SeidrChild, type SeidrElementTagNameMap, SeidrError } from "@fimbul-works/seidr";
+import { DATA_PART_DESCRIPTION } from "../constants.js";
+import { FormControlDescription, type FormControlDescriptionProps } from "../form-control/form-control-description.js";
 import type { RatingDescriptionProps } from "./types.js";
+import { resolveChildren } from "./util.js";
 
 /**
  * Helper description text element for the Rating system.
+ * Delegates to FormControlDescription for reactive ARIA `aria-describedby` registration.
  */
 export function RatingDescription<T extends keyof SeidrElementTagNameMap = "span">(
   props: RatingDescriptionProps<T> = {} as RatingDescriptionProps<T>,
@@ -18,8 +15,8 @@ export function RatingDescription<T extends keyof SeidrElementTagNameMap = "span
   const {
     as = "span" as T,
     instance,
-    dataComponent = DATA_COMPONENT_RATING,
-    id: customId,
+    dataComponent,
+    dataPart = DATA_PART_DESCRIPTION,
     children: propsChildren,
     ...rest
   } = props;
@@ -28,26 +25,15 @@ export function RatingDescription<T extends keyof SeidrElementTagNameMap = "span
     throw new SeidrError("RatingDescription requires an instance coordinator");
   }
 
-  const resolvedChildren: (SeidrChild | undefined)[] = [];
-  if (children) {
-    if (Array.isArray(children)) resolvedChildren.push(...children);
-    else resolvedChildren.push(children);
-  }
-  if (propsChildren) {
-    if (Array.isArray(propsChildren)) resolvedChildren.push(...propsChildren);
-    else resolvedChildren.push(propsChildren);
-  }
-
-  return $(
-    as,
+  return FormControlDescription<T>(
     {
-      id: customId ?? instance.formControl.descriptionId,
-      dataOrientation: instance.orientation,
-      dataDisabled: instance.isDisabled.as((d) => (d ? "" : undefined)),
-      dataComponent,
-      dataPart: DATA_PART_DESCRIPTION,
       ...rest,
-    } as SeidrElementProps<T>,
-    resolvedChildren,
+      as,
+      instance: instance.formControl,
+      dataComponent: dataComponent ?? instance.dataComponent,
+      dataPart,
+      dataOrientation: instance.orientation,
+    } as FormControlDescriptionProps<T>,
+    resolveChildren(children, propsChildren),
   );
 }

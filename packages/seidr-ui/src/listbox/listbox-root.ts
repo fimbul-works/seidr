@@ -1,7 +1,8 @@
-import { isFn } from "@fimbul-works/hvat";
 import {
   $,
+  composeRefs,
   createRef,
+  isRef,
   onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
@@ -9,6 +10,8 @@ import {
   SeidrError,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_LISTBOX, DATA_PART_ROOT } from "../constants.js";
+import { composeEventHandlers } from "../utils/events.js";
+import { toARIABool, toDataAttr } from "../utils/reactive.js";
 import type { ListboxRootProps } from "./types.js";
 
 /**
@@ -22,6 +25,7 @@ export function ListboxRoot<T extends keyof SeidrElementTagNameMap = "ul">(
     as = "ul" as T,
     instance: listbox,
     dataComponent = DATA_COMPONENT_LISTBOX,
+    role = "listbox",
     ref: userRef,
     onkeydown: userOnKeyDown,
     onfocusin: userOnFocusIn,
@@ -33,61 +37,65 @@ export function ListboxRoot<T extends keyof SeidrElementTagNameMap = "ul">(
     throw new SeidrError("ListboxRoot requires an instance coordinator");
   }
 
-  const handleKeyDown = (e: KeyboardEvent) => {
-    if (isFn(userOnKeyDown)) {
-      Reflect.apply(userOnKeyDown, e.currentTarget, [e]);
-    }
-    if (e.defaultPrevented) return;
-    listbox.handleRootKeyDown(e);
-  };
+  const handleKeyDown = composeEventHandlers<KeyboardEvent>(
+    userOnKeyDown,
+    (e) => {
+      listbox.handleRootKeyDown(e);
+    },
+    { checkDefaultPrevented: true },
+  );
 
-  const handleFocus = (e: FocusEvent) => {
-    if (isFn(userOnFocus)) {
-      Reflect.apply(userOnFocus, e.currentTarget, [e]);
-    }
+  const handleFocus = composeEventHandlers<FocusEvent>(userOnFocus, (e) => {
     listbox.handleRootFocus(e);
-  };
+  });
 
-  const handleFocusIn = (e: FocusEvent) => {
-    if (isFn(userOnFocusIn)) {
-      Reflect.apply(userOnFocusIn, e.currentTarget, [e]);
-    }
+  const handleFocusIn = composeEventHandlers<FocusEvent>(userOnFocusIn, (e) => {
     listbox.handleRootFocus(e);
+  });
+
+  const handleFocusInEvent: EventListener = (e) => {
+    handleFocusIn(e as FocusEvent);
   };
 
   const rootRef = createRef<SeidrElementTagNameMap[T]>();
+  const mergedRef = isRef(userRef) ? composeRefs(rootRef, userRef) : rootRef;
+
+  let attachedEl: EventTarget | null = null;
 
   rootRef.bind((el) => {
-    if (userRef && el && isFn(userRef)) {
-      Reflect.apply(userRef, null, [el]);
+    if (attachedEl) {
+      attachedEl.removeEventListener("focusin", handleFocusInEvent);
     }
+    attachedEl = el;
     if (el) {
-      el.addEventListener("focusin", handleFocusIn);
+      el.addEventListener("focusin", handleFocusInEvent);
     }
   });
 
   onUnmounted(() => {
-    const el = rootRef();
-    if (el) {
-      el.removeEventListener("focusin", handleFocusIn);
+    if (attachedEl) {
+      attachedEl.removeEventListener("focusin", handleFocusInEvent);
+      attachedEl = null;
+    }
+    if (isRef(userRef)) {
+      userRef(null);
     }
   });
 
   return $(
     as,
     {
-      ref: rootRef,
+      ref: mergedRef,
       id: listbox.id,
-      role: "listbox",
+      role,
       dataComponent,
       dataPart: DATA_PART_ROOT,
       dataOrientation: listbox.orientation,
-      dataDisabled: listbox.isDisabled.as((d) => (d ? "" : undefined)),
+      dataDisabled: toDataAttr(listbox.isDisabled),
       ariaOrientation: listbox.orientation,
-      ariaMultiselectable: listbox.selectionMode === "multiple" ? "true" : undefined,
-      ariaDisabled: listbox.isDisabled.as((d) => (d ? "true" : undefined)),
+      ariaMultiSelectable: listbox.selectionMode === "multiple" ? "true" : undefined,
+      ariaDisabled: toARIABool(listbox.isDisabled),
       onkeydown: handleKeyDown,
-      onfocusin: handleFocusIn,
       onfocus: handleFocus,
       ...rest,
     } as SeidrElementProps<T>,
