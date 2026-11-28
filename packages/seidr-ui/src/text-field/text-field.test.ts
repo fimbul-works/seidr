@@ -1,4 +1,4 @@
-import { $, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
+import { $, createRef, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -339,5 +339,146 @@ describeDualMode("TextField", ({ getDocument, isSSR }) => {
 
     // @ts-expect-error vitest-axe types
     expect(await axe(root)).toHaveNoViolations();
+  });
+
+  it("does not leak the `as` prop to DOM attributes on Input or TextArea", () => {
+    const root = setup(() => {
+      const f1 = createTextField();
+      const f2 = createTextField();
+      return $("div", {}, [f1.Root({}, [f1.Input({ as: "input" })]), f2.Root({}, [f2.TextArea({ as: "textarea" })])]);
+    });
+
+    const input = root.querySelector("input") as HTMLInputElement;
+    const textarea = root.querySelector("textarea") as HTMLTextAreaElement;
+
+    expect(input.hasAttribute("as")).toBe(false);
+    expect(textarea.hasAttribute("as")).toBe(false);
+  });
+
+  it("forwards ariaLabel and ariaErrorMessage on Input and TextArea", () => {
+    const root = setup(() => {
+      const f1 = createTextField();
+      const f2 = createTextField();
+      return $("div", {}, [
+        f1.Root({}, [f1.Input({ ariaLabel: "Search query", ariaErrorMessage: "search-err" })]),
+        f2.Root({}, [f2.TextArea({ "aria-label": "Comments", "aria-errormessage": "comments-err" })]),
+      ]);
+    });
+
+    const input = root.querySelector("input") as HTMLInputElement;
+    const textarea = root.querySelector("textarea") as HTMLTextAreaElement;
+
+    expect(input.getAttribute("aria-label")).toBe("Search query");
+    expect(input.getAttribute("aria-errormessage")).toBe("search-err");
+    expect(textarea.getAttribute("aria-label")).toBe("Comments");
+    expect(textarea.getAttribute("aria-errormessage")).toBe("comments-err");
+  });
+
+  it("registers custom id on Input and associates Label htmlFor", () => {
+    const root = setup(() => {
+      const field = createTextField();
+      return field.Root({}, [field.Label({}, "Custom"), field.Input({ id: "my-custom-input" })]);
+    });
+
+    const input = root.querySelector("input") as HTMLInputElement;
+    const label = root.querySelector("label") as HTMLLabelElement;
+
+    expect(input.id).toBe("my-custom-input");
+    expect(label.getAttribute("for")).toBe("my-custom-input");
+  });
+
+  it("handles controlled DerivedValue without throwing", () => {
+    if (isSSR) return;
+
+    const source = createValue("hello");
+    const derived = source.as((v) => v.toUpperCase());
+    const onChangeSpy = vi.fn((next: string) => source(next));
+
+    const root = setup(() =>
+      TextField({
+        value: derived,
+        onChange: onChangeSpy,
+        label: "Uppercase",
+      }),
+    );
+
+    const input = root.querySelector("input") as HTMLInputElement;
+    expect(input.value).toBe("HELLO");
+
+    input.value = "world";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+
+    expect(onChangeSpy).toHaveBeenCalledWith("world");
+    expect(source()).toBe("world");
+    expect(input.value).toBe("WORLD");
+  });
+
+  it("synchronizes local disabled, readOnly, and required overrides with ARIA and dataset", () => {
+    const root = setup(() => {
+      const field = createTextField({ defaultValue: "abc" });
+      return field.Root({}, [field.Input({ disabled: true, readOnly: true, required: true })]);
+    });
+
+    const input = root.querySelector("input") as HTMLInputElement;
+    expect(input.getAttribute("aria-disabled")).toBe("true");
+    expect(input.getAttribute("aria-readonly")).toBe("true");
+    expect(input.getAttribute("aria-required")).toBe("true");
+    expect(input.hasAttribute("data-disabled")).toBe(true);
+    expect(input.hasAttribute("data-readonly")).toBe(true);
+    expect(input.hasAttribute("data-required")).toBe(true);
+  });
+
+  it("composes user refs on Root, Input, and TextArea and clears them on unmount", () => {
+    if (isSSR) return;
+
+    const rootUserRef = createRef<HTMLDivElement>();
+    const inputUserRef = createRef<HTMLInputElement>();
+    const textAreaUserRef = createRef<HTMLTextAreaElement>();
+
+    setup(() => {
+      const f1 = createTextField();
+      const f2 = createTextField();
+      return $("div", {}, [
+        f1.Root({ ref: rootUserRef }, [f1.Input({ ref: inputUserRef })]),
+        f2.Root({}, [f2.TextArea({ ref: textAreaUserRef })]),
+      ]);
+    });
+
+    expect(rootUserRef()).toBeInstanceOf(HTMLElement);
+    expect(inputUserRef()).toBeInstanceOf(HTMLInputElement);
+    expect(textAreaUserRef()).toBeInstanceOf(HTMLTextAreaElement);
+
+    unmount();
+    expect(rootUserRef()).toBeNull();
+    expect(inputUserRef()).toBeNull();
+    expect(textAreaUserRef()).toBeNull();
+  });
+
+  it("resets value on form reset even when readOnly is true", () => {
+    if (isSSR) return;
+
+    const readOnly = createValue(false);
+    let formEl!: HTMLFormElement;
+
+    const root = setup(() => {
+      const form = $("form", {}, [
+        TextField({
+          defaultValue: "initial",
+          readOnly,
+          label: "ReadOnly Reset",
+        }),
+      ]);
+      formEl = form;
+      return form;
+    });
+
+    const input = root.querySelector("input") as HTMLInputElement;
+    input.value = "changed";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(input.value).toBe("changed");
+
+    readOnly(true);
+    formEl.reset();
+    expect(input.value).toBe("initial");
   });
 });

@@ -7,9 +7,8 @@ import {
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_COLLAPSIBLE, DATA_PART_ROOT } from "../constants.js";
 import type { UseCollapsibleResult } from "./types.js";
-import { type UseCollapsibleOptions, useCollapsible } from "./use-collapsible.js";
 
-export interface CollapsibleRootOptions<T extends keyof SeidrElementTagNameMap = "div"> extends UseCollapsibleOptions {
+export interface CollapsibleRootOptions<T extends keyof SeidrElementTagNameMap = "div"> {
   /**
    * The HTML element tag name to render.
    * @default "div"
@@ -32,7 +31,7 @@ export function CollapsibleRoot<T extends keyof SeidrElementTagNameMap = "div">(
   props: CollapsibleRootProps<T>,
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
-  const { as = "div" as T, open, defaultOpen, onOpenChange, disabled, forceMount, id, instance: col, ...rest } = props;
+  const { as = "div" as T, instance: col, id, ...rest } = props;
 
   if (!col) {
     throw new SeidrError("CollapsibleRoot requires an instance coordinator");
@@ -41,7 +40,7 @@ export function CollapsibleRoot<T extends keyof SeidrElementTagNameMap = "div">(
   return $(
     as,
     {
-      id: col.id,
+      id: id ?? col.id,
       dataComponent: DATA_COMPONENT_COLLAPSIBLE,
       dataPart: DATA_PART_ROOT,
       ...col.dataset,

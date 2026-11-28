@@ -5,15 +5,16 @@ import type {
   ReactiveValue,
   SeidrElementProps,
 } from "@fimbul-works/seidr";
+import type { DataAttrValue } from "../utils/dataset.js";
 
 export type ValidationState = "valid" | "invalid";
 
 export interface FormControlDataSet {
-  dataValid: ObservableValue<string | undefined>;
-  dataInvalid: ObservableValue<string | undefined>;
-  dataRequired: ObservableValue<string | undefined>;
-  dataDisabled: ObservableValue<string | undefined>;
-  dataReadonly: ObservableValue<string | undefined>;
+  dataValid: DataAttrValue;
+  dataInvalid: DataAttrValue;
+  dataRequired: DataAttrValue;
+  dataDisabled: DataAttrValue;
+  dataReadonly: DataAttrValue;
 }
 
 export interface UseFormControlOptions {
@@ -68,13 +69,13 @@ export interface UseFormControlResult {
   fieldId: DerivedValue<string>;
 
   /** The reactive label element ID. */
-  labelId: DerivedValue<string | undefined>;
+  labelId: ObservableValue<string | undefined>;
 
   /** The reactive description element ID. */
-  descriptionId: DerivedValue<string | undefined>;
+  descriptionId: ObservableValue<string | undefined>;
 
   /** The reactive error message element ID. */
-  errorMessageId: DerivedValue<string | undefined>;
+  errorMessageId: ObservableValue<string | undefined>;
 
   /** Registers or overrides the label ID. Returns a cleanup function. */
   registerLabel: (id: ReactiveValue<string> | ObservableValue<string | undefined>) => CleanupFunction;
@@ -89,7 +90,7 @@ export interface UseFormControlResult {
   registerErrorMessage: (id: ReactiveValue<string> | ObservableValue<string | undefined>) => CleanupFunction;
 
   /** Space-separated reactive aria-labelledby string. */
-  ariaLabelledBy: DerivedValue<string | undefined>;
+  ariaLabelledBy: ObservableValue<string | undefined>;
 
   /** Space-separated reactive aria-describedby string (auto-incorporates error message when invalid). */
   ariaDescribedBy: DerivedValue<string | undefined>;

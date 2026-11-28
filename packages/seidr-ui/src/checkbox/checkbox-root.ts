@@ -1,11 +1,14 @@
 import {
   $,
+  composeRefs,
+  isRef,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_CHECKBOX, DATA_PART_ROOT } from "../constants.js";
+import { composeEventHandlers } from "../utils/events.js";
 import type { UseCheckboxOptions, UseCheckboxResult } from "./types.js";
 
 export interface CheckboxRootOptions<T extends keyof SeidrElementTagNameMap = "div"> extends UseCheckboxOptions {
@@ -19,6 +22,16 @@ export interface CheckboxRootOptions<T extends keyof SeidrElementTagNameMap = "d
    * Explicit checkbox instance providing reactive state.
    */
   instance?: UseCheckboxResult;
+
+  /**
+   * Component identifier override for delegating components.
+   */
+  dataComponent?: string;
+
+  /**
+   * Part identifier override.
+   */
+  dataPart?: string;
 }
 
 export type CheckboxRootProps<T extends keyof SeidrElementTagNameMap = "div"> = CheckboxRootOptions<T> &
@@ -33,9 +46,10 @@ export function CheckboxRoot<T extends keyof SeidrElementTagNameMap = "div">(
 ): SeidrElementTagNameMap[T] {
   const {
     as = "div" as T,
-    instance,
+    instance: cb,
     id,
     name,
+    fieldId,
     checked,
     defaultChecked,
     onChange,
@@ -45,37 +59,41 @@ export function CheckboxRoot<T extends keyof SeidrElementTagNameMap = "div">(
     required,
     disabled,
     readOnly,
+    ref: userRef,
     onpointerdown,
+    dataComponent = DATA_COMPONENT_CHECKBOX,
+    dataPart = DATA_PART_ROOT,
     ...rest
   } = props;
 
-  if (!instance) {
+  if (!cb) {
     throw new SeidrError("CheckboxRoot requires an instance coordinator");
   }
 
-  const cb = instance;
+  const rootRef = isRef(userRef) ? composeRefs(cb.rootRef, userRef) : cb.rootRef;
 
-  const handlePointerDown = (e: PointerEvent) => {
-    (onpointerdown as any)?.(e);
-    if (e.defaultPrevented) return;
-
-    // For consistency with native controls, prevent blur on pointerdown when already focused
-    if (cb.isFocused()) {
-      e.preventDefault();
-    }
-  };
+  const handlePointerDown = composeEventHandlers<PointerEvent>(
+    onpointerdown,
+    (e) => {
+      // For consistency with native controls, prevent blur on pointerdown when already focused
+      if (cb.isFocused()) {
+        e.preventDefault();
+      }
+    },
+    { checkDefaultPrevented: true },
+  );
 
   return $(
     as,
     {
       role: "group",
-      id: cb.id,
-      ref: cb.rootRef,
+      id: id ?? cb.id,
       ...cb.dataset,
-      onpointerdown: handlePointerDown,
-      dataComponent: DATA_COMPONENT_CHECKBOX,
-      dataPart: DATA_PART_ROOT,
+      dataComponent,
+      dataPart,
       ...rest,
+      ref: rootRef,
+      onpointerdown: handlePointerDown,
     } as SeidrElementProps<T>,
     children,
   );

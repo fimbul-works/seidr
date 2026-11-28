@@ -1,12 +1,9 @@
 import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
-  type DerivedValue,
   handleLinkProps,
   isObservable,
-  isValue,
   type LinkElementProps,
-  mergeValues,
   resolvePropsAndChildren,
   type SeidrChild,
   type SeidrElementTagNameMap,
@@ -14,6 +11,7 @@ import {
   unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_BREADCRUMBS, DATA_PART_LINK } from "../constants.js";
+import { combineReactive, orReactive, toDataAttr } from "../utils/reactive.js";
 import type { BreadcrumbsLinkProps } from "./types.js";
 
 /**
@@ -42,39 +40,14 @@ export function BreadcrumbsLink<T extends keyof SeidrElementTagNameMap = "a">(
     throw new SeidrError("BreadcrumbsLink requires an instance coordinator");
   }
 
-  const currentObs = isValue<boolean | undefined>(current) ? current : undefined;
-  const disabledObs = isValue<boolean | undefined>(disabled) ? disabled : undefined;
-  const isCurrentStatic = !currentObs && !!current;
-  const isDisabledStatic = !disabledObs && !!disabled;
-
-  let isEffectivelyDisabled: boolean | DerivedValue<boolean>;
-  if (currentObs && disabledObs) {
-    isEffectivelyDisabled = mergeValues(() => !!currentObs() || !!disabledObs(), {
-      parents: [currentObs, disabledObs],
-    });
-  } else if (currentObs) {
-    isEffectivelyDisabled = isDisabledStatic ? true : currentObs.as((c) => !!c);
-  } else if (disabledObs) {
-    isEffectivelyDisabled = isCurrentStatic ? true : disabledObs.as((d) => !!d);
-  } else {
-    isEffectivelyDisabled = isCurrentStatic || isDisabledStatic;
-  }
-
-  const dataCurrent = currentObs ? currentObs.as((c) => (c ? "" : undefined)) : isCurrentStatic ? "" : undefined;
-
-  const ariaCurrentObs = isValue<string | undefined>(ariaCurrent) ? ariaCurrent : undefined;
-  let resolvedARIACurrent: string | DerivedValue<string | undefined> | undefined;
-
-  if (currentObs || (isCurrentStatic && ariaCurrentObs)) {
-    resolvedARIACurrent = mergeValues(
-      () => (!unwrapValue(current) ? undefined : (unwrapValue(ariaCurrent) ?? "page")),
-      {
-        parents: [currentObs, ariaCurrentObs].filter(isObservable),
-      },
-    );
-  } else {
-    resolvedARIACurrent = isCurrentStatic ? (unwrapValue(ariaCurrent) ?? "page") : undefined;
-  }
+  const isEffectivelyDisabled = orReactive(current, disabled);
+  const dataCurrent = toDataAttr(current);
+  const resolvedARIACurrent =
+    isObservable(current) || current
+      ? combineReactive([current, ariaCurrent], () =>
+          unwrapValue(current) ? (unwrapValue(ariaCurrent) ?? "page") : undefined,
+        )
+      : undefined;
 
   const processedProps = handleLinkProps(as, {
     dataComponent,

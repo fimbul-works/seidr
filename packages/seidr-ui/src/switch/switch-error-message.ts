@@ -6,8 +6,13 @@ import {
 } from "../form-control/form-control-error-message.js";
 import type { UseSwitchResult } from "./types.js";
 
-export type SwitchErrorMessageProps<T extends keyof SeidrElementTagNameMap = "div"> =
-  FormControlErrorMessageProps<T> & { instance?: UseSwitchResult };
+export type SwitchErrorMessageProps<T extends keyof SeidrElementTagNameMap = "div"> = Omit<
+  FormControlErrorMessageProps<T>,
+  "instance"
+> & {
+  /** Explicit switch instance providing reactive state. */
+  instance?: UseSwitchResult;
+};
 
 /**
  * SwitchErrorMessage component.
@@ -16,7 +21,7 @@ export function SwitchErrorMessage<T extends keyof SeidrElementTagNameMap = "div
   props: SwitchErrorMessageProps<T>,
   children?: SeidrChild,
 ): DerivedValue<SeidrElementTagNameMap[T] | null> {
-  const { instance: sw, ...rest } = props;
+  const { instance: sw, dataComponent = DATA_COMPONENT_SWITCH, ...rest } = props;
 
   if (!sw) {
     throw new SeidrError("SwitchErrorMessage requires an instance coordinator");
@@ -25,8 +30,8 @@ export function SwitchErrorMessage<T extends keyof SeidrElementTagNameMap = "div
   return FormControlErrorMessage(
     {
       instance: sw.formControl,
-      ...sw.dataset,
-      dataComponent: DATA_COMPONENT_SWITCH,
+      dataChecked: sw.dataset.dataChecked,
+      dataComponent,
       ...rest,
     } as FormControlErrorMessageProps<T>,
     children,

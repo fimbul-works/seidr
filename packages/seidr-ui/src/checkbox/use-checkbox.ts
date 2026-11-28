@@ -2,14 +2,17 @@ import {
   createRef,
   createValue,
   inClient,
+  isObservable,
   onMounted,
+  type ReactiveValue,
   type SeidrElementProps,
+  unwrapValue,
   useId,
-  wrapValue,
 } from "@fimbul-works/seidr";
 import { useFormControl } from "../form-control/use-form-control.js";
 import { useFormResetListener } from "../hooks/use-form-reset-listener.js";
 import { useToggleState } from "../hooks/use-toggle-state.js";
+import { deriveId, toDataAttr } from "../utils/reactive.js";
 import type { CheckboxCombinedDataSet, CheckboxDataSet, UseCheckboxOptions, UseCheckboxResult } from "./types.js";
 
 /**
@@ -17,7 +20,7 @@ import type { CheckboxCombinedDataSet, CheckboxDataSet, UseCheckboxOptions, UseC
  * for an accessible Checkbox component.
  */
 export function useCheckbox(options: UseCheckboxOptions = {}): UseCheckboxResult {
-  const baseId = wrapValue(options.id ?? useId("Checkbox"));
+  const baseId: ReactiveValue<string> = options.id ?? useId("Checkbox");
 
   const formControl = useFormControl({
     id: baseId,
@@ -26,18 +29,18 @@ export function useCheckbox(options: UseCheckboxOptions = {}): UseCheckboxResult
     required: options.required,
     disabled: options.disabled,
     readOnly: options.readOnly,
-    fieldId: options.fieldId ?? baseId.as((i) => `${i}-input`),
+    fieldId: options.fieldId ?? deriveId(baseId, "input"),
   });
 
-  const value = wrapValue(options.value ?? "on");
-  const indeterminate = wrapValue(options.indeterminate ?? false);
+  const value: ReactiveValue<string> = options.value ?? "on";
+  const indeterminate: ReactiveValue<boolean> = options.indeterminate ?? false;
 
   const toggleState = useToggleState({
     isSelected: options.checked,
     defaultIsSelected: options.defaultChecked ?? false,
     isDisabled: formControl.isDisabled,
     isReadOnly: formControl.isReadOnly,
-    onSelectedChange: options.onChange ? (val: boolean) => options.onChange?.(val) : undefined,
+    onSelectedChange: options.onChange,
   });
 
   const inputRef = createRef<HTMLInputElement>();
@@ -55,18 +58,20 @@ export function useCheckbox(options: UseCheckboxOptions = {}): UseCheckboxResult
     const syncIndeterminate = () => {
       const input = inputRef();
       if (input) {
-        input.indeterminate = indeterminate();
+        input.indeterminate = Boolean(unwrapValue(indeterminate));
       }
     };
 
-    indeterminate.watch(() => syncIndeterminate());
+    if (isObservable(indeterminate)) {
+      indeterminate.watch(() => syncIndeterminate());
+    }
     toggleState.isSelected.watch(() => syncIndeterminate());
     onMounted(() => syncIndeterminate());
   });
 
   const checkboxDataset: CheckboxDataSet = {
-    dataChecked: toggleState.isSelected.as((v) => (v ? "" : undefined)),
-    dataIndeterminate: indeterminate.as((v) => (v ? "" : undefined)),
+    dataChecked: toDataAttr(toggleState.isSelected),
+    dataIndeterminate: toDataAttr(indeterminate),
   };
 
   const dataset: CheckboxCombinedDataSet = {
@@ -84,11 +89,11 @@ export function useCheckbox(options: UseCheckboxOptions = {}): UseCheckboxResult
 
   return {
     id: formControl.id,
-    value: value.as((v) => v),
+    value,
     checked: toggleState.isSelected,
     indeterminate,
     isChecked: () => toggleState.isSelected(),
-    isIndeterminate: () => indeterminate(),
+    isIndeterminate: () => Boolean(unwrapValue(indeterminate)),
     isFocused,
     toggle: () => toggleState.toggle(),
     setChecked: (newChecked: boolean) => toggleState.setIsSelected(newChecked),

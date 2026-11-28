@@ -55,7 +55,7 @@
   color: var(--text-primary, #f1f5f9);
 }
 
-.number-field-group {
+[data-component="NumberField"][data-part="Group"] {
   display: flex;
   align-items: center;
   position: relative;
@@ -68,7 +68,7 @@
     box-shadow 0.15s ease;
 }
 
-.number-field-group:focus-within {
+[data-component="NumberField"][data-part="Group"]:focus-within {
   border-color: var(--primary, #38bdf8);
   box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
 }
@@ -89,7 +89,7 @@
   color: var(--text-muted, #64748b);
 }
 
-.number-field-controls {
+[data-component="NumberField"][data-part="Controls"] {
   display: flex;
   flex-direction: column;
   border-left: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));

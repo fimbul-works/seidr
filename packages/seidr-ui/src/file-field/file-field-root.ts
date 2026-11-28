@@ -6,7 +6,10 @@ import {
   SeidrError,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_FILE_FIELD, DATA_PART_ROOT } from "../constants.js";
+import { combineARIADescribedBy, combineARIALabelledBy, extractARIAProps } from "../utils/aria.js";
+import { toARIABool } from "../utils/reactive.js";
 import type { FileFieldRootProps } from "./types.js";
+import { resolveChildren } from "./util.js";
 
 /**
  * Top-level container element for the FileField component (role="group").
@@ -21,33 +24,45 @@ export function FileFieldRoot<T extends keyof SeidrElementTagNameMap = "div">(
     dataComponent = DATA_COMPONENT_FILE_FIELD,
     id: customId,
     children: propsChildren,
-    ...rest
+    ...rawRest
   } = props;
 
   if (!instance) {
     throw new SeidrError("FileFieldRoot requires an instance coordinator");
   }
 
-  const resolvedChildren: (SeidrChild | undefined)[] = [];
-  if (children) {
-    if (Array.isArray(children)) resolvedChildren.push(...children);
-    else resolvedChildren.push(children);
-  }
-  if (propsChildren) {
-    if (Array.isArray(propsChildren)) resolvedChildren.push(...propsChildren);
-    else resolvedChildren.push(propsChildren);
-  }
+  const [ariaProps, rest] = extractARIAProps(rawRest);
+
+  const ariaLabelledBy = combineARIALabelledBy({
+    ariaLabelledBy: ariaProps.ariaLabelledBy,
+    ariaLabel: ariaProps.ariaLabel,
+    internalLabelId: instance.formControl.ariaLabelledBy,
+    fieldId: instance.formControl.fieldId,
+  });
+
+  const ariaDescribedBy = combineARIADescribedBy({
+    ariaDescribedBy: ariaProps.ariaDescribedBy,
+    internalDescribedBy: instance.formControl.ariaDescribedBy,
+  });
 
   return $(
     as,
     {
       role: "group",
       id: customId ?? instance.formControl.id,
+      ariaInvalid: toARIABool(instance.formControl.isInvalid),
+      ariaRequired: toARIABool(instance.isRequired),
+      ariaDisabled: toARIABool(instance.isDisabled),
+      ariaReadOnly: toARIABool(instance.isReadOnly),
+      ...(ariaProps.ariaLabel !== undefined ? { ariaLabel: ariaProps.ariaLabel } : {}),
+      ariaLabelledBy,
+      ariaDescribedBy,
+      ...(ariaProps.ariaErrorMessage !== undefined ? { ariaErrorMessage: ariaProps.ariaErrorMessage } : {}),
       ...instance.formControl.dataset,
       dataComponent,
       dataPart: DATA_PART_ROOT,
       ...rest,
     } as SeidrElementProps<T>,
-    resolvedChildren,
+    resolveChildren(children, propsChildren),
   );
 }

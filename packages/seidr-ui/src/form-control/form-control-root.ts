@@ -19,6 +19,16 @@ export interface FormControlRootOptions<T extends keyof SeidrElementTagNameMap =
    * Explicit instance providing reactive state.
    */
   instance?: UseFormControlResult;
+
+  /**
+   * Component identifier override for delegating components.
+   */
+  dataComponent?: string;
+
+  /**
+   * Part identifier override.
+   */
+  dataPart?: string;
 }
 
 export type FormControlRootProps<T extends keyof SeidrElementTagNameMap = "div"> = FormControlRootOptions<T> &
@@ -41,6 +51,8 @@ export function FormControlRoot<T extends keyof SeidrElementTagNameMap = "div">(
     disabled,
     readOnly,
     fieldId,
+    dataComponent = DATA_COMPONENT_FORM_CONTROL,
+    dataPart = DATA_PART_ROOT,
     ...rest
   } = props;
 
@@ -51,9 +63,9 @@ export function FormControlRoot<T extends keyof SeidrElementTagNameMap = "div">(
   return $(
     as,
     {
-      id: form.id,
-      dataComponent: DATA_COMPONENT_FORM_CONTROL,
-      dataPart: DATA_PART_ROOT,
+      id: id ?? form.id,
+      dataComponent,
+      dataPart,
       ...form.dataset,
       ...rest,
     } as SeidrElementProps<T>,

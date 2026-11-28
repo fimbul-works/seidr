@@ -343,5 +343,97 @@ describeDualMode("Accordion", ({ getDocument, isSSR }) => {
       expect(content).not.toBeNull();
       expect(content.getAttribute("data-expanded")).toBe("");
     });
+
+    it("should support read-only DerivedValue<string[]> without crashing", () => {
+      const source = createValue(["one"]);
+      const derived = source.as((v) => v);
+      const onChange = vi.fn((next: string[]) => source(next));
+
+      const root = setup(() =>
+        Accordion({
+          value: derived,
+          onChange,
+          items: DEFAULT_ITEMS,
+        }),
+      );
+
+      const triggers = root.querySelectorAll("button");
+      expect(triggers[0].getAttribute("aria-expanded")).toBe("true");
+      expect(triggers[1].getAttribute("aria-expanded")).toBe("false");
+
+      triggers[1].click();
+      expect(onChange).toHaveBeenCalledWith(["two"]);
+      expect(triggers[0].getAttribute("aria-expanded")).toBe("false");
+      expect(triggers[1].getAttribute("aria-expanded")).toBe("true");
+    });
+
+    it("should respect e.defaultPrevented and sync custom trigger/content IDs", () => {
+      const onChange = vi.fn();
+      const root = setup(() =>
+        Accordion({
+          defaultValue: ["one"],
+          onChange,
+          items: [
+            {
+              value: "one",
+              trigger: "Trigger One",
+              content: "Content One",
+              triggerProps: { id: "custom-trig-1" },
+              contentProps: { id: "custom-panel-1" },
+            },
+            {
+              value: "two",
+              trigger: "Trigger Two",
+              content: "Content Two",
+              triggerProps: {
+                onclick: (e) => e.preventDefault(),
+              },
+            },
+          ],
+        }),
+      );
+
+      const triggers = root.querySelectorAll("button");
+      const contentOne = root.querySelector('[role="region"]')!;
+
+      expect(triggers[0].id).toBe("custom-trig-1");
+      expect(contentOne.id).toBe("custom-panel-1");
+      expect(triggers[0].getAttribute("aria-controls")).toBe("custom-panel-1");
+      expect(contentOne.getAttribute("aria-labelledby")).toBe("custom-trig-1");
+
+      triggers[1].click();
+      expect(onChange).not.toHaveBeenCalled();
+      expect(triggers[1].getAttribute("aria-expanded")).toBe("false");
+    });
+
+    it("should reactively update List items in-place when observable items change", () => {
+      const items = createValue([
+        { value: "one", trigger: "Initial Title", content: "Initial Content", disabled: false },
+        { value: "two", trigger: "Second Title", content: "Second Content", disabled: false },
+      ]);
+
+      const root = setup(() =>
+        Accordion({
+          defaultValue: ["one"],
+          items,
+        }),
+      );
+
+      const triggers = root.querySelectorAll("button");
+      expect(triggers[0].textContent).toBe("Initial Title");
+      expect(triggers[1].disabled).toBe(false);
+
+      items([
+        { value: "one", trigger: "Updated Title", content: "Updated Content", disabled: false },
+        { value: "two", trigger: "Second Title", content: "Second Content", disabled: true },
+      ]);
+
+      const updatedTriggers = root.querySelectorAll("button");
+      expect(updatedTriggers[0]).toBe(triggers[0]);
+      expect(updatedTriggers[0].textContent).toBe("Updated Title");
+      expect(updatedTriggers[1].disabled).toBe(true);
+      expect(updatedTriggers[1].getAttribute("aria-disabled")).toBe("true");
+      expect(root.querySelector('[role="region"]')?.textContent).toBe("Updated Content");
+    });
   }
 });

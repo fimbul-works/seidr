@@ -3,7 +3,11 @@ import { DATA_COMPONENT_SWITCH } from "../constants.js";
 import { FormControlDescription, type FormControlDescriptionProps } from "../form-control/form-control-description.js";
 import type { UseSwitchResult } from "./types.js";
 
-export type SwitchDescriptionProps<T extends keyof SeidrElementTagNameMap = "div"> = FormControlDescriptionProps<T> & {
+export type SwitchDescriptionProps<T extends keyof SeidrElementTagNameMap = "div"> = Omit<
+  FormControlDescriptionProps<T>,
+  "instance"
+> & {
+  /** Explicit switch instance providing reactive state. */
   instance?: UseSwitchResult;
 };
 
@@ -14,7 +18,7 @@ export function SwitchDescription<T extends keyof SeidrElementTagNameMap = "div"
   props: SwitchDescriptionProps<T>,
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
-  const { instance: sw, ...rest } = props;
+  const { instance: sw, dataComponent = DATA_COMPONENT_SWITCH, ...rest } = props;
 
   if (!sw) {
     throw new SeidrError("SwitchDescription requires an instance coordinator");
@@ -23,8 +27,8 @@ export function SwitchDescription<T extends keyof SeidrElementTagNameMap = "div"
   return FormControlDescription(
     {
       instance: sw.formControl,
-      ...sw.dataset,
-      dataComponent: DATA_COMPONENT_SWITCH,
+      dataChecked: sw.dataset.dataChecked,
+      dataComponent,
       ...rest,
     } as FormControlDescriptionProps<T>,
     children,

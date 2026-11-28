@@ -1,3 +1,4 @@
+import { easeOutBack } from "@fimbul-works/flaedi";
 import { createComponent, createValue } from "@fimbul-works/seidr";
 import { $div, $h2, $h3, $p, $section, $span } from "@fimbul-works/seidr/html";
 import { Accordion, createAccordion } from "@fimbul-works/seidr-ui";
@@ -140,7 +141,7 @@ export const AccordionShowcase = createComponent(() => {
               value: "item-1",
               trigger: [$span("Pre-Bound Item Helper 1"), $span({ className: "accordion-chevron" }, "▼")],
               content: $p(
-                "Fine-grained Tier 2 coordinator provides Root, Item, Header, Trigger, Content, and createItem helpers.",
+                "Fine-grained Tier 2 coordinator provides Root, Item, and createItem helpers (with item.Root, item.Header, item.Trigger, item.Content).",
               ),
             }),
             fineGrainedAccordion.Item({
@@ -191,6 +192,7 @@ export const AccordionShowcase = createComponent(() => {
           ),
           Accordion({
             collapsible: true,
+            animation: { duration: 400, easing: easeOutBack },
             items: [
               {
                 value: "spring-1",

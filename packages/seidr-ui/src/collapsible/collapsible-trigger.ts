@@ -1,7 +1,8 @@
-import { isFn } from "@fimbul-works/hvat";
-import { mergeValues, type SeidrChild, type SeidrElementTagNameMap, SeidrError, wrapValue } from "@fimbul-works/seidr";
+import { type SeidrChild, type SeidrElementTagNameMap, SeidrError, unwrapValue } from "@fimbul-works/seidr";
 import { Button, type ButtonOptions, type ButtonProps } from "../button.js";
 import { DATA_COMPONENT_COLLAPSIBLE, DATA_PART_TRIGGER } from "../constants.js";
+import { composeEventHandlers } from "../utils/events.js";
+import { combineReactive, orReactive, toARIABoolStrict } from "../utils/reactive.js";
 import type { UseCollapsibleResult } from "./types.js";
 
 export interface CollapsibleTriggerOptions<T extends keyof SeidrElementTagNameMap = "button"> extends ButtonOptions<T> {
@@ -26,28 +27,27 @@ export function CollapsibleTrigger<T extends keyof SeidrElementTagNameMap = "but
     throw new SeidrError("CollapsibleTrigger requires an instance coordinator");
   }
 
-  const wrappedDisabled = wrapValue(disabled ?? false);
+  const effectiveDisabled = orReactive(disabled, col.isDisabled);
 
-  const effectiveDisabled = mergeValues(() => wrappedDisabled() || col.isDisabled(), {
-    parents: [wrappedDisabled, col.isDisabled],
-  });
+  const ariaControls = combineReactive([col.isOpen, col.contentId], () =>
+    unwrapValue(col.isOpen) ? col.contentId() : undefined,
+  );
 
-  const ariaControls = mergeValues(() => (col.isOpen() ? col.contentId() : undefined), {
-    parents: [col.isOpen, col.contentId],
-  });
-
-  const handleClick = (e: MouseEvent) => {
-    if (isFn(userOnClick)) {
-      (userOnClick as any)(e);
-    }
-    col.toggle();
-  };
+  const handleClick = composeEventHandlers(
+    userOnClick,
+    () => {
+      if (!unwrapValue(effectiveDisabled)) {
+        col.toggle();
+      }
+    },
+    { checkDefaultPrevented: true },
+  );
 
   return Button(
     {
       disabled: effectiveDisabled,
       onclick: handleClick,
-      ariaExpanded: col.isOpen.as((v: boolean) => !!v),
+      ariaExpanded: toARIABoolStrict(col.isOpen),
       ariaControls,
       dataComponent: DATA_COMPONENT_COLLAPSIBLE,
       dataPart: DATA_PART_TRIGGER,

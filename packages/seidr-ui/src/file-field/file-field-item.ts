@@ -7,6 +7,7 @@ import {
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_FILE_FIELD, DATA_PART_ITEM } from "../constants.js";
 import type { FileFieldItemProps } from "./types.js";
+import { resolveChildren } from "./util.js";
 
 /**
  * Individual file row representation (role="listitem").
@@ -32,16 +33,6 @@ export function FileFieldItem<T extends keyof SeidrElementTagNameMap = "li">(
     throw new SeidrError("FileFieldItem requires a 'file' prop");
   }
 
-  const resolvedChildren: (SeidrChild | undefined)[] = [];
-  if (children) {
-    if (Array.isArray(children)) resolvedChildren.push(...children);
-    else resolvedChildren.push(children);
-  }
-  if (propsChildren) {
-    if (Array.isArray(propsChildren)) resolvedChildren.push(...propsChildren);
-    else resolvedChildren.push(propsChildren);
-  }
-
   return $(
     as,
     {
@@ -50,6 +41,6 @@ export function FileFieldItem<T extends keyof SeidrElementTagNameMap = "li">(
       dataPart: DATA_PART_ITEM,
       ...rest,
     } as SeidrElementProps<T>,
-    resolvedChildren,
+    resolveChildren(children, propsChildren),
   );
 }

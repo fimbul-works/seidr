@@ -15,7 +15,7 @@ export const FormControlShowcase = createComponent(() => {
     return isValidEmail ? "valid" : "invalid";
   });
 
-  // Example 1: Pre-bound Instance Pattern (FormControl.create)
+  // Example 1: Pre-bound Instance Pattern (createFormControl)
   const emailForm = createFormControl({
     id: "showcase-email-control",
     name: "email",
@@ -70,6 +70,7 @@ export const FormControlShowcase = createComponent(() => {
             name: "username",
             label: "Username",
             field: $input({
+              id: "showcase-username-control-field",
               type: "text",
               placeholder: "Enter unique username...",
               disabled: isFormDisabled,
@@ -82,28 +83,29 @@ export const FormControlShowcase = createComponent(() => {
 
     CodeBlock({
       language: "typescript",
-      code: `import { FormControl } from "@fimbul-works/seidr-ui";
+      code: `import { createFormControl, FormControl } from "@fimbul-works/seidr-ui";
 import { $input } from "@fimbul-works/seidr/html";
 
-// 1. Pre-bound Compound Instance Pattern (FormControl.create)
-const form = FormControl.create({
+// 1. Pre-bound Compound Instance Pattern (createFormControl)
+const form = createFormControl({
   name: "email",
   required: true,
   validationState: emailError.as(err => err ? "invalid" : "valid"),
 });
 
-form.Root([
-  form.Label("Email Address"),
+form.Root({}, [
+  form.Label({}, "Email Address"),
   $input({ type: "email", ...form.fieldProps }),
-  form.Description("We never share your email."),
-  form.ErrorMessage("Please enter a valid email address."),
+  form.Description({}, "We never share your email."),
+  form.ErrorMessage({}, "Please enter a valid email address."),
 ]);
 
 // 2. Unified All-in-One Component
 FormControl({
+  id: "username-control",
   name: "username",
   label: "Username",
-  field: $input({ type: "text" }),
+  field: $input({ id: "username-control-field", type: "text" }),
   description: "Must be 3-20 alphanumeric characters.",
 });`,
     }),

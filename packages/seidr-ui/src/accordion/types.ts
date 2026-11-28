@@ -8,12 +8,14 @@ import type {
   SeidrElementTagNameMap,
 } from "@fimbul-works/seidr";
 import type { CollapsibleAnimationOptions, UseCollapsibleResult } from "../collapsible/types.js";
+import type { DisclosureDataSet } from "../utils/dataset.js";
+import type { AccordionContentProps } from "./accordion-content.js";
+import type { AccordionHeaderProps } from "./accordion-header.js";
+import type { AccordionItemProps } from "./accordion-item.js";
+import type { AccordionRootProps } from "./accordion-root.js";
+import type { AccordionTriggerProps } from "./accordion-trigger.js";
 
-export interface AccordionDataSet {
-  dataExpanded: ObservableValue<string | undefined>;
-  dataClosed: ObservableValue<string | undefined>;
-  dataDisabled: ObservableValue<string | undefined>;
-}
+export type AccordionDataSet = DisclosureDataSet;
 
 export interface UseAccordionOptions {
   /** The controlled value of the accordion item(s) to expand. */
@@ -45,8 +47,8 @@ export interface UseAccordionResult {
   /** The base ID of the accordion. */
   id: string;
 
-  /** The derived read-only array of expanded item values. */
-  value: DerivedValue<string[]>;
+  /** The array of expanded item values (reactive observable or static array). */
+  value: ReactiveValue<string[]>;
 
   /** Whether multiple items can be opened simultaneously. */
   multiple: boolean;
@@ -61,7 +63,7 @@ export interface UseAccordionResult {
   setValue: (keys: string[]) => void;
 
   /** Returns whether the item with the given key is currently expanded. */
-  isOpen: (key: string) => DerivedValue<boolean>;
+  isOpen: (key: string) => ReactiveValue<boolean>;
 
   /** Toggles the expansion state of the item with the given key. */
   toggle: (key: string) => void;
@@ -73,7 +75,7 @@ export interface UseAccordionResult {
   collapse: (key: string) => void;
 
   /** Registers a trigger button into the accordion's focus order. */
-  registerTrigger: (key: string, el: HTMLElement, disabled?: boolean | ObservableValue<boolean>) => CleanupFunction;
+  registerTrigger: (key: string, el: HTMLElement, disabled?: ReactiveValue<boolean>) => CleanupFunction;
 
   /** Handles arrow and home/end keyboard navigation between accordion triggers. */
   handleKeyDown: (e: KeyboardEvent, key: string) => void;
@@ -87,7 +89,7 @@ export interface AccordionItemOptions {
   disabled?: ReactiveValue<boolean>;
 
   /** Whether to keep the item content mounted in the DOM when collapsed. */
-  forceMount?: ObservableValue<boolean>;
+  forceMount?: ReactiveValue<boolean>;
 
   /** Unique ID for the item. */
   id?: string;
@@ -97,14 +99,17 @@ export interface AccordionItemInstance {
   /** The item's unique key. */
   value: string;
 
-  /** The derived read-only expansion state for this item. */
-  isOpen: DerivedValue<boolean>;
+  /** The expansion state for this item. */
+  isOpen: ReactiveValue<boolean>;
 
-  /** The derived read-only disabled state for this item. */
-  isDisabled: ObservableValue<boolean>;
+  /** The disabled state for this item. */
+  isDisabled: ReactiveValue<boolean>;
 
   /** The reactive trigger ID for this item. */
   triggerId: ObservableValue<string>;
+
+  /** Registers or overrides the trigger element ID. */
+  registerTriggerId: (id: string) => CleanupFunction;
 
   /** The reactive content region ID for this item. */
   contentId: ObservableValue<string>;
@@ -125,31 +130,31 @@ export interface AccordionItemInstance {
 export interface AccordionItemBoundHelpers {
   /** Pre-bound AccordionItem container. */
   Root: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: SeidrElementProps<T>,
+    props?: Omit<AccordionItemProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   /** Pre-bound AccordionItem container (alias for Root). */
   Item: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: SeidrElementProps<T>,
+    props?: Omit<AccordionItemProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   /** Pre-bound AccordionHeader element. */
   Header: <T extends keyof SeidrElementTagNameMap = "h3">(
-    props?: SeidrElementProps<T> & { as?: T },
+    props?: Omit<AccordionHeaderProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   /** Pre-bound AccordionTrigger button. */
   Trigger: <T extends keyof SeidrElementTagNameMap = "button">(
-    props?: SeidrElementProps<T>,
+    props?: Omit<AccordionTriggerProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   /** Pre-bound AccordionContent disclosure region. */
   Content: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: SeidrElementProps<T> & { as?: T },
+    props?: Omit<AccordionContentProps<T>, "instance">,
     children?: SeidrChild,
   ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
 }
@@ -165,22 +170,28 @@ export interface AccordionItemDescriptor {
   content: SeidrChild;
 
   /** Whether the item is disabled. */
-  disabled?: boolean | ObservableValue<boolean>;
+  disabled?: ReactiveValue<boolean>;
+
+  /** Whether to keep the item content mounted in the DOM when collapsed. */
+  forceMount?: ReactiveValue<boolean>;
+
+  /** Optional custom ID for the item. */
+  id?: string;
 
   /** Tag name for the header element. @default "h3" */
   headerAs?: "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
 
   /** Element properties for the item container. */
-  itemProps?: SeidrElementProps<"div">;
+  itemProps?: Omit<AccordionItemProps<"div">, "instance">;
 
   /** Element properties for the header element. */
-  headerProps?: SeidrElementProps<"h3">;
+  headerProps?: Omit<AccordionHeaderProps<"h1" | "h2" | "h3" | "h4" | "h5" | "h6">, "instance">;
 
   /** Element properties for the trigger button. */
-  triggerProps?: SeidrElementProps<"button">;
+  triggerProps?: Omit<AccordionTriggerProps<"button">, "instance">;
 
   /** Element properties for the content region. */
-  contentProps?: SeidrElementProps<"div">;
+  contentProps?: Omit<AccordionContentProps<"div">, "instance">;
 
   /** Animation configuration using Flaedi, or false to disable JS tweening. */
   animation?: boolean | CollapsibleAnimationOptions;
@@ -189,44 +200,33 @@ export interface AccordionItemDescriptor {
 export interface AccordionInstance extends UseAccordionResult {
   /** Pre-bound AccordionRoot container. */
   Root: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: SeidrElementProps<T>,
+    props?: Omit<AccordionRootProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   /**
-   * Pre-bound compound AccordionItem helper.
-   * Renders the item with its Header, Trigger, and Content when descriptor props are provided,
-   * or accepts custom children for fine-grained sculpting.
+   * Pre-bound compound AccordionItem helper rendering an item from descriptor props
+   * (Header, Trigger, and Content). For custom DOM sculpting, use `createItem`.
    */
   Item: <T extends keyof SeidrElementTagNameMap = "div">(
-    optionsOrProps: AccordionItemOptions & AccordionItemDescriptor & SeidrElementProps<T>,
-    children?: SeidrChild,
+    options: AccordionItemDescriptor & Omit<AccordionItemProps<T>, "instance" | "forceMount" | "id">,
   ) => SeidrElementTagNameMap[T];
-
-  /** Pre-bound AccordionHeader element. */
-  Header: <T extends keyof SeidrElementTagNameMap = "h3">(
-    props?: SeidrElementProps<T> & { instance?: AccordionItemInstance; as?: T },
-    children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
-
-  /** Pre-bound AccordionTrigger button. */
-  Trigger: <T extends keyof SeidrElementTagNameMap = "button">(
-    props?: SeidrElementProps<T> & { instance?: AccordionItemInstance },
-    children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
-
-  /** Pre-bound AccordionContent disclosure region. */
-  Content: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: SeidrElementProps<T> & { instance?: AccordionItemInstance; as?: T },
-    children?: SeidrChild,
-  ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
 
   /** Creates an item-level coordinator with pre-bound item helpers for fine-grained DOM sculpting. */
   createItem: (options: AccordionItemOptions) => AccordionItemInstance & AccordionItemBoundHelpers;
 }
 
 export type AccordionProps<T extends keyof SeidrElementTagNameMap = "div"> = UseAccordionOptions &
-  SeidrElementProps<T> & {
-    /** High-level list of accordion items to render automatically. */
-    items?: AccordionItemDescriptor[];
+  Omit<SeidrElementProps<T>, "onChange" | "value" | "defaultValue" | "id"> & {
+    /** Tag name for root container. @default "div" */
+    as?: T;
+
+    /** Optional class name for the root container. */
+    className?: ReactiveValue<string>;
+
+    /** Declarative list of items to render, supports static arrays or reactive observable arrays. */
+    items?: ReactiveValue<AccordionItemDescriptor[]>;
+
+    /** Props passed directly to Accordion.Root. */
+    rootProps?: Omit<AccordionRootProps<T>, "instance">;
   };

@@ -79,7 +79,9 @@
 }
 
 [data-component="FormControl"] input[data-disabled],
-.form-control-input[data-disabled] {
+[data-component="FormControl"] input:disabled,
+.form-control-input[data-disabled],
+.form-control-input:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }

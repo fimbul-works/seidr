@@ -1,5 +1,5 @@
-import type { SeidrChild } from "@fimbul-works/seidr";
-import { createComponent } from "@fimbul-works/seidr";
+import { isUndef } from "@fimbul-works/hvat";
+import { createComponent, type ReactiveValue, type SeidrChild } from "@fimbul-works/seidr";
 import type { CheckboxControlProps } from "./checkbox-control.js";
 import type { CheckboxDescriptionProps } from "./checkbox-description.js";
 import type { CheckboxErrorMessageProps } from "./checkbox-error-message.js";
@@ -12,7 +12,7 @@ import type { UseCheckboxOptions } from "./types.js";
 
 export interface CheckboxProps extends UseCheckboxOptions {
   /** Optional class name for the root container. */
-  className?: string;
+  className?: ReactiveValue<string>;
 
   /** Accessible label text or element. */
   label?: SeidrChild;
@@ -27,25 +27,25 @@ export interface CheckboxProps extends UseCheckboxOptions {
   indicator?: SeidrChild;
 
   /** Props passed to Checkbox.Root. */
-  rootProps?: CheckboxRootProps;
+  rootProps?: Omit<CheckboxRootProps, "instance">;
 
   /** Props passed to Checkbox.Input. */
-  inputProps?: CheckboxInputProps;
+  inputProps?: Omit<CheckboxInputProps, "instance">;
 
   /** Props passed to Checkbox.Control. */
-  controlProps?: CheckboxControlProps;
+  controlProps?: Omit<CheckboxControlProps, "instance">;
 
   /** Props passed to Checkbox.Indicator. */
-  indicatorProps?: CheckboxIndicatorProps;
+  indicatorProps?: Omit<CheckboxIndicatorProps, "instance">;
 
   /** Props passed to Checkbox.Label. */
-  labelProps?: CheckboxLabelProps;
+  labelProps?: Omit<CheckboxLabelProps, "instance">;
 
   /** Props passed to Checkbox.Description. */
-  descriptionProps?: CheckboxDescriptionProps;
+  descriptionProps?: Omit<CheckboxDescriptionProps, "instance">;
 
   /** Props passed to Checkbox.ErrorMessage. */
-  errorMessageProps?: CheckboxErrorMessageProps;
+  errorMessageProps?: Omit<CheckboxErrorMessageProps, "instance">;
 }
 
 /**
@@ -70,11 +70,11 @@ export const Checkbox = createComponent((props: CheckboxProps = {}) => {
 
   const cb = createCheckbox(checkboxOptions);
 
-  return cb.Root({ className, ...rootProps } as CheckboxRootProps, [
+  return cb.Root({ className, ...rootProps }, [
     cb.Input(inputProps),
-    cb.Control(controlProps, cb.Indicator(indicatorProps, indicator ?? "✓")),
-    label ? cb.Label(labelProps, label) : null,
-    description ? cb.Description(descriptionProps, description) : null,
-    errorMessage ? cb.ErrorMessage(errorMessageProps, errorMessage) : null,
+    cb.Control(controlProps, cb.Indicator(indicatorProps, isUndef(indicator) ? "✓" : indicator)),
+    !isUndef(label) ? cb.Label(labelProps, label) : null,
+    !isUndef(description) ? cb.Description(descriptionProps, description) : null,
+    !isUndef(errorMessage) ? cb.ErrorMessage(errorMessageProps, errorMessage) : null,
   ]);
 }, "Checkbox");

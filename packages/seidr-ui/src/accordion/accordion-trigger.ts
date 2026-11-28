@@ -1,26 +1,29 @@
-import { isFn } from "@fimbul-works/hvat";
 import {
+  composeRefs,
   createRef,
+  getComponentScope,
+  isObservable,
+  isRef,
+  onUnmounted,
+  type Ref,
   type SeidrChild,
-  type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
   unwrapValue,
 } from "@fimbul-works/seidr";
-import { Button, type ButtonProps } from "../button.js";
+import { Button, type ButtonOptions, type ButtonProps } from "../button.js";
 import { DATA_COMPONENT_ACCORDION, DATA_PART_TRIGGER } from "../constants.js";
+import { composeEventHandlers } from "../utils/events.js";
+import { combineReactive, orReactive, toARIABool, toARIABoolStrict } from "../utils/reactive.js";
 import type { AccordionItemInstance } from "./types.js";
 
-export interface AccordionTriggerOptions<T extends keyof SeidrElementTagNameMap = "button"> {
-  /** The HTML tag name to render. @default "button" */
-  as?: T;
-
+export interface AccordionTriggerOptions<T extends keyof SeidrElementTagNameMap = "button"> extends ButtonOptions<T> {
   /** Explicit item coordinator instance. */
   instance?: AccordionItemInstance;
 }
 
 export type AccordionTriggerProps<T extends keyof SeidrElementTagNameMap = "button"> = AccordionTriggerOptions<T> &
-  SeidrElementProps<T>;
+  Omit<ButtonProps<T>, "ariaExpanded" | "ariaControls" | "aria-expanded" | "aria-controls">;
 
 /**
  * Interactive trigger button that toggles the accordion item's open/collapsed state.
@@ -37,6 +40,7 @@ export function AccordionTrigger<T extends keyof SeidrElementTagNameMap = "butto
     onclick: userOnClick,
     onkeydown: userOnKeyDown,
     id: customId,
+    disabled,
     ...rest
   } = props;
 
@@ -44,42 +48,64 @@ export function AccordionTrigger<T extends keyof SeidrElementTagNameMap = "butto
     throw new SeidrError("AccordionTrigger requires an instance coordinator");
   }
 
-  const triggerRef = createRef<HTMLElement>();
-
-  triggerRef.bind((el: HTMLElement | null) => {
-    if (userRef) {
-      userRef(el as SeidrElementTagNameMap[T]);
+  if (customId !== undefined) {
+    if (isObservable<string>(customId)) {
+      customId.bind((val) => (val ? instance.registerTriggerId(val) : undefined));
+    } else {
+      const unregister = instance.registerTriggerId(customId);
+      if (getComponentScope()) {
+        onUnmounted(unregister);
+      }
     }
+  }
+
+  const effectiveDisabled = orReactive(disabled, instance.isDisabled);
+
+  const triggerRef = createRef<SeidrElementTagNameMap[T], Ref<SeidrElementTagNameMap[T]>>();
+
+  triggerRef.bind((el) => {
     if (el) {
-      return instance.accordion.registerTrigger(instance.value, el, instance.isDisabled);
+      return instance.accordion.registerTrigger(instance.value, el, effectiveDisabled);
     }
   });
 
-  const handleClick = (e: MouseEvent) => {
-    if (isFn(userOnClick)) {
-      unwrapValue(userOnClick)(e);
-    }
-    instance.toggle();
-  };
+  const effectiveRef = isRef(userRef)
+    ? composeRefs<SeidrElementTagNameMap[T]>(triggerRef, userRef as Ref<SeidrElementTagNameMap[T]>)
+    : triggerRef;
 
-  const handleKeyDown = (e: KeyboardEvent) => {
-    if (isFn(userOnKeyDown)) {
-      unwrapValue(userOnKeyDown)(e);
-    }
-    instance.accordion.handleKeyDown(e, instance.value);
-  };
+  const handleClick = composeEventHandlers(
+    userOnClick,
+    () => {
+      if (!unwrapValue(effectiveDisabled)) {
+        instance.toggle();
+      }
+    },
+    { checkDefaultPrevented: true },
+  );
+
+  const handleKeyDown = composeEventHandlers(
+    userOnKeyDown,
+    (e: KeyboardEvent) => {
+      instance.accordion.handleKeyDown(e, instance.value);
+    },
+    { checkDefaultPrevented: true },
+  );
+
+  const ariaControls = combineReactive([instance.isOpen, instance.contentId], () =>
+    unwrapValue(instance.isOpen) ? instance.contentId() : undefined,
+  );
 
   return Button(
     {
       as,
       id: customId ?? instance.triggerId,
-      ref: triggerRef,
+      ref: effectiveRef,
       onclick: handleClick,
       onkeydown: handleKeyDown,
-      ariaExpanded: instance.isOpen.as((v) => (v ? "true" : "false")),
-      ariaControls: instance.contentId,
-      ariaDisabled: instance.isDisabled.as((v) => (v ? "true" : undefined)),
-      disabled: instance.isDisabled,
+      ariaExpanded: toARIABoolStrict(instance.isOpen),
+      ariaControls,
+      ariaDisabled: toARIABool(effectiveDisabled),
+      disabled: effectiveDisabled,
       dataComponent: DATA_COMPONENT_ACCORDION,
       dataPart: DATA_PART_TRIGGER,
       dataKey: instance.value,

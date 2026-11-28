@@ -1,4 +1,4 @@
-import { createComponent, createValue, mount } from "@fimbul-works/seidr";
+import { createComponent, createRef, createValue, mount } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -316,6 +316,123 @@ describeDualMode("Checkbox", ({ getDocument, isSSR }) => {
       setForceMount(false);
       expect(root.querySelector("#cb-indicator")).toBeNull();
     }
+  });
+
+  it("should merge user ARIA props with FormControl ARIA props on CheckboxInput", () => {
+    const root = setup(() =>
+      Checkbox({
+        id: "aria-cb",
+        label: "Accept terms",
+        description: "Required for signup",
+        inputProps: {
+          ariaLabel: "Custom aria label",
+          ariaLabelledBy: "external-label",
+          ariaDescribedBy: "external-desc",
+          ariaErrorMessage: "external-err",
+        },
+      }),
+    );
+
+    const input = root.querySelector("input") as HTMLInputElement;
+    expect(input.getAttribute("aria-label")).toBe("Custom aria label");
+    expect(input.getAttribute("aria-labelledby")).toContain("external-label");
+    expect(input.getAttribute("aria-labelledby")).toContain("aria-cb-label");
+    expect(input.getAttribute("aria-labelledby")).toContain("aria-cb-input");
+    expect(input.getAttribute("aria-describedby")).toContain("aria-cb-description");
+    expect(input.getAttribute("aria-describedby")).toContain("external-desc");
+    expect(input.getAttribute("aria-errormessage")).toBe("external-err");
+  });
+
+  it("should respect fieldId, custom Root/Input ids, and not leak hook options to DOM", () => {
+    const root = setup(() => {
+      const cb = createCheckbox({ id: "base-cb", fieldId: "custom-field-id" });
+      return cb.Root(
+        {
+          id: "override-root-id",
+          fieldId: "leaked-field-id",
+          indeterminate: true,
+        },
+        [cb.Input(), cb.Control(), cb.Label({}, "Field ID test")],
+      );
+    });
+
+    const group = root.querySelector("[role='group']") as HTMLElement;
+    const input = root.querySelector("input") as HTMLInputElement;
+    const label = root.querySelector("label") as HTMLLabelElement;
+
+    expect(group.id).toBe("override-root-id");
+    expect(group.hasAttribute("fieldid")).toBe(false);
+    expect(group.hasAttribute("indeterminate")).toBe(false);
+    expect(input.id).toBe("custom-field-id");
+    expect(label.getAttribute("for")).toBe("custom-field-id");
+  });
+
+  it("should forward user refs without clobbering internal refs and compose event handlers", () => {
+    const onControlClick = vi.fn();
+    const onInputFocus = vi.fn();
+    const onInputBlur = vi.fn();
+
+    let userInputRef!: ReturnType<typeof createRef<HTMLInputElement>>;
+    let userRootRef!: ReturnType<typeof createRef<HTMLDivElement>>;
+    let userControlRef!: ReturnType<typeof createRef<HTMLDivElement>>;
+    let cbRef!: ReturnType<typeof createCheckbox>;
+    const root = setup(() => {
+      userInputRef = createRef<HTMLInputElement>();
+      userRootRef = createRef<HTMLDivElement>();
+      userControlRef = createRef<HTMLDivElement>();
+      const cb = createCheckbox({ id: "ref-cb" });
+      cbRef = cb;
+      return cb.Root({ ref: userRootRef }, [
+        cb.Input({ ref: userInputRef, onfocus: onInputFocus, onblur: onInputBlur }),
+        cb.Control({ ref: userControlRef, onclick: onControlClick }, [cb.Indicator({ forceMount: true }, "✓")]),
+        cb.Label({}, "Ref test"),
+      ]);
+    });
+
+    const group = root.querySelector("[role='group']") as HTMLDivElement;
+    const input = root.querySelector("input") as HTMLInputElement;
+    const control = root.querySelector("#ref-cb-control") as HTMLDivElement;
+
+    expect(userRootRef()).toBe(group);
+    expect(cbRef.rootRef()).toBe(group);
+    expect(userInputRef()).toBe(input);
+    expect(cbRef.inputRef()).toBe(input);
+    expect(userControlRef()).toBe(control);
+    expect(cbRef.controlRef()).toBe(control);
+
+    if (!isSSR) {
+      control.click();
+      expect(onControlClick).toHaveBeenCalledTimes(1);
+      expect(input.checked).toBe(true);
+      expect(getDocument().activeElement).toBe(input);
+      expect(onInputFocus).toHaveBeenCalledTimes(1);
+      expect(cbRef.isFocused()).toBe(true);
+
+      input.dispatchEvent(new FocusEvent("blur"));
+      expect(onInputBlur).toHaveBeenCalledTimes(1);
+      expect(cbRef.isFocused()).toBe(false);
+    }
+  });
+
+  it("should support reactive className and falsy-but-defined labels in unified Checkbox", () => {
+    const root = setup(() => {
+      const cls = createValue("custom-cb-class");
+      return Checkbox({
+        id: "reactive-cls-cb",
+        className: cls,
+        label: 0,
+        description: "",
+      });
+    });
+
+    const group = root.querySelector("#reactive-cls-cb") as HTMLElement;
+    const label = root.querySelector("#reactive-cls-cb-label") as HTMLLabelElement;
+    const desc = root.querySelector("#reactive-cls-cb-description") as HTMLElement;
+
+    expect(group.className).toBe("custom-cb-class");
+    expect(label).not.toBeNull();
+    expect(label.textContent).toBe("0");
+    expect(desc).not.toBeNull();
   });
 
   if (!isSSR) {

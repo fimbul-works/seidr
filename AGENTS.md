@@ -35,10 +35,10 @@ When implementing, refactoring, or porting any component, primitive, or hook for
   - Take `(props: Props<T>, children?: SeidrChild) => SeidrElementTagNameMap[T]`.
   - Expect an internal `instance` coordinator passed by `create<Component>` (throws `SeidrError` if missing).
 - **Semantic CSS Style System Annotations**:
-  - Every component element MUST provide `dataComponent: "<kebab-name>"` (`data-component="..."` in DOM).
-  - Every compound sub-element MUST provide `dataPart: "<kebab-part>"` (`data-part="..."` in DOM).
+  - Every component element MUST provide `dataComponent: "<PascalName>"` (`data-component="..."` in DOM, matching component names 1:1, e.g. `DATA_COMPONENT_CHECKBOX` = `"Checkbox"`).
+  - Every compound sub-element MUST provide `dataPart: "<PascalPart>"` (`data-part="..."` in DOM, matching subcomponent names 1:1, e.g. `DATA_PART_LABEL` = `"Label"`).
   - For delegating sub-components (e.g. `CheckboxLabel` -> `FormControlLabel`):
-    - Forward `dataComponent: "checkbox"` so it overrides the underlying default `dataComponent: "form-control"` via props spreading, while preserving `dataPart: "label"`.
+    - Forward `dataComponent: "Checkbox"` (`DATA_COMPONENT_CHECKBOX`) so it overrides the underlying default `dataComponent: "FormControl"` (`DATA_COMPONENT_FORM_CONTROL`) via props spreading, while preserving `dataPart: "Label"` (`DATA_PART_LABEL`).
 
 ### 3. Strict Type Safety & Forbid `as any` Casting
 

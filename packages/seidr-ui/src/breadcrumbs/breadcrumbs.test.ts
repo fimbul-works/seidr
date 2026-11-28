@@ -61,6 +61,16 @@ describeDualMode("Breadcrumbs", ({ getDocument, isSSR }) => {
     expect(separator.textContent).toBe("/");
   });
 
+  it("forwards id from createBreadcrumbs and allows Root override", () => {
+    const root = setup(() => {
+      const breadcrumbs = createBreadcrumbs({ id: "my-breadcrumbs" });
+      return breadcrumbs.Root([breadcrumbs.List([breadcrumbs.Item([breadcrumbs.Link({ href: "/" }, "Home")])])]);
+    });
+
+    const nav = root.querySelector("nav");
+    expect(nav?.id).toBe("my-breadcrumbs");
+  });
+
   it("supports custom aria-label", () => {
     const root = setup(() => {
       const breadcrumbs = createBreadcrumbs({ ariaLabel: "Wegweiser" });
@@ -366,6 +376,37 @@ describeDualMode("Breadcrumbs", ({ getDocument, isSSR }) => {
       items = root.querySelectorAll("li");
       expect(items.length).toBe(3);
       expect(root.querySelectorAll("[data-part='Separator']").length).toBe(2);
+    });
+
+    it("tracks observable item.current and avoids key collisions on DOM labels", () => {
+      const isSecondCurrent = createValue(false, { id: "bc-second-current" });
+      const doc = getDocument();
+      const span1 = doc.createElement("span");
+      span1.textContent = "Section A";
+      const span2 = doc.createElement("span");
+      span2.textContent = "Section B";
+
+      const itemsVal = createValue<BreadcrumbItemDescriptor[]>(
+        [
+          { label: span1, current: false },
+          { label: span2, current: isSecondCurrent },
+          { href: "/end", label: "End" },
+        ],
+        { id: "bc-items-collision-test" },
+      );
+
+      const root = setup(() => Breadcrumbs({ items: itemsVal }));
+      const links = root.querySelectorAll("[data-part='Link']");
+      expect(links.length).toBe(3);
+      expect(links[0]?.textContent).toBe("Section A");
+      expect(links[1]?.textContent).toBe("Section B");
+      expect(links[1]?.hasAttribute("aria-current")).toBe(false);
+
+      if (isSSR) return;
+
+      isSecondCurrent(true);
+      expect(links[1]?.getAttribute("aria-current")).toBe("page");
+      expect(links[1]?.hasAttribute("data-current")).toBe(true);
     });
   });
 

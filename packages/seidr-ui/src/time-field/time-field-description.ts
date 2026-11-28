@@ -1,12 +1,8 @@
-import {
-  $,
-  type SeidrChild,
-  type SeidrElementProps,
-  type SeidrElementTagNameMap,
-  SeidrError,
-} from "@fimbul-works/seidr";
-import { DATA_COMPONENT_TIME_FIELD, DATA_PART_DESCRIPTION } from "../constants.js";
+import { type SeidrChild, type SeidrElementTagNameMap, SeidrError } from "@fimbul-works/seidr";
+import { DATA_COMPONENT_TIME_FIELD } from "../constants.js";
+import { FormControlDescription, type FormControlDescriptionProps } from "../form-control/form-control-description.js";
 import type { TimeFieldDescriptionProps } from "./types.js";
+import { resolveChildren } from "./util.js";
 
 /**
  * Description hint element for the TimeField component.
@@ -19,7 +15,6 @@ export function TimeFieldDescription<T extends keyof SeidrElementTagNameMap = "s
     as = "span" as T,
     instance,
     dataComponent = DATA_COMPONENT_TIME_FIELD,
-    id: customId,
     children: propsChildren,
     ...rest
   } = props;
@@ -28,25 +23,13 @@ export function TimeFieldDescription<T extends keyof SeidrElementTagNameMap = "s
     throw new SeidrError("TimeFieldDescription requires an instance coordinator");
   }
 
-  const resolvedChildren: (SeidrChild | undefined)[] = [];
-  if (children) {
-    if (Array.isArray(children)) resolvedChildren.push(...children);
-    else resolvedChildren.push(children);
-  }
-  if (propsChildren) {
-    if (Array.isArray(propsChildren)) resolvedChildren.push(...propsChildren);
-    else resolvedChildren.push(propsChildren);
-  }
-
-  return $(
-    as,
+  return FormControlDescription<T>(
     {
-      id: customId ?? instance.formControl.descriptionId,
-      dataDisabled: instance.isDisabled.as((d) => (d ? "" : undefined)),
+      as,
+      instance: instance.formControl,
       dataComponent,
-      dataPart: DATA_PART_DESCRIPTION,
       ...rest,
-    } as SeidrElementProps<T>,
-    resolvedChildren,
+    } as FormControlDescriptionProps<T>,
+    resolveChildren(children, propsChildren),
   );
 }

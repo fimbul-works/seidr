@@ -1,7 +1,20 @@
-import { createRef, createValue, isValue, mergeValues, unwrapValue, wrapValue } from "@fimbul-works/seidr";
+import { isTruthy } from "@fimbul-works/hvat";
+import {
+  type CleanupFunction,
+  createRef,
+  createValue,
+  isObservable,
+  mergeValues,
+  type ObservableValue,
+  type ReactiveValue,
+  unwrapValue,
+  useId,
+} from "@fimbul-works/seidr";
+import type { ValidationState } from "../form-control/types.js";
 import { useFormControl } from "../form-control/use-form-control.js";
 import { useFormResetListener } from "../hooks/use-form-reset-listener.js";
-import type { ValidationState } from "../form-control/types.js";
+import { createControlledValue } from "../utils/controlled.js";
+import { combineReactive, mapReactive } from "../utils/reactive.js";
 import type {
   SegmentType,
   Time,
@@ -37,64 +50,111 @@ export function useTimeField(options: UseTimeFieldOptions = {}): UseTimeFieldRes
     ...userTranslations,
   };
 
-  const hourCycle = wrapValue(userHourCycle as TimeFieldHourCycle | undefined).as((hc) => (hc === 24 ? 24 : 12));
-  const granularity = wrapValue(userGranularity as TimeFieldGranularity | undefined).as((g) => g ?? "minute");
-  const forceLeadingZeros = wrapValue(userForceLeadingZeros as boolean | undefined).as((flz) => !!flz);
+  const hourCycle = mapReactive<TimeFieldHourCycle | undefined, TimeFieldHourCycle>(userHourCycle, (hc) =>
+    hc === 24 ? 24 : 12,
+  );
+  const granularity = mapReactive<TimeFieldGranularity | undefined, TimeFieldGranularity>(
+    userGranularity,
+    (g) => g ?? "minute",
+  );
+  const forceLeadingZeros = mapReactive<boolean | undefined, boolean>(userForceLeadingZeros, (flz) => Boolean(flz));
 
-  const initial = unwrapValue(userValue) ?? defaultValue;
-  const internalValue = createValue<Time | undefined>(initial);
+  const controlled = createControlledValue<Time | undefined>({
+    value: userValue,
+    defaultValue,
+    onChange: (next) => {
+      if (next !== undefined) {
+        onChange?.(next);
+      }
+    },
+    isBlocked: () => formControl.isDisabled() || formControl.isReadOnly(),
+  });
 
-  if (isValue<Time | undefined>(userValue)) {
-    userValue.watch((v) => {
-      internalValue(v);
-    });
-  }
+  const exposedValue: ObservableValue<Time | undefined> = isObservable<Time | undefined>(controlled.value)
+    ? controlled.value
+    : createValue<Time | undefined>(controlled.value, { hydrate: false, readOnly: true });
 
-  const computedValidationState = mergeValues<ValidationState | undefined>(
+  const computedValidationState = combineReactive<ValidationState | undefined>(
+    [controlled.value, userValidationState],
     () => {
-      const cur = internalValue();
+      const cur = controlled.get();
       if (!isTimeInRange(cur, min, max)) {
         return "invalid";
       }
       return unwrapValue(userValidationState);
     },
-    {
-      parents: isValue(userValidationState) ? [internalValue, userValidationState] : [internalValue],
-    },
   );
 
   const formControl = useFormControl({
     ...formControlOptions,
+    id: formControlOptions.id ?? useId("TimeField"),
     validationState: computedValidationState,
   });
 
-  const inputRef = createRef<HTMLElement>();
+  const valueDescriptionId = createValue<string | undefined>(undefined, { hydrate: false });
 
-  useFormResetListener(inputRef, () => {
-    internalValue(defaultValue);
-    onChange?.(defaultValue ?? {});
-  });
+  const registerValueDescription = (
+    newId: ReactiveValue<string> | ObservableValue<string | undefined>,
+  ): CleanupFunction => {
+    if (isObservable<string | undefined>(newId)) {
+      const unbind = newId.bind((val) => {
+        valueDescriptionId(val);
+      });
+      return () => {
+        unbind();
+        valueDescriptionId(undefined);
+      };
+    }
+    valueDescriptionId(newId);
+    return () => {
+      valueDescriptionId(undefined);
+    };
+  };
 
-  const segments = mergeValues<SegmentType[]>(
+  const ariaDescribedBy = mergeValues(
     () => {
-      const g = granularity();
-      const hc = hourCycle();
-      const list: SegmentType[] = ["hour"];
-      if (g === "minute" || g === "second") list.push("minute");
-      if (g === "second") list.push("second");
-      if (hc === 12) list.push("dayPeriod");
-      return list;
+      const parts = [valueDescriptionId(), formControl.ariaDescribedBy()].filter(isTruthy);
+      return parts.length > 0 ? parts.join(" ") : undefined;
     },
-    { parents: [granularity, hourCycle] },
+    { parents: [valueDescriptionId, formControl.ariaDescribedBy] },
   );
 
-  const formattedValue = mergeValues(
-    () => formatTime(internalValue(), hourCycle(), granularity(), forceLeadingZeros(), translations),
-    { parents: [internalValue, hourCycle, granularity, forceLeadingZeros] },
-  );
-
+  const inputRef = createRef<HTMLElement>();
   const segmentElements = new Map<SegmentType, HTMLElement>();
   const enteredKeys = new Map<SegmentType, string>();
+
+  useFormResetListener(inputRef, () => {
+    enteredKeys.clear();
+    controlled.reset();
+  });
+
+  const segmentsResult = combineReactive<SegmentType[]>([granularity, hourCycle], () => {
+    const g = unwrapValue(granularity);
+    const hc = unwrapValue(hourCycle);
+    const list: SegmentType[] = ["hour"];
+    if (g === "minute" || g === "second") list.push("minute");
+    if (g === "second") list.push("second");
+    if (hc === 12) list.push("dayPeriod");
+    return list;
+  });
+  const segments: ObservableValue<SegmentType[]> = isObservable<SegmentType[]>(segmentsResult)
+    ? segmentsResult
+    : createValue<SegmentType[]>(segmentsResult, { hydrate: false, readOnly: true });
+
+  const formattedValueResult = combineReactive<string>(
+    [controlled.value, hourCycle, granularity, forceLeadingZeros],
+    () =>
+      formatTime(
+        controlled.get(),
+        unwrapValue(hourCycle),
+        unwrapValue(granularity),
+        unwrapValue(forceLeadingZeros),
+        translations,
+      ),
+  );
+  const formattedValue: ObservableValue<string> = isObservable<string>(formattedValueResult)
+    ? formattedValueResult
+    : createValue<string>(formattedValueResult, { hydrate: false, readOnly: true });
 
   const registerSegmentRef = (segment: SegmentType, el: HTMLElement | null) => {
     if (el) segmentElements.set(segment, el);
@@ -123,23 +183,22 @@ export function useTimeField(options: UseTimeFieldOptions = {}): UseTimeFieldRes
     if (formControl.isDisabled() || formControl.isReadOnly()) return;
 
     if (!patch) {
-      internalValue(undefined);
+      controlled.setValue(undefined);
       return;
     }
 
-    const current = internalValue() ?? {};
+    const current = controlled.get() ?? {};
     const updated: Time = {
       hour: "hour" in patch ? patch.hour : current.hour,
       minute: "minute" in patch ? patch.minute : current.minute,
       second: "second" in patch ? patch.second : current.second,
     };
 
-    internalValue(updated);
-    onChange?.(updated);
+    controlled.setValue(updated);
   };
 
   const getSegmentValue = (segment: SegmentType): number | string | undefined => {
-    const time = internalValue() ?? placeholder;
+    const time = controlled.get() ?? placeholder;
     if (!time) return undefined;
 
     if (segment === "dayPeriod") {
@@ -150,7 +209,7 @@ export function useTimeField(options: UseTimeFieldOptions = {}): UseTimeFieldRes
     if (segment === "hour") {
       const h = time.hour;
       if (h === undefined) return undefined;
-      if (hourCycle() === 12) {
+      if (unwrapValue(hourCycle) === 12) {
         if (h > 12) return h - 12;
         if (h === 0) return 12;
       }
@@ -163,7 +222,7 @@ export function useTimeField(options: UseTimeFieldOptions = {}): UseTimeFieldRes
   const getSegmentText = (segment: SegmentType): string => {
     if (segment === "dayPeriod") {
       const val = getSegmentValue("dayPeriod");
-      return (val as string) ?? translations.am;
+      return typeof val === "string" ? val : translations.am;
     }
 
     const val = getSegmentValue(segment);
@@ -171,7 +230,7 @@ export function useTimeField(options: UseTimeFieldOptions = {}): UseTimeFieldRes
       return "--";
     }
 
-    const pad = segment !== "hour" ? 2 : forceLeadingZeros() || hourCycle() === 24 ? 2 : 1;
+    const pad = segment !== "hour" ? 2 : unwrapValue(forceLeadingZeros) || unwrapValue(hourCycle) === 24 ? 2 : 1;
 
     return String(val).padStart(pad, "0");
   };
@@ -180,7 +239,7 @@ export function useTimeField(options: UseTimeFieldOptions = {}): UseTimeFieldRes
     if (formControl.isDisabled() || formControl.isReadOnly()) return;
     enteredKeys.set(segment, "");
 
-    const time = internalValue() ?? placeholder ?? { hour: 0, minute: 0, second: 0 };
+    const time = controlled.get() ?? placeholder ?? { hour: 0, minute: 0, second: 0 };
 
     if (segment === "dayPeriod") {
       const curH = time.hour ?? 0;
@@ -191,7 +250,7 @@ export function useTimeField(options: UseTimeFieldOptions = {}): UseTimeFieldRes
 
     if (segment === "hour") {
       const curH = time.hour ?? 0;
-      if (hourCycle() === 12) {
+      if (unwrapValue(hourCycle) === 12) {
         const isPM = curH >= 12;
         const h12 = curH % 12;
         const next12 = (h12 + delta + 12) % 12;
@@ -214,12 +273,12 @@ export function useTimeField(options: UseTimeFieldOptions = {}): UseTimeFieldRes
     enteredKeys.set(segment, "");
 
     if (segment === "dayPeriod") {
-      const curH = internalValue()?.hour ?? 0;
+      const curH = controlled.get()?.hour ?? 0;
       if (curH >= 12) setValue({ hour: curH - 12 });
       return;
     }
-    if (segment === "hour" && hourCycle() === 12) {
-      const curH = internalValue()?.hour ?? 0;
+    if (segment === "hour" && unwrapValue(hourCycle) === 12) {
+      const curH = controlled.get()?.hour ?? 0;
       setValue({ hour: curH >= 12 ? 13 : 1 });
       return;
     }
@@ -231,13 +290,13 @@ export function useTimeField(options: UseTimeFieldOptions = {}): UseTimeFieldRes
     enteredKeys.set(segment, "");
 
     if (segment === "dayPeriod") {
-      const curH = internalValue()?.hour ?? 0;
+      const curH = controlled.get()?.hour ?? 0;
       if (curH < 12) setValue({ hour: curH + 12 });
       return;
     }
     if (segment === "hour") {
-      if (hourCycle() === 12) {
-        const curH = internalValue()?.hour ?? 0;
+      if (unwrapValue(hourCycle) === 12) {
+        const curH = controlled.get()?.hour ?? 0;
         setValue({ hour: curH >= 12 ? 12 : 0 });
       } else {
         setValue({ hour: 23 });
@@ -256,13 +315,13 @@ export function useTimeField(options: UseTimeFieldOptions = {}): UseTimeFieldRes
       const pmChar = translations.pm.charAt(0).toLowerCase();
 
       if (k === "a" || k === amChar) {
-        const curH = internalValue()?.hour ?? 0;
+        const curH = controlled.get()?.hour ?? 0;
         if (curH >= 12) setValue({ hour: curH - 12 });
         focusNext("dayPeriod");
         return true;
       }
       if (k === "p" || k === pmChar) {
-        const curH = internalValue()?.hour ?? 0;
+        const curH = controlled.get()?.hour ?? 0;
         if (curH < 12) setValue({ hour: curH + 12 });
         focusNext("dayPeriod");
         return true;
@@ -272,7 +331,8 @@ export function useTimeField(options: UseTimeFieldOptions = {}): UseTimeFieldRes
 
     if (!/^\d$/.test(key)) return false;
 
-    const maxVal = segment === "hour" ? (hourCycle() === 12 ? 12 : 23) : 59;
+    const hc = unwrapValue(hourCycle);
+    const maxVal = segment === "hour" ? (hc === 12 ? 12 : 23) : 59;
     let currentKeys = (enteredKeys.get(segment) ?? "") + key;
     let num = Number.parseInt(currentKeys, 10);
 
@@ -282,8 +342,8 @@ export function useTimeField(options: UseTimeFieldOptions = {}): UseTimeFieldRes
     }
 
     let resolvedNum = num;
-    if (segment === "hour" && hourCycle() === 12) {
-      const curH = internalValue()?.hour ?? 0;
+    if (segment === "hour" && hc === 12) {
+      const curH = controlled.get()?.hour ?? 0;
       const isPM = curH >= 12;
       if (isPM && num < 12) resolvedNum = num + 12;
       else if (!isPM && num === 12) resolvedNum = 0;
@@ -309,7 +369,7 @@ export function useTimeField(options: UseTimeFieldOptions = {}): UseTimeFieldRes
       return;
     }
 
-    const currentVal = internalValue()?.[segment];
+    const currentVal = controlled.get()?.[segment];
     if (currentVal === undefined) {
       focusPrevious(segment);
       return;
@@ -320,7 +380,7 @@ export function useTimeField(options: UseTimeFieldOptions = {}): UseTimeFieldRes
   };
 
   return {
-    value: internalValue.as((v) => v),
+    value: exposedValue,
     setValue,
     formattedValue,
     hourCycle,
@@ -336,6 +396,9 @@ export function useTimeField(options: UseTimeFieldOptions = {}): UseTimeFieldRes
     isReadOnly: formControl.isReadOnly,
     isRequired: formControl.isRequired,
     validationState: formControl.validationState,
+    valueDescriptionId,
+    registerValueDescription,
+    ariaDescribedBy,
     inputRef,
     registerSegmentRef,
     focusNext,

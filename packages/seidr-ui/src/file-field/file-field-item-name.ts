@@ -1,19 +1,20 @@
 import {
   $,
-  isValue,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
-  unwrapValue,
+  SeidrError,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_FILE_FIELD, DATA_PART_ITEM_NAME } from "../constants.js";
+import { mapReactive } from "../utils/reactive.js";
 import type { FileFieldItemNameProps } from "./types.js";
+import { resolveChildren } from "./util.js";
 
 /**
  * File name display element.
  */
 export function FileFieldItemName<T extends keyof SeidrElementTagNameMap = "span">(
-  props: FileFieldItemNameProps<T> = {} as FileFieldItemNameProps<T>,
+  props: FileFieldItemNameProps<T>,
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
   const {
@@ -25,23 +26,15 @@ export function FileFieldItemName<T extends keyof SeidrElementTagNameMap = "span
     ...rest
   } = props;
 
-  const resolvedChildren: (SeidrChild | undefined)[] = [];
-  if (children) {
-    if (Array.isArray(children)) resolvedChildren.push(...children);
-    else resolvedChildren.push(children);
-  }
-  if (propsChildren) {
-    if (Array.isArray(propsChildren)) resolvedChildren.push(...propsChildren);
-    else resolvedChildren.push(propsChildren);
+  if (!instance) {
+    throw new SeidrError("FileFieldItemName requires an instance coordinator");
   }
 
-  if (resolvedChildren.length === 0 && file) {
-    if (isValue<File>(file)) {
-      resolvedChildren.push(file.as((f) => f?.name ?? ""));
-    } else {
-      resolvedChildren.push(unwrapValue(file)?.name ?? "");
-    }
+  if (!file) {
+    throw new SeidrError("FileFieldItemName requires a 'file' prop");
   }
+
+  const resolvedChildren = resolveChildren(children, propsChildren);
 
   return $(
     as,
@@ -50,6 +43,6 @@ export function FileFieldItemName<T extends keyof SeidrElementTagNameMap = "span
       dataPart: DATA_PART_ITEM_NAME,
       ...rest,
     } as SeidrElementProps<T>,
-    resolvedChildren,
+    resolvedChildren === undefined ? mapReactive(file, (f) => f?.name ?? "") : resolvedChildren,
   );
 }

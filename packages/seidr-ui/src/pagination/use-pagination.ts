@@ -1,77 +1,89 @@
-import { createRef, mergeValues, wrapValue } from "@fimbul-works/seidr";
-import { useControllableValue } from "../hooks/use-controllable-value.js";
+import { createRef, isObservable, unwrapValue } from "@fimbul-works/seidr";
+import { createControlledValue } from "../utils/controlled.js";
+import { combineReactive, mapReactive } from "../utils/reactive.js";
 import type { UsePaginationOptions, UsePaginationResult } from "./types.js";
 import { calculatePaginationTokens } from "./utils.js";
+
+function clampPage(page: number, totalCount: number): number {
+  const total = Math.max(1, totalCount);
+  return Math.min(Math.max(1, page), total);
+}
 
 /**
  * Headless hook managing pagination state, active page clamping,
  * previous/next navigation, and token generation for pages and ellipses.
  */
 export function usePagination(options: UsePaginationOptions = {}): UsePaginationResult {
-  const countVal = wrapValue(options.count ?? 1);
-  const siblingCountVal = wrapValue(options.siblingCount ?? 1);
-  const showFirstVal = wrapValue(options.showFirst ?? true);
-  const showLastVal = wrapValue(options.showLast ?? true);
-  const fixedItemsVal = wrapValue(options.fixedItems ?? false);
-  const disabledVal = wrapValue(options.disabled ?? false);
+  const count = options.count ?? 1;
+  const siblingCount = options.siblingCount ?? 1;
+  const showFirst = options.showFirst ?? true;
+  const showLast = options.showLast ?? true;
+  const fixedItems = options.fixedItems ?? false;
+  const disabled = options.disabled ?? false;
 
-  const internalPage = useControllableValue<number>({
+  const isDisabled = mapReactive(disabled, Boolean);
+
+  const pageControl = createControlledValue<number>({
     value: options.page,
-    defaultValue: options.defaultPage ?? 1,
+    defaultValue: clampPage(options.defaultPage ?? 1, unwrapValue(count)),
+    onChange: options.onPageChange,
+    isBlocked: () => Boolean(unwrapValue(isDisabled)),
   });
+
+  if (isObservable(count)) {
+    count.watch((newCount) => {
+      const total = Math.max(1, newCount);
+      if (pageControl.get() > total) {
+        pageControl.reset(total);
+      }
+    });
+  }
 
   const rootRef = createRef<HTMLElement>();
 
   const setPage = (nextPage: number) => {
-    if (disabledVal()) return;
-    const total = Math.max(1, countVal());
-    const clamped = Math.min(Math.max(1, nextPage), total);
-    if (clamped !== internalPage()) {
-      internalPage(clamped);
-      options.onPageChange?.(clamped);
-    }
+    const clamped = clampPage(nextPage, unwrapValue(count));
+    pageControl.setValue(clamped);
   };
 
   const previous = () => {
-    setPage(internalPage() - 1);
+    setPage(pageControl.get() - 1);
   };
 
   const next = () => {
-    setPage(internalPage() + 1);
+    setPage(pageControl.get() + 1);
   };
 
-  const isPreviousDisabled = mergeValues(() => disabledVal() || internalPage() <= 1, {
-    parents: [disabledVal, internalPage],
-  });
+  const isPreviousDisabled = combineReactive(
+    [isDisabled, pageControl.value],
+    () => Boolean(unwrapValue(isDisabled)) || pageControl.get() <= 1,
+  );
 
-  const isNextDisabled = mergeValues(() => disabledVal() || internalPage() >= countVal(), {
-    parents: [disabledVal, internalPage, countVal],
-  });
+  const isNextDisabled = combineReactive(
+    [isDisabled, pageControl.value, count],
+    () => Boolean(unwrapValue(isDisabled)) || pageControl.get() >= Math.max(1, unwrapValue(count)),
+  );
 
-  const tokens = mergeValues(
-    () =>
-      calculatePaginationTokens({
-        count: countVal(),
-        page: internalPage(),
-        siblingCount: siblingCountVal(),
-        showFirst: showFirstVal(),
-        showLast: showLastVal(),
-        fixedItems: fixedItemsVal(),
-      }),
-    {
-      parents: [countVal, internalPage, siblingCountVal, showFirstVal, showLastVal, fixedItemsVal],
-    },
+  const tokens = combineReactive([count, pageControl.value, siblingCount, showFirst, showLast, fixedItems], () =>
+    calculatePaginationTokens({
+      count: unwrapValue(count),
+      page: pageControl.get(),
+      siblingCount: unwrapValue(siblingCount),
+      showFirst: unwrapValue(showFirst),
+      showLast: unwrapValue(showLast),
+      fixedItems: unwrapValue(fixedItems),
+    }),
   );
 
   return {
-    page: internalPage.as((p) => p),
-    count: countVal,
+    page: pageControl.value,
+    count,
     setPage,
     previous,
     next,
     isPreviousDisabled,
     isNextDisabled,
-    isDisabled: disabledVal,
+    isDisabled,
     tokens,
     rootRef,
   };

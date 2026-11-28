@@ -18,7 +18,13 @@ export function BreadcrumbsSeparator<T extends keyof SeidrElementTagNameMap = "s
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
   const [props, content] = resolvePropsAndChildren<BreadcrumbsSeparatorProps<T>>(propsOrChildren, children);
-  const { as = "span" as T, instance, ...rest } = props;
+  const {
+    as = "span" as T,
+    instance,
+    dataComponent = DATA_COMPONENT_BREADCRUMBS,
+    dataPart = DATA_PART_SEPARATOR,
+    ...rest
+  } = props;
 
   if (!instance) {
     throw new SeidrError("BreadcrumbsSeparator requires an instance coordinator");
@@ -28,8 +34,8 @@ export function BreadcrumbsSeparator<T extends keyof SeidrElementTagNameMap = "s
     as,
     {
       ariaHidden: "true",
-      dataComponent: DATA_COMPONENT_BREADCRUMBS,
-      dataPart: DATA_PART_SEPARATOR,
+      dataComponent,
+      dataPart,
       ...rest,
     } as SeidrElementProps<T>,
     content ?? instance.separator,

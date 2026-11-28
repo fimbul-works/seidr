@@ -60,25 +60,25 @@ export interface UseFileFieldOptions extends UseFormControlOptions {
 
 export interface UseFileFieldResult {
   /** Read-only reactive list of currently accepted files. */
-  files: DerivedValue<File[]>;
+  files: ObservableValue<File[]>;
   /** Read-only reactive list of rejected files from the most recent selection. */
-  rejectedFiles: DerivedValue<FileRejection[]>;
+  rejectedFiles: ObservableValue<FileRejection[]>;
   /** Reactive state indicating whether files are currently being dragged over the dropzone. */
-  isDragging: DerivedValue<boolean>;
-  /** Unique ID assigned to the file input. */
-  inputId: string;
+  isDragging: ObservableValue<boolean>;
+  /** Reactive ID assigned to the hidden file input (linked with `formControl.fieldId`). */
+  inputId: DerivedValue<string>;
   /** Reference to the hidden native file input. */
   fileInputRef: Ref<HTMLInputElement>;
   /** Reference to the dropzone element. */
   dropzoneRef: Ref<HTMLElement>;
   /** Localized translation dictionary for byte formatting. */
   translations: FileFieldIntlTranslations;
-  /** Reactive multiple attribute. */
-  multiple: ObservableValue<boolean>;
-  /** Normalized comma-separated accept string. */
-  accept: ObservableValue<string | undefined>;
-  /** Reactive allowDragAndDrop flag. */
-  allowDragAndDrop: ObservableValue<boolean>;
+  /** Multiple attribute, static or reactive. */
+  multiple: ReactiveValue<boolean>;
+  /** Normalized comma-separated accept string, static or reactive. */
+  accept: ReactiveValue<string | undefined>;
+  /** Allow drag-and-drop flag, static or reactive. */
+  allowDragAndDrop: ReactiveValue<boolean>;
   /** Underlying form control coordinator. */
   formControl: UseFormControlResult;
   /** Derived disabled state. */
@@ -116,14 +116,11 @@ export interface FileFieldDropzoneOptions<T extends keyof SeidrElementTagNameMap
   as?: T;
   instance?: UseFileFieldResult;
   dataComponent?: string;
-  ariaLabel?: string;
-  role?: string;
-  tabIndex?: number | ObservableValue<number>;
-  tabindex?: number | ObservableValue<number>;
+  tabIndex?: ReactiveValue<number>;
   children?: SeidrChild;
 }
 export type FileFieldDropzoneProps<T extends keyof SeidrElementTagNameMap = "div"> = FileFieldDropzoneOptions<T> &
-  SeidrElementProps<T>;
+  Omit<SeidrElementProps<T>, "tabIndex">;
 
 export interface FileFieldHiddenInputOptions {
   as?: "input";
@@ -145,8 +142,7 @@ export interface FileFieldLabelOptions<T extends keyof SeidrElementTagNameMap = 
   as?: T;
   instance?: UseFileFieldResult;
   dataComponent?: string;
-  for?: string;
-  htmlFor?: string;
+  htmlFor?: ReactiveValue<string>;
   children?: SeidrChild;
 }
 export type FileFieldLabelProps<T extends keyof SeidrElementTagNameMap = "label"> = FileFieldLabelOptions<T> &
@@ -174,7 +170,7 @@ export type FileFieldItemProps<T extends keyof SeidrElementTagNameMap = "li"> = 
 export interface FileFieldItemNameOptions<T extends keyof SeidrElementTagNameMap = "span"> {
   as?: T;
   instance?: UseFileFieldResult;
-  file?: File | ObservableValue<File>;
+  file: File | ObservableValue<File>;
   dataComponent?: string;
   children?: SeidrChild;
 }
@@ -184,8 +180,8 @@ export type FileFieldItemNameProps<T extends keyof SeidrElementTagNameMap = "spa
 export interface FileFieldItemSizeOptions<T extends keyof SeidrElementTagNameMap = "span"> {
   as?: T;
   instance?: UseFileFieldResult;
-  file?: File | ObservableValue<File>;
-  precision?: number;
+  file: File | ObservableValue<File>;
+  precision?: ReactiveValue<number>;
   dataComponent?: string;
   children?: SeidrChild;
 }
@@ -195,8 +191,8 @@ export type FileFieldItemSizeProps<T extends keyof SeidrElementTagNameMap = "spa
 export interface FileFieldItemPreviewOptions<T extends keyof SeidrElementTagNameMap = "div"> {
   as?: T;
   instance?: UseFileFieldResult;
-  file?: File | ObservableValue<File>;
-  type?: string;
+  file: File | ObservableValue<File>;
+  type?: ReactiveValue<string>;
   dataComponent?: string;
   children?: SeidrChild;
 }
@@ -206,12 +202,12 @@ export type FileFieldItemPreviewProps<T extends keyof SeidrElementTagNameMap = "
 export interface FileFieldItemPreviewImageOptions<T extends keyof SeidrElementTagNameMap = "img"> {
   as?: T;
   instance?: UseFileFieldResult;
-  file?: File | ObservableValue<File>;
-  alt?: string;
+  file: File | ObservableValue<File>;
+  alt?: ReactiveValue<string>;
   dataComponent?: string;
 }
 export type FileFieldItemPreviewImageProps = FileFieldItemPreviewImageOptions<"img"> &
-  Omit<SeidrElementProps<"img">, "src">;
+  Omit<SeidrElementProps<"img">, "src" | "alt">;
 
 export interface FileFieldItemDeleteTriggerOptions<T extends keyof SeidrElementTagNameMap = "button"> {
   as?: T;
@@ -235,6 +231,7 @@ export type FileFieldDescriptionProps<T extends keyof SeidrElementTagNameMap = "
 export interface FileFieldErrorMessageOptions<T extends keyof SeidrElementTagNameMap = "span"> {
   as?: T;
   instance?: UseFileFieldResult;
+  forceMount?: ReactiveValue<boolean>;
   dataComponent?: string;
   children?: SeidrChild;
 }
@@ -272,18 +269,18 @@ export interface FileFieldInstance extends UseFileFieldResult {
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   ItemName: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: FileFieldItemNameProps<T>,
+    props: FileFieldItemNameProps<T>,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   ItemSize: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: FileFieldItemSizeProps<T>,
+    props: FileFieldItemSizeProps<T>,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   ItemPreview: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: FileFieldItemPreviewProps<T>,
+    props: FileFieldItemPreviewProps<T>,
     children?: SeidrChild,
   ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
-  ItemPreviewImage: (props?: FileFieldItemPreviewImageProps) => SeidrChild;
+  ItemPreviewImage: (props: FileFieldItemPreviewImageProps) => DerivedValue<SeidrElementTagNameMap["img"] | null>;
   ItemDeleteTrigger: <T extends keyof SeidrElementTagNameMap = "button">(
     props: FileFieldItemDeleteTriggerProps<T>,
     children?: SeidrChild,
@@ -295,7 +292,7 @@ export interface FileFieldInstance extends UseFileFieldResult {
   ErrorMessage: <T extends keyof SeidrElementTagNameMap = "span">(
     props?: FileFieldErrorMessageProps<T>,
     children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
+  ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
 }
 
 export type FileFieldProps<T extends keyof SeidrElementTagNameMap = "div"> = UseFileFieldOptions & {
@@ -307,9 +304,11 @@ export type FileFieldProps<T extends keyof SeidrElementTagNameMap = "div"> = Use
   triggerText?: SeidrChild;
   showItemList?: boolean;
   rootProps?: FileFieldRootProps<T>;
+  labelProps?: FileFieldLabelProps<"label">;
   dropzoneProps?: FileFieldDropzoneProps<"div">;
   hiddenInputProps?: FileFieldHiddenInputProps;
   triggerProps?: FileFieldTriggerProps<"button">;
   itemListProps?: FileFieldItemListProps<"ul">;
-  children?: SeidrChild;
+  descriptionProps?: FileFieldDescriptionProps<"span">;
+  errorMessageProps?: FileFieldErrorMessageProps<"span">;
 } & Omit<SeidrElementProps<T>, "children" | "id">;

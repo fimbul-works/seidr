@@ -1,4 +1,4 @@
-import type { SeidrChild, SeidrElementTagNameMap } from "@fimbul-works/seidr";
+import type { DerivedValue, SeidrChild, SeidrElementTagNameMap } from "@fimbul-works/seidr";
 import { TimeFieldDescription } from "./time-field-description.js";
 import { TimeFieldErrorMessage } from "./time-field-error-message.js";
 import { TimeFieldHiddenInput } from "./time-field-hidden-input.js";
@@ -81,7 +81,7 @@ export function createTimeField(options: UseTimeFieldOptions = {}): TimeFieldIns
   const ErrorMessage = <T extends keyof SeidrElementTagNameMap = "span">(
     props?: TimeFieldErrorMessageProps<T>,
     children?: SeidrChild,
-  ): SeidrElementTagNameMap[T] =>
+  ): DerivedValue<SeidrElementTagNameMap[T] | null> =>
     TimeFieldErrorMessage<T>({ instance: timeField, ...props } as TimeFieldErrorMessageProps<T>, children);
 
   return {

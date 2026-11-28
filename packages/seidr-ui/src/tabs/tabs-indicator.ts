@@ -1,15 +1,22 @@
 import {
   $,
   createValue,
+  getComponentScope,
   inClient,
+  isObservable,
   mergeStyleProps,
+  onMounted,
   onUnmounted,
+  type ReactiveStyleDeclaration,
+  type ReactiveValue,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
+  unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_TABS, DATA_PART_INDICATOR } from "../constants.js";
+import { combineReactive } from "../utils/reactive.js";
 import type { TabsIndicatorProps } from "./types.js";
 
 /**
@@ -19,14 +26,25 @@ export function TabsIndicator<T extends keyof SeidrElementTagNameMap = "div">(
   props: TabsIndicatorProps<T> = {},
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
-  const { as = "div" as T, instance: tabs, style: userStyle, ...rest } = props;
+  const {
+    as = "div" as T,
+    instance: tabs,
+    style: userStyle,
+    dataComponent = DATA_COMPONENT_TABS,
+    dataPart = DATA_PART_INDICATOR,
+    ...rest
+  } = props;
 
   if (!tabs) {
     throw new SeidrError("TabsIndicator requires an instance coordinator");
   }
 
-  const offset = createValue(0);
-  const size = createValue(0);
+  if (!getComponentScope()) {
+    throw new SeidrError("TabsIndicator must be called within a component scope");
+  }
+
+  const offset = createValue(0, { hydrate: false });
+  const size = createValue(0, { hydrate: false });
 
   const updatePosition = (target: HTMLElement | null) => {
     if (!target) {
@@ -34,7 +52,7 @@ export function TabsIndicator<T extends keyof SeidrElementTagNameMap = "div">(
       size(0);
       return;
     }
-    if (tabs.orientation === "horizontal") {
+    if (unwrapValue(tabs.orientation) === "horizontal") {
       offset(target.offsetLeft);
       size(target.offsetWidth);
     } else {
@@ -44,42 +62,71 @@ export function TabsIndicator<T extends keyof SeidrElementTagNameMap = "div">(
   };
 
   inClient(() => {
-    tabs.selectedTabElement.bind((el) => {
-      updatePosition(el);
+    let ro: ResizeObserver | undefined;
+    let unbindElement: (() => void) | undefined;
+    let unbindOrientation: (() => void) | undefined;
+
+    onMounted(() => {
+      ro =
+        typeof ResizeObserver !== "undefined"
+          ? new ResizeObserver(() => {
+              updatePosition(tabs.selectedTabElement());
+            })
+          : undefined;
+
+      unbindElement = tabs.selectedTabElement.bind((el) => {
+        updatePosition(el);
+        ro?.disconnect();
+        if (el) {
+          ro?.observe(el);
+        }
+      });
+
+      if (isObservable(tabs.orientation)) {
+        unbindOrientation = tabs.orientation.watch(() => {
+          updatePosition(tabs.selectedTabElement());
+        });
+      }
     });
 
-    if (typeof ResizeObserver !== "undefined") {
-      const ro = new ResizeObserver(() => {
-        updatePosition(tabs.selectedTabElement());
-      });
-
-      tabs.selectedTabElement.bind((el) => {
-        ro.disconnect();
-        if (el) ro.observe(el);
-      });
-
-      onUnmounted(() => ro.disconnect());
-    }
+    onUnmounted(() => {
+      unbindElement?.();
+      unbindOrientation?.();
+      ro?.disconnect();
+    });
   });
 
-  const transform = offset.as((o) => (tabs.orientation === "horizontal" ? `translateX(${o}px)` : `translateY(${o}px)`));
+  const transform = combineReactive([offset, tabs.orientation], () =>
+    unwrapValue(tabs.orientation) === "horizontal" ? `translateX(${offset()}px)` : `translateY(${offset()}px)`,
+  );
   const sizePx = size.as((s) => `${s}px`);
 
-  const baseStyle: Record<string, any> = {
+  const baseStyle: ReactiveStyleDeclaration & Record<`--${string}`, ReactiveValue<string | undefined>> = {
     "--seidr-tabs-indicator-transform": transform,
     "--seidr-tabs-indicator-size": sizePx,
     transform,
-    ...(tabs.orientation === "horizontal" ? { width: sizePx } : { height: sizePx }),
+    ...(isObservable(tabs.orientation)
+      ? {
+          width: combineReactive([size, tabs.orientation], () =>
+            unwrapValue(tabs.orientation) === "horizontal" ? `${size()}px` : undefined,
+          ),
+          height: combineReactive([size, tabs.orientation], () =>
+            unwrapValue(tabs.orientation) === "vertical" ? `${size()}px` : undefined,
+          ),
+        }
+      : unwrapValue(tabs.orientation) === "horizontal"
+        ? { width: sizePx }
+        : { height: sizePx }),
   };
 
   return $(
     as,
     {
       role: "presentation",
-      dataOrientation: tabs.orientation,
-      dataComponent: DATA_COMPONENT_TABS,
-      dataPart: DATA_PART_INDICATOR,
-      style: mergeStyleProps(baseStyle, userStyle),
+      ...tabs.dataset,
+      dataComponent,
+      dataPart,
+      style: mergeStyleProps(baseStyle as ReactiveStyleDeclaration, userStyle),
       ...rest,
     } as SeidrElementProps<T>,
     children,

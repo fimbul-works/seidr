@@ -49,7 +49,7 @@ export const CollapsibleShowcase = createComponent(() => {
         Collapsible({
           open: isControlledOpen,
           onOpenChange: (open) => isControlledOpen(open),
-          forceMount: createValue(true),
+          forceMount: true,
           trigger: [
             isControlledOpen.as((o) => (o ? "Hide Advanced Settings" : "Show Advanced Settings")),
             $span({ className: "collapsible-chevron" }, "▼"),

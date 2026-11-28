@@ -79,7 +79,7 @@ export const SwitchShowcase = createComponent(() => {
           $div({ className: "switch-section-title" }, "3. Compound Elements & Validation"),
           maintenanceSwitch.Root({}, [
             maintenanceSwitch.Input(),
-            maintenanceSwitch.Control({}, [maintenanceSwitch.Thumb({})]),
+            maintenanceSwitch.Control({}, [maintenanceSwitch.Thumb()]),
             $div({ className: "switch-content" }, [
               maintenanceSwitch.Label({}, "Enable Maintenance Window"),
               maintenanceSwitch.Description({}, "Activating redirects incoming traffic to the maintenance page."),
@@ -92,7 +92,7 @@ export const SwitchShowcase = createComponent(() => {
 
     CodeBlock({
       language: "typescript",
-      code: `import { Switch } from "@fimbul-works/seidr-ui";
+      code: `import { createSwitch, Switch } from "@fimbul-works/seidr-ui";
 
 // 1. All-in-one unified usage
 Switch({
@@ -102,18 +102,18 @@ Switch({
 });
 
 // 2. Pre-bound compound usage with reactive validation
-const sw = Switch.create({
+const sw = createSwitch({
   checked: isEnabled,
   onChange: (val) => isEnabled(val),
   required: true,
   validationState: isEnabled.as(v => v ? "valid" : "invalid"),
 });
 
-sw.Root([
+sw.Root({}, [
   sw.Input(),
-  sw.Control([sw.Thumb()]),
-  sw.Label("Maintenance Mode"),
-  sw.ErrorMessage("Maintenance mode is required."),
+  sw.Control({}, [sw.Thumb()]),
+  sw.Label({}, "Maintenance Mode"),
+  sw.ErrorMessage({}, "Maintenance mode is required."),
 ]);`,
     }),
   ]);

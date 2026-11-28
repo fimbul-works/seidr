@@ -6,7 +6,10 @@ import {
   SeidrError,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_TIME_FIELD, DATA_PART_ROOT } from "../constants.js";
+import { combineARIADescribedBy, combineARIALabelledBy, extractARIAProps } from "../utils/aria.js";
+import { toARIABool } from "../utils/reactive.js";
 import type { TimeFieldRootProps } from "./types.js";
+import { resolveChildren } from "./util.js";
 
 /**
  * Top-level container element for the TimeField component (role="group").
@@ -21,39 +24,45 @@ export function TimeFieldRoot<T extends keyof SeidrElementTagNameMap = "div">(
     dataComponent = DATA_COMPONENT_TIME_FIELD,
     id: customId,
     children: propsChildren,
-    ...rest
+    ...rawRest
   } = props;
 
   if (!instance) {
     throw new SeidrError("TimeFieldRoot requires an instance coordinator");
   }
 
-  const resolvedChildren: (SeidrChild | undefined)[] = [];
-  if (children) {
-    if (Array.isArray(children)) resolvedChildren.push(...children);
-    else resolvedChildren.push(children);
-  }
-  if (propsChildren) {
-    if (Array.isArray(propsChildren)) resolvedChildren.push(...propsChildren);
-    else resolvedChildren.push(propsChildren);
-  }
+  const [ariaProps, rest] = extractARIAProps(rawRest);
+
+  const ariaLabelledBy = combineARIALabelledBy({
+    ariaLabelledBy: ariaProps.ariaLabelledBy,
+    ariaLabel: ariaProps.ariaLabel,
+    internalLabelId: instance.formControl.ariaLabelledBy,
+    fieldId: instance.formControl.fieldId,
+  });
+
+  const ariaDescribedBy = combineARIADescribedBy({
+    ariaDescribedBy: ariaProps.ariaDescribedBy,
+    internalDescribedBy: instance.ariaDescribedBy,
+  });
 
   return $(
     as,
     {
       role: "group",
       id: customId ?? instance.formControl.id,
-      ariaInvalid: instance.formControl.isInvalid.as((inv) => (inv ? "true" : undefined)),
-      ariaRequired: instance.isRequired.as((req) => (req ? "true" : undefined)),
-      ariaDisabled: instance.isDisabled.as((dis) => (dis ? "true" : undefined)),
-      ariaReadonly: instance.isReadOnly.as((ro) => (ro ? "true" : undefined)),
-      ariaLabelledby: instance.formControl.ariaLabelledBy,
-      ariaDescribedby: instance.formControl.ariaDescribedBy,
+      ariaInvalid: toARIABool(instance.formControl.isInvalid),
+      ariaRequired: toARIABool(instance.isRequired),
+      ariaDisabled: toARIABool(instance.isDisabled),
+      ariaReadOnly: toARIABool(instance.isReadOnly),
+      ...(ariaProps.ariaLabel !== undefined ? { ariaLabel: ariaProps.ariaLabel } : {}),
+      ariaLabelledBy,
+      ariaDescribedBy,
+      ...(ariaProps.ariaErrorMessage !== undefined ? { ariaErrorMessage: ariaProps.ariaErrorMessage } : {}),
       ...instance.formControl.dataset,
       dataComponent,
       dataPart: DATA_PART_ROOT,
       ...rest,
     } as SeidrElementProps<T>,
-    resolvedChildren,
+    resolveChildren(children, propsChildren),
   );
 }

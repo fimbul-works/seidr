@@ -1,5 +1,6 @@
 import { isArr } from "@fimbul-works/hvat";
 import { createComponent, isValue, List, mergeValues, type SeidrChild, Show, unwrapValue } from "@fimbul-works/seidr";
+import { combineReactive } from "../utils/reactive.js";
 import { createBreadcrumbs } from "./create-breadcrumbs.js";
 import type {
   BreadcrumbItemDescriptor,
@@ -7,6 +8,30 @@ import type {
   BreadcrumbsProps,
   BreadcrumbsRootProps,
 } from "./types.js";
+
+const objectKeys = new WeakMap<object, number>();
+let objectKeySeq = 0;
+
+function getObjectKey(obj: object): string {
+  let key = objectKeys.get(obj);
+  if (key === undefined) {
+    key = ++objectKeySeq;
+    objectKeys.set(obj, key);
+  }
+  return `obj:${key}`;
+}
+
+function getBreadcrumbKey(item: BreadcrumbItemDescriptor): string {
+  const rawHref = unwrapValue(item.href);
+  if (rawHref !== undefined) {
+    return `href:${rawHref instanceof URL ? rawHref.href : rawHref}`;
+  }
+  const { label } = item;
+  if (label !== null && (typeof label === "object" || typeof label === "function")) {
+    return `label:${getObjectKey(label)}`;
+  }
+  return `label:${String(label)}`;
+}
 
 /**
  * Unified all-in-one Breadcrumbs component.
@@ -24,50 +49,48 @@ export const Breadcrumbs = createComponent((props: BreadcrumbsProps = {}) => {
   let listChildren: SeidrChild = [];
 
   if (isValue<BreadcrumbItemDescriptor[]>(items)) {
-    const getKey = (item: BreadcrumbItemDescriptor) => {
-      const rawHref = unwrapValue(item.href);
-      return rawHref instanceof URL ? rawHref.href : (rawHref ?? String(item.label));
-    };
+    listChildren = List(items, getBreadcrumbKey, (itemVal) => {
+      const initialItem = itemVal();
 
-    listChildren = List(items, getKey, (itemVal) => {
       const isLast = mergeValues(
         () => {
           const arr = items();
           if (!arr?.length) return true;
-          return getKey(arr[arr.length - 1]) === getKey(itemVal());
+          return getBreadcrumbKey(arr[arr.length - 1]) === getBreadcrumbKey(itemVal());
         },
         {
           parents: [items, itemVal],
         },
       );
 
-      const currentVal = mergeValues(
-        () => {
-          const item = itemVal();
-          if (item.current !== undefined) {
-            return !!unwrapValue(item.current);
-          }
-          return isLast();
-        },
-        {
-          parents: [itemVal, isLast],
-        },
+      const currentVal = combineReactive([itemVal, isLast, initialItem.current], () => {
+        const item = itemVal();
+        if (item.current !== undefined) {
+          return Boolean(unwrapValue(item.current));
+        }
+        return isLast();
+      });
+
+      const hrefVal = combineReactive([itemVal, initialItem.href], () => unwrapValue(itemVal().href));
+      const disabledVal = combineReactive([itemVal, initialItem.disabled], () =>
+        Boolean(unwrapValue(itemVal().disabled)),
       );
+      const ariaCurrentVal = combineReactive([itemVal, initialItem.ariaCurrent], () =>
+        unwrapValue(itemVal().ariaCurrent),
+      );
+      const labelVal = combineReactive([itemVal, initialItem.label], () => unwrapValue(itemVal().label));
 
       const linkEl = breadcrumbs.Link(
         {
-          as: itemVal().as,
-          // href: itemVal.as((item) => unwrapValue(item.href)),
-          href: itemVal().href,
+          as: initialItem.as,
+          href: hrefVal,
           current: currentVal,
-          // disabled: itemVal.as((item) => !!unwrapValue(item.disabled)),
-          disabled: itemVal().disabled,
-          // ariaCurrent: itemVal.as((item) => unwrapValue(item.ariaCurrent)),
-          ariaCurrent: itemVal().ariaCurrent,
-          onclick: itemVal().onclick,
-          ...(itemVal().linkProps ?? {}),
+          disabled: disabledVal,
+          ariaCurrent: ariaCurrentVal,
+          onclick: (e: MouseEvent) => itemVal().onclick?.(e),
+          ...(initialItem.linkProps ?? {}),
         } as BreadcrumbsLinkProps,
-        itemVal().label,
+        labelVal,
       );
 
       const separatorEl = Show(
@@ -75,7 +98,7 @@ export const Breadcrumbs = createComponent((props: BreadcrumbsProps = {}) => {
         () => breadcrumbs.Separator(),
       );
 
-      return breadcrumbs.Item(itemVal().itemProps ?? {}, [linkEl, separatorEl]);
+      return breadcrumbs.Item(initialItem.itemProps ?? {}, [linkEl, separatorEl]);
     });
   } else if (isArr(items)) {
     listChildren = items.map((item, index) => {
@@ -95,7 +118,7 @@ export const Breadcrumbs = createComponent((props: BreadcrumbsProps = {}) => {
         label,
       );
 
-      return breadcrumbs.Item(itemProps ?? {}, [isLast ? linkEl : [linkEl, breadcrumbs.Separator()]]);
+      return breadcrumbs.Item(itemProps ?? {}, isLast ? linkEl : [linkEl, breadcrumbs.Separator()]);
     });
   }
 

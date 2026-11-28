@@ -1,8 +1,8 @@
 import { createComponent, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
-import { createTabs, Tabs } from "./index.js";
+import { createTabs, Tabs, type TabsItemDescriptor } from "./index.js";
 
 describeDualMode("Tabs", ({ getDocument, isSSR }) => {
   let target: HTMLElement;
@@ -306,5 +306,87 @@ describeDualMode("Tabs", ({ getDocument, isSSR }) => {
 
     // @ts-expect-error vitest-axe types
     expect(await axe(root)).toHaveNoViolations();
+  });
+
+  it("does not fire onChange on initial mount and updates selectedTabElement on controlled changes", () => {
+    const controlled = createValue("tab1", { id: "tabs-ctrl" });
+    const onChange = vi.fn();
+    let selectedEl: (() => HTMLElement | null) | undefined;
+
+    const root = setup(() => {
+      const tabs = createTabs({ id: "ctrl-tabs", value: controlled, onChange });
+      selectedEl = tabs.selectedTabElement;
+      return tabs.Root({}, [
+        tabs.List({}, [tabs.Trigger({ value: "tab1" }, "Tab 1"), tabs.Trigger({ value: "tab2" }, "Tab 2")]),
+        tabs.Content({ value: "tab1" }, "Content 1"),
+        tabs.Content({ value: "tab2" }, "Content 2"),
+      ]);
+    });
+
+    expect(onChange).not.toHaveBeenCalled();
+
+    if (isSSR) return;
+
+    const trigger1 = root.querySelector("#ctrl-tabs-trigger-tab1");
+    const trigger2 = root.querySelector("#ctrl-tabs-trigger-tab2");
+    expect(selectedEl?.()).toBe(trigger1);
+
+    controlled("tab2");
+    expect(selectedEl?.()).toBe(trigger2);
+    expect(trigger2?.getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("supports reactive items List and preserves roving tabIndex when active tab is removed", () => {
+    const itemsVal = createValue<TabsItemDescriptor[]>(
+      [
+        { value: "a", trigger: "A", content: "Panel A" },
+        { value: "b", trigger: "B", content: "Panel B" },
+        { value: "c", trigger: "C", content: "Panel C" },
+      ],
+      { id: "tabs-dynamic-items" },
+    );
+
+    const root = setup(() => Tabs({ id: "dyn-tabs", defaultValue: "a", items: itemsVal }));
+
+    if (isSSR) return;
+
+    itemsVal((prev) => prev.filter((item) => item.value !== "a"));
+
+    const remainingTriggers = Array.from(root.querySelectorAll("[role='tab']"));
+    expect(remainingTriggers.length).toBe(2);
+    expect(remainingTriggers.some((el) => el.getAttribute("tabindex") === "0")).toBe(true);
+  });
+
+  it("syncs custom id overrides between Trigger and Content and supports non-button triggers", () => {
+    const root = setup(() => {
+      const tabs = createTabs({ id: "custom-id-tabs", defaultValue: "one" });
+      return tabs.Root({}, [
+        tabs.List({}, [
+          tabs.Trigger({ as: "div", value: "one", id: "my-trigger-one" }, "One"),
+          tabs.Trigger({ as: "div", value: "two", disabled: true }, "Two"),
+        ]),
+        tabs.Content({ value: "one", id: "my-content-one" }, "Panel One"),
+        tabs.Content({ value: "two" }, "Panel Two"),
+      ]);
+    });
+
+    const trigger1 = root.querySelector("#my-trigger-one") as HTMLElement;
+    const trigger2 = root.querySelector("[data-key='two']") as HTMLElement;
+    const content1 = root.querySelector("#my-content-one") as HTMLElement;
+
+    expect(trigger1.getAttribute("aria-controls")).toBe("my-content-one");
+    expect(content1.getAttribute("aria-labelledby")).toBe("my-trigger-one");
+    expect(trigger2.hasAttribute("disabled")).toBe(false);
+    expect(trigger2.getAttribute("aria-disabled")).toBe("true");
+
+    if (isSSR) return;
+
+    trigger1.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    expect(trigger1.getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("throws SeidrError when TabsIndicator is called outside component scope", () => {
+    const tabs = createTabs({ id: "outside-ind-tabs" });
+    expect(() => tabs.Indicator()).toThrowError("TabsIndicator must be called within a component scope");
   });
 });

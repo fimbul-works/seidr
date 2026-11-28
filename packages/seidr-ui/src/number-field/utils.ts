@@ -33,7 +33,8 @@ export function handleDecimalOperation(operator: "+" | "-", value1: number, valu
  * Snaps a numeric value to the nearest step within the [min, max] range.
  */
 export function snapValueToStep(value: number, min?: number, max?: number, step = 1): number {
-  let remainder = (value - (min ?? 0)) % step;
+  const base = min !== undefined && Number.isFinite(min) ? min : 0;
+  let remainder = (value - base) % step;
   remainder = handleDecimalOperation("+", remainder, 0); // fix floating point
 
   let snapped =
@@ -44,9 +45,9 @@ export function snapValueToStep(value: number, min?: number, max?: number, step 
       : value - remainder;
   snapped = handleDecimalOperation("+", snapped, 0);
 
-  if (min !== undefined && snapped < min) {
+  if (min !== undefined && Number.isFinite(min) && snapped < min) {
     snapped = min;
-  } else if (max !== undefined && snapped > max) {
+  } else if (max !== undefined && Number.isFinite(max) && snapped > max) {
     snapped = max;
   }
 

@@ -49,10 +49,8 @@ export function createFormControl(options: UseFormControlOptions = {}): FormCont
   return {
     ...instance,
     Root: (props = {}, children) => FormControlRoot({ instance, ...props }, children),
-    Label: (props = {}, children) => FormControlLabel({ instance, ...instance.dataset, ...props }, children),
-    Description: (props = {}, children) =>
-      FormControlDescription({ instance, ...instance.dataset, ...props }, children),
-    ErrorMessage: (props = {}, children) =>
-      FormControlErrorMessage({ instance, ...instance.dataset, ...props }, children),
+    Label: (props = {}, children) => FormControlLabel({ instance, ...props }, children),
+    Description: (props = {}, children) => FormControlDescription({ instance, ...props }, children),
+    ErrorMessage: (props = {}, children) => FormControlErrorMessage({ instance, ...props }, children),
   };
 }

@@ -1,5 +1,9 @@
 import {
   $,
+  composeRefs,
+  isRef,
+  onUnmounted,
+  type Ref,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -17,24 +21,33 @@ export function TextFieldRoot<T extends keyof SeidrElementTagNameMap = "div">(
 ): SeidrElementTagNameMap[T] {
   const {
     as = "div" as T,
-    instance,
+    instance: tf,
+    id,
+    ref: userRef,
     dataComponent = DATA_COMPONENT_TEXT_FIELD,
     dataPart = DATA_PART_ROOT,
     ...rest
   } = props;
 
-  if (!instance) {
+  if (!tf) {
     throw new SeidrError("TextFieldRoot requires an instance coordinator");
   }
 
-  const tf = instance;
+  let effectiveRef: Ref<HTMLElement> = tf.rootRef;
+  if (isRef<HTMLElement>(userRef)) {
+    effectiveRef = composeRefs<HTMLElement>(tf.rootRef, userRef);
+    onUnmounted(() => {
+      tf.rootRef(null);
+      userRef(null);
+    });
+  }
 
   return $(
     as,
     {
       role: "group",
-      id: tf.id,
-      ref: tf.rootRef,
+      id: id ?? tf.id,
+      ref: effectiveRef as unknown as Ref<SeidrElementTagNameMap[T]>,
       ...tf.dataset,
       dataComponent,
       dataPart,

@@ -1,8 +1,18 @@
-import { $, createComponent, createValue, mount, type SeidrChild, type Value } from "@fimbul-works/seidr";
+import {
+  $,
+  createComponent,
+  createRef,
+  createValue,
+  mount,
+  type SeidrChild,
+  SeidrError,
+  type Value,
+} from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
-import { createTimeField, type Time, TimeField } from "./index.js";
+import { createTimeField, type Time, TimeField, type TimeFieldGranularity, type TimeFieldHourCycle } from "./index.js";
+import { TimeFieldSeparator } from "./time-field-separator.js";
 
 describeDualMode("TimeField", ({ getDocument, isSSR }) => {
   let target: HTMLElement;
@@ -79,9 +89,18 @@ describeDualMode("TimeField", ({ getDocument, isSSR }) => {
     expect(String(periodSeg.getAttribute("tabindex"))).toBe("0");
     expect(periodSeg.getAttribute("aria-label")).toBe("AM/PM");
 
-    // Separators
-    expect(separators.length).toBe(1);
+    // Separators (colon between hour/minute and space separator before dayPeriod)
+    expect(separators.length).toBe(2);
     expect(separators[0].getAttribute("aria-hidden")).toBe("true");
+    expect(separators[0].textContent).toBe(":");
+    expect(separators[1].getAttribute("aria-hidden")).toBe("true");
+
+    // Default TimeField ID prefix & FormControl ARIA wiring
+    expect(rootEl.id).toMatch(/^TimeField-/);
+    expect(label.getAttribute("for")).toBe(input.id);
+    expect(label.getAttribute("data-component")).toBe("TimeField");
+    expect(rootEl.getAttribute("aria-labelledby")).toContain(label.id);
+    expect(rootEl.getAttribute("aria-describedby")).toContain(desc.id);
 
     // Description
     expect(desc).toBeTruthy();
@@ -439,4 +458,129 @@ describeDualMode("TimeField", ({ getDocument, isSSR }) => {
     expect(hidden).toBeTruthy();
     expect(hidden.getAttribute("name")).toBe("start_time");
   });
+
+  it("hides ErrorMessage when valid and displays + links it when invalid", () => {
+    const validation = createValue<"valid" | "invalid" | undefined>(undefined, { id: "tf-val-state" });
+    const root = setup(() =>
+      TimeField({
+        label: "Start",
+        validationState: validation,
+        errorMessage: "Out of range",
+      }),
+    );
+
+    const rootEl = root.querySelector("[data-part='Root']") as HTMLElement;
+    expect(root.querySelector("[data-part='ErrorMessage']")).toBeNull();
+
+    if (!isSSR) {
+      validation("invalid");
+      const errEl = root.querySelector("[data-part='ErrorMessage']") as HTMLElement;
+      expect(errEl).not.toBeNull();
+      expect(errEl.textContent).toBe("Out of range");
+      expect(errEl.getAttribute("data-component")).toBe("TimeField");
+      expect(rootEl.getAttribute("aria-describedby")).toContain(errEl.id);
+
+      validation("valid");
+      expect(root.querySelector("[data-part='ErrorMessage']")).toBeNull();
+    }
+  });
+
+  it("merges user style and registers ValueDescription in aria-describedby", () => {
+    const root = setup(() => {
+      const tf = createTimeField({
+        defaultValue: { hour: 10, minute: 30 },
+      });
+
+      return tf.Root({}, [
+        tf.Input({}, [tf.Segment({ segment: "hour" }), tf.Separator({}, ":"), tf.Segment({ segment: "minute" })]),
+        tf.ValueDescription({ style: { color: "red" } }),
+      ]);
+    });
+
+    const rootEl = root.querySelector("[data-part='Root']") as HTMLElement;
+    const valDesc = root.querySelector("[data-part='ValueDescription']") as HTMLElement;
+    expect(valDesc).not.toBeNull();
+    expect(valDesc.style.display).toBe("none");
+    expect(valDesc.style.color).toBe("red");
+    expect(rootEl.getAttribute("aria-describedby")).toContain(valDesc.id);
+  });
+
+  it("throws SeidrError when TimeFieldSeparator is missing instance", () => {
+    expect(() => TimeFieldSeparator({})).toThrow(SeidrError);
+  });
+
+  it("disables contentEditable when disabled or readOnly", () => {
+    const rootDisabled = setup(() =>
+      TimeField({
+        disabled: true,
+        defaultValue: { hour: 10, minute: 0 },
+      }),
+    );
+    const disabledHour = rootDisabled.querySelector("[data-type='hour']") as HTMLElement;
+    expect(disabledHour.getAttribute("contenteditable")).toBeNull();
+  });
+
+  if (!isSSR) {
+    it("reactively updates segments and formatting for hourCycle, granularity, and forceLeadingZeros", () => {
+      const hourCycle = createValue<TimeFieldHourCycle>(12);
+      const granularity = createValue<TimeFieldGranularity>("minute");
+      const forceLeadingZeros = createValue(false);
+
+      const root = setup(() =>
+        TimeField({
+          defaultValue: { hour: 14, minute: 5, second: 9 },
+          hourCycle,
+          granularity,
+          forceLeadingZeros,
+        }),
+      );
+
+      expect(root.querySelector("[data-type='hour']")?.textContent).toBe("2");
+      expect(root.querySelector("[data-type='dayPeriod']")).not.toBeNull();
+      expect(root.querySelector("[data-type='second']")).toBeNull();
+
+      forceLeadingZeros(true);
+      expect(root.querySelector("[data-type='hour']")?.textContent).toBe("02");
+
+      hourCycle(24);
+      expect(root.querySelector("[data-type='hour']")?.textContent).toBe("14");
+      expect(root.querySelector("[data-type='dayPeriod']")).toBeNull();
+
+      granularity("second");
+      expect(root.querySelector("[data-type='second']")?.textContent).toBe("09");
+    });
+
+    it("invokes user onclick handler on TimeFieldSegment and forwards user refs", () => {
+      const onClick = vi.fn();
+      const segRef = createRef<HTMLDivElement>();
+
+      const root = setup(() => {
+        const tf = createTimeField({ defaultValue: { hour: 9, minute: 0 } });
+        return tf.Root({}, [tf.Input({}, [tf.Segment({ segment: "hour", onclick: onClick, ref: segRef })])]);
+      });
+
+      const hourSeg = root.querySelector("[data-type='hour']") as HTMLDivElement;
+      expect(segRef()).toBe(hourSeg);
+      hourSeg.click();
+      expect(onClick).toHaveBeenCalledTimes(1);
+    });
+
+    it("handles read-only DerivedValue controlled mode without throwing", () => {
+      const source = createValue<Time | undefined>({ hour: 8, minute: 0 });
+      const derived = source.as((v) => v);
+      const onChange = vi.fn();
+
+      const root = setup(() =>
+        TimeField({
+          value: derived,
+          onChange,
+        }),
+      );
+
+      const hourSeg = root.querySelector("[data-type='hour']") as HTMLElement;
+      expect(() => fireKeyDown(hourSeg, "ArrowUp")).not.toThrow();
+      expect(onChange).toHaveBeenCalledWith({ hour: 9, minute: 0, second: undefined });
+      expect(hourSeg.textContent).toBe("8");
+    });
+  }
 });

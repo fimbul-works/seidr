@@ -7,7 +7,6 @@ import {
   type SeidrElementTagNameMap,
   SeidrError,
   Show,
-  wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_IMAGE, DATA_PART_FALLBACK } from "../constants.js";
 import type { UseImageResult } from "./use-image.js";
@@ -56,7 +55,7 @@ export function ImageFallback<T extends keyof SeidrElementTagNameMap = "span">(
       } as SeidrElementProps<T>,
       children,
     );
-  const condition = wrapValue(canRender ?? instance.canRenderFallback);
+  const condition = canRender ?? instance.canRenderFallback;
 
   return Show(condition, renderEl) as DerivedValue<SeidrElementTagNameMap[T] | null>;
 }

@@ -1,12 +1,8 @@
-import {
-  $,
-  type SeidrChild,
-  type SeidrElementProps,
-  type SeidrElementTagNameMap,
-  SeidrError,
-} from "@fimbul-works/seidr";
-import { DATA_COMPONENT_FILE_FIELD, DATA_PART_LABEL } from "../constants.js";
+import { type SeidrChild, type SeidrElementTagNameMap, SeidrError } from "@fimbul-works/seidr";
+import { DATA_COMPONENT_FILE_FIELD } from "../constants.js";
+import { FormControlLabel, type FormControlLabelProps } from "../form-control/form-control-label.js";
 import type { FileFieldLabelProps } from "./types.js";
+import { resolveChildren } from "./util.js";
 
 /**
  * Label element associated with the FileField's hidden input.
@@ -19,8 +15,6 @@ export function FileFieldLabel<T extends keyof SeidrElementTagNameMap = "label">
     as = "label" as T,
     instance,
     dataComponent = DATA_COMPONENT_FILE_FIELD,
-    for: userFor,
-    htmlFor: userHtmlFor,
     children: propsChildren,
     ...rest
   } = props;
@@ -29,25 +23,13 @@ export function FileFieldLabel<T extends keyof SeidrElementTagNameMap = "label">
     throw new SeidrError("FileFieldLabel requires an instance coordinator");
   }
 
-  const resolvedChildren: (SeidrChild | undefined)[] = [];
-  if (children) {
-    if (Array.isArray(children)) resolvedChildren.push(...children);
-    else resolvedChildren.push(children);
-  }
-  if (propsChildren) {
-    if (Array.isArray(propsChildren)) resolvedChildren.push(...propsChildren);
-    else resolvedChildren.push(propsChildren);
-  }
-
-  return $(
-    as,
+  return FormControlLabel<T>(
     {
-      for: userFor ?? userHtmlFor ?? instance.inputId,
-      ...instance.formControl.dataset,
+      as,
+      instance: instance.formControl,
       dataComponent,
-      dataPart: DATA_PART_LABEL,
       ...rest,
-    } as SeidrElementProps<T>,
-    resolvedChildren,
+    } as FormControlLabelProps<T>,
+    resolveChildren(children, propsChildren),
   );
 }

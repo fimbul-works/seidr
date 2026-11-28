@@ -1,7 +1,8 @@
-import { createRef, createValue, type SeidrElementProps, useId, wrapValue } from "@fimbul-works/seidr";
+import { createRef, createValue, type ReactiveValue, type SeidrElementProps, useId } from "@fimbul-works/seidr";
 import { useFormControl } from "../form-control/use-form-control.js";
 import { useFormResetListener } from "../hooks/use-form-reset-listener.js";
 import { useToggleState } from "../hooks/use-toggle-state.js";
+import { deriveId, toARIABoolStrict, toDataAttr } from "../utils/reactive.js";
 import type { SwitchCombinedDataSet, SwitchDataSet, UseSwitchOptions, UseSwitchResult } from "./types.js";
 
 /**
@@ -9,7 +10,7 @@ import type { SwitchCombinedDataSet, SwitchDataSet, UseSwitchOptions, UseSwitchR
  * for an accessible Switch component.
  */
 export function useSwitch(options: UseSwitchOptions = {}): UseSwitchResult {
-  const baseId = wrapValue(options.id ?? useId("Switch"));
+  const baseId: ReactiveValue<string> = options.id ?? useId("Switch");
 
   const formControl = useFormControl({
     id: baseId,
@@ -18,17 +19,17 @@ export function useSwitch(options: UseSwitchOptions = {}): UseSwitchResult {
     required: options.required,
     disabled: options.disabled,
     readOnly: options.readOnly,
-    fieldId: options.fieldId ?? baseId.as((i) => `${i}-input`),
+    fieldId: options.fieldId ?? deriveId(baseId, "input"),
   });
 
-  const value = wrapValue(options.value ?? "on");
+  const value: ReactiveValue<string> = options.value ?? "on";
 
   const toggleState = useToggleState({
     isSelected: options.checked,
     defaultIsSelected: options.defaultChecked ?? false,
     isDisabled: formControl.isDisabled,
     isReadOnly: formControl.isReadOnly,
-    onSelectedChange: options.onChange ? (val: boolean) => options.onChange?.(val) : undefined,
+    onSelectedChange: options.onChange,
   });
 
   const inputRef = createRef<HTMLInputElement>();
@@ -43,7 +44,7 @@ export function useSwitch(options: UseSwitchOptions = {}): UseSwitchResult {
   });
 
   const switchDataset: SwitchDataSet = {
-    dataChecked: toggleState.isSelected.as((v) => (v ? "" : undefined)),
+    dataChecked: toDataAttr(toggleState.isSelected),
   };
 
   const dataset: SwitchCombinedDataSet = {
@@ -57,13 +58,13 @@ export function useSwitch(options: UseSwitchOptions = {}): UseSwitchResult {
     role: "switch",
     value,
     checked: toggleState.isSelected,
-    ariaChecked: toggleState.isSelected.as((v) => !!v),
+    ariaChecked: toARIABoolStrict(toggleState.isSelected),
     ...switchDataset,
   };
 
   return {
     id: formControl.id,
-    value: value.as((v) => v),
+    value,
     checked: toggleState.isSelected,
     isChecked: () => toggleState.isSelected(),
     isFocused,

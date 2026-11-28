@@ -7,7 +7,7 @@ import type { TextFieldDescriptionProps } from "./types.js";
  * TextFieldDescription subcomponent.
  */
 export function TextFieldDescription<T extends keyof SeidrElementTagNameMap = "div">(
-  props: TextFieldDescriptionProps<T> = {},
+  props: TextFieldDescriptionProps<T> = {} as TextFieldDescriptionProps<T>,
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
   const { instance: tf, dataComponent = DATA_COMPONENT_TEXT_FIELD, dataPart = DATA_PART_DESCRIPTION, ...rest } = props;

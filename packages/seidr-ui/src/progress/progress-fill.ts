@@ -31,9 +31,7 @@ export function ProgressFill<T extends keyof SeidrElementTagNameMap = "div">(
     as,
     {
       style: mergeStyleProps(baseStyle, userStyle),
-      dataProgress: progress.role === "meter" ? undefined : progress.progressState,
-      dataIndeterminate:
-        progress.role === "meter" ? undefined : progress.isIndeterminate.as((i) => (i ? "" : undefined)),
+      ...progress.dataset,
       dataComponent: dataComponent ?? progress.dataComponent,
       dataPart: DATA_PART_FILL,
       ...rest,

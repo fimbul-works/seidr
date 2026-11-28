@@ -2,14 +2,15 @@ import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   type DerivedValue,
+  type ObservableValue,
   type ReactiveValue,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
   Show,
-  wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_IMAGE, DATA_PART_IMAGE } from "../constants.js";
+import { mapReactive } from "../utils/reactive.js";
 import type { UseImageResult } from "./use-image.js";
 
 export interface ImageImgOptions<T extends keyof SeidrElementTagNameMap = "img"> {
@@ -32,7 +33,7 @@ export interface ImageImgOptions<T extends keyof SeidrElementTagNameMap = "img">
   /**
    * Direct reactive condition controlling whether the image element is mounted.
    */
-  isLoaded?: DerivedValue<boolean>;
+  isLoaded?: ObservableValue<boolean>;
 
   /**
    * Accessible alternative text description.
@@ -42,12 +43,12 @@ export interface ImageImgOptions<T extends keyof SeidrElementTagNameMap = "img">
   /**
    * CORS settings attribute.
    */
-  crossOrigin?: "anonymous" | "use-credentials" | "";
+  crossOrigin?: ReactiveValue<"anonymous" | "use-credentials" | "">;
 
   /**
    * Referrer policy attribute.
    */
-  referrerPolicy?: ReferrerPolicy;
+  referrerPolicy?: ReactiveValue<ReferrerPolicy>;
 }
 
 export type ImageImgProps<T extends keyof SeidrElementTagNameMap = "img"> = ImageImgOptions<T> &
@@ -65,19 +66,22 @@ export function ImageImg<T extends keyof SeidrElementTagNameMap = "img">(
     throw new SeidrError("ImageImg requires an instance coordinator");
   }
 
-  const condition = wrapValue(isLoaded ?? instance.isLoaded);
+  const condition = isLoaded ?? instance.isLoaded;
+  const effectiveSrc = src ?? instance.src;
+  const effectiveCrossOrigin = crossOrigin ?? instance.crossOrigin;
+  const effectiveReferrerPolicy = referrerPolicy ?? instance.referrerPolicy;
 
   const elementProps = {
     dataComponent: DATA_COMPONENT_IMAGE,
     dataPart: DATA_PART_IMAGE,
     ...rest,
-  } as ImageImgProps;
-  if (!isUndef(src)) elementProps.src = src;
-  if (!isUndef(alt)) elementProps.alt = alt;
-  if (!isUndef(crossOrigin)) elementProps.crossOrigin = crossOrigin;
-  if (!isUndef(referrerPolicy)) elementProps.referrerPolicy = referrerPolicy;
+    ...(!isUndef(effectiveSrc) ? { src: mapReactive(effectiveSrc, (s) => s ?? undefined) } : {}),
+    ...(!isUndef(alt) ? { alt } : {}),
+    ...(!isUndef(effectiveCrossOrigin) ? { crossOrigin: effectiveCrossOrigin } : {}),
+    ...(!isUndef(effectiveReferrerPolicy) ? { referrerPolicy: effectiveReferrerPolicy } : {}),
+  } as SeidrElementProps<T>;
 
-  const renderEl = () => $(as, elementProps as SeidrElementProps<T>);
+  const renderEl = () => $(as, elementProps);
 
   return Show(condition, renderEl) as DerivedValue<SeidrElementTagNameMap[T] | null>;
 }

@@ -1,11 +1,14 @@
 import {
   $,
+  composeRefs,
+  isRef,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_SWITCH, DATA_PART_ROOT } from "../constants.js";
+import { composeEventHandlers } from "../utils/events.js";
 import type { UseSwitchOptions, UseSwitchResult } from "./types.js";
 
 export interface SwitchRootOptions<T extends keyof SeidrElementTagNameMap = "div"> extends UseSwitchOptions {
@@ -19,6 +22,16 @@ export interface SwitchRootOptions<T extends keyof SeidrElementTagNameMap = "div
    * Explicit switch instance providing reactive state.
    */
   instance?: UseSwitchResult;
+
+  /**
+   * Component identifier override for delegating components.
+   */
+  dataComponent?: string;
+
+  /**
+   * Part identifier override.
+   */
+  dataPart?: string;
 }
 
 export type SwitchRootProps<T extends keyof SeidrElementTagNameMap = "div"> = SwitchRootOptions<T> &
@@ -36,6 +49,7 @@ export function SwitchRoot<T extends keyof SeidrElementTagNameMap = "div">(
     instance: sw,
     id,
     name,
+    fieldId,
     checked,
     defaultChecked,
     onChange,
@@ -44,7 +58,10 @@ export function SwitchRoot<T extends keyof SeidrElementTagNameMap = "div">(
     required,
     disabled,
     readOnly,
+    ref: userRef,
     onpointerdown,
+    dataComponent = DATA_COMPONENT_SWITCH,
+    dataPart = DATA_PART_ROOT,
     ...rest
   } = props;
 
@@ -52,27 +69,30 @@ export function SwitchRoot<T extends keyof SeidrElementTagNameMap = "div">(
     throw new SeidrError("SwitchRoot requires an instance coordinator");
   }
 
-  const handlePointerDown = (e: PointerEvent) => {
-    (onpointerdown as any)?.(e);
-    if (e.defaultPrevented) return;
+  const rootRef = isRef(userRef) ? composeRefs(sw.rootRef, userRef) : sw.rootRef;
 
-    // For consistency with native controls, prevent blur on pointerdown when already focused
-    if (sw.isFocused()) {
-      e.preventDefault();
-    }
-  };
+  const handlePointerDown = composeEventHandlers<PointerEvent>(
+    onpointerdown,
+    (e) => {
+      // For consistency with native controls, prevent blur on pointerdown when already focused
+      if (sw.isFocused()) {
+        e.preventDefault();
+      }
+    },
+    { checkDefaultPrevented: true },
+  );
 
   return $(
     as,
     {
       role: "group",
-      id: sw.id,
-      ref: sw.rootRef,
+      id: id ?? sw.id,
       ...sw.dataset,
-      onpointerdown: handlePointerDown,
-      dataComponent: DATA_COMPONENT_SWITCH,
-      dataPart: DATA_PART_ROOT,
+      dataComponent,
+      dataPart,
       ...rest,
+      ref: rootRef,
+      onpointerdown: handlePointerDown,
     } as SeidrElementProps<T>,
     children,
   );

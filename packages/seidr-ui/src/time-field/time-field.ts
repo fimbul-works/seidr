@@ -1,4 +1,4 @@
-import { $, createComponent, type SeidrChild, type SeidrElementTagNameMap } from "@fimbul-works/seidr";
+import { createComponent, List, type SeidrChild, type SeidrElementTagNameMap } from "@fimbul-works/seidr";
 import { createTimeField } from "./create-time-field.js";
 import type { TimeFieldProps, TimeFieldRootProps } from "./types.js";
 
@@ -13,6 +13,26 @@ export const TimeField = createComponent(
   ): SeidrElementTagNameMap[T] => {
     const {
       as = "div" as T,
+      // UseFormControlOptions
+      id,
+      name,
+      validationState,
+      required,
+      disabled,
+      readOnly,
+      fieldId,
+      // UseTimeFieldOptions
+      value,
+      defaultValue,
+      onChange,
+      hourCycle,
+      granularity,
+      forceLeadingZeros,
+      placeholder,
+      min,
+      max,
+      translations,
+      // Tier-1 slots & prop bags
       label,
       description,
       errorMessage,
@@ -20,57 +40,68 @@ export const TimeField = createComponent(
       labelProps,
       inputProps,
       hiddenInputProps,
-      children,
-      ...timeFieldOptions
+      descriptionProps,
+      errorMessageProps,
+      ...rest
     } = props;
 
-    const timeField = createTimeField(timeFieldOptions);
-
-    if (children) {
-      return timeField.Root({ as, ...rootProps } as TimeFieldRootProps<T>, children);
-    }
+    const timeField = createTimeField({
+      id,
+      name,
+      validationState,
+      required,
+      disabled,
+      readOnly,
+      fieldId,
+      value,
+      defaultValue,
+      onChange,
+      hourCycle,
+      granularity,
+      forceLeadingZeros,
+      placeholder,
+      min,
+      max,
+      translations,
+    });
 
     const content: (SeidrChild | undefined)[] = [];
 
-    if (label) {
+    if (label !== undefined) {
       content.push(timeField.Label(labelProps, label));
     }
 
-    const inputChildren: (SeidrChild | undefined)[] = [];
-    const segs = timeField.segments();
-
-    inputChildren.push(timeField.Segment({ segment: "hour" }));
-
-    if (segs.includes("minute")) {
-      inputChildren.push(timeField.Separator({}, ":"), timeField.Segment({ segment: "minute" }));
-    }
-
-    if (segs.includes("second")) {
-      inputChildren.push(timeField.Separator({}, ":"), timeField.Segment({ segment: "second" }));
-    }
-
-    if (segs.includes("dayPeriod")) {
-      inputChildren.push(
-        $("span", { style: { margin: "0 0.25rem", userSelect: "none" } }, " "),
-        timeField.Segment({ segment: "dayPeriod" }),
-      );
-    }
+    const segmentItems = List(
+      timeField.segments,
+      (seg) => seg,
+      (segVal) => {
+        const seg = segVal();
+        if (seg === "minute" || seg === "second") {
+          return [timeField.Separator({}, ":"), timeField.Segment({ segment: seg })];
+        }
+        if (seg === "dayPeriod") {
+          return [timeField.Separator({}, " "), timeField.Segment({ segment: seg })];
+        }
+        return timeField.Segment({ segment: seg });
+      },
+      "TimeFieldSegments",
+    );
 
     content.push(
-      timeField.Input(inputProps, inputChildren),
+      timeField.Input(inputProps, [segmentItems]),
       timeField.HiddenInput(hiddenInputProps),
       timeField.ValueDescription(),
     );
 
-    if (description) {
-      content.push(timeField.Description({}, description));
+    if (description !== undefined) {
+      content.push(timeField.Description(descriptionProps, description));
     }
 
-    if (errorMessage) {
-      content.push(timeField.ErrorMessage({}, errorMessage));
+    if (errorMessage !== undefined) {
+      content.push(timeField.ErrorMessage(errorMessageProps, errorMessage));
     }
 
-    return timeField.Root({ as, ...rootProps } as TimeFieldRootProps<T>, content);
+    return timeField.Root({ as, ...rest, ...rootProps } as TimeFieldRootProps<T>, content);
   },
   "TimeField",
 );

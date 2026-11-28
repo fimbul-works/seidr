@@ -3,7 +3,11 @@ import { DATA_COMPONENT_SWITCH } from "../constants.js";
 import { FormControlLabel, type FormControlLabelProps } from "../form-control/form-control-label.js";
 import type { UseSwitchResult } from "./types.js";
 
-export type SwitchLabelProps<T extends keyof SeidrElementTagNameMap = "label"> = FormControlLabelProps<T> & {
+export type SwitchLabelProps<T extends keyof SeidrElementTagNameMap = "label"> = Omit<
+  FormControlLabelProps<T>,
+  "instance"
+> & {
+  /** Explicit switch instance providing reactive state. */
   instance?: UseSwitchResult;
 };
 
@@ -14,7 +18,7 @@ export function SwitchLabel<T extends keyof SeidrElementTagNameMap = "label">(
   props: SwitchLabelProps<T>,
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
-  const { instance: sw, ...rest } = props;
+  const { instance: sw, dataComponent = DATA_COMPONENT_SWITCH, ...rest } = props;
 
   if (!sw) {
     throw new SeidrError("SwitchLabel requires an instance coordinator");
@@ -23,8 +27,8 @@ export function SwitchLabel<T extends keyof SeidrElementTagNameMap = "label">(
   return FormControlLabel(
     {
       instance: sw.formControl,
-      ...sw.dataset,
-      dataComponent: DATA_COMPONENT_SWITCH,
+      dataChecked: sw.dataset.dataChecked,
+      dataComponent,
       ...rest,
     } as FormControlLabelProps<T>,
     children,

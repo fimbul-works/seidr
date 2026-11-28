@@ -15,7 +15,7 @@ import type {
 } from "../progress/types.js";
 
 export type GetMeterValueLabelParams = GetProgressValueLabelParams;
-export type UseMeterOptions = UseProgressOptions;
+export type UseMeterOptions = Omit<UseProgressOptions, "indeterminate" | "role" | "dataComponent">;
 export type UseMeterResult = UseProgressResult;
 export type MeterInstance = ProgressInstance;
 export type MeterSubcomponentProps = ProgressSubcomponentProps;
@@ -25,4 +25,4 @@ export type MeterTrackProps<T extends keyof SeidrElementTagNameMap = "div"> = Pr
 export type MeterFillProps<T extends keyof SeidrElementTagNameMap = "div"> = ProgressFillProps<T>;
 export type MeterLabelProps<T extends keyof SeidrElementTagNameMap = "span"> = ProgressLabelProps<T>;
 export type MeterValueLabelProps<T extends keyof SeidrElementTagNameMap = "span"> = ProgressValueLabelProps<T>;
-export type MeterProps = ProgressProps;
+export type MeterProps = Omit<ProgressProps, "indeterminate" | "role" | "dataComponent">;

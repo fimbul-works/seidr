@@ -1,11 +1,6 @@
-import {
-  $,
-  type SeidrChild,
-  type SeidrElementProps,
-  type SeidrElementTagNameMap,
-  SeidrError,
-} from "@fimbul-works/seidr";
-import { DATA_COMPONENT_PAGINATION, DATA_PART_NEXT, DATA_PART_NEXT_WRAPPER } from "../constants.js";
+import type { SeidrChild, SeidrElementTagNameMap } from "@fimbul-works/seidr";
+import { DATA_PART_NEXT, DATA_PART_NEXT_WRAPPER } from "../constants.js";
+import { renderPaginationNavButton } from "./pagination-nav-button.js";
 import type { PaginationNextProps } from "./types.js";
 
 /**
@@ -15,48 +10,13 @@ export function PaginationNext<T extends keyof SeidrElementTagNameMap = "button"
   props: PaginationNextProps<T> = {} as PaginationNextProps<T>,
   children?: SeidrChild,
 ): HTMLLIElement {
-  const {
-    as = "button" as T,
-    instance: pg,
-    dataComponent = DATA_COMPONENT_PAGINATION,
-    dataPart = DATA_PART_NEXT,
-    onclick,
-    ...rest
-  } = props;
-
-  if (!pg) {
-    throw new SeidrError("PaginationNext requires an instance coordinator");
-  }
-
-  const handleClick = (e: MouseEvent) => {
-    (onclick as (ev: MouseEvent) => void)?.(e);
-    if (e.defaultPrevented) return;
-    pg.next();
-  };
-
-  const button = $(
-    as,
-    {
-      type: as === "button" ? "button" : undefined,
-      tabIndex: pg.isNextDisabled.as((d) => (d ? -1 : undefined)),
-      disabled: pg.isNextDisabled,
-      "aria-disabled": pg.isNextDisabled.as((d) => (d ? "true" : undefined)),
-      "aria-label": "Next Page",
-      dataDisabled: pg.isNextDisabled.as((d) => (d ? "" : undefined)),
-      dataComponent,
-      dataPart,
-      onclick: handleClick,
-      ...rest,
-    } as SeidrElementProps<T>,
-    children ?? "Next",
-  );
-
-  return $(
-    "li",
-    {
-      dataComponent,
-      dataPart: DATA_PART_NEXT_WRAPPER,
-    },
-    button,
-  );
+  return renderPaginationNavButton(props, children, {
+    defaultDataPart: DATA_PART_NEXT,
+    wrapperDataPart: DATA_PART_NEXT_WRAPPER,
+    defaultAriaLabel: "Next Page",
+    defaultLabel: "Next",
+    getIsDisabled: (pg) => pg.isNextDisabled,
+    onAction: (pg) => pg.next(),
+    errorMessage: "PaginationNext requires an instance coordinator",
+  });
 }

@@ -6,29 +6,35 @@ import {
 } from "../form-control/form-control-error-message.js";
 import type { UseCheckboxResult } from "./types.js";
 
-export type CheckboxErrorMessageProps<T extends keyof SeidrElementTagNameMap = "div"> =
-  FormControlErrorMessageProps<T> & {
-    instance?: UseCheckboxResult;
-  };
+export type CheckboxErrorMessageProps<T extends keyof SeidrElementTagNameMap = "div"> = Omit<
+  FormControlErrorMessageProps<T>,
+  "instance"
+> & {
+  /** Explicit checkbox instance providing reactive state. */
+  instance?: UseCheckboxResult;
+};
 
 /**
- * CheckboxErrorMessage standalone component.
+ * CheckboxErrorMessage component.
  */
 export function CheckboxErrorMessage<T extends keyof SeidrElementTagNameMap = "div">(
   props: CheckboxErrorMessageProps<T>,
   children?: SeidrChild,
 ): DerivedValue<SeidrElementTagNameMap[T] | null> {
-  const { instance: cb, ...rest } = props;
+  const { instance: cb, dataComponent = DATA_COMPONENT_CHECKBOX, ...rest } = props;
 
   if (!cb) {
     throw new SeidrError("CheckboxErrorMessage requires an instance coordinator");
   }
 
+  const { dataChecked, dataIndeterminate } = cb.dataset;
+
   return FormControlErrorMessage(
     {
       instance: cb.formControl,
-      ...cb.dataset,
-      dataComponent: DATA_COMPONENT_CHECKBOX,
+      dataChecked,
+      dataIndeterminate,
+      dataComponent,
       ...rest,
     } as FormControlErrorMessageProps<T>,
     children,

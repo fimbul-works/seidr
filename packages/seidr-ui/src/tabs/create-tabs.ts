@@ -1,9 +1,18 @@
+import type { SeidrChild, SeidrElementTagNameMap } from "@fimbul-works/seidr";
 import { TabsContent } from "./tabs-content.js";
 import { TabsIndicator } from "./tabs-indicator.js";
 import { TabsList } from "./tabs-list.js";
 import { TabsRoot } from "./tabs-root.js";
 import { TabsTrigger } from "./tabs-trigger.js";
-import type { TabsInstance, UseTabsOptions } from "./types.js";
+import type {
+  TabsContentProps,
+  TabsIndicatorProps,
+  TabsInstance,
+  TabsListProps,
+  TabsRootProps,
+  TabsTriggerProps,
+  UseTabsOptions,
+} from "./types.js";
 import { useTabs } from "./use-tabs.js";
 
 /**
@@ -14,10 +23,25 @@ export function createTabs(options: UseTabsOptions = {}): TabsInstance {
 
   return {
     ...instance,
-    Root: (props: any = {}, children?: any) => TabsRoot({ instance, ...props }, children),
-    List: (props: any = {}, children?: any) => TabsList({ instance, ...props }, children),
-    Trigger: (props: any, children?: any) => TabsTrigger({ instance, ...props }, children),
-    Content: (props: any, children?: any) => TabsContent({ instance, ...props }, children),
-    Indicator: (props: any = {}, children?: any) => TabsIndicator({ instance, ...props }, children),
+    Root: <T extends keyof SeidrElementTagNameMap = "div">(
+      props: Omit<TabsRootProps<T>, "instance"> = {} as Omit<TabsRootProps<T>, "instance">,
+      children?: SeidrChild,
+    ) => TabsRoot({ instance, ...props } as TabsRootProps<T>, children),
+    List: <T extends keyof SeidrElementTagNameMap = "div">(
+      props: Omit<TabsListProps<T>, "instance"> = {} as Omit<TabsListProps<T>, "instance">,
+      children?: SeidrChild,
+    ) => TabsList({ instance, ...props } as TabsListProps<T>, children),
+    Trigger: <T extends keyof SeidrElementTagNameMap = "button">(
+      props: Omit<TabsTriggerProps<T>, "instance">,
+      children?: SeidrChild,
+    ) => TabsTrigger({ instance, ...props } as TabsTriggerProps<T>, children),
+    Content: <T extends keyof SeidrElementTagNameMap = "div">(
+      props: Omit<TabsContentProps<T>, "instance">,
+      children?: SeidrChild,
+    ) => TabsContent({ instance, ...props } as TabsContentProps<T>, children),
+    Indicator: <T extends keyof SeidrElementTagNameMap = "div">(
+      props: Omit<TabsIndicatorProps<T>, "instance"> = {} as Omit<TabsIndicatorProps<T>, "instance">,
+      children?: SeidrChild,
+    ) => TabsIndicator({ instance, ...props } as TabsIndicatorProps<T>, children),
   };
 }

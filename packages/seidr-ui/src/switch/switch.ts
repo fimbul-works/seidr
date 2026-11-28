@@ -1,4 +1,5 @@
-import { createComponent, type SeidrChild } from "@fimbul-works/seidr";
+import { isUndef } from "@fimbul-works/hvat";
+import { createComponent, type ReactiveValue, type SeidrChild } from "@fimbul-works/seidr";
 import { createSwitch } from "./create-switch.js";
 import type { SwitchControlProps } from "./switch-control.js";
 import type { SwitchDescriptionProps } from "./switch-description.js";
@@ -11,7 +12,7 @@ import type { UseSwitchOptions } from "./types.js";
 
 export interface SwitchProps extends UseSwitchOptions {
   /** Optional class name for the root container. */
-  className?: string;
+  className?: ReactiveValue<string>;
 
   /** Accessible label text or element. */
   label?: SeidrChild;
@@ -26,25 +27,25 @@ export interface SwitchProps extends UseSwitchOptions {
   thumb?: SeidrChild;
 
   /** Props passed to Switch.Root. */
-  rootProps?: SwitchRootProps;
+  rootProps?: Omit<SwitchRootProps, "instance">;
 
   /** Props passed to Switch.Input. */
-  inputProps?: SwitchInputProps;
+  inputProps?: Omit<SwitchInputProps, "instance">;
 
   /** Props passed to Switch.Control. */
-  controlProps?: SwitchControlProps;
+  controlProps?: Omit<SwitchControlProps, "instance">;
 
   /** Props passed to Switch.Thumb. */
-  thumbProps?: SwitchThumbProps;
+  thumbProps?: Omit<SwitchThumbProps, "instance">;
 
   /** Props passed to Switch.Label. */
-  labelProps?: SwitchLabelProps;
+  labelProps?: Omit<SwitchLabelProps, "instance">;
 
   /** Props passed to Switch.Description. */
-  descriptionProps?: SwitchDescriptionProps;
+  descriptionProps?: Omit<SwitchDescriptionProps, "instance">;
 
   /** Props passed to Switch.ErrorMessage. */
-  errorMessageProps?: SwitchErrorMessageProps;
+  errorMessageProps?: Omit<SwitchErrorMessageProps, "instance">;
 }
 
 /**
@@ -70,11 +71,11 @@ export const Switch = createComponent((props: SwitchProps = {}) => {
 
   const sw = createSwitch(switchOptions);
 
-  return sw.Root({ className, ...rootProps } as SwitchRootProps, [
+  return sw.Root({ className, ...rootProps }, [
     sw.Input(inputProps),
     sw.Control(controlProps, sw.Thumb(thumbProps, thumb)),
-    label ? sw.Label(labelProps, label) : null,
-    description ? sw.Description(descriptionProps, description) : null,
-    errorMessage ? sw.ErrorMessage(errorMessageProps, errorMessage) : null,
+    !isUndef(label) ? sw.Label(labelProps, label) : null,
+    !isUndef(description) ? sw.Description(descriptionProps, description) : null,
+    !isUndef(errorMessage) ? sw.ErrorMessage(errorMessageProps, errorMessage) : null,
   ]);
 }, "Switch");

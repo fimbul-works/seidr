@@ -147,7 +147,119 @@ describeDualMode("FormControl", ({ getDocument, isSSR }) => {
     expect(spanLabel.hasAttribute("for")).toBe(false);
   });
 
+  it("should allow FormControl() with default empty props", () => {
+    const root = setup(() => FormControl());
+    const rootEl = root.querySelector("[data-component='FormControl'][data-part='Root']");
+    expect(rootEl).not.toBeNull();
+  });
+
+  it("should respect user-supplied id override on FormControlRoot", () => {
+    const root = setup(() => {
+      const form = createFormControl({ id: "base-form" });
+      return form.Root({ id: "custom-root-id" }, [form.Label({}, LABEL_TEXT), $input(form.fieldProps)]);
+    });
+
+    expect(root.querySelector("#custom-root-id")).not.toBeNull();
+    expect(root.querySelector("#base-form")).toBeNull();
+    expect(root.querySelector("label")?.id).toBe("base-form-label");
+  });
+
+  it("should support static forceMount: true on ErrorMessage without registering errorMessageId while valid", () => {
+    let capturedForm: ReturnType<typeof createFormControl> | undefined;
+    const root = setup(() => {
+      const form = createFormControl({
+        id: "static-force-mount",
+        validationState: "valid",
+      });
+      capturedForm = form;
+
+      return form.Root({}, [
+        form.Label({}, LABEL_TEXT),
+        $input({ ...form.fieldProps }),
+        form.ErrorMessage({ forceMount: true }, ERROR_TEXT),
+      ]);
+    });
+
+    const errorEl = Array.from(root.querySelectorAll("div")).find((el) => el.textContent === ERROR_TEXT);
+    expect(errorEl).toBeDefined();
+    expect(errorEl?.hasAttribute("hidden")).toBe(true);
+    expect(capturedForm?.errorMessageId()).toBeUndefined();
+    expect(root.querySelector("input")?.hasAttribute("aria-describedby")).toBe(false);
+  });
+
+  it("should allow dataComponent override on compound subcomponents", () => {
+    const root = setup(() => {
+      const form = createFormControl({
+        id: "custom-comp",
+        validationState: "invalid",
+      });
+
+      return form.Root({ dataComponent: "CustomControl" }, [
+        form.Label({ dataComponent: "CustomControl" }, LABEL_TEXT),
+        $input(form.fieldProps),
+        form.Description({ dataComponent: "CustomControl" }, DESC_TEXT),
+        form.ErrorMessage({ dataComponent: "CustomControl" }, ERROR_TEXT),
+      ]);
+    });
+
+    const parts = root.querySelectorAll("[data-component='CustomControl']");
+    expect(parts.length).toBe(4);
+  });
+
   if (!isSSR) {
+    it("should ignore circular registerField(form.fieldId) and preserve reactive id updates", () => {
+      const baseId = createValue("initial-id");
+      let capturedForm: ReturnType<typeof createFormControl> | undefined;
+
+      const root = setup(() => {
+        const form = createFormControl({ id: baseId });
+        capturedForm = form;
+        form.registerField(form.fieldId);
+
+        return form.Root({}, [form.Label({}, LABEL_TEXT), $input(form.fieldProps)]);
+      });
+
+      const input = root.querySelector("input")!;
+      expect(capturedForm?.fieldId()).toBe("initial-id-field");
+      expect(input.id).toBe("initial-id-field");
+
+      baseId("updated-id");
+      expect(capturedForm?.fieldId()).toBe("updated-id-field");
+      expect(input.id).toBe("updated-id-field");
+    });
+
+    it("should scope errorMessageId registration to invalid visibility even with forceMount", () => {
+      const validationState = createValue<ValidationState | undefined>(undefined);
+      let capturedForm: ReturnType<typeof createFormControl> | undefined;
+
+      const root = setup(() => {
+        const form = createFormControl({
+          id: "scoped-error-id",
+          validationState,
+        });
+        capturedForm = form;
+
+        return form.Root({}, [
+          form.Label({}, LABEL_TEXT),
+          $input(form.fieldProps),
+          form.ErrorMessage({ forceMount: true }, ERROR_TEXT),
+        ]);
+      });
+
+      const errorEl = Array.from(root.querySelectorAll("div")).find((el) => el.textContent === ERROR_TEXT)!;
+      expect(errorEl).toBeDefined();
+      expect(errorEl.hasAttribute("hidden")).toBe(true);
+      expect(capturedForm?.errorMessageId()).toBeUndefined();
+
+      validationState("invalid");
+      expect(errorEl.hasAttribute("hidden")).toBe(false);
+      expect(capturedForm?.errorMessageId()).toBe("scoped-error-id-error-message");
+
+      validationState("valid");
+      expect(errorEl.hasAttribute("hidden")).toBe(true);
+      expect(capturedForm?.errorMessageId()).toBeUndefined();
+    });
+
     it("should reactively update ARIA attributes and error visibility on validationState change", () => {
       const validationState = createValue<ValidationState | undefined>(undefined);
       const root = setup(() => {

@@ -1,4 +1,3 @@
-import { isFn } from "@fimbul-works/hvat";
 import {
   $,
   type SeidrChild,
@@ -7,7 +6,10 @@ import {
   SeidrError,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_FILE_FIELD, DATA_PART_TRIGGER } from "../constants.js";
+import { composeEventHandlers } from "../utils/events.js";
+import { toARIABool } from "../utils/reactive.js";
 import type { FileFieldTriggerProps } from "./types.js";
+import { resolveChildren } from "./util.js";
 
 /**
  * Button that explicitly triggers the native file selection dialog.
@@ -29,41 +31,33 @@ export function FileFieldTrigger<T extends keyof SeidrElementTagNameMap = "butto
     throw new SeidrError("FileFieldTrigger requires an instance coordinator");
   }
 
-  const handleClick = (e: MouseEvent) => {
-    if (isFn(userOnClick)) {
-      Reflect.apply(userOnClick, e.currentTarget, [e]);
-    }
-    if (e.defaultPrevented) return;
+  const handleClick = composeEventHandlers(
+    userOnClick,
+    (e: MouseEvent) => {
+      const dropzone = instance.dropzoneRef();
+      if (dropzone?.contains(e.currentTarget as Node)) {
+        e.stopPropagation();
+      }
 
-    const dropzone = instance.dropzoneRef();
-    if (dropzone && dropzone.contains(e.currentTarget as Node)) {
-      e.stopPropagation();
-    }
+      instance.openFilePicker();
+    },
+    { checkDefaultPrevented: true },
+  );
 
-    instance.openFilePicker();
-  };
-
-  const resolvedChildren: (SeidrChild | undefined)[] = [];
-  if (children) {
-    if (Array.isArray(children)) resolvedChildren.push(...children);
-    else resolvedChildren.push(children);
-  }
-  if (propsChildren) {
-    if (Array.isArray(propsChildren)) resolvedChildren.push(...propsChildren);
-    else resolvedChildren.push(propsChildren);
-  }
+  const isButton = as === "button";
 
   return $(
     as,
     {
-      type: "button",
-      disabled: instance.isDisabled,
+      ...(isButton
+        ? { type: "button", disabled: instance.isDisabled }
+        : { role: "button", ariaDisabled: toARIABool(instance.isDisabled) }),
       ...instance.formControl.dataset,
       dataComponent,
       dataPart: DATA_PART_TRIGGER,
       onclick: handleClick,
       ...rest,
     } as SeidrElementProps<T>,
-    resolvedChildren,
+    resolveChildren(children, propsChildren),
   );
 }

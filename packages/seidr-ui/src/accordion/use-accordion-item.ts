@@ -1,6 +1,8 @@
-import { createValue, type DerivedValue, isValue, type ObservableValue } from "@fimbul-works/seidr";
+import { type CleanupFunction, createValue, type ReactiveValue } from "@fimbul-works/seidr";
 import { useCollapsible } from "../collapsible/use-collapsible.js";
-import type { AccordionDataSet, AccordionItemInstance, AccordionItemOptions, UseAccordionResult } from "./types.js";
+import { createDisclosureDataSet } from "../utils/dataset.js";
+import { mapReactive } from "../utils/reactive.js";
+import type { AccordionItemInstance, AccordionItemOptions, UseAccordionResult } from "./types.js";
 
 /**
  * Creates an item-level coordinator for an accordion panel.
@@ -9,28 +11,33 @@ export function useAccordionItem(accordion: UseAccordionResult, options: Accordi
   const { value, disabled, forceMount, id: customId } = options;
 
   const id = customId ?? `${accordion.id}-item-${value}`;
-  const triggerId = createValue<string>(`${id}-trigger`);
-  const contentId = createValue<string>(`${id}-content`);
+  const defaultTriggerId = `${id}-trigger`;
+  const triggerId = createValue<string>(defaultTriggerId, { hydrate: false });
 
-  const isOpen: DerivedValue<boolean> = accordion.isOpen(value);
-  const isDisabled: ObservableValue<boolean> = isValue(disabled) ? disabled.as((d) => !!d) : createValue(!!disabled);
-
-  const dataset: AccordionDataSet = {
-    dataExpanded: isOpen.as((v) => (v ? "" : undefined)),
-    dataClosed: isOpen.as((v) => (!v ? "" : undefined)),
-    dataDisabled: isDisabled.as((v) => (v ? "" : undefined)),
+  const registerTriggerId = (newId: string): CleanupFunction => {
+    triggerId(newId);
+    return () => {
+      triggerId(defaultTriggerId);
+    };
   };
+
+  const isOpen = accordion.isOpen(value);
+  const isDisabled: ReactiveValue<boolean> = disabled === undefined ? false : mapReactive(disabled, Boolean);
+
+  const dataset = createDisclosureDataSet(isOpen, isDisabled);
 
   const collapsibleInstance = useCollapsible({
     open: isOpen,
     disabled: isDisabled,
     forceMount,
     id,
-  });
-
-  // Ensure contentId matches collapsibleInstance's contentId
-  collapsibleInstance.contentId.bind((newContentId: string) => {
-    contentId(newContentId);
+    onOpenChange: (open) => {
+      if (open) {
+        accordion.expand(value);
+      } else {
+        accordion.collapse(value);
+      }
+    },
   });
 
   const toggle = () => {
@@ -42,7 +49,8 @@ export function useAccordionItem(accordion: UseAccordionResult, options: Accordi
     isOpen,
     isDisabled,
     triggerId,
-    contentId,
+    registerTriggerId,
+    contentId: collapsibleInstance.contentId,
     dataset,
     collapsibleInstance,
     toggle,

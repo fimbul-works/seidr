@@ -1,12 +1,4 @@
-import type {
-  DerivedValue,
-  ObservableValue,
-  ReactiveValue,
-  Ref,
-  SeidrChild,
-  SeidrElementProps,
-  SeidrElementTagNameMap,
-} from "@fimbul-works/seidr";
+import type { ReactiveValue, Ref, SeidrChild, SeidrElementProps, SeidrElementTagNameMap } from "@fimbul-works/seidr";
 
 export type PaginationToken =
   | {
@@ -76,10 +68,10 @@ export interface UsePaginationOptions {
 
 export interface UsePaginationResult {
   /** Current active page number (1-indexed). */
-  page: ObservableValue<number>;
+  page: ReactiveValue<number>;
 
   /** Total number of pages. */
-  count: ObservableValue<number>;
+  count: ReactiveValue<number>;
 
   /** Sets the active page number (guarded and clamped between 1 and count). */
   setPage: (page: number) => void;
@@ -91,16 +83,16 @@ export interface UsePaginationResult {
   next: () => void;
 
   /** Whether the previous button is disabled (page === 1 or pagination disabled). */
-  isPreviousDisabled: DerivedValue<boolean>;
+  isPreviousDisabled: ReactiveValue<boolean>;
 
   /** Whether the next button is disabled (page === count or pagination disabled). */
-  isNextDisabled: DerivedValue<boolean>;
+  isNextDisabled: ReactiveValue<boolean>;
 
   /** Whether the entire pagination is disabled. */
-  isDisabled: ObservableValue<boolean>;
+  isDisabled: ReactiveValue<boolean>;
 
   /** Reactive list of pagination tokens (pages and ellipses). */
-  tokens: DerivedValue<PaginationToken[]>;
+  tokens: ReactiveValue<PaginationToken[]>;
 
   /** Ref to the root container. */
   rootRef: Ref<HTMLElement>;
@@ -206,51 +198,54 @@ export interface PaginationItemsProps {
   instance?: UsePaginationResult;
 
   /** Props passed to individual page item buttons. */
-  itemProps?: Record<string, any>;
+  itemProps?: Partial<Omit<PaginationItemProps, "instance" | "page">>;
 
   /** Props passed to ellipsis elements. */
-  ellipsisProps?: Record<string, any>;
+  ellipsisProps?: Partial<Omit<PaginationEllipsisProps, "instance">>;
+
+  /** Custom ellipsis content. @default "…" */
+  ellipsisContent?: SeidrChild;
 }
 
 export interface PaginationInstance extends UsePaginationResult {
   /** Root `<nav>` container element. */
   Root: <T extends keyof SeidrElementTagNameMap = "nav">(
-    props?: PaginationRootProps<T>,
+    props?: Omit<PaginationRootProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   /** `<ul>` list container element. */
   List: <T extends keyof SeidrElementTagNameMap = "ul">(
-    props?: PaginationListProps<T>,
+    props?: Omit<PaginationListProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   /** Page item element: `<li><button ...>page</button></li>`. */
   Item: <T extends keyof SeidrElementTagNameMap = "button">(
-    props: PaginationItemProps<T>,
+    props: Omit<PaginationItemProps<T>, "instance">,
     children?: SeidrChild,
   ) => HTMLLIElement;
 
   /** Ellipsis element: `<li><span ...>…</span></li>`. */
   Ellipsis: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: PaginationEllipsisProps<T>,
+    props?: Omit<PaginationEllipsisProps<T>, "instance">,
     children?: SeidrChild,
   ) => HTMLLIElement;
 
   /** Previous page button: `<li><button ...>Previous</button></li>`. */
   Previous: <T extends keyof SeidrElementTagNameMap = "button">(
-    props?: PaginationPreviousProps<T>,
+    props?: Omit<PaginationPreviousProps<T>, "instance">,
     children?: SeidrChild,
   ) => HTMLLIElement;
 
   /** Next page button: `<li><button ...>Next</button></li>`. */
   Next: <T extends keyof SeidrElementTagNameMap = "button">(
-    props?: PaginationNextProps<T>,
+    props?: Omit<PaginationNextProps<T>, "instance">,
     children?: SeidrChild,
   ) => HTMLLIElement;
 
   /** Automatically renders the calculated page items and ellipses. */
-  Items: (props?: PaginationItemsProps) => DerivedValue<SeidrChild[]>;
+  Items: (props?: Omit<PaginationItemsProps, "instance">) => SeidrChild;
 }
 
 export interface PaginationProps<T extends keyof SeidrElementTagNameMap = "nav"> extends UsePaginationOptions {
@@ -273,23 +268,20 @@ export interface PaginationProps<T extends keyof SeidrElementTagNameMap = "nav">
   ellipsisContent?: SeidrChild;
 
   /** Props passed to Pagination.Root. */
-  rootProps?: Record<string, any>;
+  rootProps?: Partial<Omit<PaginationRootProps<T>, "instance">>;
 
   /** Props passed to Pagination.List. */
-  listProps?: Record<string, any>;
+  listProps?: Partial<Omit<PaginationListProps, "instance">>;
 
   /** Props passed to page items. */
-  itemProps?: Record<string, any>;
+  itemProps?: Partial<Omit<PaginationItemProps, "instance" | "page">>;
 
   /** Props passed to ellipsis items. */
-  ellipsisProps?: Record<string, any>;
+  ellipsisProps?: Partial<Omit<PaginationEllipsisProps, "instance">>;
 
   /** Props passed to previous button. */
-  previousProps?: Record<string, any>;
+  previousProps?: Partial<Omit<PaginationPreviousProps, "instance">>;
 
   /** Props passed to next button. */
-  nextProps?: Record<string, any>;
-
-  /** Custom children to render inside root. If provided, replaces default composition. */
-  children?: SeidrChild;
+  nextProps?: Partial<Omit<PaginationNextProps, "instance">>;
 }

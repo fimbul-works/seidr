@@ -102,7 +102,7 @@ export const TextFieldShowcase = createComponent(() => {
     ]),
     $p(
       { className: "card-desc" },
-      "An accessible text field component supporting single-line inputs and auto-resizing multi-line textareas, with automatic ARIA wiring, reactive validation states, form reset integration, and three-tier state management.",
+      "An accessible text field component supporting single-line inputs and auto-resizing multi-line textareas, with automatic ARIA wiring, reactive validation states, form reset integration, and two-tier state management.",
     ),
 
     // Live Preview
@@ -274,24 +274,14 @@ export const TextFieldShowcase = createComponent(() => {
       $h3({ className: "text-field-docs-title" }, "How TextField Works (Architecture & Patterns)"),
       $ul({ className: "text-field-docs-list" }, [
         $li({}, [
-          $strong({}, "Three-Tier API: "),
+          $strong({}, "Two-Tier API: "),
           "Use ",
           $code({}, "TextField(props)"),
-          " (Tier 1) for standard stacked fields; ",
+          " (Tier 1) for standard stacked fields, or ",
           $code({}, "createTextField(options)"),
           " (Tier 2) when sculpting custom DOM layouts with pre-bound ",
           $code({}, "Root / Label / Input / TextArea / Description / ErrorMessage"),
-          " factories; or ",
-          $code({}, "useTextField(options)"),
-          " (Tier 3) for fully headless markup using ",
-          $code({}, "fieldProps"),
-          ", ",
-          $code({}, "dataset"),
-          ", ",
-          $code({}, "inputRef"),
-          ", and ",
-          $code({}, "onInput"),
-          ".",
+          " factories.",
         ]),
         $li({}, [
           $strong({}, "Controlled vs. Uncontrolled State: "),
@@ -319,8 +309,8 @@ export const TextFieldShowcase = createComponent(() => {
           $code({}, "field.TextArea({ value })"),
           " for direct two-way input binding. Notice ",
           $code({}, "field.value"),
-          " is always a read-only ",
-          $code({}, "DerivedValue<string>"),
+          " is exposed as a read-only ",
+          $code({}, "ObservableValue<string>"),
           ".",
         ]),
         $li({}, [
@@ -374,7 +364,7 @@ export const TextFieldShowcase = createComponent(() => {
       language: "typescript",
       code: `import { createComponent, createValue, mergeValues } from "@fimbul-works/seidr";
 import { $button, $form } from "@fimbul-works/seidr/html";
-import { TextField, createTextField, useTextField } from "@fimbul-works/seidr-ui";
+import { TextField, createTextField } from "@fimbul-works/seidr-ui";
 
 // 1. Tier 1: Unified All-in-One Component (Controlled)
 const email = createValue("");
@@ -431,11 +421,7 @@ export const LoginForm = createComponent(() => {
     ]),
     $button({ type: "submit", disabled: isSubmitDisabled }, "Sign In"),
   ]);
-}, "LoginForm");
-
-// 5. Tier 3: Headless Hook (Full Markup Control)
-const headless = useTextField({ id: "search", defaultValue: "" });
-// Spread headless.fieldProps and bind oninput: headless.onInput on any <input>`,
+}, "LoginForm");`,
     }),
   ]);
 }, "TextFieldShowcase");

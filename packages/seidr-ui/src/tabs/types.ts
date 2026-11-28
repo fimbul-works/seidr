@@ -1,6 +1,5 @@
 import type {
   CleanupFunction,
-  DerivedValue,
   ObservableValue,
   ReactiveValue,
   SeidrChild,
@@ -8,13 +7,14 @@ import type {
   SeidrElementTagNameMap,
   Value,
 } from "@fimbul-works/seidr";
+import type { DataAttrValue } from "../utils/dataset.js";
 
 export type TabsOrientation = "horizontal" | "vertical";
 export type TabsActivationMode = "automatic" | "manual";
 
 export interface TabsDataSet {
-  dataOrientation: TabsOrientation;
-  dataDisabled?: "";
+  dataOrientation: ReactiveValue<TabsOrientation>;
+  dataDisabled?: DataAttrValue;
 }
 
 export interface UseTabsOptions {
@@ -34,7 +34,7 @@ export interface UseTabsOptions {
    * The orientation of the tabs.
    * @default "horizontal"
    */
-  orientation?: TabsOrientation;
+  orientation?: ReactiveValue<TabsOrientation>;
 
   /**
    * Whether tabs are activated automatically on arrow focus or manually via Enter/Space.
@@ -56,8 +56,8 @@ export interface UseTabsResult {
   /** Root unique ID. */
   id: string;
 
-  /** Read-only derived observable of the currently active tab value. */
-  value: DerivedValue<string>;
+  /** Current active tab value (reactive or static). */
+  value: ReactiveValue<string>;
 
   /** Reads the active tab value synchronously. */
   selectedValue: () => string;
@@ -66,19 +66,19 @@ export interface UseTabsResult {
   setSelectedValue: (value: string) => void;
 
   /** The orientation of the tabs. */
-  orientation: TabsOrientation;
+  orientation: ReactiveValue<TabsOrientation>;
 
   /** The activation mode of the tabs. */
   activationMode: TabsActivationMode;
 
   /** Whether the tabs are disabled. */
-  isDisabled: DerivedValue<boolean>;
+  isDisabled: ReactiveValue<boolean>;
 
   /** Whether keyboard arrow navigation wraps. */
   shouldFocusWrap: boolean;
 
   /** Checks if a specific tab is active. */
-  isSelected: (key: string) => DerivedValue<boolean>;
+  isSelected: (key: string) => ReactiveValue<boolean>;
 
   /** Focused tab key for roving tabindex tracking. */
   focusedKey: Value<string>;
@@ -89,8 +89,22 @@ export interface UseTabsResult {
   /** Generates a deterministic content panel ID. */
   generateContentId: (key: string) => string;
 
+  /** Returns the reactive trigger ID for a tab key (reflecting custom overrides). */
+  getTriggerId: (key: string) => ObservableValue<string>;
+
+  /** Returns the reactive content panel ID for a tab key (reflecting custom overrides). */
+  getContentId: (key: string) => ObservableValue<string>;
+
+  /** Registers a custom content panel ID for cross-part ARIA linking. */
+  registerContentId: (key: string, customId?: ReactiveValue<string>) => CleanupFunction;
+
   /** Registers a trigger element for keyboard navigation and roving tabindex. */
-  registerTrigger: (key: string, el: HTMLElement, disabledProp?: boolean | ObservableValue<boolean>) => CleanupFunction;
+  registerTrigger: (
+    key: string,
+    el: HTMLElement,
+    disabledProp?: ReactiveValue<boolean>,
+    customId?: ReactiveValue<string>,
+  ) => CleanupFunction;
 
   /** Currently selected tab DOM element (used by indicator). */
   selectedTabElement: Value<HTMLElement | null>;
@@ -105,40 +119,54 @@ export interface UseTabsResult {
 export type TabsRootProps<T extends keyof SeidrElementTagNameMap = "div"> = SeidrElementProps<T> & {
   as?: T;
   instance?: UseTabsResult;
+  dataComponent?: string;
+  dataPart?: string;
 };
 
 export type TabsListProps<T extends keyof SeidrElementTagNameMap = "div"> = SeidrElementProps<T> & {
   as?: T;
   instance?: UseTabsResult;
+  dataComponent?: string;
+  dataPart?: string;
 };
 
-export type TabsTriggerProps<T extends keyof SeidrElementTagNameMap = "button"> = SeidrElementProps<T> & {
+export type TabsTriggerProps<T extends keyof SeidrElementTagNameMap = "button"> = Omit<
+  SeidrElementProps<T>,
+  "disabled" | "type" | "value" | "tabIndex"
+> & {
   as?: T;
   value: string;
-  disabled?: boolean | ObservableValue<boolean>;
+  disabled?: ReactiveValue<boolean>;
   instance?: UseTabsResult;
+  tabIndex?: ReactiveValue<number>;
   /**
    * The type attribute when rendered as a button or input.
    * @default "button"
    */
   type?: ReactiveValue<string>;
+  dataComponent?: string;
+  dataPart?: string;
 };
 
 export type TabsContentProps<T extends keyof SeidrElementTagNameMap = "div"> = Omit<
   SeidrElementProps<T>,
-  "forceMount"
+  "forceMount" | "tabIndex"
 > & {
   as?: T;
   value: string;
   /** Force mounting the content in DOM regardless of selection (e.g. for CSS transitions). */
-  forceMount?: ObservableValue<boolean>;
+  forceMount?: ReactiveValue<boolean>;
   tabIndex?: ReactiveValue<number>;
   instance?: UseTabsResult;
+  dataComponent?: string;
+  dataPart?: string;
 };
 
 export type TabsIndicatorProps<T extends keyof SeidrElementTagNameMap = "div"> = SeidrElementProps<T> & {
   as?: T;
   instance?: UseTabsResult;
+  dataComponent?: string;
+  dataPart?: string;
 };
 
 export interface TabsInstance extends UseTabsResult {
@@ -164,7 +192,7 @@ export interface TabsInstance extends UseTabsResult {
   Content: <T extends keyof SeidrElementTagNameMap = "div">(
     props: Omit<TabsContentProps<T>, "instance">,
     children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T] | ObservableValue<SeidrElementTagNameMap[T] | null>;
+  ) => SeidrElementTagNameMap[T] | null | ObservableValue<SeidrElementTagNameMap[T] | null>;
 
   /** Pre-bound Tabs.Indicator visual active indicator (role="presentation"). */
   Indicator: <T extends keyof SeidrElementTagNameMap = "div">(
@@ -178,19 +206,19 @@ export interface TabsItemDescriptor {
   value: string;
 
   /** Content rendered inside the trigger button. */
-  trigger: SeidrChild;
+  trigger: ReactiveValue<SeidrChild>;
 
   /** Content rendered inside the tab panel. */
-  content: SeidrChild;
+  content: ReactiveValue<SeidrChild>;
 
   /** Whether this specific tab is disabled. */
-  disabled?: boolean;
+  disabled?: ReactiveValue<boolean>;
 
   /** Props passed to Tabs.Trigger. */
-  triggerProps?: Partial<TabsTriggerProps<any>>;
+  triggerProps?: Partial<Omit<TabsTriggerProps, "instance" | "value">>;
 
   /** Props passed to Tabs.Content. */
-  contentProps?: Partial<TabsContentProps<any>>;
+  contentProps?: Partial<Omit<TabsContentProps, "instance" | "value">>;
 }
 
 export interface TabsProps<TRoot extends keyof SeidrElementTagNameMap = "div"> extends UseTabsOptions {
@@ -198,16 +226,16 @@ export interface TabsProps<TRoot extends keyof SeidrElementTagNameMap = "div"> e
   as?: TRoot;
 
   /** Declarative tab item definitions. */
-  items?: TabsItemDescriptor[];
+  items?: ReactiveValue<TabsItemDescriptor[]>;
 
   /** Props passed to the Root element. */
-  rootProps?: Partial<TabsRootProps<TRoot>>;
+  rootProps?: Partial<Omit<TabsRootProps<TRoot>, "instance">>;
 
   /** Props passed to the List element. */
-  listProps?: Partial<TabsListProps<any>>;
+  listProps?: Partial<Omit<TabsListProps, "instance">>;
 
   /** Whether to render an active Tabs.Indicator pill. */
-  indicator?: boolean | Partial<TabsIndicatorProps<any>>;
+  indicator?: boolean | Partial<Omit<TabsIndicatorProps, "instance">>;
 
   /** Children passed to the Root element (for compound composition). */
   children?: SeidrChild;

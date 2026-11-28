@@ -5,7 +5,7 @@ import type { MeterInstance, MeterProps, UseMeterOptions } from "./types.js";
 
 /**
  * Creates a headless coordinator for a Meter gauge (Tier 2).
- * Configured with role="meter" and dataComponent="meter".
+ * Configured with role="meter" and dataComponent="Meter".
  */
 export function createMeter(options: UseMeterOptions = {}): MeterInstance {
   return createProgress({ ...options, role: "meter", dataComponent: DATA_COMPONENT_METER });
@@ -13,7 +13,7 @@ export function createMeter(options: UseMeterOptions = {}): MeterInstance {
 
 /**
  * Unified all-in-one Meter component (Tier 1).
- * Renders an accessible gauge (role="meter", dataComponent="meter") with label, value label, track, and fill.
+ * Renders an accessible gauge (role="meter", dataComponent="Meter") with label, value label, track, and fill.
  */
 export const Meter = createComponent((props: MeterProps = {}) => {
   return Progress({ ...props, role: "meter", dataComponent: DATA_COMPONENT_METER });

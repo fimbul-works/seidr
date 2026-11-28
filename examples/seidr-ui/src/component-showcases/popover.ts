@@ -76,7 +76,7 @@ export const PopoverShowcase = createComponent(() => {
                 },
                 [
                   $div({ className: "popover-form-row" }, [
-                    $label({ for: "canvas-width" }, "Width"),
+                    $label({ htmlFor: "canvas-width" }, "Width"),
                     $input({
                       id: "canvas-width",
                       className: "popover-input",
@@ -85,7 +85,7 @@ export const PopoverShowcase = createComponent(() => {
                     }),
                   ]),
                   $div({ className: "popover-form-row" }, [
-                    $label({ for: "canvas-height" }, "Height"),
+                    $label({ htmlFor: "canvas-height" }, "Height"),
                     $input({
                       id: "canvas-height",
                       className: "popover-input",

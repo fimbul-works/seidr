@@ -1,16 +1,16 @@
 import {
   $,
   inClient,
-  isValue,
+  isObservable,
   onMounted,
-  onUnmounted,
-  type Ref,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
-  SeidrError,
+  unwrapValue,
 } from "@fimbul-works/seidr";
-import { DATA_COMPONENT_TEXT_FIELD, DATA_PART_TEXT_AREA } from "../constants.js";
-import { combineARIADescribedBy, combineARIALabelledBy, extractARIAProps } from "../utils/aria.js";
+import { DATA_PART_TEXT_AREA } from "../constants.js";
+import { composeEventHandlers } from "../utils/events.js";
+import { mapReactive } from "../utils/reactive.js";
+import { buildTextFieldControlProps } from "./text-field-control.js";
 import type { TextFieldTextAreaProps } from "./types.js";
 
 function adjustHeight(el: HTMLTextAreaElement): void {
@@ -34,124 +34,55 @@ function adjustHeight(el: HTMLTextAreaElement): void {
  * and submit-on-enter capabilities.
  */
 export function TextFieldTextArea<T extends keyof SeidrElementTagNameMap = "textarea">(
-  props: TextFieldTextAreaProps<T> = {},
+  props: TextFieldTextAreaProps<T> = {} as TextFieldTextAreaProps<T>,
 ): SeidrElementTagNameMap[T] {
-  const { as = "textarea" as T } = props;
-  const [aria, restProps] = extractARIAProps(props);
+  const { as = "textarea" as T, autoResize = false, submitOnEnter = false, onkeydown, ...restProps } = props;
 
-  const {
-    instance: tf,
-    id: customId,
-    name,
-    value,
-    required,
-    disabled,
-    readOnly,
-    readonly,
-    autoResize = false,
-    submitOnEnter = false,
-    ref: userRef,
-    oninput,
+  const { tf, effectiveValue, elementProps } = buildTextFieldControlProps<T, HTMLTextAreaElement>({
+    componentName: "TextFieldTextArea",
+    defaultDataPart: DATA_PART_TEXT_AREA,
+    getRef: (inst) => inst.textAreaRef,
+    props: restProps,
+  });
+
+  const handleKeyDown = composeEventHandlers<KeyboardEvent>(
     onkeydown,
-    dataComponent = DATA_COMPONENT_TEXT_FIELD,
-    dataPart = DATA_PART_TEXT_AREA,
-    ...rest
-  } = restProps;
+    (e) => {
+      if (unwrapValue(submitOnEnter) && e.key === "Enter" && !e.shiftKey) {
+        const el = e.currentTarget;
+        if (el instanceof HTMLTextAreaElement && el.form) {
+          el.form.requestSubmit();
+          e.preventDefault();
+        }
+      }
+    },
+    { checkDefaultPrevented: true },
+  );
 
-  if (!tf) {
-    throw new SeidrError("TextFieldTextArea requires an instance coordinator");
-  }
+  if (autoResize !== false) {
+    inClient(() => {
+      const resizeIfEnabled = () => {
+        if (!unwrapValue(autoResize)) return;
+        const el = tf.textAreaRef();
+        if (el) adjustHeight(el);
+      };
 
-  const effectiveId = customId ?? tf.formControl.fieldId;
-  onUnmounted(tf.formControl.registerField(effectiveId));
+      onMounted(resizeIfEnabled);
 
-  const effectiveARIALabelledBy = combineARIALabelledBy({
-    ariaLabelledBy: aria.ariaLabelledBy,
-    ariaLabel: aria.ariaLabel,
-    internalLabelId: tf.formControl.labelId,
-    fieldId: effectiveId,
-  });
-
-  const effectiveARIADescribedBy = combineARIADescribedBy({
-    ariaDescribedBy: aria.ariaDescribedBy,
-    internalDescribedBy: tf.formControl.ariaDescribedBy,
-  });
-
-  if (userRef) {
-    tf.textAreaRef.bind((el) => {
-      if (typeof userRef === "function") {
-        Reflect.apply(userRef, null, [el]);
+      if (isObservable<string>(effectiveValue)) {
+        effectiveValue.watch(resizeIfEnabled);
+      }
+      if (isObservable<boolean>(autoResize)) {
+        autoResize.watch(resizeIfEnabled);
       }
     });
   }
 
-  const handleInput = (e: Event) => {
-    tf.onInput(e);
-    if (
-      value !== undefined &&
-      value !== tf.value &&
-      isValue(value) &&
-      !value.isDerived &&
-      !tf.formControl.isDisabled() &&
-      !tf.formControl.isReadOnly()
-    ) {
-      const target = e.target as HTMLTextAreaElement | null;
-      if (target) {
-        (value as (val: string) => void)(target.value);
-      }
-    }
-    if (typeof oninput === "function" && oninput !== tf.onInput) {
-      Reflect.apply(oninput, e.currentTarget, [e]);
-    }
-  };
-
-  const handleKeyDown = (e: KeyboardEvent) => {
-    if (submitOnEnter && e.key === "Enter" && !e.shiftKey) {
-      const el = e.currentTarget;
-      if (el instanceof HTMLTextAreaElement && el.form) {
-        el.form.requestSubmit();
-        e.preventDefault();
-      }
-    }
-    if (typeof onkeydown === "function") {
-      Reflect.apply(onkeydown, e.currentTarget, [e]);
-    }
-  };
-
-  inClient(() => {
-    if (autoResize) {
-      onMounted(() => {
-        const el = tf.textAreaRef();
-        if (el) adjustHeight(el);
-      });
-
-      tf.value.watch(() => {
-        const el = tf.textAreaRef();
-        if (el) adjustHeight(el);
-      });
-    }
-  });
+  const ariaMultiLine = mapReactive(submitOnEnter, (submit) => (submit ? "false" : undefined));
 
   return $<T>(as, {
-    id: effectiveId,
-    name: name ?? tf.formControl.name,
-    value: value ?? tf.value,
-    required: required ?? tf.formControl.isRequired,
-    disabled: disabled ?? tf.formControl.isDisabled,
-    readOnly: readOnly ?? readonly ?? tf.formControl.isReadOnly,
-    ref: tf.textAreaRef as unknown as Ref<SeidrElementTagNameMap[T]>,
-    oninput: handleInput,
+    ...elementProps,
     onkeydown: handleKeyDown,
-    "aria-multiline": submitOnEnter ? "false" : undefined,
-    "aria-invalid": tf.formControl.isInvalid.as((inv) => (inv ? "true" : undefined)),
-    "aria-required": tf.formControl.isRequired.as((req) => (req ? "true" : undefined)),
-    "aria-disabled": tf.formControl.isDisabled.as((dis) => (dis ? "true" : undefined)),
-    "aria-readonly": tf.formControl.isReadOnly.as((ro) => (ro ? "true" : undefined)),
-    "aria-labelledby": effectiveARIALabelledBy,
-    "aria-describedby": effectiveARIADescribedBy,
-    dataComponent,
-    dataPart,
-    ...tf.dataset,
-    ...rest,
+    ariaMultiLine,
   } as SeidrElementProps<T>);
 }

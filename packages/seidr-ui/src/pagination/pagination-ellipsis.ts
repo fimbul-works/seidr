@@ -31,7 +31,7 @@ export function PaginationEllipsis<T extends keyof SeidrElementTagNameMap = "spa
   const content = $(
     as,
     {
-      "aria-hidden": "true",
+      ariaHidden: "true",
       dataComponent,
       dataPart,
       ...rest,

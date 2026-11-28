@@ -1,4 +1,3 @@
-import { isFn } from "@fimbul-works/hvat";
 import {
   $,
   type SeidrChild,
@@ -8,7 +7,10 @@ import {
   unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_FILE_FIELD, DATA_PART_ITEM_DELETE_TRIGGER } from "../constants.js";
+import { composeEventHandlers } from "../utils/events.js";
+import { toARIABool } from "../utils/reactive.js";
 import type { FileFieldItemDeleteTriggerProps } from "./types.js";
+import { resolveChildren } from "./util.js";
 
 /**
  * Button that removes an accepted file from the FileField list.
@@ -31,38 +33,34 @@ export function FileFieldItemDeleteTrigger<T extends keyof SeidrElementTagNameMa
     throw new SeidrError("FileFieldItemDeleteTrigger requires an instance coordinator");
   }
 
-  const handleClick = (e: MouseEvent) => {
-    if (isFn(userOnClick)) {
-      Reflect.apply(userOnClick, e.currentTarget, [e]);
-    }
-    if (e.defaultPrevented) return;
-
-    const targetFile = unwrapValue(file);
-    if (targetFile) {
-      instance.removeFile(targetFile);
-    }
-  };
-
-  const resolvedChildren: (SeidrChild | undefined)[] = [];
-  if (children) {
-    if (Array.isArray(children)) resolvedChildren.push(...children);
-    else resolvedChildren.push(children);
+  if (!file) {
+    throw new SeidrError("FileFieldItemDeleteTrigger requires a 'file' prop");
   }
-  if (propsChildren) {
-    if (Array.isArray(propsChildren)) resolvedChildren.push(...propsChildren);
-    else resolvedChildren.push(propsChildren);
-  }
+
+  const handleClick = composeEventHandlers(
+    userOnClick,
+    () => {
+      const targetFile = unwrapValue(file);
+      if (targetFile) {
+        instance.removeFile(targetFile);
+      }
+    },
+    { checkDefaultPrevented: true },
+  );
+
+  const isButton = as === "button";
 
   return $(
     as,
     {
-      type: "button",
-      disabled: instance.isDisabled,
+      ...(isButton
+        ? { type: "button", disabled: instance.isDisabled }
+        : { role: "button", ariaDisabled: toARIABool(instance.isDisabled) }),
       dataComponent,
       dataPart: DATA_PART_ITEM_DELETE_TRIGGER,
       onclick: handleClick,
       ...rest,
     } as SeidrElementProps<T>,
-    resolvedChildren,
+    resolveChildren(children, propsChildren),
   );
 }

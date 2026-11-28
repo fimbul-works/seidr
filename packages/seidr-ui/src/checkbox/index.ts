@@ -1,3 +1,10 @@
 export * from "./checkbox.js";
+export type { CheckboxControlOptions, CheckboxControlProps } from "./checkbox-control.js";
+export type { CheckboxDescriptionProps } from "./checkbox-description.js";
+export type { CheckboxErrorMessageProps } from "./checkbox-error-message.js";
+export type { CheckboxIndicatorOptions, CheckboxIndicatorProps } from "./checkbox-indicator.js";
+export type { CheckboxInputProps } from "./checkbox-input.js";
+export type { CheckboxLabelProps } from "./checkbox-label.js";
+export type { CheckboxRootOptions, CheckboxRootProps } from "./checkbox-root.js";
 export * from "./create-checkbox.js";
 export * from "./types.js";

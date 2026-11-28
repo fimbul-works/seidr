@@ -8,6 +8,7 @@ import {
   SeidrError,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_FORM_CONTROL, DATA_PART_LABEL } from "../constants.js";
+import { deriveId } from "../utils/reactive.js";
 import type { UseFormControlResult } from "./types.js";
 
 export interface FormControlLabelOptions<T extends keyof SeidrElementTagNameMap = "label"> {
@@ -26,6 +27,16 @@ export interface FormControlLabelOptions<T extends keyof SeidrElementTagNameMap 
    * The id of the form control that this label is associated with.
    */
   htmlFor?: ReactiveValue<string>;
+
+  /**
+   * Component identifier override for delegating components.
+   */
+  dataComponent?: string;
+
+  /**
+   * Part identifier override.
+   */
+  dataPart?: string;
 }
 
 export type FormControlLabelProps<T extends keyof SeidrElementTagNameMap = "label"> = FormControlLabelOptions<T> &
@@ -38,13 +49,21 @@ export function FormControlLabel<T extends keyof SeidrElementTagNameMap = "label
   props: FormControlLabelProps<T>,
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
-  const { as = "label" as T, instance: form, id: customId, htmlFor, ...rest } = props;
+  const {
+    as = "label" as T,
+    instance: form,
+    id: customId,
+    htmlFor,
+    dataComponent = DATA_COMPONENT_FORM_CONTROL,
+    dataPart = DATA_PART_LABEL,
+    ...rest
+  } = props;
 
   if (!form) {
     throw new SeidrError("FormControlLabel requires an instance coordinator");
   }
 
-  const id = customId ?? form.id.as((base) => `${base}-label`);
+  const id = customId ?? deriveId(form.id, "label");
   onUnmounted(form.registerLabel(id));
 
   const effectiveHtmlFor = as === "label" ? (htmlFor ?? form.fieldId) : undefined;
@@ -53,9 +72,9 @@ export function FormControlLabel<T extends keyof SeidrElementTagNameMap = "label
     as,
     {
       id,
-      htmlFor: effectiveHtmlFor,
-      dataComponent: DATA_COMPONENT_FORM_CONTROL,
-      dataPart: DATA_PART_LABEL,
+      ...(effectiveHtmlFor !== undefined ? { htmlFor: effectiveHtmlFor } : {}),
+      dataComponent,
+      dataPart,
       ...form.dataset,
       ...rest,
     } as SeidrElementProps<T>,

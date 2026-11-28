@@ -67,7 +67,7 @@ export const DialogShowcase = createComponent(() => {
                 [
                   $div({ style: "display: flex; flex-direction: column; gap: 0.25rem;" }, [
                     $label(
-                      { for: "dlg-username", style: "font-size: 0.8125rem; font-weight: 500; color: #94a3b8;" },
+                      { htmlFor: "dlg-username", style: "font-size: 0.8125rem; font-weight: 500; color: #94a3b8;" },
                       "Username",
                     ),
                     $input({
@@ -80,7 +80,7 @@ export const DialogShowcase = createComponent(() => {
                   ]),
                   $div({ style: "display: flex; flex-direction: column; gap: 0.25rem;" }, [
                     $label(
-                      { for: "dlg-email", style: "font-size: 0.8125rem; font-weight: 500; color: #94a3b8;" },
+                      { htmlFor: "dlg-email", style: "font-size: 0.8125rem; font-weight: 500; color: #94a3b8;" },
                       "Email Address",
                     ),
                     $input({

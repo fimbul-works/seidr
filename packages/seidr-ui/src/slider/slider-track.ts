@@ -1,13 +1,18 @@
-import { isFn } from "@fimbul-works/hvat";
 import {
   $,
+  composeRefs,
   createRef,
+  isRef,
+  mergeStyleProps,
+  onUnmounted,
+  type Ref,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_SLIDER, DATA_PART_TRACK } from "../constants.js";
+import { composeEventHandlers } from "../utils/events.js";
 import type { SliderTrackProps } from "./types.js";
 
 /**
@@ -17,41 +22,55 @@ export function SliderTrack<T extends keyof SeidrElementTagNameMap = "div">(
   props: SliderTrackProps<T> = {},
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
-  const { as = "div" as T, instance: slider, ref: userRef, onpointerdown: userOnPointerDown, ...rest } = props;
+  const {
+    as = "div" as T,
+    instance: slider,
+    ref: userRef,
+    style: userStyle,
+    onpointerdown: userOnPointerDown,
+    dataComponent = DATA_COMPONENT_SLIDER,
+    dataPart = DATA_PART_TRACK,
+    ...rest
+  } = props;
 
   if (!slider) {
     throw new SeidrError("SliderTrack requires an instance coordinator");
   }
 
-  const trackRef = createRef<SeidrElementTagNameMap[T]>();
-  trackRef.bind((el) => {
-    if (userRef && el) {
-      if (isFn(userRef)) {
-        Reflect.apply(userRef, null, [el]);
-      }
-    }
-    if (el) {
-      slider.registerTrack(el);
+  const trackRef: Ref<SeidrElementTagNameMap[T]> = createRef();
+  const unbind = trackRef.bind((el) => {
+    slider.registerTrack(typeof HTMLElement !== "undefined" && el instanceof HTMLElement ? el : null);
+  });
+
+  onUnmounted(() => {
+    unbind();
+    slider.registerTrack(null);
+    if (isRef(userRef)) {
+      userRef(null);
     }
   });
 
-  const handlePointerDown = (e: PointerEvent) => {
-    if (isFn(userOnPointerDown)) {
-      Reflect.apply(userOnPointerDown, e.currentTarget, [e]);
-    }
-    if (e.defaultPrevented) return;
-    slider.handleTrackPointerDown(e);
-  };
+  const effectiveRef = isRef(userRef)
+    ? composeRefs<SeidrElementTagNameMap[T]>(trackRef, userRef as Ref<SeidrElementTagNameMap[T]>)
+    : trackRef;
+
+  const handlePointerDown = composeEventHandlers(
+    userOnPointerDown,
+    (e: PointerEvent) => {
+      slider.handleTrackPointerDown(e);
+    },
+    { checkDefaultPrevented: true },
+  );
 
   return $(
-    as as T,
+    as,
     {
-      ref: trackRef,
+      ref: effectiveRef,
       onpointerdown: handlePointerDown,
-      dataOrientation: slider.orientation,
-      dataDisabled: slider.isDisabled.as((d) => (d ? "" : undefined)),
-      dataComponent: DATA_COMPONENT_SLIDER,
-      dataPart: DATA_PART_TRACK,
+      style: mergeStyleProps({ touchAction: "none" }, userStyle),
+      ...slider.dataset,
+      dataComponent,
+      dataPart,
       ...rest,
     } as SeidrElementProps<T>,
     children,

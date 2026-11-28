@@ -8,17 +8,19 @@ import type {
   SeidrElementTagNameMap,
   Value,
 } from "@fimbul-works/seidr";
-import type { FormControlDescriptionProps } from "../form-control/form-control-description.js";
-import type { FormControlErrorMessageProps } from "../form-control/form-control-error-message.js";
-import type { FormControlLabelProps } from "../form-control/form-control-label.js";
 import type { FormControlDataSet, UseFormControlOptions, UseFormControlResult } from "../form-control/types.js";
+import type { DataAttrValue } from "../utils/dataset.js";
 import type { SwitchControlProps } from "./switch-control.js";
+import type { SwitchDescriptionProps } from "./switch-description.js";
+import type { SwitchErrorMessageProps } from "./switch-error-message.js";
+import type { SwitchInputProps } from "./switch-input.js";
+import type { SwitchLabelProps } from "./switch-label.js";
 import type { SwitchRootProps } from "./switch-root.js";
 import type { SwitchThumbProps } from "./switch-thumb.js";
 
 export interface SwitchDataSet {
   /** Applied when the switch is checked. Empty string if true, undefined if false. */
-  dataChecked: ObservableValue<string | undefined>;
+  dataChecked: DataAttrValue;
 }
 
 export type SwitchCombinedDataSet = SwitchDataSet & FormControlDataSet;
@@ -45,7 +47,7 @@ export interface UseSwitchResult {
   id: DerivedValue<string>;
 
   /** The form submission value (defaults to "on"). */
-  value: DerivedValue<string>;
+  value: ReactiveValue<string>;
 
   /** Reactive boolean indicating whether the switch is checked. */
   checked: ObservableValue<boolean>;
@@ -87,40 +89,40 @@ export interface UseSwitchResult {
 export interface SwitchInstance extends UseSwitchResult {
   /** Pre-bound Switch.Root container. */
   Root: <T extends keyof SeidrElementTagNameMap = "div">(
-    props: SwitchRootProps<T>,
+    props?: Omit<SwitchRootProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   /** Pre-bound Switch.Input native hidden element. */
-  Input: (props?: SeidrElementProps<"input">) => HTMLInputElement;
+  Input: (props?: Omit<SwitchInputProps, "instance">) => HTMLInputElement;
 
   /** Pre-bound Switch.Control visual track element. */
   Control: <T extends keyof SeidrElementTagNameMap = "div">(
-    props: SwitchControlProps<T>,
+    props?: Omit<SwitchControlProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   /** Pre-bound Switch.Thumb sliding thumb element. */
   Thumb: <T extends keyof SeidrElementTagNameMap = "div">(
-    props: SwitchThumbProps<T>,
+    props?: Omit<SwitchThumbProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   /** Pre-bound Switch.Label element. */
   Label: <T extends keyof SeidrElementTagNameMap = "label">(
-    props: FormControlLabelProps<T>,
+    props?: Omit<SwitchLabelProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   /** Pre-bound Switch.Description element. */
   Description: <T extends keyof SeidrElementTagNameMap = "div">(
-    props: FormControlDescriptionProps<T>,
+    props?: Omit<SwitchDescriptionProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   /** Pre-bound Switch.ErrorMessage element. */
   ErrorMessage: <T extends keyof SeidrElementTagNameMap = "div">(
-    props: FormControlErrorMessageProps<T>,
+    props?: Omit<SwitchErrorMessageProps<T>, "instance">,
     children?: SeidrChild,
   ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
 }

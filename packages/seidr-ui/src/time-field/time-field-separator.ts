@@ -1,6 +1,13 @@
-import { $, type SeidrChild, type SeidrElementProps, type SeidrElementTagNameMap } from "@fimbul-works/seidr";
+import {
+  $,
+  type SeidrChild,
+  type SeidrElementProps,
+  type SeidrElementTagNameMap,
+  SeidrError,
+} from "@fimbul-works/seidr";
 import { DATA_COMPONENT_TIME_FIELD, DATA_PART_SEPARATOR } from "../constants.js";
 import type { TimeFieldSeparatorProps } from "./types.js";
+import { resolveChildren } from "./util.js";
 
 /**
  * Visual separator (e.g. ":") between time segments.
@@ -17,19 +24,11 @@ export function TimeFieldSeparator<T extends keyof SeidrElementTagNameMap = "spa
     ...rest
   } = props;
 
-  const resolvedChildren: (SeidrChild | undefined)[] = [];
-  if (children) {
-    if (Array.isArray(children)) resolvedChildren.push(...children);
-    else resolvedChildren.push(children);
-  }
-  if (propsChildren) {
-    if (Array.isArray(propsChildren)) resolvedChildren.push(...propsChildren);
-    else resolvedChildren.push(propsChildren);
+  if (!instance) {
+    throw new SeidrError("TimeFieldSeparator requires an instance coordinator");
   }
 
-  if (resolvedChildren.length === 0) {
-    resolvedChildren.push(":");
-  }
+  const resolvedChildren = resolveChildren(children, propsChildren);
 
   return $(
     as,
@@ -39,6 +38,6 @@ export function TimeFieldSeparator<T extends keyof SeidrElementTagNameMap = "spa
       dataPart: DATA_PART_SEPARATOR,
       ...rest,
     } as SeidrElementProps<T>,
-    resolvedChildren,
+    resolvedChildren === undefined ? ":" : resolvedChildren,
   );
 }

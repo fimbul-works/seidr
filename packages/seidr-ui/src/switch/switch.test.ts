@@ -1,4 +1,4 @@
-import { createComponent, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
+import { createComponent, createRef, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -310,6 +310,129 @@ describeDualMode("Switch", ({ getDocument, isSSR }) => {
 
     const isChecked = isSSR ? input.hasAttribute("checked") : input.checked;
     expect(isChecked).toBe(true);
+  });
+
+  it("should merge user ARIA props with FormControl ARIA props on SwitchInput", () => {
+    const root = setup(() =>
+      Switch({
+        id: "aria-sw",
+        label: "Dark Mode",
+        description: "Toggle color scheme",
+        inputProps: {
+          ariaLabel: "Custom switch label",
+          ariaLabelledBy: "external-sw-label",
+          ariaDescribedBy: "external-sw-desc",
+          ariaErrorMessage: "external-sw-err",
+        },
+      }),
+    );
+
+    const input = root.querySelector("input") as HTMLInputElement;
+    expect(input.getAttribute("aria-label")).toBe("Custom switch label");
+    expect(input.getAttribute("aria-labelledby")).toContain("external-sw-label");
+    expect(input.getAttribute("aria-labelledby")).toContain("aria-sw-label");
+    expect(input.getAttribute("aria-labelledby")).toContain("aria-sw-input");
+    expect(input.getAttribute("aria-describedby")).toContain("aria-sw-description");
+    expect(input.getAttribute("aria-describedby")).toContain("external-sw-desc");
+    expect(input.getAttribute("aria-errormessage")).toBe("external-sw-err");
+  });
+
+  it("should respect fieldId, custom Root/Input ids, and not leak hook options to DOM", () => {
+    const root = setup(() => {
+      const sw = createSwitch({ id: "base-sw", fieldId: "custom-sw-field" });
+      return sw.Root(
+        {
+          id: "override-sw-root",
+          fieldId: "leaked-sw-field",
+          defaultChecked: true,
+        },
+        [sw.Input(), sw.Control({}, sw.Thumb()), sw.Label({}, "Field ID switch")],
+      );
+    });
+
+    const group = root.querySelector("[role='group']") as HTMLElement;
+    const input = root.querySelector("input") as HTMLInputElement;
+    const label = root.querySelector("label") as HTMLLabelElement;
+
+    expect(group.id).toBe("override-sw-root");
+    expect(group.hasAttribute("fieldid")).toBe(false);
+    expect(group.hasAttribute("defaultchecked")).toBe(false);
+    expect(input.id).toBe("custom-sw-field");
+    expect(label.getAttribute("for")).toBe("custom-sw-field");
+  });
+
+  it("should forward user refs without clobbering internal refs and compose event handlers", () => {
+    const onControlClick = vi.fn();
+    const onInputFocus = vi.fn();
+    const onInputBlur = vi.fn();
+
+    let userInputRef!: ReturnType<typeof createRef<HTMLInputElement>>;
+    let userRootRef!: ReturnType<typeof createRef<HTMLDivElement>>;
+    let userControlRef!: ReturnType<typeof createRef<HTMLDivElement>>;
+    let userThumbRef!: ReturnType<typeof createRef<HTMLDivElement>>;
+    let swRef!: ReturnType<typeof createSwitch>;
+    const root = setup(() => {
+      userInputRef = createRef<HTMLInputElement>();
+      userRootRef = createRef<HTMLDivElement>();
+      userControlRef = createRef<HTMLDivElement>();
+      userThumbRef = createRef<HTMLDivElement>();
+      const sw = createSwitch({ id: "ref-sw" });
+      swRef = sw;
+      return sw.Root({ ref: userRootRef }, [
+        sw.Input({ ref: userInputRef, onfocus: onInputFocus, onblur: onInputBlur }),
+        sw.Control({ ref: userControlRef, onclick: onControlClick }, sw.Thumb({ ref: userThumbRef })),
+        sw.Label({}, "Ref switch"),
+      ]);
+    });
+
+    const group = root.querySelector("[role='group']") as HTMLDivElement;
+    const input = root.querySelector("input") as HTMLInputElement;
+    const control = root.querySelector("#ref-sw-control") as HTMLDivElement;
+    const thumb = root.querySelector("#ref-sw-thumb") as HTMLDivElement;
+
+    expect(userRootRef()).toBe(group);
+    expect(swRef.rootRef()).toBe(group);
+    expect(userInputRef()).toBe(input);
+    expect(swRef.inputRef()).toBe(input);
+    expect(userControlRef()).toBe(control);
+    expect(swRef.controlRef()).toBe(control);
+    expect(userThumbRef()).toBe(thumb);
+    expect(swRef.thumbRef()).toBe(thumb);
+
+    if (!isSSR) {
+      control.click();
+      expect(onControlClick).toHaveBeenCalledTimes(1);
+      expect(input.checked).toBe(true);
+      expect(input.getAttribute("aria-checked")).toBe("true");
+      expect(getDocument().activeElement).toBe(input);
+      expect(onInputFocus).toHaveBeenCalledTimes(1);
+      expect(swRef.isFocused()).toBe(true);
+
+      input.dispatchEvent(new FocusEvent("blur"));
+      expect(onInputBlur).toHaveBeenCalledTimes(1);
+      expect(swRef.isFocused()).toBe(false);
+    }
+  });
+
+  it("should support reactive className and falsy-but-defined labels in unified Switch", () => {
+    const root = setup(() => {
+      const cls = createValue("custom-sw-class");
+      return Switch({
+        id: "reactive-cls-sw",
+        className: cls,
+        label: 0,
+        description: "",
+      });
+    });
+
+    const group = root.querySelector("#reactive-cls-sw") as HTMLElement;
+    const label = root.querySelector("#reactive-cls-sw-label") as HTMLLabelElement;
+    const desc = root.querySelector("#reactive-cls-sw-description") as HTMLElement;
+
+    expect(group.className).toBe("custom-sw-class");
+    expect(label).not.toBeNull();
+    expect(label.textContent).toBe("0");
+    expect(desc).not.toBeNull();
   });
 
   it("should pass axe accessibility checks", async () => {

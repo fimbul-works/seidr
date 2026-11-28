@@ -1,6 +1,6 @@
-import { isFn } from "@fimbul-works/hvat";
-import { $, createRef, mergeStyleProps, type SeidrElementProps, SeidrError } from "@fimbul-works/seidr";
+import { $, isRef, mergeStyleProps, type SeidrElementProps, SeidrError } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_TIME_FIELD, DATA_PART_HIDDEN_INPUT, VISUALLY_HIDDEN_STYLES } from "../constants.js";
+import { composeEventHandlers } from "../utils/events.js";
 import type { TimeFieldHiddenInputProps } from "./types.js";
 import { parseTime } from "./util.js";
 
@@ -23,29 +23,20 @@ export function TimeFieldHiddenInput(
     throw new SeidrError("TimeFieldHiddenInput requires an instance coordinator");
   }
 
-  const internalRef = createRef<HTMLInputElement>();
+  const handleChange = composeEventHandlers(
+    userOnChange,
+    (e: Event) => {
+      if (instance.isDisabled() || instance.isReadOnly()) return;
 
-  internalRef.bind((el) => {
-    if (userRef && el && isFn(userRef)) {
-      Reflect.apply(userRef, null, [el]);
-    }
-  });
-
-  const handleChange = (e: Event) => {
-    if (isFn(userOnChange)) {
-      Reflect.apply(userOnChange, e.currentTarget, [e]);
-    }
-    if (e.defaultPrevented) return;
-
-    if (instance.isDisabled() || instance.isReadOnly()) return;
-
-    const target = e.currentTarget as HTMLInputElement;
-    const parsed = parseTime(target.value);
-    instance.setValue(parsed);
-  };
+      const target = e.currentTarget as HTMLInputElement;
+      const parsed = parseTime(target.value);
+      instance.setValue(parsed);
+    },
+    { checkDefaultPrevented: true },
+  );
 
   return $("input", {
-    ref: internalRef,
+    ...(isRef(userRef) ? { ref: userRef } : {}),
     type: "text",
     name: instance.formControl.name,
     value: instance.formattedValue,

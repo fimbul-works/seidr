@@ -69,7 +69,7 @@ export const ImageShowcase = createComponent(() => {
     ]),
     CodeBlock({
       language: "typescript",
-      code: `import { Image } from "@fimbul-works/seidr-ui";
+      code: `import { createImage, Image } from "@fimbul-works/seidr-ui";
 
 // Basic avatar with fallback
 Image({
@@ -79,10 +79,10 @@ Image({
   fallbackDelay: 300,
 });
 
-// Compound instance workflow (for custom markup)
+// Compound instance workflow (for custom markup, inside createComponent)
 const avatar = createImage({ src: avatarUrl });
-avatar.Root([
-  avatar.Fallback("CN"),
+avatar.Root({}, [
+  avatar.Fallback({}, "CN"),
   avatar.Img({ alt: "User portrait" }),
 ]);`,
     }),

@@ -1,4 +1,4 @@
-import { createComponent, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
+import { createComponent, createRef, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -276,5 +276,64 @@ describeDualMode("Pagination", ({ getDocument, isSSR }) => {
 
     itemButtons[3].click();
     expect(itemButtons[1].getAttribute("aria-current")).toBe("page");
+  });
+
+  it("preserves DOM nodes via keyed List across page changes", () => {
+    const root = setup(() => Pagination({ count: 7, defaultPage: 1 }));
+    if (isSSR) return;
+
+    const initialBtn1 = root.querySelector("[data-part='Item'][aria-label='Page 1']");
+    const initialBtn2 = root.querySelector("[data-part='Item'][aria-label='Page 2']");
+    const nextBtn = root.querySelector("[data-part='Next']") as HTMLButtonElement;
+
+    nextBtn.click();
+
+    const afterBtn1 = root.querySelector("[data-part='Item'][aria-label='Page 1']");
+    const afterBtn2 = root.querySelector("[data-part='Item'][aria-label='Page 2']");
+    expect(afterBtn1).toBe(initialBtn1);
+    expect(afterBtn2).toBe(initialBtn2);
+  });
+
+  it("handles DerivedValue controlled page without crashing and clamps when count shrinks", () => {
+    const basePage = createValue(4, { id: "pg-derived-base" });
+    const derivedPage = basePage.as((p) => p);
+    const countVal = createValue(6, { id: "pg-shrink-count" });
+    const onPageChange = vi.fn((next: number) => basePage(next));
+
+    const root = setup(() =>
+      Pagination({
+        count: countVal,
+        page: derivedPage,
+        onPageChange,
+      }),
+    );
+
+    if (isSSR) return;
+
+    const nextBtn = root.querySelector("[data-part='Next']") as HTMLButtonElement;
+    nextBtn.click();
+    expect(onPageChange).toHaveBeenCalledWith(5);
+    expect(basePage()).toBe(5);
+
+    countVal(3);
+    expect(onPageChange).toHaveBeenCalledWith(3);
+    expect(basePage()).toBe(3);
+  });
+
+  it("renders custom ellipsisContent and forwards user ref on Root", () => {
+    let userRef: ReturnType<typeof createRef<HTMLElement>> | undefined;
+    let instanceRootRef: ReturnType<typeof createPagination>["rootRef"] | undefined;
+
+    const root = setup(() => {
+      userRef = createRef<HTMLElement>();
+      const pg = createPagination({ count: 10, defaultPage: 1 });
+      instanceRootRef = pg.rootRef;
+      return pg.Root({ ref: userRef }, [pg.List({}, [pg.Previous(), pg.Items({ ellipsisContent: "..." }), pg.Next()])]);
+    });
+
+    const ellipsis = root.querySelector("[data-part='Ellipsis']");
+    expect(ellipsis?.textContent).toBe("...");
+    expect(userRef?.()).not.toBeNull();
+    expect(instanceRootRef?.()).toBe(userRef?.());
   });
 });

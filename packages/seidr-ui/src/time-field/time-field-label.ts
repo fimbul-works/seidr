@@ -1,12 +1,8 @@
-import {
-  $,
-  type SeidrChild,
-  type SeidrElementProps,
-  type SeidrElementTagNameMap,
-  SeidrError,
-} from "@fimbul-works/seidr";
-import { DATA_COMPONENT_TIME_FIELD, DATA_PART_LABEL, DATA_PART_LINK } from "../constants.js";
+import { type SeidrChild, type SeidrElementTagNameMap, SeidrError } from "@fimbul-works/seidr";
+import { DATA_COMPONENT_TIME_FIELD } from "../constants.js";
+import { FormControlLabel, type FormControlLabelProps } from "../form-control/form-control-label.js";
 import type { TimeFieldLabelProps } from "./types.js";
+import { resolveChildren } from "./util.js";
 
 /**
  * Accessible label element for the TimeField component.
@@ -19,8 +15,6 @@ export function TimeFieldLabel<T extends keyof SeidrElementTagNameMap = "label">
     as = "label" as T,
     instance,
     dataComponent = DATA_COMPONENT_TIME_FIELD,
-    for: userFor,
-    htmlFor: userHtmlFor,
     children: propsChildren,
     ...rest
   } = props;
@@ -29,25 +23,13 @@ export function TimeFieldLabel<T extends keyof SeidrElementTagNameMap = "label">
     throw new SeidrError("TimeFieldLabel requires an instance coordinator");
   }
 
-  const resolvedChildren: (SeidrChild | undefined)[] = [];
-  if (children) {
-    if (Array.isArray(children)) resolvedChildren.push(...children);
-    else resolvedChildren.push(children);
-  }
-  if (propsChildren) {
-    if (Array.isArray(propsChildren)) resolvedChildren.push(...propsChildren);
-    else resolvedChildren.push(propsChildren);
-  }
-
-  return $(
-    as,
+  return FormControlLabel<T>(
     {
-      for: userFor ?? userHtmlFor ?? instance.formControl.fieldId,
-      ...instance.formControl.dataset,
+      as,
+      instance: instance.formControl,
       dataComponent,
-      dataPart: DATA_PART_LABEL,
       ...rest,
-    } as SeidrElementProps<T>,
-    resolvedChildren,
+    } as FormControlLabelProps<T>,
+    resolveChildren(children, propsChildren),
   );
 }

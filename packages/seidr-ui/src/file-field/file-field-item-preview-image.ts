@@ -1,27 +1,43 @@
 import {
   $,
-  createComponent,
   createValue,
+  type DerivedValue,
   isClient,
-  isValue,
+  isObservable,
   onUnmounted,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
+  SeidrError,
+  Show,
   unwrapValue,
+  wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_FILE_FIELD, DATA_PART_ITEM_PREVIEW_IMAGE } from "../constants.js";
+import { mapReactive } from "../utils/reactive.js";
 import type { FileFieldItemPreviewImageProps } from "./types.js";
 
 /**
  * Thumbnail image preview for image files, managing URL.createObjectURL lifecycle cleanly with onUnmounted.
+ * Renders nothing (`null`) for non-image files.
  */
-export const FileFieldItemPreviewImage = createComponent(
-  (props: FileFieldItemPreviewImageProps = {} as FileFieldItemPreviewImageProps): SeidrElementTagNameMap["img"] => {
-    const { as = "img", file, alt: userAlt, instance, dataComponent = DATA_COMPONENT_FILE_FIELD, ...rest } = props;
+export function FileFieldItemPreviewImage(
+  props: FileFieldItemPreviewImageProps,
+): DerivedValue<SeidrElementTagNameMap["img"] | null> {
+  const { as = "img", file, alt: userAlt, instance, dataComponent = DATA_COMPONENT_FILE_FIELD, ...rest } = props;
 
-    const rawFile = unwrapValue(file);
-    const defaultAlt = rawFile?.name ?? "File preview";
-    const urlValue = createValue<string>("");
+  if (!instance) {
+    throw new SeidrError("FileFieldItemPreviewImage requires an instance coordinator");
+  }
+
+  if (!file) {
+    throw new SeidrError("FileFieldItemPreviewImage requires a 'file' prop");
+  }
+
+  const isImage = wrapValue(mapReactive<File, boolean>(file, (f) => Boolean(f?.type.startsWith("image/"))));
+  const defaultAlt = mapReactive<File, string>(file, (f) => f?.name ?? "File preview");
+
+  return Show(isImage, () => {
+    const urlValue = createValue<string>("", { hydrate: false });
 
     if (isClient()) {
       let activeUrl = "";
@@ -31,7 +47,7 @@ export const FileFieldItemPreviewImage = createComponent(
           URL.revokeObjectURL(activeUrl);
           activeUrl = "";
         }
-        if (f && f.type.startsWith("image/")) {
+        if (f?.type.startsWith("image/")) {
           activeUrl = URL.createObjectURL(f);
           urlValue(activeUrl);
         } else {
@@ -39,9 +55,9 @@ export const FileFieldItemPreviewImage = createComponent(
         }
       };
 
-      updateUrl(rawFile);
+      updateUrl(unwrapValue(file));
 
-      if (isValue<File>(file)) {
+      if (isObservable<File>(file)) {
         file.watch((f) => {
           updateUrl(f);
         });
@@ -62,6 +78,5 @@ export const FileFieldItemPreviewImage = createComponent(
       dataPart: DATA_PART_ITEM_PREVIEW_IMAGE,
       ...rest,
     } as SeidrElementProps<"img">);
-  },
-  "FileFieldItemPreviewImage",
-);
+  }) as DerivedValue<SeidrElementTagNameMap["img"] | null>;
+}

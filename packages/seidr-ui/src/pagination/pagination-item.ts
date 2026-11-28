@@ -4,8 +4,12 @@ import {
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
+  unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_PAGINATION, DATA_PART_ITEM, DATA_PART_ITEM_WRAPPER } from "../constants.js";
+import { extractARIAProp } from "../utils/aria.js";
+import { composeEventHandlers } from "../utils/events.js";
+import { mapReactive, toARIABool, toDataAttr } from "../utils/reactive.js";
 import type { PaginationItemProps } from "./types.js";
 
 /**
@@ -30,27 +34,33 @@ export function PaginationItem<T extends keyof SeidrElementTagNameMap = "button"
     throw new SeidrError("PaginationItem requires an instance coordinator");
   }
 
-  const isCurrent = pg.page.as((p) => p === page);
+  const [userAriaLabel, cleanRest] = extractARIAProp(rest, ["aria-label", "ariaLabel"]);
+  const isCurrent = mapReactive(pg.page, (p) => p === page);
 
-  const handleClick = (e: MouseEvent) => {
-    (onclick as (ev: MouseEvent) => void)?.(e);
-    if (e.defaultPrevented) return;
-    pg.setPage(page);
-  };
+  const handleClick = composeEventHandlers(
+    onclick,
+    () => {
+      if (!unwrapValue(pg.isDisabled)) {
+        pg.setPage(page);
+      }
+    },
+    { checkDefaultPrevented: true },
+  );
 
   const button = $(
     as,
     {
       type: as === "button" ? "button" : undefined,
-      "aria-current": isCurrent.as((cur) => (cur ? "page" : undefined)),
-      "aria-label": `Page ${page}`,
-      dataCurrent: isCurrent.as((cur) => (cur ? "" : undefined)),
-      disabled: pg.isDisabled,
-      dataDisabled: pg.isDisabled.as((d) => (d ? "" : undefined)),
+      ariaCurrent: mapReactive(isCurrent, (cur) => (cur ? "page" : undefined)),
+      ariaLabel: userAriaLabel ?? `Page ${page}`,
+      dataCurrent: toDataAttr(isCurrent),
+      disabled: as === "button" ? pg.isDisabled : undefined,
+      ariaDisabled: toARIABool(pg.isDisabled),
+      dataDisabled: toDataAttr(pg.isDisabled),
       dataComponent,
       dataPart,
       onclick: handleClick,
-      ...rest,
+      ...cleanRest,
     } as SeidrElementProps<T>,
     children ?? String(page),
   );

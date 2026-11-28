@@ -115,7 +115,7 @@ export const CheckboxShowcase = createComponent(() => {
         $div({ className: "checkbox-group-demo" }, [
           $div({ className: "checkbox-section-title" }, "3. Compound Elements & Validation"),
           termsCheckbox.Root({}, [
-            termsCheckbox.Input({}),
+            termsCheckbox.Input(),
             termsCheckbox.Control({}, [termsCheckbox.Indicator({}, "✓")]),
             $div({ className: "checkbox-content" }, [
               termsCheckbox.Label({}, "I agree to the Terms and Conditions"),
@@ -129,7 +129,7 @@ export const CheckboxShowcase = createComponent(() => {
 
     CodeBlock({
       language: "typescript",
-      code: `import { Checkbox } from "@fimbul-works/seidr-ui";
+      code: `import { Checkbox, createCheckbox } from "@fimbul-works/seidr-ui";
 
 // All-in-one unified component
 Checkbox({
@@ -147,11 +147,11 @@ const cb = createCheckbox({
   validationState: isAgreed.as(v => v ? "valid" : "invalid"),
 });
 
-cb.Root([
+cb.Root({}, [
   cb.Input(),
-  cb.Control([cb.Indicator("✓")]),
-  cb.Label("I agree to the Terms"),
-  cb.ErrorMessage("You must accept the terms before continuing."),
+  cb.Control({}, [cb.Indicator({}, "✓")]),
+  cb.Label({}, "I agree to the Terms"),
+  cb.ErrorMessage({}, "You must accept the terms before continuing."),
 ]);`,
     }),
   ]);

@@ -1,23 +1,7 @@
-import { type SeidrChild, type SeidrElementProps, type SeidrElementTagNameMap, SeidrError } from "@fimbul-works/seidr";
+import { type SeidrChild, type SeidrElementTagNameMap, SeidrError } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_NUMBER_FIELD, DATA_PART_DESCRIPTION } from "../constants.js";
 import { FormControlDescription, type FormControlDescriptionProps } from "../form-control/form-control-description.js";
-import type { UseNumberFieldResult } from "./types.js";
-
-export interface NumberFieldDescriptionOptions<T extends keyof SeidrElementTagNameMap = "div"> {
-  /**
-   * The HTML element tag name to render.
-   * @default "div"
-   */
-  as?: T;
-
-  /**
-   * Explicit number field coordinator instance providing reactive state.
-   */
-  instance?: UseNumberFieldResult;
-}
-
-export type NumberFieldDescriptionProps<T extends keyof SeidrElementTagNameMap = "div"> =
-  NumberFieldDescriptionOptions<T> & SeidrElementProps<T>;
+import type { NumberFieldDescriptionProps } from "./types.js";
 
 /**
  * NumberFieldDescription provides accessible hint text linked to the input via aria-describedby.

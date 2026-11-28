@@ -1,6 +1,15 @@
-import { createRef, createValue, unwrapValue, useId, wrapValue } from "@fimbul-works/seidr";
+import { createRef, createValue, isObservable, type ObservableValue, unwrapValue, useId } from "@fimbul-works/seidr";
 import { useFormControl } from "../form-control/use-form-control.js";
-import type { FileDetails, FileFieldIntlTranslations, UseFileFieldOptions, UseFileFieldResult } from "./types.js";
+import { useFormResetListener } from "../hooks/use-form-reset-listener.js";
+import { createControlledValue } from "../utils/controlled.js";
+import { combineReactive, deriveId, mapReactive } from "../utils/reactive.js";
+import type {
+  Accept,
+  FileFieldIntlTranslations,
+  FileRejection,
+  UseFileFieldOptions,
+  UseFileFieldResult,
+} from "./types.js";
 import { DEFAULT_FILE_FIELD_INTL, getFiles, parseAcceptedTypes } from "./util.js";
 
 /**
@@ -27,29 +36,53 @@ export function useFileField(options: UseFileFieldOptions = {}): UseFileFieldRes
     ...userTranslations,
   };
 
-  const formControl = useFormControl(formControlOptions);
-  const inputId = useId("FileField");
-
-  const multiple = wrapValue(userMultiple).as((m) => !!m);
-  const accept = wrapValue(userAccept).as((a) => parseAcceptedTypes(a));
-  const allowDragAndDrop = wrapValue(userAllowDragAndDrop).as((d) => !!d);
-  const minFileSize = wrapValue(userMinFileSize).as((s) => s ?? 0);
-  const maxFileSize = wrapValue(userMaxFileSize).as((s) => s ?? Number.POSITIVE_INFINITY);
-  const maxFiles = wrapValue(userMaxFiles as number | undefined).as((m) => {
-    if (m !== undefined) return m;
-    return multiple() ? Number.POSITIVE_INFINITY : 1;
+  const baseId = formControlOptions.id ?? useId("FileField");
+  const formControl = useFormControl({
+    ...formControlOptions,
+    id: baseId,
+    fieldId: formControlOptions.fieldId ?? deriveId(baseId, "input"),
   });
 
-  const acceptedFilesState = createValue<File[]>([]);
-  const rejectedFilesState = createValue<FileDetails["rejectedFiles"]>([]);
-  const isDraggingState = createValue(false);
-
-  const fileInputRef = createRef<HTMLInputElement>();
-  const dropzoneRef = createRef<HTMLElement>();
+  const multiple = mapReactive<boolean | undefined, boolean>(userMultiple, (m) => Boolean(m));
+  const accept = mapReactive<Accept, string | undefined>(userAccept, parseAcceptedTypes);
+  const allowDragAndDrop = mapReactive<boolean | undefined, boolean>(userAllowDragAndDrop, (d) => Boolean(d));
+  const minFileSize = mapReactive<number | undefined, number>(userMinFileSize, (s) => s ?? 0);
+  const maxFileSize = mapReactive<number | undefined, number>(userMaxFileSize, (s) => s ?? Number.POSITIVE_INFINITY);
+  const maxFiles = combineReactive<number>([userMaxFiles, multiple], () => {
+    const m = unwrapValue(userMaxFiles);
+    if (m !== undefined) return m;
+    return unwrapValue(multiple) ? Number.POSITIVE_INFINITY : 1;
+  });
 
   const isDisabled = formControl.isDisabled;
   const isReadOnly = formControl.isReadOnly;
   const isRequired = formControl.isRequired;
+
+  const acceptedFilesControlled = createControlledValue<File[]>({
+    defaultValue: [],
+    isBlocked: () => isDisabled() || isReadOnly(),
+  });
+  const acceptedFiles: ObservableValue<File[]> = isObservable<File[]>(acceptedFilesControlled.value)
+    ? acceptedFilesControlled.value
+    : createValue<File[]>(acceptedFilesControlled.value, { hydrate: false, readOnly: true });
+
+  const rejectedFilesState = createValue<FileRejection[]>([], { hydrate: false });
+  const isDraggingState = createValue(false, { hydrate: false });
+
+  const fileInputRef = createRef<HTMLInputElement>();
+  const dropzoneRef = createRef<HTMLElement>();
+
+  useFormResetListener(fileInputRef, () => {
+    const hadFiles = acceptedFilesControlled.get().length > 0 || rejectedFilesState().length > 0;
+    acceptedFilesControlled.reset([]);
+    rejectedFilesState([]);
+    if (hadFiles) {
+      onFileChange?.({
+        acceptedFiles: [],
+        rejectedFiles: [],
+      });
+    }
+  });
 
   const openFilePicker = () => {
     if (isDisabled() || isReadOnly()) {
@@ -66,47 +99,60 @@ export function useFileField(options: UseFileFieldOptions = {}): UseFileFieldRes
       return;
     }
 
-    const isMulti = multiple();
-    const max = maxFiles();
-    const minSize = minFileSize();
-    const maxSize = maxFileSize();
-    const acceptTypes = accept();
+    const isMulti = unwrapValue(multiple);
+    const max = unwrapValue(maxFiles);
+    const minSize = unwrapValue(minFileSize);
+    const maxSize = unwrapValue(maxFileSize);
+    const acceptTypes = unwrapValue(accept);
 
-    const { acceptedFiles, rejectedFiles } = getFiles(newFiles, acceptTypes, isMulti, max, minSize, maxSize, validate);
+    const { acceptedFiles: validBatch, rejectedFiles: initialRejections } = getFiles(
+      newFiles,
+      acceptTypes,
+      isMulti,
+      max,
+      minSize,
+      maxSize,
+      validate,
+    );
+
+    let newlyAccepted: File[] = [];
+    const batchRejections: FileRejection[] = [...initialRejections];
 
     if (isMulti) {
-      const current = acceptedFilesState();
-      let combined = [...current, ...acceptedFiles];
-      const rejections = [...rejectedFiles];
+      const current = acceptedFilesControlled.get();
+      const remainingCapacity = Math.max(0, max - current.length);
 
-      if (combined.length > max) {
-        const excess = combined.slice(max);
-        combined = combined.slice(0, max);
-        for (const file of excess) {
-          rejections.push({ file, errors: ["TOO_MANY_FILES"] });
+      if (validBatch.length > remainingCapacity) {
+        newlyAccepted = validBatch.slice(0, remainingCapacity);
+        const overflow = validBatch.slice(remainingCapacity);
+        for (const file of overflow) {
+          batchRejections.push({ file, errors: ["TOO_MANY_FILES"] });
         }
+      } else {
+        newlyAccepted = validBatch;
       }
 
-      acceptedFilesState(combined);
-      rejectedFilesState(rejections);
+      acceptedFilesControlled.setValue([...current, ...newlyAccepted]);
+      rejectedFilesState(batchRejections);
     } else {
-      if (acceptedFiles.length === 1) {
-        acceptedFilesState([acceptedFiles[0]]);
-        rejectedFilesState(rejectedFiles);
-      } else if (rejectedFiles.length > 0) {
-        rejectedFilesState(rejectedFiles);
+      if (validBatch.length === 1) {
+        newlyAccepted = [validBatch[0]];
+        acceptedFilesControlled.setValue(newlyAccepted);
+        rejectedFilesState(batchRejections);
+      } else if (batchRejections.length > 0) {
+        rejectedFilesState(batchRejections);
       }
     }
 
-    if (acceptedFiles.length > 0) {
-      onFileAccept?.(acceptedFiles);
+    if (newlyAccepted.length > 0) {
+      onFileAccept?.(newlyAccepted);
     }
-    if (rejectedFiles.length > 0) {
-      onFileReject?.(rejectedFiles);
+    if (batchRejections.length > 0) {
+      onFileReject?.(batchRejections);
     }
 
     onFileChange?.({
-      acceptedFiles: acceptedFilesState(),
+      acceptedFiles: acceptedFilesControlled.get(),
       rejectedFiles: rejectedFilesState(),
     });
   };
@@ -116,8 +162,8 @@ export function useFileField(options: UseFileFieldOptions = {}): UseFileFieldRes
       return;
     }
 
-    const nextFiles = acceptedFilesState().filter((f) => f !== file);
-    acceptedFilesState(nextFiles);
+    const nextFiles = acceptedFilesControlled.get().filter((f) => f !== file);
+    acceptedFilesControlled.setValue(nextFiles);
 
     onFileChange?.({
       acceptedFiles: nextFiles,
@@ -130,7 +176,7 @@ export function useFileField(options: UseFileFieldOptions = {}): UseFileFieldRes
       return;
     }
 
-    acceptedFilesState([]);
+    acceptedFilesControlled.setValue([]);
     rejectedFilesState([]);
 
     onFileChange?.({
@@ -140,10 +186,10 @@ export function useFileField(options: UseFileFieldOptions = {}): UseFileFieldRes
   };
 
   return {
-    files: acceptedFilesState.as((f) => f),
-    rejectedFiles: rejectedFilesState.as((rf) => rf),
-    isDragging: isDraggingState.as((d) => d),
-    inputId,
+    files: acceptedFiles,
+    rejectedFiles: rejectedFilesState,
+    isDragging: isDraggingState,
+    inputId: formControl.fieldId,
     fileInputRef,
     dropzoneRef,
     translations,

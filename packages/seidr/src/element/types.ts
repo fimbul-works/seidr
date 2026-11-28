@@ -146,6 +146,4 @@ export type PropName<K extends keyof SeidrElementTagNameMap = any> =
   | keyof ARIAProps
   | `data${string}`
   | "class"
-  | "for"
-  | "ref"
   | "htmlFor";

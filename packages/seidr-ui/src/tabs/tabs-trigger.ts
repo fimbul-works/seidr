@@ -1,15 +1,19 @@
-import { isFn } from "@fimbul-works/hvat";
 import {
   $,
+  composeRefs,
   createRef,
-  mergeValues,
+  isRef,
+  type Ref,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
-  wrapValue,
+  unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_TABS, DATA_PART_TRIGGER } from "../constants.js";
+import { createSelectionDataSet } from "../utils/dataset.js";
+import { composeEventHandlers } from "../utils/events.js";
+import { combineReactive, orReactive, toARIABool, toARIABoolStrict } from "../utils/reactive.js";
 import type { TabsTriggerProps } from "./types.js";
 
 /**
@@ -30,6 +34,9 @@ export function TabsTrigger<T extends keyof SeidrElementTagNameMap = "button">(
     onfocus: userOnFocus,
     id: customId,
     type = "button",
+    tabIndex: customTabIndex,
+    dataComponent = DATA_COMPONENT_TABS,
+    dataPart = DATA_PART_TRIGGER,
     ...rest
   } = props;
 
@@ -41,81 +48,75 @@ export function TabsTrigger<T extends keyof SeidrElementTagNameMap = "button">(
     throw new SeidrError("TabsTrigger requires a 'value' prop");
   }
 
-  const disabledObservable = wrapValue(disabled);
-  const effectiveDisabled = mergeValues(() => tabs.isDisabled() || !!disabledObservable(), {
-    parents: [tabs.isDisabled, disabledObservable],
-  });
+  const effectiveDisabled = orReactive(tabs.isDisabled, disabled);
 
-  const triggerRef = createRef<SeidrElementTagNameMap[T]>();
+  const internalRef = createRef<HTMLElement>();
+  const triggerRef = (isRef<HTMLElement>(userRef)
+    ? composeRefs<HTMLElement>(internalRef, userRef)
+    : internalRef) as unknown as Ref<SeidrElementTagNameMap[T]>;
 
-  triggerRef.bind((el) => {
-    if (userRef) {
-      userRef(el as SeidrElementTagNameMap[T]);
-    }
+  internalRef.bind((el) => {
     if (el) {
-      return tabs.registerTrigger(value, el, effectiveDisabled);
+      return tabs.registerTrigger(value, el, effectiveDisabled, customId);
     }
   });
 
   const isSelected = tabs.isSelected(value);
 
-  const tabIndex = mergeValues(
-    () => {
-      if (effectiveDisabled()) return undefined;
+  const tabIndex =
+    customTabIndex ??
+    combineReactive([effectiveDisabled, tabs.focusedKey], () => {
+      if (unwrapValue(effectiveDisabled)) return undefined;
       return tabs.focusedKey() === value ? 0 : -1;
+    });
+
+  const handleClick = composeEventHandlers(
+    userOnClick,
+    () => {
+      if (unwrapValue(effectiveDisabled)) return;
+      tabs.setSelectedValue(value);
     },
-    { parents: [effectiveDisabled, tabs.focusedKey] },
+    { checkDefaultPrevented: true },
   );
 
-  const handleClick = (e: MouseEvent) => {
-    if (isFn(userOnClick)) {
-      (userOnClick as any)(e);
-    }
-    if (e.defaultPrevented || effectiveDisabled()) return;
+  const handleKeyDown = composeEventHandlers(
+    userOnKeyDown,
+    (e: KeyboardEvent) => {
+      tabs.handleKeyDown(e, value);
+    },
+    { checkDefaultPrevented: true },
+  );
 
-    tabs.setSelectedValue(value);
-  };
-
-  const handleKeyDown = (e: KeyboardEvent) => {
-    if (isFn(userOnKeyDown)) {
-      (userOnKeyDown as any)(e);
-    }
-    if (e.defaultPrevented) return;
-
-    tabs.handleKeyDown(e, value);
-  };
-
-  const handleFocus = (e: FocusEvent) => {
-    if (isFn(userOnFocus)) {
-      (userOnFocus as any)(e);
-    }
+  const handleFocus = composeEventHandlers(userOnFocus, () => {
     tabs.focusedKey(value);
-  };
+  });
 
-  const triggerId = customId ?? tabs.generateTriggerId(value);
-  const contentId = tabs.generateContentId(value);
+  const triggerId = customId ?? tabs.getTriggerId(value);
+  const contentId = tabs.getContentId(value);
+  const isNativeBtnOrInput = as === "button" || as === "input";
 
   return $(
-    as as T,
+    as,
     {
       id: triggerId,
       ref: triggerRef,
-      type: as === "button" ? type : undefined,
+      type: isNativeBtnOrInput ? type : undefined,
       role: "tab",
       tabIndex,
-      disabled: effectiveDisabled,
+      disabled: isNativeBtnOrInput ? effectiveDisabled : undefined,
       onclick: handleClick,
       onkeydown: handleKeyDown,
       onfocus: handleFocus,
-      ariaSelected: isSelected.as((s) => (s ? "true" : "false")),
-      ariaDisabled: effectiveDisabled.as((d) => (d ? "true" : undefined)),
-      ariaControls: isSelected.as((s) => (s ? contentId : undefined)),
+      ariaSelected: toARIABoolStrict(isSelected),
+      ariaDisabled: toARIABool(effectiveDisabled),
+      ariaControls: combineReactive([isSelected, contentId], () =>
+        unwrapValue(isSelected) ? unwrapValue(contentId) : undefined,
+      ),
       dataKey: value,
-      dataOrientation: tabs.orientation,
-      dataSelected: isSelected.as((s) => (s ? "" : undefined)),
-      dataDisabled: effectiveDisabled.as((d) => (d ? "" : undefined)),
-      dataComponent: DATA_COMPONENT_TABS,
-      dataPart: DATA_PART_TRIGGER,
+      ...tabs.dataset,
+      ...createSelectionDataSet({ isSelected, isDisabled: effectiveDisabled }),
+      dataComponent,
+      dataPart,
       ...rest,
     } as SeidrElementProps<T>,
     children,

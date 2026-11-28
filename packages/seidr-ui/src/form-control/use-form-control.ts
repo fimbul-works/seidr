@@ -2,6 +2,8 @@ import { isTruthy } from "@fimbul-works/hvat";
 import {
   type CleanupFunction,
   createValue,
+  type DerivedValue,
+  isObservable,
   isValue,
   mergeValues,
   type ObservableValue,
@@ -9,9 +11,34 @@ import {
   type SeidrElementProps,
   unwrapValue,
   useId,
-  wrapValue,
+  type Value,
 } from "@fimbul-works/seidr";
+import { deriveId, toARIABool, toDataAttr } from "../utils/reactive.js";
 import type { FormControlDataSet, UseFormControlOptions, UseFormControlResult, ValidationState } from "./types.js";
+
+const toObservableBool = (val: ReactiveValue<boolean> | undefined): ObservableValue<boolean> =>
+  isValue<boolean>(val) ? val : createValue(Boolean(val), { hydrate: false, readOnly: true });
+
+const createSlotIdRegistrar =
+  (target: Value<string | undefined>, selfRef?: ObservableValue<string>) =>
+  (newId: ReactiveValue<string> | ObservableValue<string | undefined>): CleanupFunction => {
+    if (selfRef && newId === selfRef) {
+      return () => {};
+    }
+    if (isObservable<string | undefined>(newId)) {
+      const unbind = newId.bind((val) => {
+        target(val);
+      });
+      return () => {
+        unbind();
+        target(undefined);
+      };
+    }
+    target(newId);
+    return () => {
+      target(undefined);
+    };
+  };
 
 /**
  * Headless hook that provides state management, accessibility coordination,
@@ -28,22 +55,28 @@ export function useFormControl(options: UseFormControlOptions = {}): UseFormCont
     fieldId: providedFieldId,
   } = options;
 
-  const id = wrapValue(providedId ?? useId("FormControl"));
-  const name = wrapValue(providedName as string | undefined).as((v) => v);
+  const rawId: ReactiveValue<string> = providedId ?? useId("FormControl");
+  const id: DerivedValue<string> = mergeValues(() => unwrapValue(rawId), {
+    parents: isObservable(rawId) ? [rawId] : [],
+  });
+
+  const name: DerivedValue<string | undefined> = mergeValues<string | undefined>(() => unwrapValue(providedName), {
+    parents: isObservable(providedName) ? [providedName] : [],
+  });
 
   const validationState: ObservableValue<ValidationState | undefined> = isValue<ValidationState | undefined>(
     providedValidationState,
   )
     ? providedValidationState
-    : createValue<ValidationState | undefined>(providedValidationState);
+    : createValue<ValidationState | undefined>(providedValidationState, { hydrate: false, readOnly: true });
   const isInvalid = validationState.as((s: ValidationState | undefined) => s === "invalid");
   const isValid = validationState.as((s: ValidationState | undefined) => s === "valid");
 
-  const isRequired = wrapValue(required ?? false).as((r) => !!r);
-  const isDisabled = wrapValue(disabled ?? false).as((d) => !!d);
-  const isReadOnly = wrapValue(readOnly ?? false).as((ro) => !!ro);
+  const isRequired = toObservableBool(required);
+  const isDisabled = toObservableBool(disabled);
+  const isReadOnly = toObservableBool(readOnly);
 
-  const defaultFieldId = providedFieldId ?? id.as((bid) => `${bid}-field`);
+  const defaultFieldId = providedFieldId ?? deriveId(rawId, "field");
   const customFieldId = createValue<string | undefined>(undefined);
   const fieldId = mergeValues(() => customFieldId() ?? unwrapValue(defaultFieldId), {
     parents: [customFieldId, defaultFieldId],
@@ -53,53 +86,10 @@ export function useFormControl(options: UseFormControlOptions = {}): UseFormCont
   const descriptionId = createValue<string | undefined>(undefined);
   const errorMessageId = createValue<string | undefined>(undefined);
 
-  const registerLabel = (newId: ReactiveValue<string> | ObservableValue<string | undefined>): CleanupFunction => {
-    const wrappedId = wrapValue(newId as ReactiveValue<string | undefined>);
-    const unbind = wrappedId.bind((val) => {
-      labelId(val);
-    });
-    return () => {
-      unbind();
-      labelId(undefined);
-    };
-  };
-
-  const registerField = (newId: ReactiveValue<string> | ObservableValue<string | undefined>): CleanupFunction => {
-    const wrappedId = wrapValue(newId as ReactiveValue<string | undefined>);
-    const unbind = wrappedId.bind((val) => {
-      customFieldId(val);
-    });
-    return () => {
-      unbind();
-      customFieldId(undefined);
-    };
-  };
-
-  const registerDescription = (newId: ReactiveValue<string> | ObservableValue<string | undefined>): CleanupFunction => {
-    const wrappedId = wrapValue(newId as ReactiveValue<string | undefined>);
-    const unbind = wrappedId.bind((val) => {
-      descriptionId(val);
-    });
-    return () => {
-      unbind();
-      descriptionId(undefined);
-    };
-  };
-
-  const registerErrorMessage = (
-    newId: ReactiveValue<string> | ObservableValue<string | undefined>,
-  ): CleanupFunction => {
-    const wrappedId = wrapValue(newId as ReactiveValue<string | undefined>);
-    const unbind = wrappedId.bind((val) => {
-      errorMessageId(val);
-    });
-    return () => {
-      unbind();
-      errorMessageId(undefined);
-    };
-  };
-
-  const ariaLabelledBy = labelId.as((id) => id);
+  const registerLabel = createSlotIdRegistrar(labelId);
+  const registerField = createSlotIdRegistrar(customFieldId, fieldId);
+  const registerDescription = createSlotIdRegistrar(descriptionId);
+  const registerErrorMessage = createSlotIdRegistrar(errorMessageId);
 
   const ariaDescribedBy = mergeValues(
     () => {
@@ -110,11 +100,11 @@ export function useFormControl(options: UseFormControlOptions = {}): UseFormCont
   );
 
   const dataset: FormControlDataSet = {
-    dataValid: isValid.as((v) => (v ? "" : undefined)),
-    dataInvalid: isInvalid.as((inv) => (inv ? "" : undefined)),
-    dataRequired: isRequired.as((r) => (r ? "" : undefined)),
-    dataDisabled: isDisabled.as((d) => (d ? "" : undefined)),
-    dataReadonly: isReadOnly.as((ro) => (ro ? "" : undefined)),
+    dataValid: toDataAttr(isValid),
+    dataInvalid: toDataAttr(isInvalid),
+    dataRequired: toDataAttr(isRequired),
+    dataDisabled: toDataAttr(isDisabled),
+    dataReadonly: toDataAttr(isReadOnly),
   };
 
   const fieldProps: SeidrElementProps<"input"> = {
@@ -123,17 +113,17 @@ export function useFormControl(options: UseFormControlOptions = {}): UseFormCont
     required: isRequired,
     disabled: isDisabled,
     readOnly: isReadOnly,
-    "aria-invalid": isInvalid.as((inv) => (inv ? "true" : undefined)),
-    "aria-required": isRequired.as((req) => (req ? "true" : undefined)),
-    "aria-disabled": isDisabled.as((dis) => (dis ? "true" : undefined)),
-    "aria-readonly": isReadOnly.as((ro) => (ro ? "true" : undefined)),
-    "aria-labelledby": labelId,
-    "aria-describedby": ariaDescribedBy,
+    ariaInvalid: toARIABool(isInvalid),
+    ariaRequired: toARIABool(isRequired),
+    ariaDisabled: toARIABool(isDisabled),
+    ariaReadOnly: toARIABool(isReadOnly),
+    ariaLabelledBy: labelId,
+    ariaDescribedBy,
     ...dataset,
   };
 
   return {
-    id: id.as((id) => id),
+    id,
     name,
     validationState,
     isInvalid,
@@ -142,14 +132,14 @@ export function useFormControl(options: UseFormControlOptions = {}): UseFormCont
     isDisabled,
     isReadOnly,
     fieldId,
-    labelId: ariaLabelledBy,
-    descriptionId: descriptionId.as((id) => id),
-    errorMessageId: errorMessageId.as((id) => id),
+    labelId,
+    descriptionId,
+    errorMessageId,
     registerLabel,
     registerField,
     registerDescription,
     registerErrorMessage,
-    ariaLabelledBy: ariaLabelledBy,
+    ariaLabelledBy: labelId,
     ariaDescribedBy,
     dataset,
     fieldProps,

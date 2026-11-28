@@ -1,6 +1,15 @@
-import { mergeValues, useId, wrapValue } from "@fimbul-works/seidr";
+import {
+  type CleanupFunction,
+  createValue,
+  isObservable,
+  type ObservableValue,
+  type ReactiveValue,
+  unwrapValue,
+  useId,
+} from "@fimbul-works/seidr";
 import { DATA_COMPONENT_PROGRESS } from "../constants.js";
-import type { UseProgressOptions, UseProgressResult } from "./types.js";
+import { combineReactive, mapReactive, toDataAttr } from "../utils/reactive.js";
+import type { ProgressDataSet, UseProgressOptions, UseProgressResult } from "./types.js";
 
 /**
  * Headless state and logic coordinator for Progress bars.
@@ -18,53 +27,80 @@ export function useProgress(options: UseProgressOptions = {}): UseProgressResult
   } = options;
 
   const id = customId ?? useId(dataComponent);
-  const rawValue = wrapValue(rawValueProp ?? 0);
-  const isIndeterminate = wrapValue(rawIndeterminateProp ?? false).as((v) => Boolean(v));
+  const rawValue = rawValueProp ?? 0;
+  const isIndeterminate = rawIndeterminateProp !== undefined ? mapReactive(rawIndeterminateProp, Boolean) : false;
 
-  const range = Math.max(maxValue - minValue, 0.0001);
+  const safeMaxValue = Math.max(minValue, maxValue);
+  const hasPositiveRange = safeMaxValue > minValue;
+  const range = safeMaxValue - minValue;
 
-  // Clamped value derived from rawValue within [minValue, maxValue]
-  const clampedValue = rawValue.as((v) => Math.min(Math.max(v, minValue), maxValue));
+  const clampValue = (v: number): number => {
+    const num = Number.isFinite(v) ? v : minValue;
+    return Math.min(Math.max(num, minValue), safeMaxValue);
+  };
+
+  // Clamped value derived from rawValue within [minValue, safeMaxValue]
+  const clampedValue = mapReactive(rawValue, clampValue);
 
   // Percentage [0, 1]
-  const valuePercent = clampedValue.as((v) => (v - minValue) / range);
+  const valuePercent = mapReactive(clampedValue, (v) => (hasPositiveRange ? (v - minValue) / range : 0));
 
   // Formatted value label: undefined when indeterminate
-  const valueLabel = mergeValues(
-    () => {
-      if (isIndeterminate()) {
-        return undefined;
-      }
-      const val = clampedValue();
-      if (getValueLabel) {
-        return getValueLabel({ value: val, min: minValue, max: maxValue });
-      }
-      return `${Math.round(valuePercent() * 100)}%`;
-    },
-    { parents: [clampedValue, valuePercent, isIndeterminate] },
-  );
+  const valueLabel = combineReactive([isIndeterminate, clampedValue, valuePercent], () => {
+    if (unwrapValue(isIndeterminate)) {
+      return undefined;
+    }
+    const val = unwrapValue(clampedValue);
+    if (getValueLabel) {
+      return getValueLabel({ value: val, min: minValue, max: safeMaxValue });
+    }
+    return `${Math.round(unwrapValue(valuePercent) * 100)}%`;
+  });
 
   // Progress state: "loading" | "complete" | undefined
-  const progressState = mergeValues(
-    () => {
-      if (isIndeterminate()) {
-        return undefined;
-      }
-      return valuePercent() >= 1 ? "complete" : "loading";
-    },
-    { parents: [valuePercent, isIndeterminate] },
-  );
+  const progressState =
+    role === "meter"
+      ? undefined
+      : combineReactive([isIndeterminate, valuePercent], () => {
+          if (unwrapValue(isIndeterminate)) {
+            return undefined;
+          }
+          return unwrapValue(valuePercent) >= 1 ? "complete" : "loading";
+        });
 
   // CSS fill width string
-  const fillWidth = mergeValues(
-    () => {
-      if (isIndeterminate()) {
-        return undefined;
-      }
-      return `${valuePercent() * 100}%`;
-    },
-    { parents: [valuePercent, isIndeterminate] },
-  );
+  const fillWidth = combineReactive([isIndeterminate, valuePercent], () => {
+    if (unwrapValue(isIndeterminate)) {
+      return undefined;
+    }
+    return `${unwrapValue(valuePercent) * 100}%`;
+  });
+
+  const labelId = createValue<string | undefined>(undefined, { hydrate: false });
+
+  const registerLabel = (newId: ReactiveValue<string> | ObservableValue<string | undefined>): CleanupFunction => {
+    if (isObservable<string | undefined>(newId)) {
+      const unbind = newId.bind((val) => {
+        labelId(val);
+      });
+      return () => {
+        unbind();
+        labelId(undefined);
+      };
+    }
+    labelId(newId);
+    return () => {
+      labelId(undefined);
+    };
+  };
+
+  const dataset: ProgressDataSet =
+    role === "meter"
+      ? {}
+      : {
+          dataProgress: progressState,
+          dataIndeterminate: toDataAttr(isIndeterminate),
+        };
 
   return {
     id,
@@ -76,7 +112,10 @@ export function useProgress(options: UseProgressOptions = {}): UseProgressResult
     isIndeterminate,
     progressState,
     minValue,
-    maxValue,
+    maxValue: safeMaxValue,
     fillWidth,
+    labelId,
+    registerLabel,
+    dataset,
   };
 }

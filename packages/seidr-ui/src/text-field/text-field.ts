@@ -1,3 +1,4 @@
+import { isUndef } from "@fimbul-works/hvat";
 import { createComponent, type SeidrElementTagNameMap } from "@fimbul-works/seidr";
 import { createTextField } from "./create-text-field.js";
 import type { TextFieldProps, TextFieldRootProps } from "./types.js";
@@ -7,7 +8,9 @@ import type { TextFieldProps, TextFieldRootProps } from "./types.js";
  * Coordinates a text input (single-line or multi-line) with label, description, and error message.
  */
 export const TextField = createComponent(
-  <T extends keyof SeidrElementTagNameMap = "div">(props: TextFieldProps<T> = {}): SeidrElementTagNameMap[T] => {
+  <T extends keyof SeidrElementTagNameMap = "div">(
+    props: TextFieldProps<T> = {} as TextFieldProps<T>,
+  ): SeidrElementTagNameMap[T] => {
     const {
       as = "div" as T,
       id,
@@ -63,10 +66,10 @@ export const TextField = createComponent(
         });
 
     return instance.Root({ as, ...restProps, ...rootProps } as Omit<TextFieldRootProps<T>, "instance">, [
-      label ? instance.Label(labelProps, label) : null,
+      !isUndef(label) ? instance.Label(labelProps, label) : null,
       fieldElement,
-      description ? instance.Description(descriptionProps, description) : null,
-      errorMessage ? instance.ErrorMessage(errorMessageProps, errorMessage) : null,
+      !isUndef(description) ? instance.Description(descriptionProps, description) : null,
+      !isUndef(errorMessage) ? instance.ErrorMessage(errorMessageProps, errorMessage) : null,
       children,
     ]);
   },

@@ -33,7 +33,7 @@ export interface UseTextFieldResult {
   name: DerivedValue<string | undefined>;
 
   /** The reactive string value of the text field. */
-  value: DerivedValue<string>;
+  value: ObservableValue<string>;
 
   /** Current raw text value getter. */
   getValue: () => string;
@@ -80,8 +80,8 @@ export interface TextFieldRootOptions<T extends keyof SeidrElementTagNameMap = "
 export type TextFieldRootProps<T extends keyof SeidrElementTagNameMap = "div"> = TextFieldRootOptions<T> &
   Omit<SeidrElementProps<T>, "onChange">;
 
-export interface TextFieldInputOptions<T extends keyof SeidrElementTagNameMap = "input"> {
-  /** The HTML tag to render. Defaults to "input". */
+export interface TextFieldFieldOptions<T extends keyof SeidrElementTagNameMap> {
+  /** The HTML tag to render. */
   as?: T;
 
   /** Explicit instance coordinator providing state. */
@@ -90,22 +90,19 @@ export interface TextFieldInputOptions<T extends keyof SeidrElementTagNameMap = 
   /** Optional explicit element id. */
   id?: ReactiveValue<string>;
 
-  /** Native input type (defaults to "text"). */
-  type?: string;
-
-  /** Native input name attribute. */
+  /** Native control name attribute. */
   name?: ReactiveValue<string>;
 
-  /** Controlled value of the input. */
+  /** Controlled value of the control. */
   value?: ReactiveValue<string>;
 
-  /** Whether the input is required. */
+  /** Whether the control is required. */
   required?: ReactiveValue<boolean>;
 
-  /** Whether the input is disabled. */
+  /** Whether the control is disabled. */
   disabled?: ReactiveValue<boolean>;
 
-  /** Whether the input is read-only. */
+  /** Whether the control is read-only. */
   readOnly?: ReactiveValue<boolean>;
 
   /** Alias for readOnly. */
@@ -116,66 +113,49 @@ export interface TextFieldInputOptions<T extends keyof SeidrElementTagNameMap = 
 
   /** Data part identifier. */
   dataPart?: string;
+}
 
-  ariaLabelledBy?: ReactiveValue<string>;
+export interface TextFieldInputOptions<T extends keyof SeidrElementTagNameMap = "input">
+  extends TextFieldFieldOptions<T> {
+  /** Native input type (defaults to "text"). */
+  type?: ReactiveValue<string>;
 }
 
 export type TextFieldInputProps<T extends keyof SeidrElementTagNameMap = "input"> = TextFieldInputOptions<T> &
-  SeidrElementProps<T>;
+  Omit<SeidrElementProps<T>, "id" | "type" | "name" | "value" | "required" | "disabled" | "readOnly">;
 
-export interface TextFieldTextAreaOptions<T extends keyof SeidrElementTagNameMap = "textarea"> {
-  /** The HTML tag to render. Defaults to "textarea". */
-  as?: T;
-
-  /** Explicit instance coordinator providing state. */
-  instance?: UseTextFieldResult;
-
-  /** Optional explicit element id. */
-  id?: ReactiveValue<string>;
-
-  /** Native textarea name attribute. */
-  name?: ReactiveValue<string>;
-
-  /** Controlled value of the textarea. */
-  value?: ReactiveValue<string>;
-
-  /** Whether the textarea is required. */
-  required?: ReactiveValue<boolean>;
-
-  /** Whether the textarea is disabled. */
-  disabled?: ReactiveValue<boolean>;
-
-  /** Whether the textarea is read-only. */
-  readOnly?: ReactiveValue<boolean>;
-
-  /** Alias for readOnly. */
-  readonly?: ReactiveValue<boolean>;
-
+export interface TextFieldTextAreaOptions<T extends keyof SeidrElementTagNameMap = "textarea">
+  extends TextFieldFieldOptions<T> {
   /** Whether the textarea should adjust its height when the value changes. */
-  autoResize?: boolean;
+  autoResize?: ReactiveValue<boolean>;
 
   /** Whether the form should be submitted when the user presses Enter without Shift. */
-  submitOnEnter?: boolean;
-
-  /** Data component identifier. */
-  dataComponent?: string;
-
-  /** Data part identifier. */
-  dataPart?: string;
+  submitOnEnter?: ReactiveValue<boolean>;
 }
 
 export type TextFieldTextAreaProps<T extends keyof SeidrElementTagNameMap = "textarea"> = TextFieldTextAreaOptions<T> &
-  SeidrElementProps<T>;
+  Omit<SeidrElementProps<T>, "id" | "name" | "value" | "required" | "disabled" | "readOnly">;
 
-export type TextFieldLabelProps<T extends keyof SeidrElementTagNameMap = "label"> = FormControlLabelProps<T> & {
+export type TextFieldLabelProps<T extends keyof SeidrElementTagNameMap = "label"> = Omit<
+  FormControlLabelProps<T>,
+  "instance"
+> & {
   instance?: UseTextFieldResult;
 };
 
-export type TextFieldDescriptionProps<T extends keyof SeidrElementTagNameMap = "div"> =
-  FormControlDescriptionProps<T> & { instance?: UseTextFieldResult };
+export type TextFieldDescriptionProps<T extends keyof SeidrElementTagNameMap = "div"> = Omit<
+  FormControlDescriptionProps<T>,
+  "instance"
+> & {
+  instance?: UseTextFieldResult;
+};
 
-export type TextFieldErrorMessageProps<T extends keyof SeidrElementTagNameMap = "div"> =
-  FormControlErrorMessageProps<T> & { instance?: UseTextFieldResult };
+export type TextFieldErrorMessageProps<T extends keyof SeidrElementTagNameMap = "div"> = Omit<
+  FormControlErrorMessageProps<T>,
+  "instance"
+> & {
+  instance?: UseTextFieldResult;
+};
 
 export interface TextFieldInstance extends UseTextFieldResult {
   /** Pre-bound TextField.Root container element. */
@@ -210,10 +190,10 @@ export interface TextFieldInstance extends UseTextFieldResult {
   ErrorMessage: <T extends keyof SeidrElementTagNameMap = "div">(
     props?: Omit<TextFieldErrorMessageProps<T>, "instance">,
     children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T] | ObservableValue<SeidrElementTagNameMap[T] | null>;
+  ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
 }
 
-export interface TextFieldProps<T extends keyof SeidrElementTagNameMap = "div"> extends UseTextFieldOptions {
+export interface TextFieldOptions<T extends keyof SeidrElementTagNameMap = "div"> extends UseTextFieldOptions {
   /** The HTML tag to render for the root container. Defaults to "div". */
   as?: T;
 
@@ -233,10 +213,10 @@ export interface TextFieldProps<T extends keyof SeidrElementTagNameMap = "div"> 
   multiline?: boolean;
 
   /** Whether the textarea should auto-resize to its content height (multiline mode). */
-  autoResize?: boolean;
+  autoResize?: ReactiveValue<boolean>;
 
   /** Whether pressing Enter submits the enclosing form (multiline mode). */
-  submitOnEnter?: boolean;
+  submitOnEnter?: ReactiveValue<boolean>;
 
   /** Props passed to the Root element. */
   rootProps?: Omit<TextFieldRootProps<T>, "instance">;
@@ -259,3 +239,6 @@ export interface TextFieldProps<T extends keyof SeidrElementTagNameMap = "div"> 
   /** Additional child elements placed in the Root container. */
   children?: SeidrChild;
 }
+
+export type TextFieldProps<T extends keyof SeidrElementTagNameMap = "div"> = TextFieldOptions<T> &
+  Omit<SeidrElementProps<T>, keyof UseTextFieldOptions | "children">;

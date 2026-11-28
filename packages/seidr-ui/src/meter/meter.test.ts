@@ -1,4 +1,4 @@
-import { createComponent, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
+import { createComponent, createValue, isObservable, mount, type SeidrChild, unwrapValue } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, expect, it } from "vitest";
 import { axe } from "vitest-axe";
@@ -60,19 +60,32 @@ describeDualMode("Meter", ({ getDocument, isSSR }) => {
     expect(rootEl.getAttribute("aria-labelledby")).toBe("test-meter-label");
   });
 
-  it("should support callable synchronous getters value() and valuePercent()", () => {
-    let capturedVal = 0;
-    let capturedPercent = 0;
+  it("should expose static values without observables and reactive values when dynamic", () => {
+    let staticVal = 0;
+    let staticPercent = 0;
+    let wasStaticObservable = true;
+    let reactiveVal = 0;
+    let reactivePercent = 0;
 
     setup(() => {
-      const m = createMeter({ value: 35, minValue: 0, maxValue: 100 });
-      capturedVal = m.value();
-      capturedPercent = m.valuePercent();
-      return m.Root();
+      const staticMeter = createMeter({ value: 35, minValue: 0, maxValue: 100 });
+      staticVal = unwrapValue(staticMeter.value);
+      staticPercent = unwrapValue(staticMeter.valuePercent);
+      wasStaticObservable = isObservable(staticMeter.value);
+
+      const reactiveSource = createValue(35, { id: "meter-getter-val" });
+      const reactiveMeter = createMeter({ value: reactiveSource, minValue: 0, maxValue: 100 });
+      reactiveVal = unwrapValue(reactiveMeter.value);
+      reactivePercent = unwrapValue(reactiveMeter.valuePercent);
+
+      return staticMeter.Root();
     });
 
-    expect(capturedVal).toBe(35);
-    expect(capturedPercent).toBe(0.35);
+    expect(wasStaticObservable).toBe(false);
+    expect(staticVal).toBe(35);
+    expect(staticPercent).toBe(0.35);
+    expect(reactiveVal).toBe(35);
+    expect(reactivePercent).toBe(0.35);
   });
 
   it("should clamp values to minValue and maxValue", () => {
@@ -162,5 +175,31 @@ describeDualMode("Meter", ({ getDocument, isSSR }) => {
     expect(headerEl.getAttribute("data-component")).toBe("Meter");
     expect(headerEl.querySelector("[data-part='Label']")).not.toBeNull();
     expect(headerEl.querySelector("[data-part='ValueLabel']")).not.toBeNull();
+  });
+
+  it("should not leak 'as', omit dangling aria-labelledby, and clamp maxValue <= minValue", () => {
+    const root = setup(() =>
+      Meter({
+        id: "safe-meter",
+        as: "section",
+        value: 30,
+        minValue: 50,
+        maxValue: 10,
+        valueLabel: true,
+        rootProps: {
+          ariaDescribedBy: "meter-desc",
+        },
+      }),
+    );
+
+    const rootEl = root.querySelector("[role='meter']") as HTMLElement;
+    expect(rootEl.tagName.toLowerCase()).toBe("section");
+    expect(rootEl.hasAttribute("as")).toBe(false);
+    expect(rootEl.hasAttribute("aria-labelledby")).toBe(false);
+    expect(rootEl.getAttribute("aria-describedby")).toBe("meter-desc");
+    expect(String(rootEl.getAttribute("aria-valuemin"))).toBe("50");
+    expect(String(rootEl.getAttribute("aria-valuemax"))).toBe("50");
+    expect(String(rootEl.getAttribute("aria-valuenow"))).toBe("50");
+    expect(rootEl.getAttribute("aria-valuetext")).toBe("0%");
   });
 });

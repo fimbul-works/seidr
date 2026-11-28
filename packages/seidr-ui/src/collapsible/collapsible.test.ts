@@ -1,4 +1,4 @@
-import { createComponent, createValue, mount } from "@fimbul-works/seidr";
+import { createComponent, createValue, mount, SeidrError } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -114,7 +114,7 @@ describeDualMode("Collapsible", ({ getDocument, isSSR }) => {
       expect(trigger.hasAttribute("data-expanded")).toBe(true);
       expect(trigger.hasAttribute("data-closed")).toBe(false);
       expect(root.textContent).toContain(CONTENT_TEXT);
-      expect(onOpenChange).toHaveBeenCalledWith(true, false);
+      expect(onOpenChange).toHaveBeenCalledWith(true);
 
       // Close
       trigger.click();
@@ -122,7 +122,7 @@ describeDualMode("Collapsible", ({ getDocument, isSSR }) => {
       expect(trigger.hasAttribute("data-closed")).toBe(true);
       expect(trigger.hasAttribute("data-expanded")).toBe(false);
       expect(root.textContent).not.toContain(CONTENT_TEXT);
-      expect(onOpenChange).toHaveBeenCalledWith(false, true);
+      expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 
     it("should not open when disabled", () => {
@@ -252,6 +252,99 @@ describeDualMode("Collapsible", ({ getDocument, isSSR }) => {
 
       // @ts-expect-error vitest-axe types
       expect(await axe(root)).toHaveNoViolations();
+    });
+
+    it("should support static forceMount: true without allocating an observable", () => {
+      const root = setup(() =>
+        Collapsible({
+          forceMount: true,
+          defaultOpen: false,
+          trigger: TRIGGER_TEXT,
+          children: CONTENT_TEXT,
+        }),
+      );
+
+      const content = Array.from(root.querySelectorAll("div")).find((el) => el.textContent === CONTENT_TEXT);
+      expect(content).toBeDefined();
+      expect(content?.hasAttribute("hidden")).toBe(true);
+    });
+
+    it("should not crash with read-only DerivedValue open and should call onOpenChange", () => {
+      const source = createValue(false);
+      const derivedOpen = source.as((v) => v);
+      const onOpenChange = vi.fn((next: boolean) => source(next));
+
+      const root = setup(() =>
+        Collapsible({
+          open: derivedOpen,
+          onOpenChange,
+          trigger: TRIGGER_TEXT,
+          children: CONTENT_TEXT,
+        }),
+      );
+
+      const trigger = root.querySelector("button")!;
+      trigger.click();
+      expect(onOpenChange).toHaveBeenCalledWith(true);
+      expect(source()).toBe(true);
+      expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    });
+
+    it("should respect e.defaultPrevented and local disabled on CollapsibleTrigger", () => {
+      const onOpenChange = vi.fn();
+      const root = setup(() =>
+        Collapsible({
+          onOpenChange,
+          trigger: TRIGGER_TEXT,
+          triggerProps: {
+            onclick: (e) => e.preventDefault(),
+          },
+          children: CONTENT_TEXT,
+        }),
+      );
+
+      const trigger = root.querySelector("button")!;
+      trigger.click();
+      expect(trigger.getAttribute("aria-expanded")).toBe("false");
+      expect(onOpenChange).not.toHaveBeenCalled();
+
+      const rootDisabled = setup(() =>
+        Collapsible({
+          onOpenChange,
+          trigger: TRIGGER_TEXT,
+          triggerProps: { disabled: true },
+          children: CONTENT_TEXT,
+        }),
+      );
+      const disabledBtn = rootDisabled.querySelector("button")!;
+      disabledBtn.click();
+      expect(disabledBtn.getAttribute("aria-expanded")).toBe("false");
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it("should forward custom root and content IDs cleanly", () => {
+      const root = setup(() =>
+        Collapsible({
+          defaultOpen: true,
+          rootProps: { id: "custom-root-id" },
+          contentProps: { id: "custom-content-id" },
+          trigger: TRIGGER_TEXT,
+          children: CONTENT_TEXT,
+        }),
+      );
+
+      const rootEl = root.querySelector('[data-part="Root"]')!;
+      const trigger = root.querySelector("button")!;
+      const content = root.querySelector('[data-part="Content"]')!;
+
+      expect(rootEl.id).toBe("custom-root-id");
+      expect(content.id).toBe("custom-content-id");
+      expect(trigger.getAttribute("aria-controls")).toBe("custom-content-id");
+    });
+
+    it("should throw SeidrError if Content is called outside a component scope", () => {
+      const col = createCollapsible({ defaultOpen: true });
+      expect(() => col.Content({}, CONTENT_TEXT)).toThrow(SeidrError);
     });
   }
 });

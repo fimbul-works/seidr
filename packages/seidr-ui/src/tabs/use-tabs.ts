@@ -2,15 +2,16 @@ import { isUndef } from "@fimbul-works/hvat";
 import {
   type CleanupFunction,
   createValue,
-  type DerivedValue,
   inClient,
+  isObservable,
   type ObservableValue,
+  type ReactiveValue,
   unwrapValue,
   useId,
   type Value,
-  wrapValue,
 } from "@fimbul-works/seidr";
-import { useControllableValue } from "../hooks/use-controllable-value.js";
+import { createControlledValue } from "../utils/controlled.js";
+import { mapReactive, toDataAttr } from "../utils/reactive.js";
 import type { TabsDataSet, UseTabsOptions, UseTabsResult } from "./types.js";
 
 interface TriggerEntry {
@@ -26,54 +27,111 @@ export function useTabs(options: UseTabsOptions = {}): UseTabsResult {
   const { id: customId, orientation = "horizontal", activationMode = "automatic", shouldFocusWrap = true } = options;
 
   const id = customId ?? useId("Tabs");
-  const disabledObservable = wrapValue(options.disabled ?? false);
-  const isDisabled: DerivedValue<boolean> = disabledObservable.as((d) => !!d);
+  const isDisabled = mapReactive(options.disabled ?? false, Boolean);
 
-  const internalState = useControllableValue<string>({
+  let suppressOnChange = false;
+  const valueControl = createControlledValue<string>({
     value: options.value,
     defaultValue: options.defaultValue ?? "",
-    onChange: options.onChange,
+    onChange: (next) => {
+      if (!suppressOnChange) {
+        options.onChange?.(next);
+      }
+    },
+    isBlocked: () => Boolean(unwrapValue(isDisabled)),
   });
 
-  const focusedKey: Value<string> = createValue(internalState());
-
-  // Keep focusedKey in sync when active tab changes externally
-  internalState.watch((nextKey) => {
-    focusedKey(nextKey);
-  });
-
-  const selectedTabElement: Value<HTMLElement | null> = createValue<HTMLElement | null>(null);
+  const focusedKey: Value<string> = createValue(valueControl.get(), { hydrate: false });
+  const selectedTabElement: Value<HTMLElement | null> = createValue<HTMLElement | null>(null, { hydrate: false });
 
   const triggers: TriggerEntry[] = [];
 
-  const isSelected = (key: string): DerivedValue<boolean> => {
-    return internalState.as((current) => current === key);
+  // Keep focusedKey and selectedTabElement in sync when active tab changes (including controlled updates)
+  if (isObservable(valueControl.value)) {
+    valueControl.value.watch((nextKey) => {
+      focusedKey(nextKey);
+      const entry = triggers.find((t) => t.key === nextKey);
+      selectedTabElement(entry?.el ?? null);
+    });
+  }
+
+  const isSelected = (key: string): ReactiveValue<boolean> => {
+    return mapReactive(valueControl.value, (current) => current === key);
   };
 
   const setSelectedValue = (nextKey: string) => {
-    if (isDisabled()) return;
+    if (unwrapValue(isDisabled)) return;
 
     const entry = triggers.find((t) => t.key === nextKey);
     if (entry?.isDisabled()) return;
 
-    internalState(nextKey);
-    focusedKey(nextKey);
+    valueControl.setValue(nextKey);
+  };
 
-    if (entry?.el) {
-      selectedTabElement(entry.el);
+  const generateTriggerId = (key: string) => `${id}-trigger-${key}`;
+  const generateContentId = (key: string) => `${id}-content-${key}`;
+
+  const triggerIds = new Map<string, Value<string>>();
+  const contentIds = new Map<string, Value<string>>();
+
+  const getTriggerId = (key: string): ObservableValue<string> => {
+    let val = triggerIds.get(key);
+    if (!val) {
+      val = createValue(generateTriggerId(key), { hydrate: false });
+      triggerIds.set(key, val);
     }
+    return val;
+  };
+
+  const getContentId = (key: string): ObservableValue<string> => {
+    let val = contentIds.get(key);
+    if (!val) {
+      val = createValue(generateContentId(key), { hydrate: false });
+      contentIds.set(key, val);
+    }
+    return val;
+  };
+
+  const syncCustomId = (
+    map: Map<string, Value<string>>,
+    getId: (k: string) => ObservableValue<string>,
+    defaultFactory: (k: string) => string,
+    key: string,
+    customId?: ReactiveValue<string>,
+  ): CleanupFunction => {
+    if (customId === undefined) {
+      return () => {};
+    }
+    getId(key);
+    const target = map.get(key)!;
+    if (isObservable(customId)) {
+      const unbind = customId.bind((nextId) => target(nextId));
+      return () => {
+        unbind();
+        target(defaultFactory(key));
+      };
+    }
+    target(customId);
+    return () => {
+      target(defaultFactory(key));
+    };
+  };
+
+  const registerContentId = (key: string, customContentId?: ReactiveValue<string>): CleanupFunction => {
+    return syncCustomId(contentIds, getContentId, generateContentId, key, customContentId);
   };
 
   const registerTrigger = (
     key: string,
     el: HTMLElement,
-    disabledProp?: boolean | ObservableValue<boolean>,
+    disabledProp?: ReactiveValue<boolean>,
+    customTriggerId?: ReactiveValue<string>,
   ): CleanupFunction => {
     const isItemDisabled = () => {
-      if (isDisabled()) return true;
+      if (unwrapValue(isDisabled)) return true;
       if ((el as HTMLButtonElement).disabled) return true;
       if (!isUndef(disabledProp)) {
-        return !!unwrapValue(disabledProp);
+        return Boolean(unwrapValue(disabledProp));
       }
       return false;
     };
@@ -81,16 +139,31 @@ export function useTabs(options: UseTabsOptions = {}): UseTabsResult {
     const entry: TriggerEntry = { key, el, isDisabled: isItemDisabled };
     triggers.push(entry);
 
-    // If this newly registered trigger matches the current value or is the initial fallback
-    if (internalState() === key || (!internalState() && !isItemDisabled())) {
-      if (!internalState()) {
-        internalState(key);
+    const cleanupId = syncCustomId(triggerIds, getTriggerId, generateTriggerId, key, customTriggerId);
+
+    const currentValue = valueControl.get();
+    if (currentValue === key) {
+      selectedTabElement(el);
+      if (!focusedKey()) {
         focusedKey(key);
       }
-      selectedTabElement(el);
+    } else if (!currentValue && !isItemDisabled()) {
+      if (options.value === undefined) {
+        suppressOnChange = true;
+        try {
+          valueControl.reset(key);
+        } finally {
+          suppressOnChange = false;
+        }
+        focusedKey(key);
+        selectedTabElement(el);
+      } else if (!focusedKey()) {
+        focusedKey(key);
+      }
     }
 
     return () => {
+      cleanupId();
       const idx = triggers.indexOf(entry);
       if (idx !== -1) {
         triggers.splice(idx, 1);
@@ -98,14 +171,19 @@ export function useTabs(options: UseTabsOptions = {}): UseTabsResult {
       if (selectedTabElement() === el) {
         selectedTabElement(null);
       }
+      if (focusedKey() === key) {
+        const fallback =
+          (idx !== -1 ? triggers[Math.min(idx, triggers.length - 1)] : undefined) ??
+          triggers.find((t) => !t.isDisabled());
+        focusedKey(
+          fallback && !fallback.isDisabled() ? fallback.key : (triggers.find((t) => !t.isDisabled())?.key ?? ""),
+        );
+      }
     };
   };
 
-  const generateTriggerId = (key: string) => `${id}-trigger-${key}`;
-  const generateContentId = (key: string) => `${id}-content-${key}`;
-
   const handleKeyDown = (e: KeyboardEvent, currentKey: string) => {
-    const isHorizontal = orientation === "horizontal";
+    const isHorizontal = unwrapValue(orientation) === "horizontal";
     const nextKey = isHorizontal ? "ArrowRight" : "ArrowDown";
     const prevKey = isHorizontal ? "ArrowLeft" : "ArrowUp";
 
@@ -121,12 +199,12 @@ export function useTabs(options: UseTabsOptions = {}): UseTabsResult {
     }
 
     inClient(() => {
-      // Manual selection on Enter or Space
       if (e.key === "Enter" || e.key === " ") {
-        if (activationMode === "manual") {
-          e.preventDefault();
-          setSelectedValue(currentKey);
-        }
+        if (unwrapValue(isDisabled)) return;
+        const entry = triggers.find((t) => t.key === currentKey);
+        if (entry?.isDisabled()) return;
+        e.preventDefault();
+        setSelectedValue(currentKey);
         return;
       }
 
@@ -183,13 +261,13 @@ export function useTabs(options: UseTabsOptions = {}): UseTabsResult {
 
   const dataset: TabsDataSet = {
     dataOrientation: orientation,
-    ...(isDisabled() ? { dataDisabled: "" } : {}),
+    dataDisabled: toDataAttr(isDisabled),
   };
 
   return {
     id,
-    value: internalState.as((v) => v),
-    selectedValue: () => internalState(),
+    value: valueControl.value,
+    selectedValue: valueControl.get,
     setSelectedValue,
     orientation,
     activationMode,
@@ -199,6 +277,9 @@ export function useTabs(options: UseTabsOptions = {}): UseTabsResult {
     focusedKey,
     generateTriggerId,
     generateContentId,
+    getTriggerId,
+    getContentId,
+    registerContentId,
     registerTrigger,
     selectedTabElement,
     handleKeyDown,

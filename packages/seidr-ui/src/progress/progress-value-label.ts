@@ -6,6 +6,7 @@ import {
   SeidrError,
 } from "@fimbul-works/seidr";
 import { DATA_PART_VALUE_LABEL } from "../constants.js";
+import { deriveId } from "../utils/reactive.js";
 import type { ProgressValueLabelProps } from "./types.js";
 
 /**
@@ -24,10 +25,8 @@ export function ProgressValueLabel<T extends keyof SeidrElementTagNameMap = "spa
   return $(
     as,
     {
-      id: customId ?? `${progress.id}-value-label`,
-      dataProgress: progress.role === "meter" ? undefined : progress.progressState,
-      dataIndeterminate:
-        progress.role === "meter" ? undefined : progress.isIndeterminate.as((i) => (i ? "" : undefined)),
+      id: customId ?? deriveId(progress.id, "value-label"),
+      ...progress.dataset,
       dataComponent: dataComponent ?? progress.dataComponent,
       dataPart: DATA_PART_VALUE_LABEL,
       ...rest,

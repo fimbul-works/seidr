@@ -7,6 +7,7 @@ import {
   SeidrError,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_FORM_CONTROL, DATA_PART_DESCRIPTION } from "../constants.js";
+import { deriveId } from "../utils/reactive.js";
 import type { UseFormControlResult } from "./types.js";
 
 export interface FormControlDescriptionOptions<T extends keyof SeidrElementTagNameMap = "div"> {
@@ -20,6 +21,16 @@ export interface FormControlDescriptionOptions<T extends keyof SeidrElementTagNa
    * Explicit instance providing reactive state.
    */
   instance?: UseFormControlResult;
+
+  /**
+   * Component identifier override for delegating components.
+   */
+  dataComponent?: string;
+
+  /**
+   * Part identifier override.
+   */
+  dataPart?: string;
 }
 
 export type FormControlDescriptionProps<T extends keyof SeidrElementTagNameMap = "div"> =
@@ -32,21 +43,28 @@ export function FormControlDescription<T extends keyof SeidrElementTagNameMap = 
   props: FormControlDescriptionProps<T>,
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
-  const { as = "div" as T, instance: form, id: customId, ...rest } = props;
+  const {
+    as = "div" as T,
+    instance: form,
+    id: customId,
+    dataComponent = DATA_COMPONENT_FORM_CONTROL,
+    dataPart = DATA_PART_DESCRIPTION,
+    ...rest
+  } = props;
 
   if (!form) {
     throw new SeidrError("FormControlDescription requires an instance coordinator");
   }
 
-  const descriptionId = customId ?? form.id.as((base) => `${base}-description`);
+  const descriptionId = customId ?? deriveId(form.id, "description");
   onUnmounted(form.registerDescription(descriptionId));
 
   return $(
     as,
     {
       id: descriptionId,
-      dataComponent: DATA_COMPONENT_FORM_CONTROL,
-      dataPart: DATA_PART_DESCRIPTION,
+      dataComponent,
+      dataPart,
       ...form.dataset,
       ...rest,
     } as SeidrElementProps<T>,

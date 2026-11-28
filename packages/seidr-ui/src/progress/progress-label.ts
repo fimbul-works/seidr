@@ -1,11 +1,14 @@
 import {
   $,
+  getComponentScope,
+  onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
 } from "@fimbul-works/seidr";
 import { DATA_PART_LABEL } from "../constants.js";
+import { deriveId } from "../utils/reactive.js";
 import type { ProgressLabelProps } from "./types.js";
 
 /**
@@ -21,13 +24,17 @@ export function ProgressLabel<T extends keyof SeidrElementTagNameMap = "span">(
     throw new SeidrError("ProgressLabel requires an instance coordinator");
   }
 
+  const id = customId ?? deriveId(progress.id, "label");
+  const unregister = progress.registerLabel(id);
+  if (getComponentScope()) {
+    onUnmounted(unregister);
+  }
+
   return $(
     as,
     {
-      id: customId ?? `${progress.id}-label`,
-      dataProgress: progress.role === "meter" ? undefined : progress.progressState,
-      dataIndeterminate:
-        progress.role === "meter" ? undefined : progress.isIndeterminate.as((i) => (i ? "" : undefined)),
+      id,
+      ...progress.dataset,
       dataComponent: dataComponent ?? progress.dataComponent,
       dataPart: DATA_PART_LABEL,
       ...rest,

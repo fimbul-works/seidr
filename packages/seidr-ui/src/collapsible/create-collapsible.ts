@@ -2,8 +2,8 @@ import type { DerivedValue, SeidrChild, SeidrElementTagNameMap } from "@fimbul-w
 import { CollapsibleContent, type CollapsibleContentProps } from "./collapsible-content.js";
 import { CollapsibleRoot, type CollapsibleRootProps } from "./collapsible-root.js";
 import { CollapsibleTrigger, type CollapsibleTriggerProps } from "./collapsible-trigger.js";
-import type { UseCollapsibleResult } from "./types.js";
-import { type UseCollapsibleOptions, useCollapsible } from "./use-collapsible.js";
+import type { UseCollapsibleOptions, UseCollapsibleResult } from "./types.js";
+import { useCollapsible } from "./use-collapsible.js";
 
 export interface CollapsibleInstance extends UseCollapsibleResult {
   /**
@@ -39,9 +39,15 @@ export function createCollapsible(options: UseCollapsibleOptions = {}): Collapsi
 
   return {
     ...instance,
-    Root: (props = {}, children) => CollapsibleRoot({ instance, ...props }, children),
-    Trigger: (props = {} as CollapsibleTriggerProps<any>, children) =>
-      CollapsibleTrigger({ instance, ...props }, children),
-    Content: (props = {}, children) => CollapsibleContent({ instance, ...props }, children),
+    Root: <T extends keyof SeidrElementTagNameMap = "div">(props?: CollapsibleRootProps<T>, children?: SeidrChild) =>
+      CollapsibleRoot<T>({ instance, ...props } as CollapsibleRootProps<T>, children),
+    Trigger: <T extends keyof SeidrElementTagNameMap = "button">(
+      props?: CollapsibleTriggerProps<T>,
+      children?: SeidrChild,
+    ) => CollapsibleTrigger<T>({ instance, ...props } as CollapsibleTriggerProps<T>, children),
+    Content: <T extends keyof SeidrElementTagNameMap = "div">(
+      props?: CollapsibleContentProps<T>,
+      children?: SeidrChild,
+    ) => CollapsibleContent<T>({ instance, ...props } as CollapsibleContentProps<T>, children),
   };
 }

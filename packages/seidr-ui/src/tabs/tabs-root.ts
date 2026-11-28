@@ -15,7 +15,14 @@ export function TabsRoot<T extends keyof SeidrElementTagNameMap = "div">(
   props: TabsRootProps<T> = {},
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
-  const { as = "div" as T, instance: tabs, ...rest } = props;
+  const {
+    as = "div" as T,
+    instance: tabs,
+    id,
+    dataComponent = DATA_COMPONENT_TABS,
+    dataPart = DATA_PART_ROOT,
+    ...rest
+  } = props;
 
   if (!tabs) {
     throw new SeidrError("TabsRoot requires an instance coordinator");
@@ -24,11 +31,10 @@ export function TabsRoot<T extends keyof SeidrElementTagNameMap = "div">(
   return $(
     as,
     {
-      id: tabs.id,
-      dataOrientation: tabs.orientation,
-      dataDisabled: tabs.isDisabled.as((d) => (d ? "" : undefined)),
-      dataComponent: DATA_COMPONENT_TABS,
-      dataPart: DATA_PART_ROOT,
+      id: id ?? tabs.id,
+      ...tabs.dataset,
+      dataComponent,
+      dataPart,
       ...rest,
     } as SeidrElementProps<T>,
     children,

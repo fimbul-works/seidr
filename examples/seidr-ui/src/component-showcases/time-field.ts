@@ -1,6 +1,6 @@
 import { createComponent, createValue } from "@fimbul-works/seidr";
 import { $button, $div, $h2, $p, $section, $span, $strong } from "@fimbul-works/seidr/html";
-import { createTimeField, TimeField, type Time } from "@fimbul-works/seidr-ui";
+import { createTimeField, type Time, TimeField } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
 import "./time-field.css";
 
@@ -146,15 +146,15 @@ const MilitaryTime = TimeField({
 
 // Tier 2: Fine-Grained Composition
 const timeField = createTimeField({ defaultValue: { hour: 9, minute: 0 } });
-const SculptedTime = timeField.Root([
-  timeField.Label("Custom Clock"),
-  timeField.Input([
+const SculptedTime = timeField.Root({}, [
+  timeField.Label({}, "Custom Clock"),
+  timeField.Input({}, [
     timeField.Segment({ segment: "hour" }),
-    timeField.Separator(":"),
+    timeField.Separator({}, ":"),
     timeField.Segment({ segment: "minute" }),
     timeField.Segment({ segment: "dayPeriod" }),
   ]),
-  timeField.Description("Fine-grained time picker"),
+  timeField.Description({}, "Fine-grained time picker"),
   timeField.HiddenInput({ name: "meeting_time" }),
 ]);`,
       language: "typescript",

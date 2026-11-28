@@ -1,11 +1,20 @@
 import type {
-  DerivedValue,
+  CleanupFunction,
+  ObservableValue,
   ReactiveStyleDeclaration,
   ReactiveValue,
   SeidrChild,
   SeidrElementProps,
   SeidrElementTagNameMap,
 } from "@fimbul-works/seidr";
+import type { DataAttrValue } from "../utils/dataset.js";
+
+export interface ProgressDataSet {
+  /** Progress completion state: "loading" | "complete" | undefined. */
+  dataProgress?: ReactiveValue<"loading" | "complete" | undefined>;
+  /** Present (`""`) when indeterminate, `undefined` otherwise. */
+  dataIndeterminate?: DataAttrValue;
+}
 
 export interface GetProgressValueLabelParams {
   value: number;
@@ -49,7 +58,7 @@ export interface UseProgressOptions {
 
   /**
    * Component semantic name for CSS annotations.
-   * @default "progress"
+   * @default "Progress"
    */
   dataComponent?: string;
 }
@@ -64,29 +73,38 @@ export interface UseProgressResult {
   /** Component semantic name for CSS annotations. */
   dataComponent: string;
 
-  /** Read-only derived observable of current clamped value. Callable as a getter: value() -> number. */
-  value: DerivedValue<number>;
+  /** Current clamped value (static number or derived observable). */
+  value: ReactiveValue<number>;
 
-  /** Derived percentage (0 to 1). Callable as getter: valuePercent() -> number. */
-  valuePercent: DerivedValue<number>;
+  /** Percentage (0 to 1, static number or derived observable). */
+  valuePercent: ReactiveValue<number>;
 
-  /** Derived formatted text label for the current value (e.g. "45%"). */
-  valueLabel: DerivedValue<string | undefined>;
+  /** Formatted text label for the current value (e.g. "45%"), or `undefined` when indeterminate. */
+  valueLabel: ReactiveValue<string | undefined>;
 
-  /** Read-only derived indeterminate state. */
-  isIndeterminate: DerivedValue<boolean>;
+  /** Indeterminate state (static boolean or derived observable). */
+  isIndeterminate: ReactiveValue<boolean>;
 
   /** Progress completion state: "loading" | "complete" | undefined. */
-  progressState: DerivedValue<"loading" | "complete" | undefined>;
+  progressState: ReactiveValue<"loading" | "complete" | undefined>;
 
   /** Minimum permitted value. */
   minValue: number;
 
-  /** Maximum permitted value. */
+  /** Maximum permitted value (clamped to be >= minValue). */
   maxValue: number;
 
   /** CSS fill width string: "45%" (or undefined when indeterminate). */
-  fillWidth: DerivedValue<string | undefined>;
+  fillWidth: ReactiveValue<string | undefined>;
+
+  /** Registered label element ID for `aria-labelledby`, or `undefined` when no label is present. */
+  labelId: ObservableValue<string | undefined>;
+
+  /** Registers the mounted label element ID and returns a cleanup callback. */
+  registerLabel: (id: ReactiveValue<string> | ObservableValue<string | undefined>) => CleanupFunction;
+
+  /** Shared reactive/static `data-*` attributes for Progress subcomponents. */
+  dataset: ProgressDataSet;
 }
 
 export type ProgressInstance = UseProgressResult & {
@@ -119,12 +137,10 @@ export type ProgressInstance = UseProgressResult & {
 export interface ProgressSubcomponentProps {
   /** The internal Progress coordinator instance. Required for subcomponents. */
   instance?: UseProgressResult;
-  id?: string;
+  id?: ReactiveValue<string>;
   style?: ReactiveStyleDeclaration;
   role?: "progressbar" | "meter";
   dataComponent?: string;
-  ariaLabel?: string;
-  ariaLabelledby?: string;
 }
 
 export type ProgressRootProps<T extends keyof SeidrElementTagNameMap = "div"> = SeidrElementProps<T> &

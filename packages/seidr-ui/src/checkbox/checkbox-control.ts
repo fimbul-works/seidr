@@ -1,13 +1,16 @@
 import {
   $,
+  composeRefs,
   inClient,
+  isRef,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
-  unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_CHECKBOX, DATA_PART_CONTROL } from "../constants.js";
+import { composeEventHandlers } from "../utils/events.js";
+import { deriveId } from "../utils/reactive.js";
 import type { UseCheckboxResult } from "./types.js";
 
 export interface CheckboxControlOptions<T extends keyof SeidrElementTagNameMap = "div"> {
@@ -21,6 +24,16 @@ export interface CheckboxControlOptions<T extends keyof SeidrElementTagNameMap =
    * Explicit checkbox instance providing reactive state.
    */
   instance?: UseCheckboxResult;
+
+  /**
+   * Component identifier override for delegating components.
+   */
+  dataComponent?: string;
+
+  /**
+   * Part identifier override.
+   */
+  dataPart?: string;
 }
 
 export type CheckboxControlProps<T extends keyof SeidrElementTagNameMap = "div"> = CheckboxControlOptions<T> &
@@ -34,46 +47,60 @@ export function CheckboxControl<T extends keyof SeidrElementTagNameMap = "div">(
   props: CheckboxControlProps<T>,
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
-  const { as = "div" as T, instance: cb, id, onclick, onkeydown, ...rest } = props;
+  const {
+    as = "div" as T,
+    instance: cb,
+    id,
+    ref: userRef,
+    onclick,
+    onkeydown,
+    dataComponent = DATA_COMPONENT_CHECKBOX,
+    dataPart = DATA_PART_CONTROL,
+    ...rest
+  } = props;
 
   if (!cb) {
     throw new SeidrError("CheckboxControl requires an instance coordinator");
   }
 
-  const handleClick = (e: MouseEvent) => {
-    unwrapValue(onclick)?.(e);
-    if (e.defaultPrevented) return;
+  const controlRef = isRef(userRef) ? composeRefs(cb.controlRef, userRef) : cb.controlRef;
 
-    cb.toggle();
-    inClient(() => {
-      cb.inputRef()?.focus({ preventScroll: true });
-    });
-  };
-
-  const handleKeyDown = (e: KeyboardEvent) => {
-    unwrapValue(onkeydown)?.(e);
-    if (e.defaultPrevented) return;
-
-    if (e.key === " ") {
-      e.preventDefault();
+  const handleClick = composeEventHandlers<PointerEvent>(
+    onclick,
+    () => {
       cb.toggle();
       inClient(() => {
         cb.inputRef()?.focus({ preventScroll: true });
       });
-    }
-  };
+    },
+    { checkDefaultPrevented: true },
+  );
+
+  const handleKeyDown = composeEventHandlers<KeyboardEvent>(
+    onkeydown,
+    (e) => {
+      if (e.key === " ") {
+        e.preventDefault();
+        cb.toggle();
+        inClient(() => {
+          cb.inputRef()?.focus({ preventScroll: true });
+        });
+      }
+    },
+    { checkDefaultPrevented: true },
+  );
 
   return $(
     as,
     {
-      id: id ?? cb.id.as((base) => `${base}-control`),
-      ref: cb.controlRef,
+      id: id ?? deriveId(cb.id, "control"),
       ...cb.dataset,
+      dataComponent,
+      dataPart,
+      ...rest,
+      ref: controlRef,
       onclick: handleClick,
       onkeydown: handleKeyDown,
-      dataComponent: DATA_COMPONENT_CHECKBOX,
-      dataPart: DATA_PART_CONTROL,
-      ...rest,
     } as SeidrElementProps<T>,
     children,
   );

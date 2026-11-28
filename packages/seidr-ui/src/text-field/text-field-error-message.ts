@@ -10,7 +10,7 @@ import type { TextFieldErrorMessageProps } from "./types.js";
  * TextFieldErrorMessage subcomponent, conditionally rendered when validationState is "invalid".
  */
 export function TextFieldErrorMessage<T extends keyof SeidrElementTagNameMap = "div">(
-  props: TextFieldErrorMessageProps<T> = {},
+  props: TextFieldErrorMessageProps<T> = {} as TextFieldErrorMessageProps<T>,
   children?: SeidrChild,
 ): DerivedValue<SeidrElementTagNameMap[T] | null> {
   const {

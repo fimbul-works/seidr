@@ -9,7 +9,7 @@ export interface ImageInstance extends UseImageResult {
    * Pre-bound Image.Root container.
    */
   Root: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: ImageRootProps<T>,
+    props?: Omit<ImageRootProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
@@ -17,14 +17,14 @@ export interface ImageInstance extends UseImageResult {
    * Pre-bound Image.Img element.
    */
   Img: <T extends keyof SeidrElementTagNameMap = "img">(
-    props?: ImageImgProps<T>,
+    props?: Omit<ImageImgProps<T>, "instance">,
   ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
 
   /**
    * Pre-bound Image.Fallback container.
    */
   Fallback: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: ImageFallbackProps<T>,
+    props?: Omit<ImageFallbackProps<T>, "instance">,
     children?: SeidrChild,
   ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
 }
@@ -37,8 +37,15 @@ export function createImage(options: UseImageOptions = {}): ImageInstance {
 
   return {
     ...instance,
-    Root: (props = {}, children) => ImageRoot({ instance, ...props }, children),
-    Img: (props = {} as ImageImgProps<any>) => ImageImg({ instance, ...props }),
-    Fallback: (props = {}, children) => ImageFallback({ instance, ...props }, children),
+    Root: <T extends keyof SeidrElementTagNameMap = "span">(
+      props?: Omit<ImageRootProps<T>, "instance">,
+      children?: SeidrChild,
+    ) => ImageRoot({ instance, ...props } as ImageRootProps<T>, children),
+    Img: <T extends keyof SeidrElementTagNameMap = "img">(props?: Omit<ImageImgProps<T>, "instance">) =>
+      ImageImg({ instance, ...props } as ImageImgProps<T>),
+    Fallback: <T extends keyof SeidrElementTagNameMap = "span">(
+      props?: Omit<ImageFallbackProps<T>, "instance">,
+      children?: SeidrChild,
+    ) => ImageFallback({ instance, ...props } as ImageFallbackProps<T>, children),
   };
 }

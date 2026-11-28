@@ -1,4 +1,5 @@
 import type {
+  CleanupFunction,
   DerivedValue,
   ObservableValue,
   ReactiveValue,
@@ -57,17 +58,17 @@ export interface UseTimeFieldOptions extends UseFormControlOptions {
 
 export interface UseTimeFieldResult {
   /** Read-only reactive current time. */
-  value: DerivedValue<Time | undefined>;
+  value: ObservableValue<Time | undefined>;
   /** Updates the time value. */
   setValue: (value: Partial<Time> | undefined) => void;
   /** Formatted time string (e.g. "02:30 PM" or "14:30"). */
-  formattedValue: DerivedValue<string>;
-  /** Reactive hour cycle (12 or 24). */
-  hourCycle: ObservableValue<TimeFieldHourCycle>;
-  /** Reactive granularity. */
-  granularity: ObservableValue<TimeFieldGranularity>;
-  /** Reactive forceLeadingZeros flag. */
-  forceLeadingZeros: ObservableValue<boolean>;
+  formattedValue: ObservableValue<string>;
+  /** Hour cycle (12 or 24), static or reactive. */
+  hourCycle: ReactiveValue<TimeFieldHourCycle>;
+  /** Granularity, static or reactive. */
+  granularity: ReactiveValue<TimeFieldGranularity>;
+  /** Force leading zeros flag, static or reactive. */
+  forceLeadingZeros: ReactiveValue<boolean>;
   /** Placeholder time. */
   placeholder?: Time;
   /** Minimum time boundary. */
@@ -77,7 +78,7 @@ export interface UseTimeFieldResult {
   /** Localized translations. */
   translations: TimeFieldIntlTranslations;
   /** Reactive array of active segments based on granularity and hourCycle. */
-  segments: DerivedValue<SegmentType[]>;
+  segments: ObservableValue<SegmentType[]>;
   /** Underlying form control coordinator. */
   formControl: UseFormControlResult;
   /** Derived disabled state. */
@@ -88,6 +89,12 @@ export interface UseTimeFieldResult {
   isRequired: ObservableValue<boolean>;
   /** Derived validation state ("valid" | "invalid" | undefined). */
   validationState: ObservableValue<ValidationState | undefined>;
+  /** Registered screen-reader value description element ID. */
+  valueDescriptionId: ObservableValue<string | undefined>;
+  /** Registers or overrides the value description element ID. Returns a cleanup function. */
+  registerValueDescription: (id: ReactiveValue<string> | ObservableValue<string | undefined>) => CleanupFunction;
+  /** Combined reactive aria-describedby string incorporating value description, description, and error message. */
+  ariaDescribedBy: DerivedValue<string | undefined>;
   /** Reference to the segments input container. */
   inputRef: Ref<HTMLElement>;
   /** Registers a DOM element for a given segment token to support keyboard focus shifting. */
@@ -129,8 +136,7 @@ export interface TimeFieldLabelOptions<T extends keyof SeidrElementTagNameMap = 
   as?: T;
   instance?: UseTimeFieldResult;
   dataComponent?: string;
-  for?: string;
-  htmlFor?: string;
+  htmlFor?: ReactiveValue<string>;
   children?: SeidrChild;
 }
 export type TimeFieldLabelProps<T extends keyof SeidrElementTagNameMap = "label"> = TimeFieldLabelOptions<T> &
@@ -191,6 +197,7 @@ export type TimeFieldDescriptionProps<T extends keyof SeidrElementTagNameMap = "
 export interface TimeFieldErrorMessageOptions<T extends keyof SeidrElementTagNameMap = "span"> {
   as?: T;
   instance?: UseTimeFieldResult;
+  forceMount?: ReactiveValue<boolean>;
   dataComponent?: string;
   children?: SeidrChild;
 }
@@ -234,7 +241,7 @@ export interface TimeFieldInstance extends UseTimeFieldResult {
   ErrorMessage: <T extends keyof SeidrElementTagNameMap = "span">(
     props?: TimeFieldErrorMessageProps<T>,
     children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
+  ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
 }
 
 export type TimeFieldProps<T extends keyof SeidrElementTagNameMap = "div"> = UseTimeFieldOptions & {
@@ -246,5 +253,6 @@ export type TimeFieldProps<T extends keyof SeidrElementTagNameMap = "div"> = Use
   labelProps?: TimeFieldLabelProps<"label">;
   inputProps?: TimeFieldInputProps<"div">;
   hiddenInputProps?: TimeFieldHiddenInputProps;
-  children?: SeidrChild;
-} & Omit<SeidrElementProps<T>, "children" | "id">;
+  descriptionProps?: TimeFieldDescriptionProps<"span">;
+  errorMessageProps?: TimeFieldErrorMessageProps<"span">;
+} & Omit<SeidrElementProps<T>, "children" | "id" | "onChange">;

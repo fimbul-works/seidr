@@ -6,18 +6,21 @@ import type {
   SeidrChild,
   SeidrElementProps,
   SeidrElementTagNameMap,
+  Value,
 } from "@fimbul-works/seidr";
-import type { FormControlLabelProps } from "../form-control/form-control-label.js";
 import type { FormControlDataSet, UseFormControlOptions, UseFormControlResult } from "../form-control/types.js";
+import type { DataAttrValue } from "../utils/dataset.js";
 import type { CheckboxControlProps } from "./checkbox-control.js";
 import type { CheckboxDescriptionProps } from "./checkbox-description.js";
 import type { CheckboxErrorMessageProps } from "./checkbox-error-message.js";
 import type { CheckboxIndicatorProps } from "./checkbox-indicator.js";
+import type { CheckboxInputProps } from "./checkbox-input.js";
+import type { CheckboxLabelProps } from "./checkbox-label.js";
 import type { CheckboxRootProps } from "./checkbox-root.js";
 
 export interface CheckboxDataSet {
-  dataChecked: ObservableValue<string | undefined>;
-  dataIndeterminate: ObservableValue<string | undefined>;
+  dataChecked: DataAttrValue;
+  dataIndeterminate: DataAttrValue;
 }
 
 export type CheckboxCombinedDataSet = CheckboxDataSet & FormControlDataSet;
@@ -50,13 +53,13 @@ export interface UseCheckboxResult {
   id: DerivedValue<string>;
 
   /** The form submission value (defaults to "on"). */
-  value: DerivedValue<string>;
+  value: ReactiveValue<string>;
 
   /** The reactive checked boolean state. */
   checked: ObservableValue<boolean>;
 
-  /** The reactive indeterminate boolean state. */
-  indeterminate: ObservableValue<boolean>;
+  /** The indeterminate boolean state (static or reactive). */
+  indeterminate: ReactiveValue<boolean>;
 
   /** Returns whether the checkbox is currently checked. */
   isChecked: () => boolean;
@@ -65,7 +68,7 @@ export interface UseCheckboxResult {
   isIndeterminate: () => boolean;
 
   /** Whether the checkbox or hidden input currently has focus. */
-  isFocused: ObservableValue<boolean>;
+  isFocused: Value<boolean>;
 
   /** Toggles the checked state (respecting disabled and read-only guards). */
   toggle: () => void;
@@ -95,40 +98,40 @@ export interface UseCheckboxResult {
 export interface CheckboxInstance extends UseCheckboxResult {
   /** Pre-bound Checkbox.Root container. */
   Root: <T extends keyof SeidrElementTagNameMap = "div">(
-    props: CheckboxRootProps<T>,
+    props?: Omit<CheckboxRootProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   /** Pre-bound Checkbox.Input element. */
-  Input: (props: SeidrElementProps<"input">) => HTMLInputElement;
+  Input: (props?: Omit<CheckboxInputProps, "instance">) => HTMLInputElement;
 
   /** Pre-bound Checkbox.Control visual box. */
   Control: <T extends keyof SeidrElementTagNameMap = "div">(
-    props: CheckboxControlProps<T>,
+    props?: Omit<CheckboxControlProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   /** Pre-bound Checkbox.Indicator checkmark. */
   Indicator: <T extends keyof SeidrElementTagNameMap = "div">(
-    props: CheckboxIndicatorProps<T>,
+    props?: Omit<CheckboxIndicatorProps<T>, "instance">,
     children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T] | ObservableValue<SeidrElementTagNameMap[T] | null>;
+  ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
 
   /** Pre-bound Checkbox.Label element. */
   Label: <T extends keyof SeidrElementTagNameMap = "label">(
-    props: FormControlLabelProps<T>,
+    props?: Omit<CheckboxLabelProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   /** Pre-bound Checkbox.Description element. */
   Description: <T extends keyof SeidrElementTagNameMap = "div">(
-    props: CheckboxDescriptionProps<T>,
+    props?: Omit<CheckboxDescriptionProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   /** Pre-bound Checkbox.ErrorMessage element. */
   ErrorMessage: <T extends keyof SeidrElementTagNameMap = "div">(
-    props: CheckboxErrorMessageProps<T>,
+    props?: Omit<CheckboxErrorMessageProps<T>, "instance">,
     children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T] | ObservableValue<SeidrElementTagNameMap[T] | null>;
+  ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
 }

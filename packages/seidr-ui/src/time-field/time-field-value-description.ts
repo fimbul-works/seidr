@@ -1,12 +1,17 @@
 import {
   $,
+  type CleanupFunction,
+  mergeStyleProps,
+  onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_TIME_FIELD, DATA_PART_VALUE_DESCRIPTION } from "../constants.js";
+import { deriveId, mapReactive } from "../utils/reactive.js";
 import type { TimeFieldValueDescriptionProps } from "./types.js";
+import { resolveChildren } from "./util.js";
 
 /**
  * Screen-reader value description element announcing the full selected time.
@@ -29,34 +34,37 @@ export function TimeFieldValueDescription<T extends keyof SeidrElementTagNameMap
     throw new SeidrError("TimeFieldValueDescription requires an instance coordinator");
   }
 
-  const baseStyle: Record<string, string> = { display: "none" };
-  const mergedStyle = typeof userStyle === "object" && userStyle !== null ? { ...baseStyle, ...userStyle } : baseStyle;
+  const id = customId ?? deriveId(instance.formControl.id, "value-description");
+  const resolvedChildren = resolveChildren(children, propsChildren);
 
-  const resolvedChildren: (SeidrChild | undefined)[] = [];
-  if (children) {
-    if (Array.isArray(children)) resolvedChildren.push(...children);
-    else resolvedChildren.push(children);
-  }
-  if (propsChildren) {
-    if (Array.isArray(propsChildren)) resolvedChildren.push(...propsChildren);
-    else resolvedChildren.push(propsChildren);
+  if (resolvedChildren !== undefined) {
+    onUnmounted(instance.registerValueDescription(id));
+  } else {
+    let unregister: CleanupFunction | undefined;
+    const unbind = instance.formattedValue.bind((fv) => {
+      unregister?.();
+      unregister = fv ? instance.registerValueDescription(id) : undefined;
+    });
+
+    onUnmounted(() => {
+      unbind();
+      unregister?.();
+    });
   }
 
-  if (resolvedChildren.length === 0) {
-    resolvedChildren.push(
-      instance.formattedValue.as((fv) => (fv ? instance.translations.selectedTimeDescription(fv) : "")),
-    );
-  }
+  const defaultContent = mapReactive(instance.formattedValue, (fv) =>
+    fv ? instance.translations.selectedTimeDescription(fv) : "",
+  );
 
   return $(
     as,
     {
-      id: customId ?? instance.formControl.id.as((id) => `${id}-val-desc`),
-      style: mergedStyle,
+      id,
+      style: mergeStyleProps({ display: "none" }, userStyle),
       dataComponent,
       dataPart: DATA_PART_VALUE_DESCRIPTION,
       ...rest,
     } as SeidrElementProps<T>,
-    resolvedChildren,
+    resolvedChildren === undefined ? defaultContent : resolvedChildren,
   );
 }

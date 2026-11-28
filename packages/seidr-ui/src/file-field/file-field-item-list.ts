@@ -7,6 +7,7 @@ import {
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_FILE_FIELD, DATA_PART_ITEM_LIST } from "../constants.js";
 import type { FileFieldItemListProps } from "./types.js";
+import { resolveChildren } from "./util.js";
 
 /**
  * List container for uploaded file items (role="list").
@@ -27,16 +28,6 @@ export function FileFieldItemList<T extends keyof SeidrElementTagNameMap = "ul">
     throw new SeidrError("FileFieldItemList requires an instance coordinator");
   }
 
-  const resolvedChildren: (SeidrChild | undefined)[] = [];
-  if (children) {
-    if (Array.isArray(children)) resolvedChildren.push(...children);
-    else resolvedChildren.push(children);
-  }
-  if (propsChildren) {
-    if (Array.isArray(propsChildren)) resolvedChildren.push(...propsChildren);
-    else resolvedChildren.push(propsChildren);
-  }
-
   return $(
     as,
     {
@@ -45,6 +36,6 @@ export function FileFieldItemList<T extends keyof SeidrElementTagNameMap = "ul">
       dataPart: DATA_PART_ITEM_LIST,
       ...rest,
     } as SeidrElementProps<T>,
-    resolvedChildren,
+    resolveChildren(children, propsChildren),
   );
 }

@@ -1,7 +1,18 @@
-import { createRef, createValue, isValue, unwrapValue, useId, type Value, wrapValue } from "@fimbul-works/seidr";
+import {
+  createRef,
+  createValue,
+  type DerivedValue,
+  isObservable,
+  isValue,
+  type ObservableValue,
+  type ReactiveValue,
+  unwrapValue,
+  useId,
+} from "@fimbul-works/seidr";
 import { useFormControl } from "../form-control/use-form-control.js";
-import { useControllableValue } from "../hooks/use-controllable-value.js";
 import { useFormResetListener } from "../hooks/use-form-reset-listener.js";
+import { createControlledValue } from "../utils/controlled.js";
+import { combineReactive, mapReactive } from "../utils/reactive.js";
 import type { NumberFieldDataSet, UseNumberFieldOptions, UseNumberFieldResult } from "./types.js";
 import { handleDecimalOperation, isValidPartialNumber, parseNumberString, snapValueToStep } from "./utils.js";
 
@@ -10,20 +21,20 @@ import { handleDecimalOperation, isValidPartialNumber, parseNumberString, snapVa
  * and keyboard interaction for an accessible NumberField component.
  */
 export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFieldResult {
-  const id = wrapValue(options.id ?? useId("NumberField"));
-  const name = wrapValue(options.name ?? id());
+  const baseId: ReactiveValue<string> = options.id ?? useId("NumberField");
 
   const formControl = useFormControl({
-    id,
-    name,
+    id: baseId,
+    name: options.name,
     validationState: options.validationState,
     required: options.required,
     disabled: options.disabled,
     readOnly: options.readOnly,
+    fieldId: options.fieldId,
   });
 
-  const minValue = options.minValue ?? Number.MIN_SAFE_INTEGER;
-  const maxValue = options.maxValue ?? Number.MAX_SAFE_INTEGER;
+  const minValue = options.minValue ?? Number.NEGATIVE_INFINITY;
+  const maxValue = options.maxValue ?? Number.POSITIVE_INFINITY;
   const step = options.step ?? 1;
   const largeStep = options.largeStep ?? step * 10;
   const changeOnWheel = options.changeOnWheel ?? true;
@@ -33,7 +44,7 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
   const formatter = new Intl.NumberFormat(locale, options.formatOptions);
 
   const formatNumber = (n: number): string => {
-    if (!shouldFormat) return String(n);
+    if (!shouldFormat) return Number.isNaN(n) ? "" : String(n);
     if (Number.isNaN(n)) return "";
     return formatter.format(n);
   };
@@ -42,16 +53,11 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
     return parseNumberString(str);
   };
 
-  const initialRaw =
-    options.rawValue !== undefined
-      ? unwrapValue(options.rawValue)
-      : options.defaultValue !== undefined
-        ? parseRawValue(options.defaultValue)
-        : options.value !== undefined
-          ? parseRawValue(unwrapValue(options.value))
-          : Number.NaN;
-
-  const rawValueState: Value<number> = createValue(initialRaw ?? Number.NaN);
+  const clamp = (n: number): number => {
+    if (n < minValue) return minValue;
+    if (n > maxValue) return maxValue;
+    return n;
+  };
 
   const formatInitial = (val: string | number | undefined): string => {
     if (val == null) return "";
@@ -60,52 +66,114 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
     return formatNumber(parsed);
   };
 
-  const initialFormatted =
-    options.value !== undefined
-      ? formatInitial(unwrapValue(options.value))
-      : options.defaultValue !== undefined
-        ? formatInitial(options.defaultValue)
-        : options.rawValue !== undefined &&
-            unwrapValue(options.rawValue) != null &&
-            !Number.isNaN(unwrapValue(options.rawValue))
-          ? formatNumber(unwrapValue(options.rawValue)!)
-          : "";
+  const hasControlledValue = options.value !== undefined;
+  const hasControlledRawValue = options.rawValue !== undefined;
 
-  const internalFormatted = useControllableValue<string>({
-    value: isValue(options.value)
-      ? options.value.as((v) => (v != null ? String(v) : ""))
-      : typeof options.value === "number" || typeof options.value === "string"
-        ? String(options.value)
-        : undefined,
-    defaultValue: initialFormatted,
-    onChange: (val) => {
-      options.onChange?.(val);
-      const raw = parseRawValue(val);
-      if (!Number.isNaN(raw)) {
-        rawValueState(raw);
-        options.onRawValueChange?.(raw);
-      }
-    },
-  });
+  const initialRaw = hasControlledRawValue
+    ? (unwrapValue(options.rawValue) ?? Number.NaN)
+    : options.defaultValue !== undefined
+      ? parseRawValue(options.defaultValue)
+      : hasControlledValue
+        ? parseRawValue(unwrapValue(options.value))
+        : Number.NaN;
 
-  // Keep rawValue synchronized if controlled options.rawValue changes externally
-  if (isValue(options.rawValue)) {
-    options.rawValue.watch((newRaw) => {
-      if (newRaw != null && !Number.isNaN(newRaw)) {
-        rawValueState(newRaw);
-        const formatted = formatNumber(newRaw);
-        if (internalFormatted() !== formatted) {
-          internalFormatted(formatted);
-        }
-      }
+  const initialFormatted = hasControlledValue
+    ? (() => {
+        const v = unwrapValue(options.value);
+        return v != null ? String(v) : "";
+      })()
+    : options.defaultValue !== undefined
+      ? formatInitial(options.defaultValue)
+      : !Number.isNaN(initialRaw)
+        ? formatNumber(initialRaw)
+        : "";
+
+  const isBlocked = () => formControl.isReadOnly() || formControl.isDisabled();
+
+  // Formatted value coordinator
+  let exposedValue: ObservableValue<string>;
+  let getFormatted: () => string;
+  let setFormatted: (next: string) => void;
+  let resetFormatted: (next: string) => void;
+
+  if (!hasControlledValue) {
+    const vc = createControlledValue<string>({
+      defaultValue: initialFormatted,
+      onChange: options.onChange,
+      isBlocked,
     });
+    exposedValue = isObservable<string>(vc.value)
+      ? vc.value
+      : createValue(vc.value, { hydrate: false, readOnly: true });
+    getFormatted = vc.get;
+    setFormatted = vc.setValue;
+    resetFormatted = vc.reset;
+  } else {
+    const vc = createControlledValue<string | number>({
+      value: options.value,
+      defaultValue: initialFormatted,
+      onChange: (next) => {
+        options.onChange?.(String(next));
+      },
+      isBlocked,
+    });
+    getFormatted = () => {
+      const v = vc.get();
+      return v != null ? String(v) : "";
+    };
+    exposedValue = isObservable<string | number>(vc.value)
+      ? (mapReactive(vc.value, (v) => (v != null ? String(v) : "")) as DerivedValue<string>)
+      : createValue(getFormatted(), { hydrate: false, readOnly: true });
+    setFormatted = (next: string) => vc.setValue(next);
+    resetFormatted = (next: string) => vc.reset(next);
+  }
+
+  // Raw numeric value coordinator
+  let exposedRawValue: ObservableValue<number>;
+  let getRaw: () => number;
+  let setRaw: (next: number) => void;
+  let resetRaw: (next: number) => void;
+
+  if (hasControlledValue && !hasControlledRawValue) {
+    const derivedRaw = mapReactive(exposedValue, (v) => parseRawValue(v)) as DerivedValue<number>;
+    exposedRawValue = derivedRaw;
+    getRaw = () => derivedRaw();
+    setRaw = () => {};
+    resetRaw = () => {};
+  } else if (!hasControlledRawValue) {
+    const rc = createControlledValue<number>({
+      defaultValue: initialRaw,
+      onChange: options.onRawValueChange,
+      isBlocked,
+    });
+    exposedRawValue = isObservable<number>(rc.value)
+      ? rc.value
+      : createValue(rc.value, { hydrate: false, readOnly: true });
+    getRaw = rc.get;
+    setRaw = rc.setValue;
+    resetRaw = rc.reset;
+  } else {
+    const rc = createControlledValue<number | undefined>({
+      value: options.rawValue,
+      defaultValue: initialRaw,
+      onChange: (next) => {
+        if (next !== undefined) {
+          options.onRawValueChange?.(next);
+        }
+      },
+      isBlocked,
+    });
+    getRaw = () => rc.get() ?? Number.NaN;
+    exposedRawValue = isValue<number | undefined>(rc.value)
+      ? rc.value.as((v) => v ?? Number.NaN)
+      : createValue(getRaw(), { hydrate: false, readOnly: true });
+    setRaw = (next: number) => rc.setValue(next);
+    resetRaw = (next: number) => rc.reset(next);
   }
 
   const inputRef = createRef<HTMLInputElement>();
   const hiddenInputRef = createRef<HTMLInputElement>();
   const rootRef = createRef<HTMLElement>();
-
-  const isBlocked = () => formControl.isReadOnly() || formControl.isDisabled();
 
   const syncDomInputs = (formatted: string, raw: number) => {
     const input = inputRef();
@@ -118,30 +186,100 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
     }
   };
 
+  let isInternalRawUpdate = false;
+
+  // Keep formatted display synchronized when controlled options.rawValue changes externally
+  if (isObservable<number | undefined>(options.rawValue) && !hasControlledValue) {
+    options.rawValue.watch((newRaw) => {
+      if (isInternalRawUpdate) return;
+      const formatted = newRaw != null && !Number.isNaN(newRaw) ? formatNumber(newRaw) : "";
+      if (getFormatted() !== formatted) {
+        resetFormatted(formatted);
+      }
+      syncDomInputs(getFormatted(), newRaw ?? Number.NaN);
+    });
+  }
+
+  const commitNumeric = (next: number, isReset = false) => {
+    const clamped = Number.isNaN(next) ? Number.NaN : clamp(next);
+    const formatted = Number.isNaN(clamped) ? "" : formatNumber(clamped);
+
+    if (hasControlledRawValue) {
+      isInternalRawUpdate = true;
+      try {
+        if (isReset) {
+          resetRaw(clamped);
+        } else {
+          setRaw(clamped);
+        }
+      } finally {
+        isInternalRawUpdate = false;
+      }
+      const actualRaw = getRaw();
+      const actualFormatted = Number.isNaN(actualRaw) ? "" : formatNumber(actualRaw);
+      if (isReset) {
+        resetFormatted(actualFormatted);
+      } else {
+        setFormatted(actualFormatted);
+      }
+      syncDomInputs(getFormatted(), actualRaw);
+    } else if (hasControlledValue) {
+      const prevRaw = getRaw();
+      if (isReset) {
+        resetFormatted(formatted);
+      } else {
+        setFormatted(formatted);
+      }
+      if (!Object.is(prevRaw, clamped)) {
+        options.onRawValueChange?.(clamped);
+      }
+      syncDomInputs(getFormatted(), getRaw());
+    } else {
+      if (isReset) {
+        resetRaw(clamped);
+        resetFormatted(formatted);
+      } else {
+        setRaw(clamped);
+        setFormatted(formatted);
+      }
+      syncDomInputs(getFormatted(), getRaw());
+    }
+  };
+
   const setValue = (val: string | number) => {
     if (isBlocked()) return;
 
     const parsed = parseRawValue(val);
-    let raw = parsed;
-    if (!Number.isNaN(raw)) {
-      if (raw < minValue) raw = minValue;
-      if (raw > maxValue) raw = maxValue;
-      rawValueState(raw);
-      options.onRawValueChange?.(raw);
-      const formatted = formatNumber(raw);
-      internalFormatted(formatted);
-      syncDomInputs(formatted, raw);
+    if (!Number.isNaN(parsed)) {
+      commitNumeric(parsed);
     } else {
-      rawValueState(Number.NaN);
-      internalFormatted(String(val));
-      syncDomInputs(String(val), Number.NaN);
+      const strVal = String(val);
+      if (hasControlledRawValue) {
+        isInternalRawUpdate = true;
+        try {
+          setRaw(Number.NaN);
+        } finally {
+          isInternalRawUpdate = false;
+        }
+        setFormatted(strVal);
+      } else if (hasControlledValue) {
+        const prevRaw = getRaw();
+        setFormatted(strVal);
+        if (!Object.is(prevRaw, Number.NaN)) {
+          options.onRawValueChange?.(Number.NaN);
+        }
+      } else {
+        setRaw(Number.NaN);
+        setFormatted(strVal);
+      }
+      syncDomInputs(getFormatted(), getRaw());
     }
   };
 
   const format = () => {
-    let raw = rawValueState();
+    let raw = getRaw();
     if (Number.isNaN(raw)) {
-      raw = parseRawValue(internalFormatted());
+      raw = parseRawValue(getFormatted());
     }
 
     if (Number.isNaN(raw)) {
@@ -149,25 +287,15 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
       return;
     }
 
-    if (raw < minValue) raw = minValue;
-    if (raw > maxValue) raw = maxValue;
-
-    rawValueState(raw);
-    options.onRawValueChange?.(raw);
-
-    const formatted = formatNumber(raw);
-    if (internalFormatted() !== formatted) {
-      internalFormatted(formatted);
-    }
-    syncDomInputs(formatted, raw);
+    commitNumeric(raw);
   };
 
   const varyValue = (offset: number) => {
     if (isBlocked()) return;
 
-    let current = rawValueState();
+    let current = getRaw();
     if (Number.isNaN(current)) {
-      current = parseRawValue(internalFormatted());
+      current = parseRawValue(getFormatted());
       if (Number.isNaN(current)) {
         current = 0;
       }
@@ -184,49 +312,78 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
       next = snapValueToStep(added, minValue, maxValue, absOffset);
     }
 
-    if (next < minValue) next = minValue;
-    if (next > maxValue) next = maxValue;
-
-    rawValueState(next);
-    options.onRawValueChange?.(next);
-
-    const formatted = formatNumber(next);
-    internalFormatted(formatted);
-    syncDomInputs(formatted, next);
+    commitNumeric(next);
   };
 
-  // Restore initial state on parent form reset
+  // Restore initial state on parent form reset (bypasses disabled/readOnly interaction guards)
   useFormResetListener(rootRef, () => {
-    const defaultVal = options.defaultValue ?? "";
-    setValue(defaultVal);
-    format();
+    const defaultVal = options.defaultValue;
+    if (defaultVal !== undefined) {
+      const parsed = parseRawValue(defaultVal);
+      if (!Number.isNaN(parsed)) {
+        commitNumeric(parsed, true);
+        return;
+      }
+    }
+    commitNumeric(Number.NaN, true);
   });
 
   const handleInput = (e: Event) => {
-    if (isBlocked()) return;
-
     const target = e.target as HTMLInputElement;
+    if (isBlocked()) {
+      target.value = getFormatted();
+      return;
+    }
+
     const typed = target.value;
 
     if (options.allowedInput && typed && !options.allowedInput.test(typed)) {
-      target.value = internalFormatted();
+      target.value = getFormatted();
       return;
     }
 
     if (!isValidPartialNumber(typed)) {
-      target.value = internalFormatted();
+      target.value = getFormatted();
       return;
     }
 
-    internalFormatted(typed);
     const parsed = parseRawValue(typed);
-    if (!Number.isNaN(parsed)) {
-      rawValueState(parsed);
-      options.onRawValueChange?.(parsed);
-      const hidden = hiddenInputRef();
-      if (hidden) {
-        hidden.value = String(parsed);
+
+    if (hasControlledRawValue) {
+      isInternalRawUpdate = true;
+      try {
+        if (!Number.isNaN(parsed)) {
+          setRaw(parsed);
+        } else if (typed.trim() === "") {
+          setRaw(Number.NaN);
+        }
+      } finally {
+        isInternalRawUpdate = false;
       }
+      setFormatted(typed);
+      target.value = getFormatted();
+    } else if (hasControlledValue) {
+      const prevRaw = getRaw();
+      setFormatted(typed);
+      target.value = getFormatted();
+      if (!Number.isNaN(parsed) && !Object.is(prevRaw, parsed)) {
+        options.onRawValueChange?.(parsed);
+      } else if (typed.trim() === "" && !Object.is(prevRaw, Number.NaN)) {
+        options.onRawValueChange?.(Number.NaN);
+      }
+    } else {
+      setFormatted(typed);
+      if (!Number.isNaN(parsed)) {
+        setRaw(parsed);
+      } else if (typed.trim() === "") {
+        setRaw(Number.NaN);
+      }
+    }
+
+    const hidden = hiddenInputRef();
+    if (hidden) {
+      const currentRaw = getRaw();
+      hidden.value = Number.isNaN(currentRaw) ? "" : String(currentRaw);
     }
   };
 
@@ -236,7 +393,8 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
 
   const handleWheel = (e: WheelEvent) => {
     if (!changeOnWheel || isBlocked()) return;
-    if (document.activeElement !== inputRef()) return;
+    const input = inputRef();
+    if (!input || input.ownerDocument.activeElement !== input) return;
 
     e.preventDefault();
     if (e.deltaY < 0) {
@@ -284,10 +442,14 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
     }
   };
 
-  const textValue =
+  const textValue = (
     options.textValue !== undefined
-      ? wrapValue(options.textValue).as((t) => t ?? internalFormatted())
-      : internalFormatted.as((v) => v.replace("-", "\u2212"));
+      ? combineReactive([options.textValue, exposedValue], () => {
+          const custom = unwrapValue(options.textValue);
+          return custom ?? exposedValue().replace("-", "\u2212");
+        })
+      : mapReactive(exposedValue, (v) => v.replace("-", "\u2212"))
+  ) as DerivedValue<string>;
 
   const dataset: NumberFieldDataSet = {
     ...formControl.dataset,
@@ -295,8 +457,8 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
 
   return {
     formControl,
-    value: internalFormatted.as((v) => v),
-    rawValue: rawValueState.as((r) => r),
+    value: exposedValue,
+    rawValue: exposedRawValue,
     textValue,
     setValue,
     varyValue,

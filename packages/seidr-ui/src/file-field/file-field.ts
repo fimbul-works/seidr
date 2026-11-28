@@ -6,6 +6,7 @@ import {
   type SeidrChild,
   type SeidrElementTagNameMap,
 } from "@fimbul-works/seidr";
+import { mapReactive } from "../utils/reactive.js";
 import { createFileField } from "./create-file-field.js";
 import type { FileFieldProps, FileFieldRootProps } from "./types.js";
 
@@ -20,6 +21,27 @@ export const FileField = createComponent(
   ): SeidrElementTagNameMap[T] => {
     const {
       as = "div" as T,
+      // UseFormControlOptions
+      id,
+      name,
+      validationState,
+      required,
+      disabled,
+      readOnly,
+      fieldId,
+      // UseFileFieldOptions
+      translations,
+      multiple,
+      accept,
+      maxFiles,
+      allowDragAndDrop,
+      minFileSize,
+      maxFileSize,
+      validate,
+      onFileAccept,
+      onFileReject,
+      onFileChange,
+      // Tier-1 slots & prop bags
       label,
       description,
       errorMessage,
@@ -27,29 +49,46 @@ export const FileField = createComponent(
       triggerText = "Browse files",
       showItemList = true,
       rootProps,
+      labelProps,
       dropzoneProps,
       hiddenInputProps,
       triggerProps,
       itemListProps,
-      children,
-      ...fileFieldOptions
+      descriptionProps,
+      errorMessageProps,
+      ...rest
     } = props;
 
-    const fileField = createFileField(fileFieldOptions);
-
-    if (children) {
-      return fileField.Root({ as, ...rootProps } as FileFieldRootProps<T>, children);
-    }
+    const fileField = createFileField({
+      id,
+      name,
+      validationState,
+      required,
+      disabled,
+      readOnly,
+      fieldId,
+      translations,
+      multiple,
+      accept,
+      maxFiles,
+      allowDragAndDrop,
+      minFileSize,
+      maxFileSize,
+      validate,
+      onFileAccept,
+      onFileReject,
+      onFileChange,
+    });
 
     const content: (SeidrChild | undefined)[] = [];
 
-    if (label) {
-      content.push(fileField.Label({}, label));
+    if (label !== undefined) {
+      content.push(fileField.Label(labelProps, label));
     }
 
     const dropzoneChildren: (SeidrChild | undefined)[] = [];
-    if (dropzoneText) {
-      dropzoneChildren.push($("p", { style: { margin: 0, marginBottom: "0.5rem" } }, dropzoneText));
+    if (dropzoneText !== undefined) {
+      dropzoneChildren.push($("p", {}, dropzoneText));
     }
     dropzoneChildren.push(fileField.Trigger(triggerProps, triggerText));
 
@@ -60,30 +99,45 @@ export const FileField = createComponent(
       fileField.HiddenInput(hiddenInputProps),
     );
 
-    if (description) {
-      content.push(fileField.Description({}, description));
+    if (description !== undefined) {
+      content.push(fileField.Description(descriptionProps, description));
     }
 
-    if (errorMessage) {
-      content.push(fileField.ErrorMessage({}, errorMessage));
+    if (errorMessage !== undefined) {
+      content.push(fileField.ErrorMessage(errorMessageProps, errorMessage));
     }
 
     if (showItemList) {
-      const getFileKey = (f: File) => `${f.name}-${f.size}-${f.lastModified}`;
+      const fileKeys = new WeakMap<File, number>();
+      let nextFileKey = 0;
+      const getFileKey = (f: File): number => {
+        let key = fileKeys.get(f);
+        if (key === undefined) {
+          key = ++nextFileKey;
+          fileKeys.set(f, key);
+        }
+        return key;
+      };
 
       const renderFileItem = (fileVal: ObservableValue<File>) =>
         fileField.Item({ file: fileVal }, [
           fileField.ItemPreviewImage({ file: fileVal }),
           fileField.ItemName({ file: fileVal }),
           fileField.ItemSize({ file: fileVal }),
-          fileField.ItemDeleteTrigger({ file: fileVal }, "✕"),
+          fileField.ItemDeleteTrigger(
+            {
+              file: fileVal,
+              ariaLabel: mapReactive(fileVal, (f) => `Remove ${f.name}`),
+            },
+            "✕",
+          ),
         ]);
 
       const listItems = List(fileField.files, getFileKey, renderFileItem);
       content.push(fileField.ItemList(itemListProps, [listItems]));
     }
 
-    return fileField.Root({ as, ...rootProps } as FileFieldRootProps<T>, content);
+    return fileField.Root({ as, ...rest, ...rootProps } as FileFieldRootProps<T>, content);
   },
   "FileField",
 );

@@ -1,6 +1,8 @@
 import {
   type DerivedValue,
   mergeStyleProps,
+  type ReactiveStyleDeclaration,
+  type ReactiveValue,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -18,12 +20,15 @@ export interface AccordionContentOptions<T extends keyof SeidrElementTagNameMap 
   /** Explicit item coordinator instance. */
   instance?: AccordionItemInstance;
 
+  /** Used to force mounting the content when more control is needed. */
+  forceMount?: ReactiveValue<boolean>;
+
   /** Animation configuration using Flaedi, or false to disable JS tweening. */
   animation?: boolean | CollapsibleAnimationOptions;
 }
 
 export type AccordionContentProps<T extends keyof SeidrElementTagNameMap = "div"> = AccordionContentOptions<T> &
-  SeidrElementProps<T>;
+  Omit<SeidrElementProps<T>, "forceMount">;
 
 /**
  * Expandable region containing the content of an accordion item.
@@ -42,13 +47,13 @@ export function AccordionContent<T extends keyof SeidrElementTagNameMap = "div">
   const dynamicStyles = {
     "--seidr-accordion-content-height": "var(--seidr-collapsible-content-height)",
     "--seidr-accordion-content-width": "var(--seidr-collapsible-content-width)",
-  } as any;
+  } as ReactiveStyleDeclaration;
 
   return CollapsibleContent(
     {
       instance: instance.collapsibleInstance,
       role: "region",
-      ariaLabelledby: instance.triggerId,
+      ariaLabelledBy: instance.triggerId,
       dataComponent: DATA_COMPONENT_ACCORDION,
       dataPart: DATA_PART_CONTENT,
       animation,

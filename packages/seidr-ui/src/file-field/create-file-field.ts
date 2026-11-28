@@ -83,24 +83,26 @@ export function createFileField(options: UseFileFieldOptions = {}): FileFieldIns
     FileFieldItem<T>({ instance: fileField, ...props } as FileFieldItemProps<T>, children);
 
   const ItemName = <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: FileFieldItemNameProps<T>,
+    props: FileFieldItemNameProps<T>,
     children?: SeidrChild,
   ): SeidrElementTagNameMap[T] =>
     FileFieldItemName<T>({ instance: fileField, ...props } as FileFieldItemNameProps<T>, children);
 
   const ItemSize = <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: FileFieldItemSizeProps<T>,
+    props: FileFieldItemSizeProps<T>,
     children?: SeidrChild,
   ): SeidrElementTagNameMap[T] =>
     FileFieldItemSize<T>({ instance: fileField, ...props } as FileFieldItemSizeProps<T>, children);
 
   const ItemPreview = <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: FileFieldItemPreviewProps<T>,
+    props: FileFieldItemPreviewProps<T>,
     children?: SeidrChild,
   ): DerivedValue<SeidrElementTagNameMap[T] | null> =>
     FileFieldItemPreview<T>({ instance: fileField, ...props } as FileFieldItemPreviewProps<T>, children);
 
-  const ItemPreviewImage = (props?: FileFieldItemPreviewImageProps): SeidrChild =>
+  const ItemPreviewImage = (
+    props: FileFieldItemPreviewImageProps,
+  ): DerivedValue<SeidrElementTagNameMap["img"] | null> =>
     FileFieldItemPreviewImage({
       instance: fileField,
       ...props,
@@ -121,7 +123,7 @@ export function createFileField(options: UseFileFieldOptions = {}): FileFieldIns
   const ErrorMessage = <T extends keyof SeidrElementTagNameMap = "span">(
     props?: FileFieldErrorMessageProps<T>,
     children?: SeidrChild,
-  ): SeidrElementTagNameMap[T] =>
+  ): DerivedValue<SeidrElementTagNameMap[T] | null> =>
     FileFieldErrorMessage<T>({ instance: fileField, ...props } as FileFieldErrorMessageProps<T>, children);
 
   return {

@@ -17,7 +17,15 @@ export function BreadcrumbsRoot<T extends keyof SeidrElementTagNameMap = "nav">(
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
   const [props, content] = resolvePropsAndChildren<BreadcrumbsRootProps<T>>(propsOrChildren, children);
-  const { as = "nav" as T, instance, ariaLabel, ...rest } = props;
+  const {
+    as = "nav" as T,
+    instance,
+    id,
+    ariaLabel,
+    dataComponent = DATA_COMPONENT_BREADCRUMBS,
+    dataPart = DATA_PART_ROOT,
+    ...rest
+  } = props;
 
   if (!instance) {
     throw new SeidrError("BreadcrumbsRoot requires an instance coordinator");
@@ -26,9 +34,10 @@ export function BreadcrumbsRoot<T extends keyof SeidrElementTagNameMap = "nav">(
   return $(
     as,
     {
+      id: id ?? instance.id,
       ariaLabel: ariaLabel ?? instance.ariaLabel,
-      dataComponent: DATA_COMPONENT_BREADCRUMBS,
-      dataPart: DATA_PART_ROOT,
+      dataComponent,
+      dataPart,
       ...rest,
     } as SeidrElementProps<T>,
     content,

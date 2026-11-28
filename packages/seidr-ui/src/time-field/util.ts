@@ -1,4 +1,19 @@
+import type { SeidrChild } from "@fimbul-works/seidr";
 import type { Time, TimeFieldGranularity, TimeFieldHourCycle, TimeFieldIntlTranslations } from "./types.js";
+
+/**
+ * Merges positional `children` and `props.children` without dropping falsy values like `0` or `""`.
+ */
+export function resolveChildren(children?: SeidrChild, propsChildren?: SeidrChild): SeidrChild | undefined {
+  if (children === undefined) return propsChildren;
+  if (propsChildren === undefined) return children;
+  const list: SeidrChild[] = [];
+  if (Array.isArray(children)) list.push(...children);
+  else list.push(children);
+  if (Array.isArray(propsChildren)) list.push(...propsChildren);
+  else list.push(propsChildren);
+  return list;
+}
 
 export const DEFAULT_TIME_FIELD_INTL: TimeFieldIntlTranslations = {
   hour: "hour",
@@ -74,7 +89,7 @@ export function formatTime(
 }
 
 export function parseTime(timeStr: string): Time | undefined {
-  if (!timeStr || !timeStr.trim()) return undefined;
+  if (!timeStr?.trim()) return undefined;
 
   const [timePart, periodPart] = timeStr.trim().split(/\s+/);
   if (!timePart) return undefined;

@@ -1,4 +1,5 @@
-import { createComponent } from "@fimbul-works/seidr";
+import { isUndef } from "@fimbul-works/hvat";
+import { createComponent, createValue, isObservable, List, unwrapValue } from "@fimbul-works/seidr";
 import { createSlider } from "./create-slider.js";
 import type { SliderProps, SliderRootProps } from "./types.js";
 
@@ -19,6 +20,8 @@ export const Slider = createComponent((props: SliderProps = {}) => {
     minStepsBetweenThumbs,
     orientation = "horizontal",
     inverted,
+    validationState,
+    required,
     disabled,
     readOnly,
     name,
@@ -34,6 +37,10 @@ export const Slider = createComponent((props: SliderProps = {}) => {
     fillProps = {},
     thumbProps = {},
     inputProps = {},
+    labelProps = {},
+    valueLabelProps = {},
+    descriptionProps = {},
+    errorMessageProps = {},
     children,
   } = props;
 
@@ -49,31 +56,57 @@ export const Slider = createComponent((props: SliderProps = {}) => {
     minStepsBetweenThumbs,
     orientation,
     inverted,
+    validationState,
+    required,
     disabled,
     readOnly,
     name,
     getValueLabel,
   });
 
-  const thumbCount =
-    thumbs ?? (Array.isArray(value) ? value.length : Array.isArray(defaultValue) ? defaultValue.length : 1);
+  const getThumbCount = (): number => {
+    const explicit = unwrapValue(thumbs);
+    if (explicit !== undefined) {
+      return Math.max(0, explicit);
+    }
+    return Math.max(1, slider.values().length);
+  };
 
-  const thumbElements = Array.from({ length: thumbCount }, (_, index) =>
-    slider.Thumb({ index, ...(thumbProps ?? {}) }),
+  const makeIndices = (count: number): number[] => Array.from({ length: count }, (_, index) => index);
+  const thumbIndices = createValue<number[]>(makeIndices(getThumbCount()), { hydrate: false });
+
+  const syncThumbCount = () => {
+    const nextCount = getThumbCount();
+    if (nextCount !== thumbIndices().length) {
+      thumbIndices(makeIndices(nextCount));
+    }
+  };
+
+  slider.values.watch(syncThumbCount);
+  if (isObservable(thumbs)) {
+    thumbs.watch(syncThumbCount);
+  }
+
+  const thumbList = List(
+    thumbIndices,
+    (index) => index,
+    (indexVal) => {
+      const idx = indexVal();
+      return [slider.Thumb({ index: idx, ...thumbProps }), slider.Input({ index: idx, ...inputProps })];
+    },
+    "SliderThumbs",
   );
 
-  const inputElements = Array.from({ length: thumbCount }, (_, index) =>
-    slider.Input({ index, ...(inputProps ?? {}) }),
-  );
-
-  const trackElement = slider.Track(trackProps, [slider.Fill(fillProps), ...thumbElements, ...inputElements]);
+  const trackElement = slider.Track(trackProps, [slider.Fill(fillProps), thumbList]);
 
   return slider.Root({ as, ...rootProps } as Omit<SliderRootProps<"div">, "instance">, [
-    label ? slider.Label({}, label) : null,
-    valueLabel ? slider.ValueLabel({}, typeof valueLabel === "boolean" ? undefined : valueLabel) : null,
+    !isUndef(label) ? slider.Label(labelProps, label) : null,
+    !isUndef(valueLabel) && valueLabel !== false
+      ? slider.ValueLabel(valueLabelProps, typeof valueLabel === "boolean" ? undefined : valueLabel)
+      : null,
     trackElement,
-    description ? slider.Description({}, description) : null,
-    errorMessage ? slider.ErrorMessage({}, errorMessage) : null,
+    !isUndef(description) ? slider.Description(descriptionProps, description) : null,
+    !isUndef(errorMessage) ? slider.ErrorMessage(errorMessageProps, errorMessage) : null,
     children,
   ]);
 }, "Slider");

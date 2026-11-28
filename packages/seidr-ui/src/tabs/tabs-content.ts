@@ -1,16 +1,18 @@
 import {
   $,
   type DerivedValue,
-  mergeValues,
+  getComponentScope,
+  isObservable,
   type ObservableValue,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
   Show,
-  wrapValue,
+  unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_TABS, DATA_PART_CONTENT } from "../constants.js";
+import { combineReactive, orReactive, toDataAttr } from "../utils/reactive.js";
 import type { TabsContentProps } from "./types.js";
 
 /**
@@ -19,8 +21,18 @@ import type { TabsContentProps } from "./types.js";
 export function TabsContent<T extends keyof SeidrElementTagNameMap = "div">(
   props: TabsContentProps<T>,
   children?: SeidrChild,
-): SeidrElementTagNameMap[T] | ObservableValue<SeidrElementTagNameMap[T] | null> {
-  const { as = "div" as T, instance: tabs, value, forceMount, id: customId, tabIndex = 0, ...rest } = props;
+): SeidrElementTagNameMap[T] | null | ObservableValue<SeidrElementTagNameMap[T] | null> {
+  const {
+    as = "div" as T,
+    instance: tabs,
+    value,
+    forceMount = false,
+    id: customId,
+    tabIndex = 0,
+    dataComponent = DATA_COMPONENT_TABS,
+    dataPart = DATA_PART_CONTENT,
+    ...rest
+  } = props;
 
   if (!tabs) {
     throw new SeidrError("TabsContent requires an instance coordinator");
@@ -30,36 +42,44 @@ export function TabsContent<T extends keyof SeidrElementTagNameMap = "div">(
     throw new SeidrError("TabsContent requires a 'value' prop");
   }
 
+  if (customId !== undefined) {
+    const cleanupContentId = tabs.registerContentId(value, customId);
+    getComponentScope()?.onUnmounted(cleanupContentId);
+  }
+
   const isSelected = tabs.isSelected(value);
-  const contentId = customId ?? tabs.generateContentId(value);
-  const triggerId = tabs.generateTriggerId(value);
+  const contentId = customId ?? tabs.getContentId(value);
+  const triggerId = tabs.getTriggerId(value);
 
-  const wrappedForceMount = wrapValue(forceMount ?? false);
+  const shouldMount = orReactive(forceMount, isSelected);
+  const hidden =
+    isObservable(forceMount) || forceMount
+      ? combineReactive([forceMount, isSelected], () =>
+          unwrapValue(forceMount) ? !unwrapValue(isSelected) : undefined,
+        )
+      : undefined;
 
-  const shouldMount = mergeValues(() => !!wrappedForceMount() || isSelected(), {
-    parents: [wrappedForceMount, isSelected],
-  });
-
-  const hidden = mergeValues(() => (wrappedForceMount() ? !isSelected() : undefined), {
-    parents: [wrappedForceMount, isSelected],
-  });
-
-  return Show(shouldMount, () =>
+  const renderPanel = (): SeidrElementTagNameMap[T] =>
     $(
-      as as T,
+      as,
       {
         id: contentId,
         role: "tabpanel",
         tabIndex,
-        ariaLabelledby: triggerId,
-        dataOrientation: tabs.orientation,
-        dataSelected: isSelected.as((s) => (s ? "" : undefined)),
+        ariaLabelledBy: triggerId,
+        ...tabs.dataset,
+        dataSelected: toDataAttr(isSelected),
         hidden,
-        dataComponent: DATA_COMPONENT_TABS,
-        dataPart: DATA_PART_CONTENT,
+        dataComponent,
+        dataPart,
         ...rest,
       } as SeidrElementProps<T>,
       children,
-    ),
-  ) as DerivedValue<SeidrElementTagNameMap[T] | null>;
+    );
+
+  if (isObservable(shouldMount)) {
+    return Show(shouldMount, renderPanel) as DerivedValue<SeidrElementTagNameMap[T] | null>;
+  }
+
+  return shouldMount ? renderPanel() : null;
 }

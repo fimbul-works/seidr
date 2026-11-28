@@ -2,22 +2,31 @@ import { easeInOutCubic, tween } from "@fimbul-works/flaedi";
 import { isObj } from "@fimbul-works/hvat";
 import {
   $,
+  composeRefs,
+  createRef,
   createValue,
   type DerivedValue,
+  getComponentScope,
   inClient,
+  isObservable,
+  isRef,
   mergeStyleProps,
   mergeValues,
+  onMounted,
   onUnmounted,
+  type ReactiveStyleDeclaration,
+  type ReactiveValue,
+  type Ref,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
   Show,
   unwrapValue,
-  wrapValue,
   wrapValueObject,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_COLLAPSIBLE, DATA_PART_CONTENT } from "../constants.js";
+import { combineReactive, mapReactive } from "../utils/reactive.js";
 import type { CollapsibleAnimationOptions, UseCollapsibleResult } from "./types.js";
 
 export interface CollapsibleContentOptions<T extends keyof SeidrElementTagNameMap = "div"> {
@@ -33,6 +42,11 @@ export interface CollapsibleContentOptions<T extends keyof SeidrElementTagNameMa
   instance?: UseCollapsibleResult;
 
   /**
+   * Used to force mounting the collapsible content when more control is needed (e.g. for CSS transitions).
+   */
+  forceMount?: ReactiveValue<boolean>;
+
+  /**
    * Animation configuration using Flaedi, or `false` to disable JS tweening.
    * @default true
    */
@@ -40,7 +54,7 @@ export interface CollapsibleContentOptions<T extends keyof SeidrElementTagNameMa
 }
 
 export type CollapsibleContentProps<T extends keyof SeidrElementTagNameMap = "div"> = CollapsibleContentOptions<T> &
-  SeidrElementProps<T>;
+  Omit<SeidrElementProps<T>, "forceMount">;
 
 /**
  * Contains the content to be rendered when the collapsible is expanded.
@@ -65,25 +79,35 @@ export function CollapsibleContent<T extends keyof SeidrElementTagNameMap = "div
     throw new SeidrError("CollapsibleContent requires an instance coordinator");
   }
 
+  if (!getComponentScope()) {
+    throw new SeidrError("CollapsibleContent must be used inside a component");
+  }
+
   const isAnimationEnabled = animation !== false;
   const animOptions = isObj(animation) ? animation : {};
   const durationMs = animOptions.duration ?? 250;
   const easingFn = animOptions.easing ?? easeInOutCubic;
 
-  const wrappedId = wrapValue(customId as string);
-  const id = mergeValues(() => wrappedId() ?? col.contentId(), { parents: [wrappedId, col.contentId] });
-  id.bind((id) => col.registerContentId(id));
+  if (customId !== undefined) {
+    if (isObservable<string>(customId)) {
+      customId.bind((val) => (val ? col.registerContentId(val) : undefined));
+    } else {
+      onUnmounted(col.registerContentId(customId));
+    }
+  }
+  const resolvedId = customId ?? col.contentId;
 
-  const forceMountVal = forceMount ?? col.forceMount;
-  const isForceMounted = mergeValues(() => !!unwrapValue(forceMountVal), { parents: [forceMountVal] });
+  const isForceMounted = mapReactive(forceMount ?? col.forceMount, Boolean);
 
-  const isPresent = createValue<boolean>(!!(isForceMounted() || col.isOpen()));
-  const fullHeight = createValue<number>(0);
-  const fullWidth = createValue<number>(0);
-  const height = createValue<number>(0);
-  const padTopVal = createValue<number>(0);
-  const padBottomVal = createValue<number>(0);
-  const isAnimating = createValue<boolean>(false);
+  const isPresent = createValue<boolean>(Boolean(unwrapValue(isForceMounted) || unwrapValue(col.isOpen)), {
+    hydrate: false,
+  });
+  const fullHeight = createValue<number>(0, { hydrate: false });
+  const fullWidth = createValue<number>(0, { hydrate: false });
+  const height = createValue<number>(0, { hydrate: false });
+  const padTopVal = createValue<number>(0, { hydrate: false });
+  const padBottomVal = createValue<number>(0, { hydrate: false });
+  const isAnimating = createValue<boolean>(false, { hydrate: false });
 
   const animTarget = wrapValueObject(height, "height");
 
@@ -97,7 +121,7 @@ export function CollapsibleContent<T extends keyof SeidrElementTagNameMap = "div
 
   const inlineHeight = mergeValues(() => (isAnimating() ? `${height()}px` : ""), { parents: [isAnimating, height] });
 
-  const inlineOverflow = mergeValues(() => (isAnimating() ? "hidden" : ""), { parents: [isAnimating] });
+  const inlineOverflow = isAnimating.as((anim) => (anim ? "hidden" : ""));
 
   const inlinePaddingTop = mergeValues(
     () => (isAnimating() && padTopVal() > 0 ? `${progress() * padTopVal()}px` : ""),
@@ -111,26 +135,28 @@ export function CollapsibleContent<T extends keyof SeidrElementTagNameMap = "div
 
   const dynamicStyles = {
     "--seidr-collapsible-content-height": fullHeight.as((h: number) => (h ? `${h}px` : "")),
-    "--seidr-collapsible-content-width": fullWidth.as((w: number) => (w ? `${w}px` : "")) as any,
+    "--seidr-collapsible-content-width": fullWidth.as((w: number) => (w ? `${w}px` : "")),
     height: inlineHeight,
     overflow: inlineOverflow,
     paddingTop: inlinePaddingTop,
     paddingBottom: inlinePaddingBottom,
-  };
+  } as ReactiveStyleDeclaration;
 
   const elementProps = {
-    id,
-    style: mergeStyleProps(dynamicStyles as any, style as any),
+    id: resolvedId,
+    style: mergeStyleProps(dynamicStyles, style),
     ...col.dataset,
     ...rest,
   };
 
-  let contentEl: HTMLElement | null = null;
+  const contentRef = createRef<SeidrElementTagNameMap[T], Ref<SeidrElementTagNameMap[T]>>();
+  let measureFull = () => 0;
 
   inClient(() => {
     let activeTween: (Promise<void> & { stop: () => void }) | null = null;
 
-    const measureFull = () => {
+    measureFull = () => {
+      const contentEl = contentRef();
       if (!contentEl) return 0;
 
       const prevAnim = contentEl.style.animationName;
@@ -181,117 +207,117 @@ export function CollapsibleContent<T extends keyof SeidrElementTagNameMap = "div
       return measuredHeight;
     };
 
-    // Initial client measurement if already open
-    if (col.isOpen()) {
-      measureFull();
-    }
-
-    const unwatchForce = isForceMounted.watch((forced) => {
-      if (forced) {
-        isPresent(true);
-      } else if (!col.isOpen() && !isAnimating()) {
-        isPresent(false);
-      }
-    });
-
-    const unwatchOpen = col.isOpen.watch((isOpen: boolean) => {
-      if (isOpen) {
-        // --- OPENING ---
-        activeTween?.stop();
-        activeTween = null;
-
-        isPresent(true);
-
-        if (!isAnimationEnabled) {
-          isAnimating(false);
-          measureFull();
-          return;
-        }
-
-        const currentH = isAnimating() ? height() : 0;
-        const targetH = measureFull();
-
-        if (targetH <= 0) {
-          isAnimating(false);
-          return;
-        }
-
-        height(currentH);
-        isAnimating(true);
-
-        activeTween = tween(animTarget, "height", targetH, durationMs, easingFn);
-        activeTween.then(() => {
-          activeTween = null;
-          isAnimating(false);
-          height(targetH);
-        });
-      } else {
-        // --- CLOSING ---
-        activeTween?.stop();
-        activeTween = null;
-
-        if (!isAnimationEnabled) {
-          isAnimating(false);
-          if (!isForceMounted()) {
+    const unwatchForce = isObservable(isForceMounted)
+      ? isForceMounted.watch((forced) => {
+          if (forced) {
+            isPresent(true);
+          } else if (!unwrapValue(col.isOpen) && !isAnimating()) {
             isPresent(false);
           }
-          return;
-        }
+        })
+      : undefined;
 
-        const startH = contentEl ? contentEl.offsetHeight || height() : height();
-        if (startH <= 0) {
-          isAnimating(false);
-          if (!isForceMounted()) {
-            isPresent(false);
+    const unwatchOpen = isObservable(col.isOpen)
+      ? col.isOpen.watch((isOpen: boolean) => {
+          if (isOpen) {
+            // --- OPENING ---
+            activeTween?.stop();
+            activeTween = null;
+
+            isPresent(true);
+
+            if (!isAnimationEnabled) {
+              isAnimating(false);
+              measureFull();
+              return;
+            }
+
+            const currentH = isAnimating() ? height() : 0;
+            const targetH = measureFull();
+
+            if (targetH <= 0) {
+              isAnimating(false);
+              return;
+            }
+
+            height(currentH);
+            isAnimating(true);
+
+            activeTween = tween(animTarget, "height", targetH, durationMs, easingFn);
+            activeTween.then(() => {
+              activeTween = null;
+              isAnimating(false);
+              height(targetH);
+            });
+          } else {
+            // --- CLOSING ---
+            activeTween?.stop();
+            activeTween = null;
+
+            if (!isAnimationEnabled) {
+              isAnimating(false);
+              if (!unwrapValue(isForceMounted)) {
+                isPresent(false);
+              }
+              return;
+            }
+
+            const contentEl = contentRef();
+            const startH = contentEl ? contentEl.offsetHeight || height() : height();
+            if (startH <= 0) {
+              isAnimating(false);
+              if (!unwrapValue(isForceMounted)) {
+                isPresent(false);
+              }
+              return;
+            }
+
+            height(startH);
+            isAnimating(true);
+
+            activeTween = tween(animTarget, "height", 0, durationMs, easingFn);
+            activeTween.then(() => {
+              activeTween = null;
+              isAnimating(false);
+              height(0);
+              if (!unwrapValue(col.isOpen) && !unwrapValue(isForceMounted)) {
+                isPresent(false);
+              }
+            });
           }
-          return;
-        }
-
-        height(startH);
-        isAnimating(true);
-
-        activeTween = tween(animTarget, "height", 0, durationMs, easingFn);
-        activeTween.then(() => {
-          activeTween = null;
-          isAnimating(false);
-          height(0);
-          if (!col.isOpen() && !isForceMounted()) {
-            isPresent(false);
-          }
-        });
-      }
-    });
+        })
+      : undefined;
 
     onUnmounted(() => {
       activeTween?.stop();
-      unwatchForce();
-      unwatchOpen();
+      unwatchForce?.();
+      unwatchOpen?.();
     });
   });
 
   return Show(isPresent, () => {
-    const el = $(
-      as as T,
+    const effectiveRef = isRef(userRef)
+      ? composeRefs<SeidrElementTagNameMap[T]>(contentRef, userRef as Ref<SeidrElementTagNameMap[T]>)
+      : contentRef;
+
+    inClient(() => {
+      onMounted(() => {
+        if (unwrapValue(col.isOpen) && !isAnimating()) {
+          measureFull();
+        }
+      });
+    });
+
+    return $(
+      as,
       {
-        hidden: mergeValues(() => !col.isOpen() && !isAnimating(), { parents: [col.isOpen, isAnimating] }),
+        hidden: combineReactive([col.isOpen, isAnimating], () => !unwrapValue(col.isOpen) && !isAnimating()),
         dataComponent: DATA_COMPONENT_COLLAPSIBLE,
         dataPart: DATA_PART_CONTENT,
         ...elementProps,
-      } as unknown as SeidrElementProps<T>,
+        ref: effectiveRef,
+      } as SeidrElementProps<T>,
       children,
     );
-
-    contentEl = el as unknown as HTMLElement;
-
-    if (userRef) {
-      userRef(el as any);
-      onUnmounted(() => userRef(null as any));
-    }
-
-    onUnmounted(() => {
-      contentEl = null;
-    });
-
-    return el;
   }) as DerivedValue<SeidrElementTagNameMap[T] | null>;
 }

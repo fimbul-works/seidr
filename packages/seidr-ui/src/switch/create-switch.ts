@@ -1,10 +1,11 @@
-import { SwitchControl } from "./switch-control.js";
+import type { SeidrChild, SeidrElementTagNameMap } from "@fimbul-works/seidr";
+import { SwitchControl, type SwitchControlProps } from "./switch-control.js";
+import { SwitchDescription, type SwitchDescriptionProps } from "./switch-description.js";
+import { SwitchErrorMessage, type SwitchErrorMessageProps } from "./switch-error-message.js";
 import { SwitchInput } from "./switch-input.js";
-import { SwitchRoot } from "./switch-root.js";
-import { SwitchThumb } from "./switch-thumb.js";
-import { SwitchLabel } from "./switch-label.js";
-import { SwitchDescription } from "./switch-description.js";
-import { SwitchErrorMessage } from "./switch-error-message.js";
+import { SwitchLabel, type SwitchLabelProps } from "./switch-label.js";
+import { SwitchRoot, type SwitchRootProps } from "./switch-root.js";
+import { SwitchThumb, type SwitchThumbProps } from "./switch-thumb.js";
 import type { SwitchInstance, UseSwitchOptions } from "./types.js";
 import { useSwitch } from "./use-switch.js";
 
@@ -16,24 +17,30 @@ export function createSwitch(options: UseSwitchOptions = {}): SwitchInstance {
 
   return {
     ...instance,
-    Root: (props, children) => {
-      return SwitchRoot({ instance, ...props }, children);
-    },
+    Root: <T extends keyof SeidrElementTagNameMap = "div">(
+      props?: Omit<SwitchRootProps<T>, "instance">,
+      children?: SeidrChild,
+    ) => SwitchRoot<T>({ instance, ...props } as SwitchRootProps<T>, children),
     Input: (props = {}) => SwitchInput({ instance, ...props }),
-    Control: (props, children) => {
-      return SwitchControl({ instance, ...props }, children);
-    },
-    Thumb: (props, children) => {
-      return SwitchThumb({ instance, ...props }, children);
-    },
-    Label: (props, children) => {
-      return SwitchLabel({ instance, ...instance.dataset, ...props }, children);
-    },
-    Description: (props, children) => {
-      return SwitchDescription({ instance, ...instance.dataset, ...props }, children);
-    },
-    ErrorMessage: (props, children) => {
-      return SwitchErrorMessage({ instance, ...instance.dataset, ...props }, children);
-    },
+    Control: <T extends keyof SeidrElementTagNameMap = "div">(
+      props?: Omit<SwitchControlProps<T>, "instance">,
+      children?: SeidrChild,
+    ) => SwitchControl<T>({ instance, ...props } as SwitchControlProps<T>, children),
+    Thumb: <T extends keyof SeidrElementTagNameMap = "div">(
+      props?: Omit<SwitchThumbProps<T>, "instance">,
+      children?: SeidrChild,
+    ) => SwitchThumb<T>({ instance, ...props } as SwitchThumbProps<T>, children),
+    Label: <T extends keyof SeidrElementTagNameMap = "label">(
+      props?: Omit<SwitchLabelProps<T>, "instance">,
+      children?: SeidrChild,
+    ) => SwitchLabel<T>({ instance, ...props } as SwitchLabelProps<T>, children),
+    Description: <T extends keyof SeidrElementTagNameMap = "div">(
+      props?: Omit<SwitchDescriptionProps<T>, "instance">,
+      children?: SeidrChild,
+    ) => SwitchDescription<T>({ instance, ...props } as SwitchDescriptionProps<T>, children),
+    ErrorMessage: <T extends keyof SeidrElementTagNameMap = "div">(
+      props?: Omit<SwitchErrorMessageProps<T>, "instance">,
+      children?: SeidrChild,
+    ) => SwitchErrorMessage<T>({ instance, ...props } as SwitchErrorMessageProps<T>, children),
   };
 }

@@ -7,7 +7,12 @@ import type {
   SeidrElementProps,
   SeidrElementTagNameMap,
 } from "@fimbul-works/seidr";
+import type { FormControlDescriptionProps } from "../form-control/form-control-description.js";
+import type { FormControlErrorMessageProps } from "../form-control/form-control-error-message.js";
+import type { FormControlLabelProps } from "../form-control/form-control-label.js";
 import type { FormControlDataSet, UseFormControlOptions, UseFormControlResult } from "../form-control/types.js";
+
+export type { ValidationState } from "../form-control/types.js";
 
 export interface NumberFieldDataSet extends FormControlDataSet {}
 
@@ -32,13 +37,13 @@ export interface UseNumberFieldOptions extends UseFormControlOptions {
 
   /**
    * The smallest value allowed for the number field.
-   * @default Number.MIN_SAFE_INTEGER
+   * @default -Infinity
    */
   minValue?: number;
 
   /**
    * The largest value allowed for the number field.
-   * @default Number.MAX_SAFE_INTEGER
+   * @default Infinity
    */
   maxValue?: number;
 
@@ -101,10 +106,10 @@ export interface UseNumberFieldResult {
   /** Formats current value and synchronizes inputs. */
   format: () => void;
 
-  /** Smallest allowed value. */
+  /** Smallest allowed value (`-Infinity` when unbounded). */
   minValue: number;
 
-  /** Largest allowed value. */
+  /** Largest allowed value (`Infinity` when unbounded). */
   maxValue: number;
 
   /** Step amount. */
@@ -147,51 +152,191 @@ export interface UseNumberFieldResult {
   handleBlur: (e?: FocusEvent) => void;
 }
 
+export interface NumberFieldRootOptions<T extends keyof SeidrElementTagNameMap = "div"> {
+  /**
+   * The HTML element tag name to render.
+   * @default "div"
+   */
+  as?: T;
+
+  /**
+   * Explicit number field coordinator instance providing reactive state.
+   */
+  instance?: UseNumberFieldResult;
+
+  /** Component identifier override. */
+  dataComponent?: string;
+
+  /** Part identifier override. */
+  dataPart?: string;
+}
+
+export type NumberFieldRootProps<T extends keyof SeidrElementTagNameMap = "div"> = NumberFieldRootOptions<T> &
+  Omit<SeidrElementProps<T>, "onChange">;
+
+export interface NumberFieldInputOptions<T extends keyof SeidrElementTagNameMap = "input"> {
+  /**
+   * The HTML element tag name to render.
+   * @default "input"
+   */
+  as?: T;
+
+  /**
+   * Explicit number field coordinator instance providing reactive state.
+   */
+  instance?: UseNumberFieldResult;
+
+  /** Optional explicit element id. */
+  id?: ReactiveValue<string>;
+
+  /** Virtual keyboard inputMode hint. Defaults to "decimal". */
+  inputMode?: ReactiveValue<string>;
+
+  /** Native input type. Defaults to "text". */
+  type?: ReactiveValue<string>;
+
+  /** Autocomplete attribute. Defaults to "off". */
+  autocomplete?: string;
+
+  /** Autocorrect attribute. Defaults to "off". */
+  autocorrect?: string;
+
+  /** Spellcheck attribute. Defaults to false. */
+  spellcheck?: boolean;
+
+  /** Placeholder text for the input. */
+  placeholder?: ReactiveValue<string>;
+
+  /** Component identifier override. */
+  dataComponent?: string;
+
+  /** Part identifier override. */
+  dataPart?: string;
+}
+
+export type NumberFieldInputProps<T extends keyof SeidrElementTagNameMap = "input"> = NumberFieldInputOptions<T> &
+  Omit<SeidrElementProps<T>, "id" | "type" | "inputMode" | "autocomplete" | "spellcheck" | "placeholder">;
+
+export interface NumberFieldTriggerOptions<T extends keyof SeidrElementTagNameMap = "button"> {
+  /**
+   * The HTML element tag name to render.
+   * @default "button"
+   */
+  as?: T;
+
+  /**
+   * Explicit number field coordinator instance providing reactive state.
+   */
+  instance?: UseNumberFieldResult;
+
+  /** TabIndex for keyboard focus. Defaults to -1. */
+  tabIndex?: ReactiveValue<number>;
+
+  /** Local disabled override. */
+  disabled?: ReactiveValue<boolean>;
+
+  /** Component identifier override. */
+  dataComponent?: string;
+
+  /** Part identifier override. */
+  dataPart?: string;
+}
+
+export type NumberFieldIncrementTriggerOptions<T extends keyof SeidrElementTagNameMap = "button"> =
+  NumberFieldTriggerOptions<T>;
+
+export type NumberFieldIncrementTriggerProps<T extends keyof SeidrElementTagNameMap = "button"> =
+  NumberFieldIncrementTriggerOptions<T> & Omit<SeidrElementProps<T>, "tabIndex" | "disabled">;
+
+export type NumberFieldDecrementTriggerOptions<T extends keyof SeidrElementTagNameMap = "button"> =
+  NumberFieldTriggerOptions<T>;
+
+export type NumberFieldDecrementTriggerProps<T extends keyof SeidrElementTagNameMap = "button"> =
+  NumberFieldDecrementTriggerOptions<T> & Omit<SeidrElementProps<T>, "tabIndex" | "disabled">;
+
+export interface NumberFieldHiddenInputOptions {
+  /**
+   * Explicit number field coordinator instance providing reactive state.
+   */
+  instance?: UseNumberFieldResult;
+
+  /** Component identifier override. */
+  dataComponent?: string;
+
+  /** Part identifier override. */
+  dataPart?: string;
+}
+
+export type NumberFieldHiddenInputProps = NumberFieldHiddenInputOptions & SeidrElementProps<"input">;
+
+export type NumberFieldLabelProps<T extends keyof SeidrElementTagNameMap = "label"> = Omit<
+  FormControlLabelProps<T>,
+  "instance"
+> & {
+  instance?: UseNumberFieldResult;
+};
+
+export type NumberFieldDescriptionProps<T extends keyof SeidrElementTagNameMap = "div"> = Omit<
+  FormControlDescriptionProps<T>,
+  "instance"
+> & {
+  instance?: UseNumberFieldResult;
+};
+
+export type NumberFieldErrorMessageProps<T extends keyof SeidrElementTagNameMap = "div"> = Omit<
+  FormControlErrorMessageProps<T>,
+  "instance"
+> & {
+  instance?: UseNumberFieldResult;
+};
+
 export interface NumberFieldInstance extends UseNumberFieldResult {
   /** Root container element (role="group"). */
   Root: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: Record<string, any>,
+    props?: Omit<NumberFieldRootProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   /** Main interactive text input (role="spinbutton"). */
-  Input: <T extends keyof SeidrElementTagNameMap = "input">(props?: Record<string, any>) => SeidrElementTagNameMap[T];
+  Input: <T extends keyof SeidrElementTagNameMap = "input">(
+    props?: Omit<NumberFieldInputProps<T>, "instance">,
+  ) => SeidrElementTagNameMap[T];
 
   /** Increment stepper trigger button. */
   IncrementTrigger: <T extends keyof SeidrElementTagNameMap = "button">(
-    props?: Record<string, any>,
+    props?: Omit<NumberFieldIncrementTriggerProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   /** Decrement stepper trigger button. */
   DecrementTrigger: <T extends keyof SeidrElementTagNameMap = "button">(
-    props?: Record<string, any>,
+    props?: Omit<NumberFieldDecrementTriggerProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   /** Hidden input for native HTML form submission. */
-  HiddenInput: (props?: SeidrElementProps<"input">) => HTMLInputElement;
+  HiddenInput: (props?: Omit<NumberFieldHiddenInputProps, "instance">) => HTMLInputElement;
 
   /** Accessible label element. */
   Label: <T extends keyof SeidrElementTagNameMap = "label">(
-    props?: Record<string, any>,
+    props?: Omit<NumberFieldLabelProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   /** Accessible description element. */
   Description: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: Record<string, any>,
+    props?: Omit<NumberFieldDescriptionProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
   /** Accessible error message element. */
   ErrorMessage: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: Record<string, any>,
+    props?: Omit<NumberFieldErrorMessageProps<T>, "instance">,
     children?: SeidrChild,
   ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
 }
 
-export interface NumberFieldProps<T extends keyof SeidrElementTagNameMap = "div"> extends UseNumberFieldOptions {
+export interface NumberFieldOptions<T extends keyof SeidrElementTagNameMap = "div"> extends UseNumberFieldOptions {
   /** The HTML element tag name for the root container. @default "div" */
   as?: T;
 
@@ -210,30 +355,30 @@ export interface NumberFieldProps<T extends keyof SeidrElementTagNameMap = "div"
   /** Whether to render increment and decrement stepper controls. Defaults to true. */
   controls?: boolean;
 
-  /** Custom children to render inside root. */
-  children?: SeidrChild;
-
   /** Props passed to NumberField.Root. */
-  rootProps?: Record<string, any>;
+  rootProps?: Omit<NumberFieldRootProps<T>, "instance">;
 
   /** Props passed to NumberField.Input. */
-  inputProps?: Record<string, any>;
+  inputProps?: Omit<NumberFieldInputProps<"input">, "instance">;
 
   /** Props passed to NumberField.IncrementTrigger. */
-  incrementProps?: Record<string, any>;
+  incrementProps?: Omit<NumberFieldIncrementTriggerProps<"button">, "instance">;
 
   /** Props passed to NumberField.DecrementTrigger. */
-  decrementProps?: Record<string, any>;
+  decrementProps?: Omit<NumberFieldDecrementTriggerProps<"button">, "instance">;
 
   /** Props passed to NumberField.HiddenInput. */
-  hiddenInputProps?: Record<string, any>;
+  hiddenInputProps?: Omit<NumberFieldHiddenInputProps, "instance">;
 
   /** Props passed to NumberField.Label. */
-  labelProps?: Record<string, any>;
+  labelProps?: Omit<NumberFieldLabelProps<"label">, "instance">;
 
   /** Props passed to NumberField.Description. */
-  descriptionProps?: Record<string, any>;
+  descriptionProps?: Omit<NumberFieldDescriptionProps<"div">, "instance">;
 
   /** Props passed to NumberField.ErrorMessage. */
-  errorMessageProps?: Record<string, any>;
+  errorMessageProps?: Omit<NumberFieldErrorMessageProps<"div">, "instance">;
 }
+
+export type NumberFieldProps<T extends keyof SeidrElementTagNameMap = "div"> = NumberFieldOptions<T> &
+  Omit<SeidrElementProps<T>, keyof UseNumberFieldOptions | "children">;

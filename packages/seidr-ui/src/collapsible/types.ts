@@ -1,10 +1,7 @@
-import type { CleanupFunction, DerivedValue, ObservableValue } from "@fimbul-works/seidr";
+import type { CleanupFunction, ObservableValue, ReactiveValue } from "@fimbul-works/seidr";
+import type { DisclosureDataSet } from "../utils/dataset.js";
 
-export interface CollapsibleDataSet {
-  dataExpanded: ObservableValue<string | undefined>;
-  dataClosed: ObservableValue<string | undefined>;
-  dataDisabled: ObservableValue<string | undefined>;
-}
+export type CollapsibleDataSet = DisclosureDataSet;
 
 export interface CollapsibleAnimationOptions {
   /**
@@ -20,15 +17,37 @@ export interface CollapsibleAnimationOptions {
   easing?: (t: number) => number;
 }
 
-export interface UseCollapsibleResult {
-  /** The derived read-only open state. */
-  isOpen: DerivedValue<boolean>;
+export interface UseCollapsibleOptions {
+  /** The controlled open state of the collapsible. */
+  open?: ReactiveValue<boolean>;
 
-  /** The derived read-only disabled state. */
-  isDisabled: ObservableValue<boolean>;
+  /** The default open state when initially rendered (uncontrolled). */
+  defaultOpen?: boolean;
+
+  /** Event handler called when the open state changes. */
+  onOpenChange?: (isOpen: boolean) => void;
+
+  /** Whether the collapsible is disabled. */
+  disabled?: ReactiveValue<boolean>;
+
+  /**
+   * Used to force mounting the collapsible content when more control is needed.
+   */
+  forceMount?: ReactiveValue<boolean>;
+
+  /** Unique base identifier for the collapsible. */
+  id?: string;
+}
+
+export interface UseCollapsibleResult {
+  /** The open state (reactive observable or static boolean). */
+  isOpen: ReactiveValue<boolean>;
+
+  /** The disabled state (reactive observable or static boolean). */
+  isDisabled: ReactiveValue<boolean>;
 
   /** Whether the collapsible is force mounted in the DOM. */
-  forceMount?: ObservableValue<boolean>;
+  forceMount?: ReactiveValue<boolean>;
 
   /** The base ID of the collapsible. */
   id: string;

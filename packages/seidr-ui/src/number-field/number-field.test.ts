@@ -1,4 +1,4 @@
-import { createComponent, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
+import { $, createComponent, createRef, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -382,5 +382,286 @@ describeDualMode("NumberField", ({ getDocument, isSSR }) => {
 
     input.dispatchEvent(new FocusEvent("blur", { bubbles: true }));
     expect(getInputValue(input)).toBe("€250.00");
+  });
+
+  it("handles controlled DerivedValue for value and rawValue without crashing", () => {
+    if (isSSR) return;
+
+    const baseVal = createValue("10");
+    const derivedVal = baseVal.as((v) => v);
+    const onChangeSpy = vi.fn((next: string) => baseVal(next));
+
+    const root1 = setup(() =>
+      NumberField({
+        value: derivedVal,
+        onChange: onChangeSpy,
+        step: 1,
+      }),
+    );
+
+    const input1 = root1.querySelector("[role='spinbutton']") as HTMLInputElement;
+    const incBtn1 = root1.querySelector("[data-part='IncrementTrigger']") as HTMLButtonElement;
+    expect(getInputValue(input1)).toBe("10");
+
+    incBtn1.click();
+    expect(onChangeSpy).toHaveBeenCalledTimes(1);
+    expect(onChangeSpy).toHaveBeenCalledWith("11");
+    expect(getInputValue(input1)).toBe("11");
+
+    unmount();
+    target.remove();
+
+    const baseRaw = createValue(20);
+    const derivedRaw = baseRaw.as((v) => v);
+    const onRawSpy = vi.fn((next: number) => baseRaw(next));
+
+    const root2 = setup(() =>
+      NumberField({
+        rawValue: derivedRaw,
+        onRawValueChange: onRawSpy,
+        step: 5,
+      }),
+    );
+
+    const input2 = root2.querySelector("[role='spinbutton']") as HTMLInputElement;
+    const incBtn2 = root2.querySelector("[data-part='IncrementTrigger']") as HTMLButtonElement;
+    expect(getInputValue(input2)).toBe("20");
+
+    incBtn2.click();
+    expect(onRawSpy).toHaveBeenCalledTimes(1);
+    expect(onRawSpy).toHaveBeenCalledWith(25);
+    expect(getInputValue(input2)).toBe("25");
+  });
+
+  it("handles controlled writable Value for value without crashing", () => {
+    if (isSSR) return;
+
+    const val = createValue<string | number>("15");
+    const onChangeSpy = vi.fn();
+
+    const root = setup(() =>
+      NumberField({
+        value: val,
+        onChange: onChangeSpy,
+        step: 1,
+      }),
+    );
+
+    const input = root.querySelector("[role='spinbutton']") as HTMLInputElement;
+    const incBtn = root.querySelector("[data-part='IncrementTrigger']") as HTMLButtonElement;
+    expect(getInputValue(input)).toBe("15");
+
+    incBtn.click();
+    expect(val()).toBe("16");
+    expect(getInputValue(input)).toBe("16");
+    expect(onChangeSpy).toHaveBeenCalledTimes(1);
+    expect(onChangeSpy).toHaveBeenCalledWith("16");
+  });
+
+  it("does not double-fire onRawValueChange on step, input, or blur", () => {
+    if (isSSR) return;
+
+    const onRawChange = vi.fn();
+    const root = setup(() =>
+      NumberField({
+        defaultValue: 10,
+        step: 2,
+        locale: "en-US",
+        formatOptions: { style: "currency", currency: "USD" },
+        onRawValueChange: onRawChange,
+      }),
+    );
+
+    const input = root.querySelector("[role='spinbutton']") as HTMLInputElement;
+    const incBtn = root.querySelector("[data-part='IncrementTrigger']") as HTMLButtonElement;
+
+    incBtn.click();
+    expect(onRawChange).toHaveBeenCalledTimes(1);
+    expect(onRawChange).toHaveBeenLastCalledWith(12);
+
+    input.value = "25";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(onRawChange).toHaveBeenCalledTimes(2);
+    expect(onRawChange).toHaveBeenLastCalledWith(25);
+
+    // Blur reformats "25" -> "$25.00" without changing rawValue (still 25)
+    input.dispatchEvent(new FocusEvent("blur", { bubbles: true }));
+    expect(getInputValue(input)).toBe("$25.00");
+    expect(onRawChange).toHaveBeenCalledTimes(2);
+  });
+
+  it("updates aria-valuetext reactively when textValue falls back to formatted value", () => {
+    if (isSSR) return;
+
+    const customText = createValue<string | undefined>(undefined);
+    const root = setup(() =>
+      NumberField({
+        defaultValue: 5,
+        step: 1,
+        textValue: customText,
+      }),
+    );
+
+    const input = root.querySelector("[role='spinbutton']") as HTMLInputElement;
+    const incBtn = root.querySelector("[data-part='IncrementTrigger']") as HTMLButtonElement;
+
+    expect(input.getAttribute("aria-valuetext")).toBe("5");
+
+    incBtn.click();
+    expect(input.getAttribute("aria-valuetext")).toBe("6");
+
+    customText("6 items");
+    expect(input.getAttribute("aria-valuetext")).toBe("6 items");
+
+    customText(undefined);
+    expect(input.getAttribute("aria-valuetext")).toBe("6");
+  });
+
+  it("omits aria-valuemin and aria-valuemax when unbounded and steps without NaN", () => {
+    const root = setup(() =>
+      NumberField({
+        defaultValue: 10,
+        step: 1,
+      }),
+    );
+
+    const input = root.querySelector("[role='spinbutton']") as HTMLInputElement;
+    const incBtn = root.querySelector("[data-part='IncrementTrigger']") as HTMLButtonElement;
+
+    expect(input.hasAttribute("aria-valuemin")).toBe(false);
+    expect(input.hasAttribute("aria-valuemax")).toBe(false);
+
+    if (isSSR) return;
+
+    incBtn.click();
+    expect(getInputValue(input)).toBe("11");
+  });
+
+  it("omits name attribute on hidden input when name option is not provided", () => {
+    const root = setup(() =>
+      NumberField({
+        id: "my-nf",
+        defaultValue: 5,
+      }),
+    );
+
+    const hidden = root.querySelector("[data-part='HiddenInput']") as HTMLInputElement;
+    expect(hidden.hasAttribute("name")).toBe(false);
+  });
+
+  it("disables increment and decrement triggers when readOnly is true", () => {
+    const root = setup(() =>
+      NumberField({
+        defaultValue: 10,
+        readOnly: true,
+      }),
+    );
+
+    const incBtn = root.querySelector("[data-part='IncrementTrigger']") as HTMLButtonElement;
+    const decBtn = root.querySelector("[data-part='DecrementTrigger']") as HTMLButtonElement;
+
+    expect(isButtonDisabled(incBtn)).toBe(true);
+    expect(isButtonDisabled(decBtn)).toBe(true);
+    expect(incBtn.hasAttribute("data-disabled")).toBe(true);
+    expect(decBtn.hasAttribute("data-disabled")).toBe(true);
+  });
+
+  it("registers custom id on Input and merges ARIA props cleanly", () => {
+    const root = setup(() => {
+      const nf = createNumberField({ defaultValue: 3 });
+      return nf.Root({}, [
+        nf.Label({}, "Count"),
+        nf.Input({
+          id: "custom-nf-input",
+          ariaLabel: "Explicit Count",
+          ariaLabelledBy: "ext-label",
+          ariaDescribedBy: "ext-desc",
+          ariaErrorMessage: "ext-err",
+        }),
+        nf.Description({}, "Hint"),
+        nf.IncrementTrigger(),
+      ]);
+    });
+
+    const input = root.querySelector("[role='spinbutton']") as HTMLInputElement;
+    const label = root.querySelector("[data-part='Label']") as HTMLLabelElement;
+    const desc = root.querySelector("[data-part='Description']") as HTMLElement;
+    const incBtn = root.querySelector("[data-part='IncrementTrigger']") as HTMLButtonElement;
+
+    expect(input.id).toBe("custom-nf-input");
+    expect(label.getAttribute("for")).toBe("custom-nf-input");
+    expect(incBtn.getAttribute("aria-controls")).toBe("custom-nf-input");
+    expect(input.getAttribute("aria-label")).toBe("Explicit Count");
+    expect(input.getAttribute("aria-labelledby")).toBe(`ext-label ${label.id} custom-nf-input`);
+    expect(input.getAttribute("aria-describedby")).toBe(`${desc.id} ext-desc`);
+    expect(input.getAttribute("aria-errormessage")).toBe("ext-err");
+  });
+
+  it("does not leak UseNumberFieldOptions onto NumberFieldRoot DOM element", () => {
+    const root = setup(() =>
+      NumberField({
+        defaultValue: 10,
+        minValue: 0,
+        maxValue: 100,
+        step: 5,
+        largeStep: 25,
+        changeOnWheel: false,
+        locale: "en-US",
+      }),
+    );
+
+    const rootEl = root.querySelector("[data-part='Root']") as HTMLElement;
+    for (const attr of ["minvalue", "maxvalue", "step", "largestep", "changeonwheel", "locale", "defaultvalue"]) {
+      expect(rootEl.hasAttribute(attr)).toBe(false);
+    }
+  });
+
+  it("composes user refs on Root, Input, and HiddenInput and clears them on unmount", () => {
+    if (isSSR) return;
+
+    const rootUserRef = createRef<HTMLDivElement>();
+    const inputUserRef = createRef<HTMLInputElement>();
+    const hiddenUserRef = createRef<HTMLInputElement>();
+
+    setup(() => {
+      const nf = createNumberField({ defaultValue: 7 });
+      return nf.Root({ ref: rootUserRef }, [nf.Input({ ref: inputUserRef }), nf.HiddenInput({ ref: hiddenUserRef })]);
+    });
+
+    expect(rootUserRef()).toBeInstanceOf(HTMLElement);
+    expect(inputUserRef()).toBeInstanceOf(HTMLInputElement);
+    expect(hiddenUserRef()).toBeInstanceOf(HTMLInputElement);
+
+    unmount();
+    expect(rootUserRef()).toBeNull();
+    expect(inputUserRef()).toBeNull();
+    expect(hiddenUserRef()).toBeNull();
+  });
+
+  it("restores defaultValue on form reset even when readOnly", () => {
+    if (isSSR) return;
+
+    const readOnly = createValue(false);
+    let formEl!: HTMLFormElement;
+
+    const root = setup(() => {
+      const form = $("form", {}, [
+        NumberField({
+          defaultValue: 42,
+          readOnly,
+        }),
+      ]);
+      formEl = form;
+      return form;
+    });
+
+    const input = root.querySelector("[role='spinbutton']") as HTMLInputElement;
+    const incBtn = root.querySelector("[data-part='IncrementTrigger']") as HTMLButtonElement;
+    incBtn.click();
+    expect(getInputValue(input)).toBe("43");
+
+    readOnly(true);
+    formEl.reset();
+    expect(getInputValue(input)).toBe("42");
   });
 });

@@ -139,7 +139,7 @@ export const FileFieldShowcase = createComponent(() => {
                         }),
                       ]),
                     ]),
-                    customFileField.ItemDeleteTrigger({ file: fileVal }, "✕"),
+                    customFileField.ItemDeleteTrigger({ file: fileVal, ariaLabel: "Remove file" }, "✕"),
                   ]),
               ),
             ]),

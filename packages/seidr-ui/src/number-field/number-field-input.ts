@@ -1,44 +1,18 @@
 import {
   $,
-  type ReactiveValue,
+  composeRefs,
+  isRef,
+  onUnmounted,
+  type Ref,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_NUMBER_FIELD, DATA_PART_INPUT } from "../constants.js";
-import type { UseNumberFieldResult } from "./types.js";
-
-export interface NumberFieldInputOptions<T extends keyof SeidrElementTagNameMap = "input"> {
-  /**
-   * The HTML element tag name to render.
-   * @default "input"
-   */
-  as?: T;
-
-  /**
-   * Explicit number field coordinator instance providing reactive state.
-   */
-  instance?: UseNumberFieldResult;
-
-  /** Virtual keyboard inputMode hint. Defaults to "decimal". */
-  inputMode?: ReactiveValue<string>;
-
-  type?: string;
-  autocomplete?: string;
-  autocorrect?: string;
-  spellcheck?: boolean;
-  tabIndex?: number;
-  placeholder?: ReactiveValue<string>;
-  dataComponent?: string;
-  dataPart?: string;
-  oninput?: (e: Event) => void;
-  onkeydown?: (e: KeyboardEvent) => void;
-  onwheel?: (e: WheelEvent) => void;
-  onblur?: (e: FocusEvent) => void;
-}
-
-export type NumberFieldInputProps<T extends keyof SeidrElementTagNameMap = "input"> = NumberFieldInputOptions<T> &
-  SeidrElementProps<T>;
+import { combineARIADescribedBy, combineARIALabelledBy, extractARIAProps } from "../utils/aria.js";
+import { composeEventHandlers } from "../utils/events.js";
+import { mapReactive, toARIABool } from "../utils/reactive.js";
+import type { NumberFieldInputProps } from "./types.js";
 
 /**
  * NumberFieldInput is the interactive text input with WAI-ARIA spinbutton attributes.
@@ -49,77 +23,101 @@ export function NumberFieldInput<T extends keyof SeidrElementTagNameMap = "input
   const {
     as = "input" as T,
     instance: nf,
-    id,
+    id: customId,
     type = "text",
     inputMode = "decimal",
     autocomplete = "off",
     autocorrect = "off",
     spellcheck = false,
+    ref: userRef,
     oninput,
     onkeydown,
     onwheel,
     onblur,
-    ...rest
+    dataComponent = DATA_COMPONENT_NUMBER_FIELD,
+    dataPart = DATA_PART_INPUT,
+    ...rawRest
   } = props;
 
   if (!nf) {
     throw new SeidrError("NumberFieldInput requires an instance coordinator");
   }
 
-  const handleInput = (e: Event) => {
-    (oninput as (ev: Event) => void)?.(e);
-    if (e.defaultPrevented) return;
-    nf.handleInput(e);
-  };
+  const [aria, rest] = extractARIAProps(rawRest);
 
-  const handleKeyDown = (e: KeyboardEvent) => {
-    (onkeydown as (ev: KeyboardEvent) => void)?.(e);
-    if (e.defaultPrevented) return;
-    nf.handleKeyDown(e);
-  };
+  const effectiveId = customId ?? nf.formControl.fieldId;
+  if (customId !== undefined) {
+    onUnmounted(nf.formControl.registerField(customId));
+  }
 
-  const handleWheel = (e: WheelEvent) => {
-    (onwheel as (ev: WheelEvent) => void)?.(e);
-    if (e.defaultPrevented) return;
-    nf.handleWheel(e);
-  };
+  const effectiveARIALabelledBy = combineARIALabelledBy({
+    ariaLabelledBy: aria.ariaLabelledBy,
+    ariaLabel: aria.ariaLabel,
+    internalLabelId: nf.formControl.labelId,
+    fieldId: effectiveId,
+  });
 
-  const handleBlur = (e: FocusEvent) => {
-    (onblur as (ev: FocusEvent) => void)?.(e);
-    if (e.defaultPrevented) return;
-    nf.handleBlur(e);
-  };
+  const effectiveARIADescribedBy = combineARIADescribedBy({
+    ariaDescribedBy: aria.ariaDescribedBy,
+    internalDescribedBy: nf.formControl.ariaDescribedBy,
+  });
 
-  return $(as, {
+  let composedRef: Ref<HTMLInputElement> = nf.inputRef;
+  if (isRef<HTMLInputElement>(userRef)) {
+    composedRef = composeRefs<HTMLInputElement>(nf.inputRef, userRef);
+    onUnmounted(() => {
+      nf.inputRef(null);
+      userRef(null);
+    });
+  }
+  const effectiveRef = composedRef as unknown as Ref<SeidrElementTagNameMap[T]>;
+
+  const handleInput = composeEventHandlers<InputEvent>(oninput, nf.handleInput, { checkDefaultPrevented: true });
+  const handleKeyDown = composeEventHandlers<KeyboardEvent>(onkeydown, nf.handleKeyDown, {
+    checkDefaultPrevented: true,
+  });
+  const handleWheel = composeEventHandlers<WheelEvent>(onwheel, nf.handleWheel, { checkDefaultPrevented: true });
+  const handleBlur = composeEventHandlers<FocusEvent>(onblur, nf.handleBlur, { checkDefaultPrevented: true });
+
+  const ariaValueNow = mapReactive(nf.rawValue, (r): `${number}` | undefined =>
+    !Number.isNaN(r) ? `${r}` : undefined,
+  );
+  const ariaValueMin: `${number}` | undefined = Number.isFinite(nf.minValue) ? `${nf.minValue}` : undefined;
+  const ariaValueMax: `${number}` | undefined = Number.isFinite(nf.maxValue) ? `${nf.maxValue}` : undefined;
+  const ariaValueText = mapReactive(nf.textValue, (t) => (t !== "" ? t : undefined));
+
+  return $<T>(as, {
+    ...rest,
+    ...nf.dataset,
     type,
     inputMode,
     autocomplete,
     autocorrect,
     spellcheck,
     role: "spinbutton",
-    id: id ?? nf.formControl.fieldId,
-    ref: nf.inputRef,
+    id: effectiveId,
+    ref: effectiveRef,
     value: nf.value,
-    "aria-valuenow": nf.rawValue.as((r) => (!Number.isNaN(r) ? String(r) : undefined)),
-    "aria-valuemin": Number.isFinite(nf.minValue) ? String(nf.minValue) : undefined,
-    "aria-valuemax": Number.isFinite(nf.maxValue) ? String(nf.maxValue) : undefined,
-    "aria-valuetext": nf.textValue,
-    "aria-required": nf.formControl.isRequired.as((r) => (r ? "true" : undefined)),
-    "aria-disabled": nf.formControl.isDisabled.as((d) => (d ? "true" : undefined)),
-    "aria-readonly": nf.formControl.isReadOnly.as((r) => (r ? "true" : undefined)),
-    "aria-invalid": nf.formControl.isInvalid.as((i) => (i ? "true" : undefined)),
-    "aria-labelledby": nf.formControl.ariaLabelledBy,
-    "aria-describedby": nf.formControl.ariaDescribedBy,
+    ariaValueNow,
+    ...(ariaValueMin !== undefined ? { ariaValueMin } : {}),
+    ...(ariaValueMax !== undefined ? { ariaValueMax } : {}),
+    ariaValueText,
+    ariaRequired: toARIABool(nf.formControl.isRequired),
+    ariaDisabled: toARIABool(nf.formControl.isDisabled),
+    ariaReadOnly: toARIABool(nf.formControl.isReadOnly),
+    ariaInvalid: toARIABool(nf.formControl.isInvalid),
+    ariaLabelledBy: effectiveARIALabelledBy,
+    ariaDescribedBy: effectiveARIADescribedBy,
+    ...(aria.ariaLabel !== undefined ? { ariaLabel: aria.ariaLabel } : {}),
+    ...(aria.ariaErrorMessage !== undefined ? { ariaErrorMessage: aria.ariaErrorMessage } : {}),
     disabled: nf.formControl.isDisabled,
     readOnly: nf.formControl.isReadOnly,
     required: nf.formControl.isRequired,
-    ...nf.dataset,
-    dataComponent: DATA_COMPONENT_NUMBER_FIELD,
-    dataPart: DATA_PART_INPUT,
+    dataComponent,
+    dataPart,
     oninput: handleInput,
     onkeydown: handleKeyDown,
     onwheel: handleWheel,
     onblur: handleBlur,
-    ...rest,
   } as SeidrElementProps<T>);
 }

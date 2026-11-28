@@ -8,7 +8,7 @@ import {
 import { DATA_COMPONENT_ACCORDION, DATA_PART_ITEM } from "../constants.js";
 import type { AccordionItemInstance } from "./types.js";
 
-export interface AccordionItemOptions<T extends keyof SeidrElementTagNameMap = "div"> {
+export interface AccordionItemElementOptions<T extends keyof SeidrElementTagNameMap = "div"> {
   /** The HTML tag name to render. @default "div" */
   as?: T;
 
@@ -16,7 +16,7 @@ export interface AccordionItemOptions<T extends keyof SeidrElementTagNameMap = "
   instance?: AccordionItemInstance;
 }
 
-export type AccordionItemProps<T extends keyof SeidrElementTagNameMap = "div"> = AccordionItemOptions<T> &
+export type AccordionItemProps<T extends keyof SeidrElementTagNameMap = "div"> = AccordionItemElementOptions<T> &
   SeidrElementProps<T>;
 
 /**

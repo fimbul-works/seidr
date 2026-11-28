@@ -1,16 +1,18 @@
 import {
   $,
+  type CleanupFunction,
   type DerivedValue,
-  mergeValues,
   onUnmounted,
+  type ReactiveValue,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
   Show,
-  unwrapValue,
+  wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_FORM_CONTROL, DATA_PART_ERROR_MESSAGE } from "../constants.js";
+import { deriveId, mapReactive, orReactive } from "../utils/reactive.js";
 import type { UseFormControlResult } from "./types.js";
 
 export interface FormControlErrorMessageOptions<T extends keyof SeidrElementTagNameMap = "div"> {
@@ -24,6 +26,22 @@ export interface FormControlErrorMessageOptions<T extends keyof SeidrElementTagN
    * Explicit instance providing reactive state.
    */
   instance?: UseFormControlResult;
+
+  /**
+   * Used to force mounting when more control is needed.
+   * Useful when controlling animation.
+   */
+  forceMount?: ReactiveValue<boolean>;
+
+  /**
+   * Component identifier override for delegating components.
+   */
+  dataComponent?: string;
+
+  /**
+   * Part identifier override.
+   */
+  dataPart?: string;
 }
 
 export type FormControlErrorMessageProps<T extends keyof SeidrElementTagNameMap = "div"> =
@@ -36,31 +54,46 @@ export function FormControlErrorMessage<T extends keyof SeidrElementTagNameMap =
   props: FormControlErrorMessageProps<T>,
   children?: SeidrChild,
 ): DerivedValue<SeidrElementTagNameMap[T] | null> {
-  const { as = "div" as T, instance: form, id: customId, forceMount, ...rest } = props;
+  const {
+    as = "div" as T,
+    instance: form,
+    id: customId,
+    forceMount,
+    dataComponent = DATA_COMPONENT_FORM_CONTROL,
+    dataPart = DATA_PART_ERROR_MESSAGE,
+    ...rest
+  } = props;
 
   if (!form) {
     throw new SeidrError("FormControlErrorMessage requires an instance coordinator");
   }
 
-  const errorMessageId = customId ?? form.id.as((base) => `${base}-error-message`);
-  onUnmounted(form.registerErrorMessage(errorMessageId));
+  const errorMessageId = customId ?? deriveId(form.id, "error-message");
+  const shouldMount = wrapValue(orReactive(forceMount, form.isInvalid));
 
-  const condition = mergeValues(() => !!(unwrapValue(forceMount) || form.isInvalid()), {
-    parents: [forceMount, form.isInvalid],
-  });
+  return Show(shouldMount, () => {
+    let unregister: CleanupFunction | undefined;
+    const unbind = form.isInvalid.bind((inv) => {
+      unregister?.();
+      unregister = inv ? form.registerErrorMessage(errorMessageId) : undefined;
+    });
 
-  return Show(condition, () =>
-    $(
+    onUnmounted(() => {
+      unbind();
+      unregister?.();
+    });
+
+    return $(
       as,
       {
-        hidden: form.isInvalid.as((inv: boolean) => !inv),
+        hidden: mapReactive(form.isInvalid, (inv) => !inv),
         id: errorMessageId,
-        dataComponent: DATA_COMPONENT_FORM_CONTROL,
-        dataPart: DATA_PART_ERROR_MESSAGE,
+        dataComponent,
+        dataPart,
         ...form.dataset,
         ...rest,
       } as SeidrElementProps<T>,
       children,
-    ),
-  ) as DerivedValue<SeidrElementTagNameMap[T] | null>;
+    );
+  }) as DerivedValue<SeidrElementTagNameMap[T] | null>;
 }

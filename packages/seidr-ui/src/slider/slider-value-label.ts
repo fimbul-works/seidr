@@ -15,7 +15,13 @@ export function SliderValueLabel<T extends keyof SeidrElementTagNameMap = "div">
   props: SliderValueLabelProps<T> = {},
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
-  const { as = "div" as T, instance: slider, ...rest } = props;
+  const {
+    as = "div" as T,
+    instance: slider,
+    dataComponent = DATA_COMPONENT_SLIDER,
+    dataPart = DATA_PART_VALUE_LABEL,
+    ...rest
+  } = props;
 
   if (!slider) {
     throw new SeidrError("SliderValueLabel requires an instance coordinator");
@@ -24,10 +30,9 @@ export function SliderValueLabel<T extends keyof SeidrElementTagNameMap = "div">
   return $(
     as,
     {
-      dataOrientation: slider.orientation,
-      dataDisabled: slider.isDisabled.as((d) => (d ? "" : undefined)),
-      dataComponent: DATA_COMPONENT_SLIDER,
-      dataPart: DATA_PART_VALUE_LABEL,
+      ...slider.dataset,
+      dataComponent,
+      dataPart,
       ...rest,
     } as SeidrElementProps<T>,
     children ?? slider.getValueLabel,

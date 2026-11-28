@@ -15,20 +15,26 @@ export function TabsList<T extends keyof SeidrElementTagNameMap = "div">(
   props: TabsListProps<T> = {},
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
-  const { as = "div" as T, instance: tabs, ...rest } = props;
+  const {
+    as = "div" as T,
+    instance: tabs,
+    dataComponent = DATA_COMPONENT_TABS,
+    dataPart = DATA_PART_LIST,
+    ...rest
+  } = props;
 
   if (!tabs) {
     throw new SeidrError("TabsList requires an instance coordinator");
   }
 
   return $(
-    as as T,
+    as,
     {
       role: "tablist",
-      "aria-orientation": tabs.orientation,
-      dataOrientation: tabs.orientation,
-      dataComponent: DATA_COMPONENT_TABS,
-      dataPart: DATA_PART_LIST,
+      ariaOrientation: tabs.orientation,
+      ...tabs.dataset,
+      dataComponent,
+      dataPart,
       ...rest,
     } as SeidrElementProps<T>,
     children,

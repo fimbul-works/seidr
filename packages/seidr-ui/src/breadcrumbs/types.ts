@@ -1,5 +1,6 @@
 import type {
   EventHandler,
+  LinkElementProps,
   ObservableValue,
   ReactiveValue,
   SeidrChild,
@@ -12,13 +13,7 @@ import type {
  */
 export interface BreadcrumbItemDescriptor<T extends keyof SeidrElementTagNameMap = "a"> {
   /** The URL or path to navigate to */
-  href?:
-    | ReactiveValue<string>
-    | ReactiveValue<URL>
-    | ReactiveValue<string | URL>
-    | ObservableValue<string | undefined>
-    | ObservableValue<URL | undefined>
-    | ObservableValue<string | URL | undefined>;
+  href?: LinkElementProps<T>["href"];
   /** The visible label of the breadcrumb item */
   label: SeidrChild;
   /** Whether this breadcrumb item represents the current page */
@@ -78,6 +73,7 @@ export type BreadcrumbsRootProps<T extends keyof SeidrElementTagNameMap = "nav">
   Omit<SeidrElementProps<T>, "role" | "ariaLabel"> & {
     instance?: UseBreadcrumbsResult;
     dataComponent?: string;
+    dataPart?: string;
   };
 
 export interface BreadcrumbsListOptions<T extends keyof SeidrElementTagNameMap = "ol"> {
@@ -104,13 +100,7 @@ export type BreadcrumbsItemProps<T extends keyof SeidrElementTagNameMap = "li"> 
 
 export interface BreadcrumbsLinkOptions<T extends keyof SeidrElementTagNameMap = "a"> {
   as?: T;
-  href?:
-    | ReactiveValue<string>
-    | ReactiveValue<URL>
-    | ReactiveValue<string | URL>
-    | ObservableValue<string | undefined>
-    | ObservableValue<URL | undefined>
-    | ObservableValue<string | URL | undefined>;
+  href?: LinkElementProps<T>["href"];
   current?: ReactiveValue<boolean>;
   disabled?: ReactiveValue<boolean> | ObservableValue<boolean | undefined>;
   ariaCurrent?: ReactiveValue<string> | ObservableValue<string | undefined>;

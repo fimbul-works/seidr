@@ -1,15 +1,18 @@
-import { isFn } from "@fimbul-works/hvat";
 import {
   $,
+  isObservable,
   mergeStyleProps,
   type ReactiveStyleDeclaration,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
+  unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_SLIDER, DATA_PART_THUMB } from "../constants.js";
-import { extractARIAProps } from "../utils/aria.js";
+import { combineARIADescribedBy, combineARIALabelledBy, extractARIAProps } from "../utils/aria.js";
+import { composeEventHandlers } from "../utils/events.js";
+import { combineReactive, mapReactive, toARIABool, toDataAttr } from "../utils/reactive.js";
 import type { SliderThumbProps } from "./types.js";
 
 /**
@@ -19,8 +22,6 @@ export function SliderThumb<T extends keyof SeidrElementTagNameMap = "span">(
   props: SliderThumbProps<T> = {},
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
-  const [aria, restProps] = extractARIAProps(props);
-
   const {
     as = "span" as T,
     instance: slider,
@@ -30,83 +31,129 @@ export function SliderThumb<T extends keyof SeidrElementTagNameMap = "span">(
     onpointerdown: userOnPointerDown,
     onkeydown: userOnKeyDown,
     onfocus: userOnFocus,
-    ...rest
-  } = restProps;
+    onblur: userOnBlur,
+    dataComponent = DATA_COMPONENT_SLIDER,
+    dataPart = DATA_PART_THUMB,
+    ...rawRest
+  } = props;
 
   if (!slider) {
     throw new SeidrError("SliderThumb requires an instance coordinator");
   }
 
+  const [aria, rest] = extractARIAProps(rawRest);
+
   const thumbId = customId ?? slider.generateThumbId(index);
   const percent = slider.getThumbPercent(index);
-  const isVertical = slider.orientation === "vertical";
 
-  const handlePointerDown = (e: PointerEvent) => {
-    if (isFn(userOnPointerDown)) {
-      Reflect.apply(userOnPointerDown, e.currentTarget, [e]);
-    }
-    if (e.defaultPrevented) return;
-    slider.handleThumbPointerDown(index, e);
-  };
+  const handlePointerDown = composeEventHandlers(
+    userOnPointerDown,
+    (e: PointerEvent) => {
+      slider.handleThumbPointerDown(index, e);
+    },
+    { checkDefaultPrevented: true },
+  );
 
-  const handleKeyDown = (e: KeyboardEvent) => {
-    if (isFn(userOnKeyDown)) {
-      Reflect.apply(userOnKeyDown, e.currentTarget, [e]);
-    }
-    if (e.defaultPrevented) return;
-    slider.handleThumbKeyDown(index, e);
-  };
+  const handleKeyDown = composeEventHandlers(
+    userOnKeyDown,
+    (e: KeyboardEvent) => {
+      slider.handleThumbKeyDown(index, e);
+    },
+    { checkDefaultPrevented: true },
+  );
 
-  const handleFocus = (e: FocusEvent) => {
-    if (isFn(userOnFocus)) {
-      Reflect.apply(userOnFocus, e.currentTarget, [e]);
-    }
+  const handleFocus = composeEventHandlers(userOnFocus, () => {
     slider.focusedThumb(index);
-  };
+  });
 
-  const baseStyle: ReactiveStyleDeclaration = {
-    position: "absolute",
-    ...(isVertical
-      ? {
-          bottom: percent.as((p) => `${p * 100}%`),
-          left: "50%",
-          transform: "translate(-50%, 50%)",
-        }
-      : {
-          left: percent.as((p) => `${p * 100}%`),
-          top: "50%",
-          transform: "translate(-50%, -50%)",
-        }),
-  };
+  const handleBlur = composeEventHandlers(userOnBlur, () => {
+    if (slider.focusedThumb() === index) {
+      slider.focusedThumb(undefined);
+    }
+  });
 
-  const ariaLabel = aria.ariaLabel;
-  const ariaLabelledby = aria.ariaLabelledBy ?? (ariaLabel ? undefined : `${slider.id}-label`);
+  let baseStyle: ReactiveStyleDeclaration;
+
+  if (isObservable(slider.orientation)) {
+    baseStyle = {
+      position: "absolute",
+      touchAction: "none",
+      bottom: combineReactive([slider.orientation, percent], () =>
+        unwrapValue(slider.orientation) === "vertical" ? `${percent() * 100}%` : "",
+      ),
+      left: combineReactive([slider.orientation, percent], () =>
+        unwrapValue(slider.orientation) === "vertical" ? "50%" : `${percent() * 100}%`,
+      ),
+      top: mapReactive(slider.orientation, (o) => (o === "vertical" ? "" : "50%")),
+      transform: mapReactive(slider.orientation, (o) =>
+        o === "vertical" ? "translate(-50%, 50%)" : "translate(-50%, -50%)",
+      ),
+    };
+  } else if (unwrapValue(slider.orientation) === "vertical") {
+    baseStyle = {
+      position: "absolute",
+      touchAction: "none",
+      bottom: percent.as((p) => `${p * 100}%`),
+      left: "50%",
+      transform: "translate(-50%, 50%)",
+    };
+  } else {
+    baseStyle = {
+      position: "absolute",
+      touchAction: "none",
+      left: percent.as((p) => `${p * 100}%`),
+      top: "50%",
+      transform: "translate(-50%, -50%)",
+    };
+  }
+
+  const ariaLabelledBy = combineARIALabelledBy({
+    ariaLabelledBy: aria.ariaLabelledBy,
+    ariaLabel: aria.ariaLabel,
+    internalLabelId: slider.formControl.labelId,
+    fieldId: thumbId,
+  });
+
+  const ariaDescribedBy = combineARIADescribedBy({
+    ariaDescribedBy: aria.ariaDescribedBy,
+    internalDescribedBy: slider.formControl.ariaDescribedBy,
+  });
+
+  const thumbBoundsDeps = [slider.values, slider.minValue, slider.maxValue, slider.step, slider.minStepsBetweenThumbs];
+
+  const ariaValueMin = combineReactive(thumbBoundsDeps, () => slider.getThumbMinValue(index));
+  const ariaValueMax = combineReactive(thumbBoundsDeps, () => slider.getThumbMaxValue(index));
+  const ariaValueNow = combineReactive([slider.values, slider.minValue], () => slider.getThumbValue(index));
 
   return $(
-    as as T,
+    as,
     {
+      ...rest,
       id: thumbId,
       role: "slider",
-      tabIndex: slider.isDisabled.as((d) => (d ? undefined : 0)),
-      ariaLabel,
-      ariaLabelledby,
-      ariaValuemin: slider.minValue,
-      ariaValuemax: slider.maxValue,
-      ariaValuenow: slider.values.as((v) => v[index] ?? slider.minValue),
-      ariaValuetext: slider.values.as((v) => String(v[index] ?? slider.minValue)),
+      tabIndex: mapReactive(slider.isDisabled, (d) => (d ? undefined : 0)),
+      ...(aria.ariaLabel !== undefined ? { ariaLabel: aria.ariaLabel } : {}),
+      ariaLabelledBy,
+      ariaDescribedBy,
+      ...(aria.ariaErrorMessage !== undefined ? { ariaErrorMessage: aria.ariaErrorMessage } : {}),
+      ariaValueMin,
+      ariaValueMax,
+      ariaValueNow,
+      ariaValueText: slider.getThumbValueLabel(index),
       ariaOrientation: slider.orientation,
-      ariaDisabled: slider.isDisabled.as((d) => (d ? "true" : undefined)),
-      ariaReadonly: slider.isReadOnly.as((r) => (r ? "true" : undefined)),
+      ariaDisabled: toARIABool(slider.isDisabled),
+      ariaReadOnly: toARIABool(slider.isReadOnly),
+      ariaRequired: toARIABool(slider.isRequired),
+      ariaInvalid: toARIABool(slider.isInvalid),
       onpointerdown: handlePointerDown,
       onkeydown: handleKeyDown,
       onfocus: handleFocus,
+      onblur: handleBlur,
       style: mergeStyleProps(baseStyle, userStyle),
-      dataOrientation: slider.orientation,
-      dataDisabled: slider.isDisabled.as((d) => (d ? "" : undefined)),
-      dataDragging: slider.isDragging.as((d) => (d ? "" : undefined)),
-      dataComponent: DATA_COMPONENT_SLIDER,
-      dataPart: DATA_PART_THUMB,
-      ...rest,
+      ...slider.dataset,
+      dataDragging: toDataAttr(slider.isThumbDragging(index)),
+      dataComponent,
+      dataPart,
     } as SeidrElementProps<T>,
     children,
   );

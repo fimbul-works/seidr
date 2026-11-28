@@ -7,7 +7,7 @@ import type { TextFieldLabelProps } from "./types.js";
  * TextFieldLabel subcomponent linking to the input element.
  */
 export function TextFieldLabel<T extends keyof SeidrElementTagNameMap = "label">(
-  props: TextFieldLabelProps<T> = {},
+  props: TextFieldLabelProps<T> = {} as TextFieldLabelProps<T>,
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
   const { instance: tf, dataComponent = DATA_COMPONENT_TEXT_FIELD, dataPart = DATA_PART_LABEL, ...rest } = props;

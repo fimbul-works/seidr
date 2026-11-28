@@ -1,15 +1,21 @@
-import { isFn } from "@fimbul-works/hvat";
 import {
   $,
+  composeRefs,
   createRef,
+  isRef,
+  type Ref,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
+  unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_FILE_FIELD, DATA_PART_DROPZONE } from "../constants.js";
+import { combineARIADescribedBy, combineARIALabelledBy, extractARIAProps } from "../utils/aria.js";
+import { composeEventHandlers } from "../utils/events.js";
+import { mapReactive, toARIABool } from "../utils/reactive.js";
 import type { FileFieldDropzoneProps } from "./types.js";
-import { isDragEventWithFiles } from "./util.js";
+import { isDragEventWithFiles, resolveChildren } from "./util.js";
 
 /**
  * Interactive dropzone container that accepts dragged files and opens the file dialog on click or Enter/Space.
@@ -22,10 +28,8 @@ export function FileFieldDropzone<T extends keyof SeidrElementTagNameMap = "div"
     as = "div" as T,
     instance,
     dataComponent = DATA_COMPONENT_FILE_FIELD,
-    ariaLabel = "dropzone",
     role = "button",
     tabIndex: userTabIndex,
-    tabindex: userLowerTabIndex,
     ref: userRef,
     onclick: userOnClick,
     onkeydown: userOnKeyDown,
@@ -33,132 +37,133 @@ export function FileFieldDropzone<T extends keyof SeidrElementTagNameMap = "div"
     ondragleave: userOnDragLeave,
     ondrop: userOnDrop,
     children: propsChildren,
-    ...rest
+    ...rawRest
   } = props;
 
   if (!instance) {
     throw new SeidrError("FileFieldDropzone requires an instance coordinator");
   }
 
-  const internalRef = createRef<SeidrElementTagNameMap[T]>();
+  const [ariaProps, rest] = extractARIAProps(rawRest);
 
+  const internalRef = createRef<SeidrElementTagNameMap[T], Ref<SeidrElementTagNameMap[T]>>();
   internalRef.bind((el) => {
-    if (userRef && el && isFn(userRef)) {
-      Reflect.apply(userRef, null, [el]);
-    }
-    if (el) {
-      instance.dropzoneRef(el as HTMLElement);
-    }
+    instance.dropzoneRef(el);
+  });
+  const dropzoneRef = isRef<SeidrElementTagNameMap[T]>(userRef)
+    ? composeRefs<SeidrElementTagNameMap[T]>(internalRef, userRef)
+    : internalRef;
+
+  const handleClick = composeEventHandlers(
+    userOnClick,
+    (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "LABEL" || target.closest("label"))) {
+        return;
+      }
+      instance.openFilePicker();
+    },
+    { checkDefaultPrevented: true },
+  );
+
+  const handleKeyDown = composeEventHandlers(
+    userOnKeyDown,
+    (e: KeyboardEvent) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        instance.openFilePicker();
+      }
+    },
+    { checkDefaultPrevented: true },
+  );
+
+  const handleDragOver = composeEventHandlers(
+    userOnDragOver,
+    (e: DragEvent) => {
+      if (!unwrapValue(instance.allowDragAndDrop) || instance.isDisabled() || instance.isReadOnly()) {
+        return;
+      }
+
+      e.preventDefault();
+
+      try {
+        if (e.dataTransfer) {
+          e.dataTransfer.dropEffect = "copy";
+        }
+      } catch {}
+
+      if (isDragEventWithFiles(e)) {
+        instance.setIsDragging(true);
+      }
+    },
+    { checkDefaultPrevented: true },
+  );
+
+  const handleDragLeave = composeEventHandlers(
+    userOnDragLeave,
+    () => {
+      if (!unwrapValue(instance.allowDragAndDrop) || instance.isDisabled()) {
+        return;
+      }
+
+      instance.setIsDragging(false);
+    },
+    { checkDefaultPrevented: true },
+  );
+
+  const handleDrop = composeEventHandlers(
+    userOnDrop,
+    (e: DragEvent) => {
+      if (unwrapValue(instance.allowDragAndDrop)) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+
+      instance.setIsDragging(false);
+
+      if (instance.isDisabled() || instance.isReadOnly() || !isDragEventWithFiles(e)) {
+        return;
+      }
+
+      const files = Array.from(e.dataTransfer?.files ?? []);
+      instance.processFiles(files);
+    },
+    { checkDefaultPrevented: true },
+  );
+
+  const resolvedTabIndex =
+    userTabIndex !== undefined
+      ? userTabIndex
+      : role === "button"
+        ? mapReactive(instance.isDisabled, (d) => (d ? -1 : 0))
+        : undefined;
+
+  const effectiveAriaLabel = ariaProps.ariaLabel ?? "dropzone";
+
+  const ariaLabelledBy = combineARIALabelledBy({
+    ariaLabelledBy: ariaProps.ariaLabelledBy,
+    ariaLabel: ariaProps.ariaLabel,
+    internalLabelId: instance.formControl.ariaLabelledBy,
+    fieldId: instance.formControl.fieldId,
   });
 
-  const handleClick = (e: MouseEvent) => {
-    if (isFn(userOnClick)) {
-      Reflect.apply(userOnClick, e.currentTarget, [e]);
-    }
-    if (e.defaultPrevented) return;
-
-    const target = e.target as HTMLElement | null;
-    if (target && (target.tagName === "LABEL" || target.closest("label"))) {
-      return;
-    }
-    instance.openFilePicker();
-  };
-
-  const handleKeyDown = (e: KeyboardEvent) => {
-    if (isFn(userOnKeyDown)) {
-      Reflect.apply(userOnKeyDown, e.currentTarget, [e]);
-    }
-    if (e.defaultPrevented) return;
-
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      instance.openFilePicker();
-    }
-  };
-
-  const handleDragOver = (e: DragEvent) => {
-    if (isFn(userOnDragOver)) {
-      Reflect.apply(userOnDragOver, e.currentTarget, [e]);
-    }
-    if (e.defaultPrevented) return;
-
-    if (!instance.allowDragAndDrop() || instance.isDisabled() || instance.isReadOnly()) {
-      return;
-    }
-
-    e.preventDefault();
-
-    try {
-      if (e.dataTransfer) {
-        e.dataTransfer.dropEffect = "copy";
-      }
-    } catch {}
-
-    if (isDragEventWithFiles(e)) {
-      instance.setIsDragging(true);
-    }
-  };
-
-  const handleDragLeave = (e: DragEvent) => {
-    if (isFn(userOnDragLeave)) {
-      Reflect.apply(userOnDragLeave, e.currentTarget, [e]);
-    }
-    if (e.defaultPrevented) return;
-
-    if (!instance.allowDragAndDrop() || instance.isDisabled()) {
-      return;
-    }
-
-    instance.setIsDragging(false);
-  };
-
-  const handleDrop = (e: DragEvent) => {
-    if (isFn(userOnDrop)) {
-      Reflect.apply(userOnDrop, e.currentTarget, [e]);
-    }
-
-    if (instance.allowDragAndDrop()) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-
-    instance.setIsDragging(false);
-
-    if (instance.isDisabled() || instance.isReadOnly() || !isDragEventWithFiles(e)) {
-      return;
-    }
-
-    const files = Array.from(e.dataTransfer?.files ?? []);
-    instance.processFiles(files);
-  };
-
-  const resolvedChildren: (SeidrChild | undefined)[] = [];
-  if (children) {
-    if (Array.isArray(children)) resolvedChildren.push(...children);
-    else resolvedChildren.push(children);
-  }
-  if (propsChildren) {
-    if (Array.isArray(propsChildren)) resolvedChildren.push(...propsChildren);
-    else resolvedChildren.push(propsChildren);
-  }
-
-  const resolvedUserTabIndex = userTabIndex ?? userLowerTabIndex;
-  const resolvedTabIndex =
-    resolvedUserTabIndex !== undefined
-      ? resolvedUserTabIndex
-      : role === "button"
-        ? instance.isDisabled.as((d) => (d ? -1 : 0))
-        : undefined;
+  const ariaDescribedBy = combineARIADescribedBy({
+    ariaDescribedBy: ariaProps.ariaDescribedBy,
+    internalDescribedBy: instance.formControl.ariaDescribedBy,
+  });
 
   return $(
     as,
     {
-      ref: internalRef,
+      ref: dropzoneRef,
       role,
-      tabIndex: resolvedTabIndex,
-      ariaLabel,
-      ariaDisabled: instance.isDisabled.as((d) => (d ? "true" : undefined)),
-      dataDragging: instance.isDragging.as((d) => (d ? "true" : "false")),
+      ...(resolvedTabIndex !== undefined ? { tabIndex: resolvedTabIndex } : {}),
+      ariaLabel: effectiveAriaLabel,
+      ariaLabelledBy,
+      ariaDescribedBy,
+      ...(ariaProps.ariaErrorMessage !== undefined ? { ariaErrorMessage: ariaProps.ariaErrorMessage } : {}),
+      ariaDisabled: toARIABool(instance.isDisabled),
+      dataDragging: mapReactive(instance.isDragging, (d) => (d ? "true" : "false")),
       ...instance.formControl.dataset,
       dataComponent,
       dataPart: DATA_PART_DROPZONE,
@@ -169,6 +174,6 @@ export function FileFieldDropzone<T extends keyof SeidrElementTagNameMap = "div"
       ondrop: handleDrop,
       ...rest,
     } as SeidrElementProps<T>,
-    resolvedChildren,
+    resolveChildren(children, propsChildren),
   );
 }

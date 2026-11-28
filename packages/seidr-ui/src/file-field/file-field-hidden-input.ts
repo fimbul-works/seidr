@@ -1,6 +1,14 @@
-import { isFn } from "@fimbul-works/hvat";
-import { $, createRef, mergeStyleProps, type SeidrElementProps, SeidrError } from "@fimbul-works/seidr";
+import {
+  $,
+  composeRefs,
+  isRef,
+  mergeStyleProps,
+  onUnmounted,
+  type SeidrElementProps,
+  SeidrError,
+} from "@fimbul-works/seidr";
 import { DATA_COMPONENT_FILE_FIELD, DATA_PART_HIDDEN_INPUT, VISUALLY_HIDDEN_STYLES } from "../constants.js";
+import { composeEventHandlers } from "../utils/events.js";
 import type { FileFieldHiddenInputProps } from "./types.js";
 
 /**
@@ -10,8 +18,11 @@ export function FileFieldHiddenInput(
   props: FileFieldHiddenInputProps = {} as FileFieldHiddenInputProps,
 ): HTMLInputElement {
   const {
+    as: _as,
     instance,
     dataComponent = DATA_COMPONENT_FILE_FIELD,
+    id: customId,
+    name: customName,
     ref: userRef,
     onchange: userOnChange,
     style: userStyle,
@@ -22,35 +33,32 @@ export function FileFieldHiddenInput(
     throw new SeidrError("FileFieldHiddenInput requires an instance coordinator");
   }
 
-  const internalRef = createRef<HTMLInputElement>();
+  if (customId !== undefined) {
+    onUnmounted(instance.formControl.registerField(customId));
+  }
 
-  internalRef.bind((el) => {
-    if (userRef && el && isFn(userRef)) {
-      Reflect.apply(userRef, null, [el]);
-    }
-    if (el) {
-      instance.fileInputRef(el);
-    }
-  });
+  const inputRef = isRef(userRef)
+    ? composeRefs<HTMLInputElement>(instance.fileInputRef, userRef)
+    : instance.fileInputRef;
 
-  const handleChange = (e: Event) => {
-    if (isFn(userOnChange)) {
-      Reflect.apply(userOnChange, e.currentTarget, [e]);
-    }
-    if (e.defaultPrevented) return;
+  const handleChange = composeEventHandlers(
+    userOnChange,
+    (e: Event) => {
+      if (instance.isDisabled() || instance.isReadOnly()) return;
 
-    if (instance.isDisabled() || instance.isReadOnly()) return;
-
-    const target = e.currentTarget as HTMLInputElement;
-    const files = Array.from(target.files ?? []);
-    instance.processFiles(files);
-    target.value = "";
-  };
+      const target = e.currentTarget as HTMLInputElement;
+      const files = Array.from(target.files ?? []);
+      instance.processFiles(files);
+      target.value = "";
+    },
+    { checkDefaultPrevented: true },
+  );
 
   return $("input", {
-    ref: internalRef,
+    ref: inputRef,
     type: "file",
-    id: instance.inputId,
+    id: customId ?? instance.formControl.fieldId,
+    name: customName ?? instance.formControl.name,
     accept: instance.accept,
     multiple: instance.multiple,
     required: instance.isRequired,

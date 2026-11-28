@@ -1,14 +1,7 @@
-import { isArr, isFn, isUndef } from "@fimbul-works/hvat";
-import {
-  type CleanupFunction,
-  createValue,
-  inClient,
-  isValue,
-  type ObservableValue,
-  unwrapValue,
-  useId,
-  type Value,
-} from "@fimbul-works/seidr";
+import { isArr, isUndef } from "@fimbul-works/hvat";
+import { type CleanupFunction, inClient, type ReactiveValue, unwrapValue, useId } from "@fimbul-works/seidr";
+import { createControlledValue } from "../utils/controlled.js";
+import { mapReactive } from "../utils/reactive.js";
 import type { UseAccordionOptions, UseAccordionResult } from "./types.js";
 
 interface TriggerEntry {
@@ -33,21 +26,18 @@ export function useAccordion(options: UseAccordionOptions = {}): UseAccordionRes
 
   const id = customId ?? useId("Accordion");
 
-  const isControlled = !isUndef(value);
-  const isControlledValue = isValue(value);
-  const isControlledStatic = isControlled && !isControlledValue;
+  const controlled = createControlledValue<string[]>({
+    value,
+    defaultValue: isArr(defaultValue) ? defaultValue : [],
+    onChange,
+  });
 
-  const initialValues = isControlledStatic ? (value as string[]) : (defaultValue ?? []);
+  const exposedValue: ReactiveValue<string[]> = mapReactive(controlled.value, (v) => (isArr(v) ? v : []));
 
-  const state: Value<string[]> = isControlledValue
-    ? (value as Value<string[]>)
-    : createValue(isArr(initialValues) ? initialValues : []);
-
-  if (isFn(onChange)) {
-    state.watch((next) => onChange(next));
-  }
-
-  const derivedValue = state.as((v) => (isArr(v) ? v : []));
+  const getCurrentKeys = (): string[] => {
+    const v = controlled.get();
+    return isArr(v) ? v : [];
+  };
 
   const setValue = (nextKeys: string[]) => {
     // In single, non-collapsible mode, empty selection is not allowed.
@@ -55,22 +45,19 @@ export function useAccordion(options: UseAccordionOptions = {}): UseAccordionRes
       return;
     }
 
-    const current = state();
+    const current = getCurrentKeys();
     if (current.length === nextKeys.length && current.every((k, i) => k === nextKeys[i])) {
       return;
     }
 
-    if (isControlledStatic) {
-      onChange?.(nextKeys);
-    } else {
-      state(nextKeys);
-    }
+    controlled.setValue(nextKeys);
   };
 
-  const isOpen = (key: string) => state.as((keys) => (isArr(keys) ? keys.includes(key) : false));
+  const isOpen = (key: string): ReactiveValue<boolean> =>
+    mapReactive(exposedValue, (keys) => (isArr(keys) ? keys.includes(key) : false));
 
   const toggle = (key: string) => {
-    const current = state();
+    const current = getCurrentKeys();
     const isCurrentlyOpen = current.includes(key);
 
     if (multiple) {
@@ -91,7 +78,7 @@ export function useAccordion(options: UseAccordionOptions = {}): UseAccordionRes
   };
 
   const expand = (key: string) => {
-    const current = state();
+    const current = getCurrentKeys();
     if (current.includes(key)) return;
 
     if (multiple) {
@@ -102,7 +89,7 @@ export function useAccordion(options: UseAccordionOptions = {}): UseAccordionRes
   };
 
   const collapse = (key: string) => {
-    const current = state();
+    const current = getCurrentKeys();
     if (!current.includes(key)) return;
 
     if (multiple) {
@@ -115,15 +102,11 @@ export function useAccordion(options: UseAccordionOptions = {}): UseAccordionRes
   // Keyboard navigation & trigger button registry
   const triggers: TriggerEntry[] = [];
 
-  const registerTrigger = (
-    key: string,
-    el: HTMLElement,
-    disabledProp?: boolean | ObservableValue<boolean>,
-  ): CleanupFunction => {
+  const registerTrigger = (key: string, el: HTMLElement, disabledProp?: ReactiveValue<boolean>): CleanupFunction => {
     const isDisabled = () => {
       if ((el as HTMLButtonElement).disabled) return true;
       if (!isUndef(disabledProp)) {
-        return !!unwrapValue(disabledProp);
+        return Boolean(unwrapValue(disabledProp));
       }
       return false;
     };
@@ -200,7 +183,7 @@ export function useAccordion(options: UseAccordionOptions = {}): UseAccordionRes
 
   return {
     id,
-    value: derivedValue,
+    value: exposedValue,
     multiple,
     collapsible,
     shouldFocusWrap,

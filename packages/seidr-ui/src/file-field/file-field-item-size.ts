@@ -1,20 +1,21 @@
 import {
   $,
-  isValue,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
+  SeidrError,
   unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_FILE_FIELD, DATA_PART_ITEM_SIZE } from "../constants.js";
+import { combineReactive } from "../utils/reactive.js";
 import type { FileFieldItemSizeProps } from "./types.js";
-import { DEFAULT_FILE_FIELD_INTL, formatBytes } from "./util.js";
+import { formatBytes, resolveChildren } from "./util.js";
 
 /**
  * File size display element formatted with localized units.
  */
 export function FileFieldItemSize<T extends keyof SeidrElementTagNameMap = "span">(
-  props: FileFieldItemSizeProps<T> = {} as FileFieldItemSizeProps<T>,
+  props: FileFieldItemSizeProps<T>,
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
   const {
@@ -27,28 +28,20 @@ export function FileFieldItemSize<T extends keyof SeidrElementTagNameMap = "span
     ...rest
   } = props;
 
-  const translations = instance?.translations ?? DEFAULT_FILE_FIELD_INTL;
-
-  const resolvedChildren: (SeidrChild | undefined)[] = [];
-  if (children) {
-    if (Array.isArray(children)) resolvedChildren.push(...children);
-    else resolvedChildren.push(children);
-  }
-  if (propsChildren) {
-    if (Array.isArray(propsChildren)) resolvedChildren.push(...propsChildren);
-    else resolvedChildren.push(propsChildren);
+  if (!instance) {
+    throw new SeidrError("FileFieldItemSize requires an instance coordinator");
   }
 
-  if (resolvedChildren.length === 0 && file) {
-    if (isValue<File>(file)) {
-      resolvedChildren.push(file.as((f) => (f ? formatBytes(f.size, precision, translations) : "")));
-    } else {
-      const rawFile = unwrapValue(file);
-      if (rawFile) {
-        resolvedChildren.push(formatBytes(rawFile.size, precision, translations));
-      }
-    }
+  if (!file) {
+    throw new SeidrError("FileFieldItemSize requires a 'file' prop");
   }
+
+  const resolvedChildren = resolveChildren(children, propsChildren);
+
+  const formattedSize = combineReactive([file, precision], () => {
+    const rawFile = unwrapValue(file);
+    return rawFile ? formatBytes(rawFile.size, unwrapValue(precision), instance.translations) : "";
+  });
 
   return $(
     as,
@@ -57,6 +50,6 @@ export function FileFieldItemSize<T extends keyof SeidrElementTagNameMap = "span
       dataPart: DATA_PART_ITEM_SIZE,
       ...rest,
     } as SeidrElementProps<T>,
-    resolvedChildren,
+    resolvedChildren === undefined ? formattedSize : resolvedChildren,
   );
 }

@@ -1,11 +1,18 @@
 import type {
   DerivedValue,
+  ObservableValue,
   ReactiveValue,
+  Ref,
   SeidrChild,
   SeidrElementProps,
   SeidrElementTagNameMap,
   Value,
 } from "@fimbul-works/seidr";
+import type { FormControlDescriptionOptions } from "../form-control/form-control-description.js";
+import type { FormControlErrorMessageOptions } from "../form-control/form-control-error-message.js";
+import type { FormControlLabelOptions } from "../form-control/form-control-label.js";
+import type { FormControlDataSet, UseFormControlResult, ValidationState } from "../form-control/types.js";
+import type { Direction } from "../hooks/use-direction.js";
 
 export type SliderOrientation = "horizontal" | "vertical";
 
@@ -17,7 +24,7 @@ export interface GetValueLabelParams {
 
 export interface UseSliderOptions {
   /** The unique ID of the slider group. */
-  id?: string;
+  id?: ReactiveValue<string>;
 
   /** Controlled value(s) of the slider. Can be a single number or an array of numbers. */
   value?: ReactiveValue<number[] | number>;
@@ -35,37 +42,43 @@ export interface UseSliderOptions {
    * The minimum value permitted.
    * @default 0
    */
-  minValue?: number;
+  minValue?: ReactiveValue<number>;
 
   /**
    * The maximum value permitted.
    * @default 100
    */
-  maxValue?: number;
+  maxValue?: ReactiveValue<number>;
 
   /**
    * The step increment amount.
    * @default 1
    */
-  step?: number;
+  step?: ReactiveValue<number>;
 
   /**
    * Minimum number of steps permitted between adjacent thumbs.
    * @default 0
    */
-  minStepsBetweenThumbs?: number;
+  minStepsBetweenThumbs?: ReactiveValue<number>;
 
   /**
    * The orientation of the slider.
    * @default "horizontal"
    */
-  orientation?: SliderOrientation;
+  orientation?: ReactiveValue<SliderOrientation>;
 
   /**
    * Whether the slider visual progression is inverted.
    * @default false
    */
-  inverted?: boolean;
+  inverted?: ReactiveValue<boolean>;
+
+  /** Whether the slider should display its "valid" or "invalid" visual styling. */
+  validationState?: ReactiveValue<ValidationState | undefined>;
+
+  /** Whether the user must interact with / fill the slider before form submission. */
+  required?: ReactiveValue<boolean>;
 
   /** Whether the entire slider is disabled. */
   disabled?: ReactiveValue<boolean>;
@@ -74,7 +87,7 @@ export interface UseSliderOptions {
   readOnly?: ReactiveValue<boolean>;
 
   /** Form field name for native HTML form submission. */
-  name?: string;
+  name?: ReactiveValue<string>;
 
   /**
    * Formatter function to format current values for display and ARIA.
@@ -82,69 +95,106 @@ export interface UseSliderOptions {
   getValueLabel?: (params: GetValueLabelParams) => string;
 }
 
-export interface SliderDataSet {
-  dataOrientation: SliderOrientation;
-  dataDisabled?: "";
-  dataReadonly?: "";
+export interface SliderDataSet extends FormControlDataSet {
+  dataOrientation: ReactiveValue<SliderOrientation>;
 }
 
 export interface UseSliderResult {
   /** Root unique identifier. */
-  id: string;
+  id: ReactiveValue<string>;
 
-  /** Read-only derived observable of current values array. Callable as a getter: values() -> number[]. */
-  values: DerivedValue<number[]>;
+  /** Composed FormControl coordinator for label/description/error ARIA and validation state. */
+  formControl: UseFormControlResult;
+
+  /** Read-only observable of current values array. Callable as a getter: values() -> number[]. */
+  values: ObservableValue<number[]>;
 
   /** Reads the value of a specific thumb. */
   getThumbValue: (index: number) => number;
 
-  /** Updates the value of a specific thumb (guarded against disabled/readonly). */
-  setThumbValue: (index: number, value: number) => void;
+  /** Updates the value of a specific thumb (guarded against disabled/readonly). Returns true if value changed. */
+  setThumbValue: (index: number, value: number) => boolean;
 
-  /** Derived percentage (0 to 1) for a specific thumb. */
+  /** Computes the minimum permitted value for a specific thumb respecting neighbor thumbs and minStepsBetweenThumbs. */
+  getThumbMinValue: (index: number) => number;
+
+  /** Computes the maximum permitted value for a specific thumb respecting neighbor thumbs and minStepsBetweenThumbs. */
+  getThumbMaxValue: (index: number) => number;
+
+  /** Derived visual percentage (0 to 1) for a specific thumb (accounting for inverted & RTL). */
   getThumbPercent: (index: number) => DerivedValue<number>;
 
-  /** Calculates percentage (0 to 1) for an arbitrary value. */
+  /** Calculates normalized percentage (0 to 1) for an arbitrary value. */
   getValuePercent: (value: number) => number;
 
   /** Derived formatted text label for the current values. */
   getValueLabel: DerivedValue<string>;
 
-  /** Index of the currently focused or active thumb. */
+  /** Derived formatted ARIA value text for a specific thumb. */
+  getThumbValueLabel: (index: number) => DerivedValue<string>;
+
+  /** Index of the currently focused thumb. */
   focusedThumb: Value<number | undefined>;
 
-  /** Whether a thumb is currently being dragged. */
-  isDragging: Value<boolean>;
+  /** Index of the thumb currently being dragged, or undefined when idle. */
+  draggingThumb: ObservableValue<number | undefined>;
+
+  /** Whether any thumb is currently being dragged. */
+  isDragging: DerivedValue<boolean>;
+
+  /** Derived boolean indicating whether a specific thumb is actively being dragged. */
+  isThumbDragging: (index: number) => DerivedValue<boolean>;
 
   /** Configured minimum value. */
-  minValue: number;
+  minValue: ReactiveValue<number>;
 
   /** Configured maximum value. */
-  maxValue: number;
+  maxValue: ReactiveValue<number>;
 
   /** Configured step increment. */
-  step: number;
+  step: ReactiveValue<number>;
 
-  /** Calculated page size (jump amount for PageUp/PageDown). */
-  pageSize: number;
+  /** Configured minimum steps between adjacent thumbs. */
+  minStepsBetweenThumbs: ReactiveValue<number>;
+
+  /** Calculated page size (jump amount for PageUp/PageDown and Shift+Arrow). */
+  pageSize: ReactiveValue<number>;
 
   /** Slider orientation. */
-  orientation: SliderOrientation;
+  orientation: ReactiveValue<SliderOrientation>;
 
   /** Whether progression is visually inverted. */
-  inverted: boolean;
+  inverted: ReactiveValue<boolean>;
 
-  /** Read-only derived disabled state. */
-  isDisabled: DerivedValue<boolean>;
+  /** Current reactive reading direction from useDirection(). */
+  direction: ObservableValue<Direction>;
 
-  /** Read-only derived read-only state. */
-  isReadOnly: DerivedValue<boolean>;
+  /** Returns true when horizontal progression moves left-to-right (accounting for RTL and inverted). */
+  isSlidingFromLeft: () => boolean;
+
+  /** Read-only observable disabled state. */
+  isDisabled: ObservableValue<boolean>;
+
+  /** Read-only observable read-only state. */
+  isReadOnly: ObservableValue<boolean>;
+
+  /** Read-only observable required state. */
+  isRequired: ObservableValue<boolean>;
+
+  /** Read-only observable invalid state. */
+  isInvalid: ObservableValue<boolean>;
+
+  /** Ref attached to Slider.Root for form reset listening and direction lookup. */
+  rootRef: Ref<HTMLElement>;
+
+  /** Resets slider values to defaultValue (used by form reset listener). */
+  resetValues: () => void;
 
   /** Registers the slider track element for geometry calculations. */
   registerTrack: (el: HTMLElement | null) => void;
 
   /** Reference to the track element. */
-  trackElement: Value<HTMLElement | null>;
+  trackElement: ObservableValue<HTMLElement | null>;
 
   /** Pointer down handler for track clicking / dragging. */
   handleTrackPointerDown: (e: PointerEvent) => void;
@@ -156,72 +206,98 @@ export interface UseSliderResult {
   handleThumbKeyDown: (index: number, e: KeyboardEvent) => void;
 
   /** Deterministic ID for a thumb. */
-  generateThumbId: (index: number) => string;
+  generateThumbId: (index: number) => ReactiveValue<string>;
 
   /** Deterministic ID for a hidden input. */
-  generateInputId: (index: number) => string;
+  generateInputId: (index: number) => ReactiveValue<string>;
 
   /** Name attribute for hidden form input. */
-  name?: string;
+  name: DerivedValue<string | undefined>;
 
-  /** Semantic dataset attributes for root and parts. */
+  /** Reactive semantic dataset attributes for root and parts. */
   dataset: SliderDataSet;
 }
 
-export type SliderRootProps<T extends keyof SeidrElementTagNameMap = "div"> = SeidrElementProps<T> & {
+export interface SliderRootOptions<T extends keyof SeidrElementTagNameMap = "div"> {
   as?: T;
   instance?: UseSliderResult;
-};
+  dataComponent?: string;
+  dataPart?: string;
+}
 
-export type SliderTrackProps<T extends keyof SeidrElementTagNameMap = "div"> = SeidrElementProps<T> & {
+export type SliderRootProps<T extends keyof SeidrElementTagNameMap = "div"> = SliderRootOptions<T> &
+  SeidrElementProps<T>;
+
+export interface SliderTrackOptions<T extends keyof SeidrElementTagNameMap = "div"> {
   as?: T;
   instance?: UseSliderResult;
-};
+  dataComponent?: string;
+  dataPart?: string;
+}
 
-export type SliderFillProps<T extends keyof SeidrElementTagNameMap = "div"> = SeidrElementProps<T> & {
+export type SliderTrackProps<T extends keyof SeidrElementTagNameMap = "div"> = SliderTrackOptions<T> &
+  SeidrElementProps<T>;
+
+export interface SliderFillOptions<T extends keyof SeidrElementTagNameMap = "div"> {
   as?: T;
   instance?: UseSliderResult;
-};
+  dataComponent?: string;
+  dataPart?: string;
+}
 
-export type SliderThumbProps<T extends keyof SeidrElementTagNameMap = "span"> = SeidrElementProps<T> & {
+export type SliderFillProps<T extends keyof SeidrElementTagNameMap = "div"> = SliderFillOptions<T> &
+  SeidrElementProps<T>;
+
+export interface SliderThumbOptions<T extends keyof SeidrElementTagNameMap = "span"> {
   as?: T;
   index?: number;
   instance?: UseSliderResult;
-  ariaLabel?: string;
-  ariaLabelledby?: string;
-  "aria-label"?: string;
-  "aria-labelledby"?: string;
-};
+  dataComponent?: string;
+  dataPart?: string;
+}
 
-export type SliderInputProps = SeidrElementProps<"input"> & {
+export type SliderThumbProps<T extends keyof SeidrElementTagNameMap = "span"> = SliderThumbOptions<T> &
+  SeidrElementProps<T>;
+
+export interface SliderInputOptions {
   index?: number;
   instance?: UseSliderResult;
-  ariaLabel?: string;
-  ariaLabelledby?: string;
-  "aria-label"?: string;
-  "aria-labelledby"?: string;
-};
+  dataComponent?: string;
+  dataPart?: string;
+}
 
-export type SliderLabelProps<T extends keyof SeidrElementTagNameMap = "label"> = SeidrElementProps<T> & {
-  as?: T;
-  htmlFor?: string;
+export type SliderInputProps = SliderInputOptions & SeidrElementProps<"input">;
+
+export type SliderLabelProps<T extends keyof SeidrElementTagNameMap = "label"> = Omit<
+  FormControlLabelOptions<T>,
+  "instance"
+> & {
   instance?: UseSliderResult;
-};
+} & SeidrElementProps<T>;
 
-export type SliderValueLabelProps<T extends keyof SeidrElementTagNameMap = "div"> = SeidrElementProps<T> & {
-  as?: T;
-  instance?: UseSliderResult;
-};
-
-export type SliderDescriptionProps<T extends keyof SeidrElementTagNameMap = "div"> = SeidrElementProps<T> & {
+export interface SliderValueLabelOptions<T extends keyof SeidrElementTagNameMap = "div"> {
   as?: T;
   instance?: UseSliderResult;
-};
+  dataComponent?: string;
+  dataPart?: string;
+}
 
-export type SliderErrorMessageProps<T extends keyof SeidrElementTagNameMap = "div"> = SeidrElementProps<T> & {
-  as?: T;
+export type SliderValueLabelProps<T extends keyof SeidrElementTagNameMap = "div"> = SliderValueLabelOptions<T> &
+  SeidrElementProps<T>;
+
+export type SliderDescriptionProps<T extends keyof SeidrElementTagNameMap = "div"> = Omit<
+  FormControlDescriptionOptions<T>,
+  "instance"
+> & {
   instance?: UseSliderResult;
-};
+} & SeidrElementProps<T>;
+
+export type SliderErrorMessageProps<T extends keyof SeidrElementTagNameMap = "div"> = Omit<
+  FormControlErrorMessageOptions<T>,
+  "instance"
+> & {
+  instance?: UseSliderResult;
+} & SeidrElementProps<T>;
 
 export interface SliderInstance extends UseSliderResult {
   /** Pre-bound Slider.Root container element (role="group"). */
@@ -273,7 +349,7 @@ export interface SliderInstance extends UseSliderResult {
   ErrorMessage: <T extends keyof SeidrElementTagNameMap = "div">(
     props?: Omit<SliderErrorMessageProps<T>, "instance">,
     children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
+  ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
 }
 
 export interface SliderProps<TRoot extends keyof SeidrElementTagNameMap = "div"> extends UseSliderOptions {
@@ -292,23 +368,35 @@ export interface SliderProps<TRoot extends keyof SeidrElementTagNameMap = "div">
   /** Optional error message text or element. */
   errorMessage?: SeidrChild;
 
-  /** Number of thumbs to render (default 1, or matching defaultValue/value array length). */
-  thumbs?: number;
+  /** Number of thumbs to render (default matches value/defaultValue array length or 1). */
+  thumbs?: ReactiveValue<number>;
 
   /** Props passed to Slider.Root. */
-  rootProps?: Partial<SliderRootProps<TRoot>>;
+  rootProps?: Omit<SliderRootProps<TRoot>, "instance">;
 
   /** Props passed to Slider.Track. */
-  trackProps?: Partial<SliderTrackProps<any>>;
+  trackProps?: Omit<SliderTrackProps, "instance">;
 
   /** Props passed to Slider.Fill. */
-  fillProps?: Partial<SliderFillProps<any>>;
+  fillProps?: Omit<SliderFillProps, "instance">;
 
   /** Props passed to Slider.Thumb(s). */
-  thumbProps?: Partial<SliderThumbProps<any>>;
+  thumbProps?: Omit<SliderThumbProps, "instance">;
 
   /** Props passed to Slider.Input(s). */
-  inputProps?: Partial<SliderInputProps>;
+  inputProps?: Omit<SliderInputProps, "instance">;
+
+  /** Props passed to Slider.Label. */
+  labelProps?: Omit<SliderLabelProps, "instance">;
+
+  /** Props passed to Slider.ValueLabel. */
+  valueLabelProps?: Omit<SliderValueLabelProps, "instance">;
+
+  /** Props passed to Slider.Description. */
+  descriptionProps?: Omit<SliderDescriptionProps, "instance">;
+
+  /** Props passed to Slider.ErrorMessage. */
+  errorMessageProps?: Omit<SliderErrorMessageProps, "instance">;
 
   /** Custom children for composite layout sculpting. */
   children?: SeidrChild;

@@ -7,10 +7,10 @@ import {
   type SeidrElementTagNameMap,
 } from "@fimbul-works/seidr";
 import { createImage } from "./create-image.js";
-import { ImageFallback, type ImageFallbackProps } from "./image-fallback.js";
-import { ImageImg, type ImageImgProps } from "./image-img.js";
-import { ImageRoot, type ImageRootProps } from "./image-root.js";
-import { type UseImageOptions, useImage } from "./use-image.js";
+import type { ImageFallbackProps } from "./image-fallback.js";
+import type { ImageImgProps } from "./image-img.js";
+import type { ImageRootProps } from "./image-root.js";
+import type { UseImageOptions } from "./use-image.js";
 
 export interface ImageOptions<
   T extends keyof SeidrElementTagNameMap = "span",
@@ -42,12 +42,12 @@ export interface ImageOptions<
   /**
    * Props to apply to the fallback element.
    */
-  fallbackProps?: ImageFallbackProps<F>;
+  fallbackProps?: Omit<ImageFallbackProps<F>, "instance">;
 
   /**
    * Props to apply to the <img> element.
    */
-  imgProps?: Omit<ImageImgProps<I>, "src"> & { src?: ReactiveValue<string | undefined | null> };
+  imgProps?: Omit<ImageImgProps<I>, "instance" | "src"> & { src?: ReactiveValue<string | undefined | null> };
 }
 
 export type ImageComponentProps<T extends keyof SeidrElementTagNameMap = "span"> = ImageOptions<T> &
@@ -57,7 +57,9 @@ export type ImageComponentProps<T extends keyof SeidrElementTagNameMap = "span">
  * Unified Image component rendering an accessible image with fallback.
  */
 export const Image = createComponent(
-  <T extends keyof SeidrElementTagNameMap = "span">(props: ImageComponentProps<T>): SeidrElementTagNameMap[T] => {
+  <T extends keyof SeidrElementTagNameMap = "span">(
+    props: ImageComponentProps<T> = {} as ImageComponentProps<T>,
+  ): SeidrElementTagNameMap[T] => {
     const {
       as = "span" as T,
       src,
@@ -73,22 +75,35 @@ export const Image = createComponent(
       ...rest
     } = props;
 
+    const effectiveSrc = src ?? imgProps?.src;
+    const effectiveCrossOrigin = imgProps?.crossOrigin ?? crossOrigin;
+    const effectiveReferrerPolicy = imgProps?.referrerPolicy ?? referrerPolicy;
+
     const image = createImage({
-      src,
+      src: effectiveSrc,
       fallbackDelay,
-      crossOrigin,
-      referrerPolicy,
+      crossOrigin: effectiveCrossOrigin,
+      referrerPolicy: effectiveReferrerPolicy,
       onLoadingStatusChange,
     });
+
+    const hasFallback = !isUndef(fallback) && fallback !== null && fallback !== false;
 
     return image.Root(
       {
         as,
         ...rest,
-      } as ImageRootProps<T>,
+      } as Omit<ImageRootProps<T>, "instance">,
       [
-        !isUndef(fallback) && image.Fallback({ as: fallbackAs, ...fallbackProps }, fallback),
-        !isUndef(src) && image.Img({ alt, src, ...imgProps }),
+        hasFallback && image.Fallback({ as: fallbackAs, ...fallbackProps }, fallback),
+        !isUndef(effectiveSrc) &&
+          image.Img({
+            alt,
+            src: effectiveSrc,
+            crossOrigin: effectiveCrossOrigin,
+            referrerPolicy: effectiveReferrerPolicy,
+            ...imgProps,
+          }),
       ],
     );
   },

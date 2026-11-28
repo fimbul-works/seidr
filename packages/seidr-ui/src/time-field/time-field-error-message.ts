@@ -1,12 +1,11 @@
+import { type DerivedValue, type SeidrChild, type SeidrElementTagNameMap, SeidrError } from "@fimbul-works/seidr";
+import { DATA_COMPONENT_TIME_FIELD } from "../constants.js";
 import {
-  $,
-  type SeidrChild,
-  type SeidrElementProps,
-  type SeidrElementTagNameMap,
-  SeidrError,
-} from "@fimbul-works/seidr";
-import { DATA_COMPONENT_TIME_FIELD, DATA_PART_ERROR_MESSAGE } from "../constants.js";
+  FormControlErrorMessage,
+  type FormControlErrorMessageProps,
+} from "../form-control/form-control-error-message.js";
 import type { TimeFieldErrorMessageProps } from "./types.js";
+import { resolveChildren } from "./util.js";
 
 /**
  * Error message element for the TimeField component.
@@ -14,12 +13,11 @@ import type { TimeFieldErrorMessageProps } from "./types.js";
 export function TimeFieldErrorMessage<T extends keyof SeidrElementTagNameMap = "span">(
   props: TimeFieldErrorMessageProps<T> = {} as TimeFieldErrorMessageProps<T>,
   children?: SeidrChild,
-): SeidrElementTagNameMap[T] {
+): DerivedValue<SeidrElementTagNameMap[T] | null> {
   const {
     as = "span" as T,
     instance,
     dataComponent = DATA_COMPONENT_TIME_FIELD,
-    id: customId,
     children: propsChildren,
     ...rest
   } = props;
@@ -28,25 +26,13 @@ export function TimeFieldErrorMessage<T extends keyof SeidrElementTagNameMap = "
     throw new SeidrError("TimeFieldErrorMessage requires an instance coordinator");
   }
 
-  const resolvedChildren: (SeidrChild | undefined)[] = [];
-  if (children) {
-    if (Array.isArray(children)) resolvedChildren.push(...children);
-    else resolvedChildren.push(children);
-  }
-  if (propsChildren) {
-    if (Array.isArray(propsChildren)) resolvedChildren.push(...propsChildren);
-    else resolvedChildren.push(propsChildren);
-  }
-
-  return $(
-    as,
+  return FormControlErrorMessage<T>(
     {
-      id: customId ?? instance.formControl.errorMessageId,
-      dataDisabled: instance.isDisabled.as((d) => (d ? "" : undefined)),
+      as,
+      instance: instance.formControl,
       dataComponent,
-      dataPart: DATA_PART_ERROR_MESSAGE,
       ...rest,
-    } as SeidrElementProps<T>,
-    resolvedChildren,
+    } as FormControlErrorMessageProps<T>,
+    resolveChildren(children, propsChildren),
   );
 }

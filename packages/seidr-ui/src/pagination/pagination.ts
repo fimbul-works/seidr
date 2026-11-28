@@ -15,28 +15,24 @@ export const Pagination = createComponent(
       showControls = true,
       previousLabel,
       nextLabel,
+      ellipsisContent,
       rootProps = {},
       listProps = {},
       itemProps = {},
       ellipsisProps = {},
       previousProps = {},
       nextProps = {},
-      children,
       ...paginationOptions
     } = props;
 
     const pg = createPagination(paginationOptions);
 
-    if (children !== undefined) {
-      return pg.Root({ as, ariaLabel, ...rootProps } as PaginationRootProps<T>, children);
-    }
-
     const prevEl = showControls ? pg.Previous(previousProps, previousLabel) : null;
-    const itemsEl = pg.Items({ itemProps, ellipsisProps });
+    const itemsEl = pg.Items({ itemProps, ellipsisProps, ellipsisContent });
     const nextEl = showControls ? pg.Next(nextProps, nextLabel) : null;
 
     return pg.Root(
-      { as, ariaLabel, ...rootProps } as PaginationRootProps<T>,
+      { as, ariaLabel, ...rootProps } as Omit<PaginationRootProps<T>, "instance">,
       pg.List(listProps, [prevEl, itemsEl, nextEl]),
     );
   },

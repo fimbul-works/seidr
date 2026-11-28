@@ -1,3 +1,10 @@
 export * from "./create-switch.js";
 export * from "./switch.js";
+export type { SwitchControlOptions, SwitchControlProps } from "./switch-control.js";
+export type { SwitchDescriptionProps } from "./switch-description.js";
+export type { SwitchErrorMessageProps } from "./switch-error-message.js";
+export type { SwitchInputProps } from "./switch-input.js";
+export type { SwitchLabelProps } from "./switch-label.js";
+export type { SwitchRootOptions, SwitchRootProps } from "./switch-root.js";
+export type { SwitchThumbOptions, SwitchThumbProps } from "./switch-thumb.js";
 export * from "./types.js";
