@@ -1,4 +1,4 @@
-import { isFn } from "@fimbul-works/hvat";
+import { isFn, isUndef } from "@fimbul-works/hvat";
 import { toastStore } from "./toast-store.js";
 import type { ShowToastOptions, ToastComponent, ToastPromiseComponent } from "./types.js";
 
@@ -99,7 +99,7 @@ function clear(): void {
  */
 function isActive(id: number): boolean {
   const t = toastStore.get(id);
-  return t !== undefined && !t.dismiss;
+  return !isUndef(t) && !t.dismiss;
 }
 
 /**

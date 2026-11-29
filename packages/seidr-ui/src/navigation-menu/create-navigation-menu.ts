@@ -36,6 +36,7 @@ import type {
   UseNavigationMenuOptions,
 } from "./types.js";
 import { useNavigationMenu } from "./use-navigation-menu.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Creates a headless coordinator for a NavigationMenu system (Tier 2).
@@ -51,8 +52,9 @@ export function createNavigationMenu(options: UseNavigationMenuOptions = {}): Na
     menuOptions: NavigationMenuCreateMenuOptions = {},
   ): NavigationMenuMenuInstance => {
     const { disabled: menuDisabledProp, ...restMenuOptions } = menuOptions;
-    const menuDisabled: ReactiveValue<boolean> =
-      menuDisabledProp !== undefined ? mapReactive(menuDisabledProp, Boolean) : false;
+    const menuDisabled: ReactiveValue<boolean> = !isUndef(menuDisabledProp)
+      ? mapReactive(menuDisabledProp, Boolean)
+      : false;
 
     let triggerDisabledGetter: () => boolean = () => false;
     const isMenuDisabled = (): boolean => Boolean(unwrapValue(menuDisabled)) || triggerDisabledGetter();

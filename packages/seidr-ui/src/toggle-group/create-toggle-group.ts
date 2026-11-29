@@ -20,6 +20,7 @@ import type {
   UseToggleGroupOptions,
 } from "./types.js";
 import { useToggleGroup } from "./use-toggle-group.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Creates a headless coordinator for a ToggleGroup (Tier 2).
@@ -65,7 +66,7 @@ export function createToggleGroup(options: UseToggleGroupOptions = {}): ToggleGr
 
           const itemLabel = combineReactive([itemVal, initial.label], () => {
             const current = itemVal();
-            return current.label !== undefined ? unwrapValue(current.label) : current.value;
+            return !isUndef(current.label) ? unwrapValue(current.label) : current.value;
           });
 
           const itemAriaLabel = combineReactive<string | null | undefined>(
@@ -105,8 +106,8 @@ export function createToggleGroup(options: UseToggleGroupOptions = {}): ToggleGr
           ...(itemProps ?? {}),
           ...(descriptor.props ?? {}),
           value: descriptor.value,
-          ...(mergedDisabled !== undefined ? { disabled: mergedDisabled } : {}),
-          ...(mergedAriaLabel !== undefined ? { ariaLabel: mergedAriaLabel } : {}),
+          ...(!isUndef(mergedDisabled) ? { disabled: mergedDisabled } : {}),
+          ...(!isUndef(mergedAriaLabel) ? { ariaLabel: mergedAriaLabel } : {}),
         },
         descriptor.label ?? descriptor.value,
       );

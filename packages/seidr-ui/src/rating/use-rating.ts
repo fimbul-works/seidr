@@ -14,6 +14,7 @@ import { useDirection } from "../hooks/use-direction.js";
 import { useFormResetListener } from "../hooks/use-form-reset-listener.js";
 import { createControlledValue } from "../utils/controlled.js";
 import type { RatingDataSet, RatingItemState, UseRatingOptions, UseRatingResult } from "./types.js";
+import { isNull, isNullish } from "@fimbul-works/hvat";
 
 /**
  * Headless coordinator hook managing rating score, hover preview, half-star calculations,
@@ -81,7 +82,7 @@ export function useRating(options: UseRatingOptions = {}): UseRatingResult {
   };
 
   const setHoveredValue = (val: number | null) => {
-    if (val === null) {
+    if (isNullish(val)) {
       hoveredValueState(null);
       return;
     }
@@ -92,7 +93,7 @@ export function useRating(options: UseRatingOptions = {}): UseRatingResult {
   const commitItemValue = (itemVal: number) => {
     if (isBlocked()) return;
     const hovered = hoveredValueState();
-    const isHoverOnItem = hovered !== null && Math.ceil(hovered) === itemVal;
+    const isHoverOnItem = !isNull(hovered) && Math.ceil(hovered) === itemVal;
     const current = isHoverOnItem ? hovered : itemVal;
 
     if (allowClear && controlled.get() === current) {

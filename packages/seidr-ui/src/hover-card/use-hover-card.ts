@@ -5,6 +5,7 @@ import { usePopper } from "../popper/use-popper.js";
 import { createDisclosureState } from "../utils/disclosure.js";
 import { containsComposed, getEventTarget } from "../utils/dom.js";
 import type { UseHoverCardOptions, UseHoverCardResult } from "./types.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Headless reactive coordinator for a HoverCard component.
@@ -52,7 +53,7 @@ export function useHoverCard(options: UseHoverCardOptions = {}): UseHoverCardRes
 
   const cancelOpening = () => {
     inClient(() => {
-      if (openTimeoutId !== undefined) {
+      if (!isUndef(openTimeoutId)) {
         clearTimeout(openTimeoutId);
         openTimeoutId = undefined;
       }
@@ -61,7 +62,7 @@ export function useHoverCard(options: UseHoverCardOptions = {}): UseHoverCardRes
 
   const cancelClosing = () => {
     inClient(() => {
-      if (closeTimeoutId !== undefined) {
+      if (!isUndef(closeTimeoutId)) {
         clearTimeout(closeTimeoutId);
         closeTimeoutId = undefined;
       }
@@ -135,7 +136,7 @@ export function useHoverCard(options: UseHoverCardOptions = {}): UseHoverCardRes
       }
     }
 
-    if (closeTimeoutId !== undefined) {
+    if (!isUndef(closeTimeoutId)) {
       return;
     }
 

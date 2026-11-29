@@ -10,6 +10,7 @@ import {
 import { DATA_COMPONENT_FORM_CONTROL, DATA_PART_LABEL } from "../constants.js";
 import { deriveId } from "../utils/reactive.js";
 import type { UseFormControlResult } from "./types.js";
+import { isNull, isUndef } from "@fimbul-works/hvat";
 
 export interface FormControlLabelOptions<T extends keyof SeidrElementTagNameMap = "label"> {
   /**
@@ -67,13 +68,13 @@ export function FormControlLabel<T extends keyof SeidrElementTagNameMap = "label
   const id = customId ?? deriveId(form.id, "label");
   onUnmounted(form.registerLabel(id));
 
-  const effectiveHtmlFor = as === "label" && htmlFor !== null ? (htmlFor ?? form.fieldId) : undefined;
+  const effectiveHtmlFor = as === "label" && !isNull(htmlFor) ? (htmlFor ?? form.fieldId) : undefined;
 
   return $(
     as,
     {
       id,
-      ...(effectiveHtmlFor !== undefined ? { htmlFor: effectiveHtmlFor } : {}),
+      ...(!isUndef(effectiveHtmlFor) ? { htmlFor: effectiveHtmlFor } : {}),
       dataComponent,
       dataPart,
       ...form.dataset,

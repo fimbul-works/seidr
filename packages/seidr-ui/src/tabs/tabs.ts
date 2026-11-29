@@ -1,4 +1,4 @@
-import { isArr } from "@fimbul-works/hvat";
+import { isArr, isObj } from "@fimbul-works/hvat";
 import {
   createComponent,
   isValue,
@@ -45,7 +45,7 @@ export const Tabs = createComponent(
       shouldFocusWrap,
     });
 
-    const indicatorElement = indicator ? tabs.Indicator(typeof indicator === "object" ? indicator : {}) : null;
+    const indicatorElement = indicator ? tabs.Indicator(isObj(indicator) ? indicator : {}) : null;
 
     if (isValue<TabsItemDescriptor[]>(items)) {
       const triggerElements = List(

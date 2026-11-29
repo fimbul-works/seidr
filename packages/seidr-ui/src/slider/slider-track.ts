@@ -2,6 +2,7 @@ import {
   $,
   composeRefs,
   createRef,
+  isElementNode,
   isRef,
   mergeStyleProps,
   onUnmounted,
@@ -39,7 +40,7 @@ export function SliderTrack<T extends keyof SeidrElementTagNameMap = "div">(
 
   const trackRef: Ref<SeidrElementTagNameMap[T]> = createRef();
   const unbind = trackRef.bind((el) => {
-    slider.registerTrack(typeof HTMLElement !== "undefined" && el instanceof HTMLElement ? el : null);
+    slider.registerTrack(isElementNode(el) ? el : null);
   });
 
   onUnmounted(() => {

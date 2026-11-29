@@ -3,6 +3,7 @@ import { createControlledValue } from "../utils/controlled.js";
 import { createDisclosureDataSet } from "../utils/dataset.js";
 import { mapReactive } from "../utils/reactive.js";
 import type { UseCollapsibleOptions, UseCollapsibleResult } from "./types.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Headless hook that provides state management and accessibility coordinates
@@ -22,7 +23,7 @@ export function useCollapsible(options: UseCollapsibleOptions = {}): UseCollapsi
     };
   };
 
-  const isDisabled: ReactiveValue<boolean> = disabled === undefined ? false : mapReactive(disabled, Boolean);
+  const isDisabled: ReactiveValue<boolean> = isUndef(disabled) ? false : mapReactive(disabled, Boolean);
   const isBlocked = () => Boolean(unwrapValue(isDisabled));
 
   const controlled = createControlledValue<boolean>({

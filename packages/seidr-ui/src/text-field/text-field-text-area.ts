@@ -1,6 +1,7 @@
 import {
   $,
   inClient,
+  isClient,
   isObservable,
   onMounted,
   type SeidrElementProps,
@@ -17,7 +18,7 @@ function adjustHeight(el: HTMLTextAreaElement): void {
   const prevAlignment = el.style.alignSelf;
   const prevOverflow = el.style.overflow;
 
-  const isFirefox = typeof navigator !== "undefined" && navigator.userAgent.toLowerCase().includes("firefox");
+  const isFirefox = isClient() && navigator.userAgent.toLowerCase().includes("firefox");
   if (!isFirefox) {
     el.style.overflow = "hidden";
   }

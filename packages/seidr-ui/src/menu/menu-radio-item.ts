@@ -17,6 +17,7 @@ import { composeEventHandlers } from "../utils/events.js";
 import { orReactive, toARIABool, toARIABoolStrict, toDataAttr } from "../utils/reactive.js";
 import { resolveMenuChildren } from "./menu-panel.js";
 import type { MenuRadioItemProps } from "./types.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Radio selection item within a Menu radio group (`role="menuitemradio"`).
@@ -50,7 +51,7 @@ export function MenuRadioItem<T extends keyof SeidrElementTagNameMap = "div">(
     throw new SeidrError("MenuRadioItem requires a radioGroupInstance coordinator");
   }
 
-  if (value === undefined) {
+  if (isUndef(value)) {
     throw new SeidrError("MenuRadioItem requires a unique 'value' prop");
   }
 
@@ -76,7 +77,7 @@ export function MenuRadioItem<T extends keyof SeidrElementTagNameMap = "div">(
     isDisabled: () => Boolean(unwrapValue(isDisabled)),
     getTextValue: () => {
       const tv = unwrapValue(textValue);
-      return tv !== undefined ? tv : (internalRef()?.textContent ?? "");
+      return tv ?? internalRef()?.textContent ?? "";
     },
     select,
   });

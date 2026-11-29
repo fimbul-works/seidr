@@ -20,6 +20,7 @@ import { composeEventHandlers } from "../utils/events.js";
 import { mapReactive, toARIABool } from "../utils/reactive.js";
 import { resolveMenuChildren } from "./menu-panel.js";
 import type { MenuCheckboxItemProps } from "./types.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Checkbox toggle item within a Menu dropdown (`role="menuitemcheckbox"`).
@@ -52,8 +53,7 @@ export function MenuCheckboxItem<T extends keyof SeidrElementTagNameMap = "div">
   }
 
   const value = userValue ?? useId("MenuCheckbox");
-  const isDisabled: ReactiveValue<boolean> =
-    itemDisabledProp === undefined ? false : mapReactive(itemDisabledProp, Boolean);
+  const isDisabled: ReactiveValue<boolean> = isUndef(itemDisabledProp) ? false : mapReactive(itemDisabledProp, Boolean);
 
   const checkedControl = createControlledValue<boolean | "mixed">({
     value: controlledChecked,
@@ -89,7 +89,7 @@ export function MenuCheckboxItem<T extends keyof SeidrElementTagNameMap = "div">
     isDisabled: () => Boolean(unwrapValue(isDisabled)),
     getTextValue: () => {
       const tv = unwrapValue(textValue);
-      return tv !== undefined ? tv : (internalRef()?.textContent ?? "");
+      return tv ?? internalRef()?.textContent ?? "";
     },
     select,
   });

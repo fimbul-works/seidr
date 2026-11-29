@@ -77,7 +77,7 @@ export function NavigationMenuTrigger<T extends keyof SeidrElementTagNameMap = "
     });
   }
 
-  const isDisabled: ReactiveValue<boolean> = disabledProp !== undefined ? mapReactive(disabledProp, Boolean) : false;
+  const isDisabled: ReactiveValue<boolean> = !isUndef(disabledProp) ? mapReactive(disabledProp, Boolean) : false;
   const isMenuOpen = menu.isOpen;
 
   const composedClick = composeEventHandlers<PointerEvent>(

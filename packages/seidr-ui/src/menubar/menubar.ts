@@ -1,4 +1,4 @@
-import { isUndef } from "@fimbul-works/hvat";
+import { isNullish, isUndef } from "@fimbul-works/hvat";
 import {
   createComponent,
   createValue,
@@ -85,7 +85,7 @@ export const Menubar = createComponent(
               [itemVal, isObservable(initial.items) ? initial.items : undefined],
               () => {
                 const currentItems = itemVal().items;
-                return currentItems !== undefined ? unwrapValue(currentItems) : [];
+                return !isUndef(currentItems) ? unwrapValue(currentItems) : [];
               },
             );
             const reactiveChildren = itemVal.as((d) => d.children);
@@ -130,7 +130,7 @@ export const Menubar = createComponent(
     }
 
     const rootChildren: SeidrChild[] = [...renderedMenus];
-    if (!isUndef(children) && children !== null) {
+    if (!isNullish(children)) {
       rootChildren.push(children);
     }
 

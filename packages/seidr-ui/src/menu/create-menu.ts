@@ -82,7 +82,7 @@ export function createMenu(options: UseMenuOptions = {}): MenuInstance {
 
   const getStableObjectKey = (obj: object): string => {
     let key = objectKeyMap.get(obj);
-    if (key === undefined) {
+    if (isUndef(key)) {
       key = `obj-${++objectKeyCounter}`;
       objectKeyMap.set(obj, key);
     }
@@ -159,13 +159,10 @@ export function createMenu(options: UseMenuOptions = {}): MenuInstance {
         defaultDataComponent: dataComponent,
         dataPart: DATA_PART_CONTENT,
         isSub: false,
-        renderChildren:
-          items !== undefined
-            ? () =>
-                !isUndef(children)
-                  ? [ListHelper(items), ...(isArr(children) ? children : [children])]
-                  : ListHelper(items)
-            : undefined,
+        renderChildren: !isUndef(items)
+          ? () =>
+              !isUndef(children) ? [ListHelper(items), ...(isArr(children) ? children : [children])] : ListHelper(items)
+          : undefined,
       },
       panelProps as MenuPanelProps<T> & MenuContentProps<T>,
       children,
@@ -333,12 +330,11 @@ export function createMenu(options: UseMenuOptions = {}): MenuInstance {
         const cbDesc = initialDesc as MenuCheckboxItemData;
         const { children: descChildren, ...descProps } = cbDesc.props ?? {};
 
-        const reactiveChecked: ReactiveValue<boolean | "mixed"> =
-          cbDesc.checked === undefined
-            ? createValue<boolean | "mixed">(cbDesc.defaultChecked ?? false, { hydrate: false })
-            : isObservable<boolean | "mixed">(cbDesc.checked)
-              ? cbDesc.checked
-              : itemVal.as((d) => (d.type === "checkbox" ? (unwrapValue(d.checked) ?? false) : false));
+        const reactiveChecked: ReactiveValue<boolean | "mixed"> = isUndef(cbDesc.checked)
+          ? createValue<boolean | "mixed">(cbDesc.defaultChecked ?? false, { hydrate: false })
+          : isObservable<boolean | "mixed">(cbDesc.checked)
+            ? cbDesc.checked
+            : itemVal.as((d) => (d.type === "checkbox" ? (unwrapValue(d.checked) ?? false) : false));
 
         const reactiveDisabled = combineReactive(
           [itemVal, isObservable(cbDesc.disabled) ? cbDesc.disabled : undefined],
@@ -352,7 +348,7 @@ export function createMenu(options: UseMenuOptions = {}): MenuInstance {
           [itemVal, isObservable(cbDesc.textValue) ? cbDesc.textValue : undefined],
           () => {
             const d = itemVal();
-            return d.type === "checkbox" && d.textValue !== undefined ? unwrapValue(d.textValue) : undefined;
+            return d.type === "checkbox" && !isUndef(d.textValue) ? unwrapValue(d.textValue) : undefined;
           },
         );
 
@@ -441,7 +437,7 @@ export function createMenu(options: UseMenuOptions = {}): MenuInstance {
               [radioVal, isObservable(initialRadio.textValue) ? initialRadio.textValue : undefined],
               () => {
                 const tv = radioVal().textValue;
-                return tv !== undefined ? unwrapValue(tv) : undefined;
+                return !isUndef(tv) ? unwrapValue(tv) : undefined;
               },
             );
             const hasIndicator = radioVal.as((r) => !isUndef(r.indicator));
@@ -494,7 +490,7 @@ export function createMenu(options: UseMenuOptions = {}): MenuInstance {
           [itemVal, isObservable(subDesc.textValue) ? subDesc.textValue : undefined],
           () => {
             const d = itemVal();
-            return d.type === "sub" && d.textValue !== undefined ? unwrapValue(d.textValue) : undefined;
+            return d.type === "sub" && !isUndef(d.textValue) ? unwrapValue(d.textValue) : undefined;
           },
         );
         const subLabel = itemVal.as((d) => (d.type === "sub" ? (!isUndef(d.label) ? d.label : d.value) : ""));
@@ -532,17 +528,15 @@ export function createMenu(options: UseMenuOptions = {}): MenuInstance {
       const itemDisabled = combineReactive(
         [itemVal, isObservable(stdDesc.disabled) ? stdDesc.disabled : undefined],
         () => {
-          const d = itemVal();
-          return d.type === undefined || d.type === "item" ? Boolean(unwrapValue(d.disabled)) : false;
+          const d = itemVal() as MenuItemData;
+          return isUndef(d.type) || d.type === "item" ? Boolean(unwrapValue(d.disabled)) : false;
         },
       );
       const itemTextValue = combineReactive(
         [itemVal, isObservable(stdDesc.textValue) ? stdDesc.textValue : undefined],
         () => {
-          const d = itemVal();
-          return (d.type === undefined || d.type === "item") && d.textValue !== undefined
-            ? unwrapValue(d.textValue)
-            : undefined;
+          const d = itemVal() as MenuItemData;
+          return (isUndef(d.type) || d.type === "item") && !isUndef(d.textValue) ? unwrapValue(d.textValue) : undefined;
         },
       );
       const hasIcon = itemVal.as((d) => (d.type === undefined || d.type === "item") && !isUndef(d.icon));
@@ -562,8 +556,8 @@ export function createMenu(options: UseMenuOptions = {}): MenuInstance {
           disabled: itemDisabled,
           closeOnSelect: stdDesc.closeOnSelect,
           onSelect: () => {
-            const current = itemVal();
-            if (current.type === undefined || current.type === "item") {
+            const current = itemVal() as MenuItemData;
+            if (isUndef(current.type) || current.type === "item") {
               current.onSelect?.();
             }
           },

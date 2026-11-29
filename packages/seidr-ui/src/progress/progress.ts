@@ -1,4 +1,4 @@
-import { isUndef } from "@fimbul-works/hvat";
+import { isBool, isNullish, isUndef } from "@fimbul-works/hvat";
 import { createComponent } from "@fimbul-works/seidr";
 import { createProgress } from "./create-progress.js";
 import type { ProgressProps, ProgressRootProps } from "./types.js";
@@ -40,15 +40,13 @@ export const Progress = createComponent((props: ProgressProps = {}) => {
     dataComponent,
   });
 
-  const hasLabel = !isUndef(label) && label !== null && label !== false;
-  const hasValueLabel = !isUndef(valueLabel) && valueLabel !== null && valueLabel !== false;
+  const hasLabel = !isNullish(label) && label !== false;
+  const hasValueLabel = !isNullish(valueLabel) && valueLabel !== false;
   const header =
     hasLabel || hasValueLabel
       ? progress.Header(headerProps, [
           hasLabel ? progress.Label(labelProps, label) : null,
-          hasValueLabel
-            ? progress.ValueLabel(valueLabelProps, typeof valueLabel === "boolean" ? undefined : valueLabel)
-            : null,
+          hasValueLabel ? progress.ValueLabel(valueLabelProps, isBool(valueLabel) ? undefined : valueLabel) : null,
         ])
       : null;
 

@@ -4,6 +4,7 @@ import { combineReactive, mapReactive } from "../utils/reactive.js";
 import { TOAST_INTL_TRANSLATIONS } from "./toast.intl.js";
 import { toastStore } from "./toast-store.js";
 import type { UseToastOptions, UseToastResult } from "./types.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Headless state and logic coordinator for an individual Toast item.
@@ -40,7 +41,7 @@ export function useToast(options: UseToastOptions): UseToastResult {
 
   const duration = combineReactive([rawDuration, region?.duration], () => {
     const override = unwrapValue(rawDuration);
-    if (override !== undefined) {
+    if (!isUndef(override)) {
       return Number(override);
     }
     return region ? unwrapValue(region.duration) : 5000;
@@ -56,7 +57,7 @@ export function useToast(options: UseToastOptions): UseToastResult {
   let closeTimerRemainingTime = unwrapValue(duration);
 
   const clearTimer = () => {
-    if (closeTimerId !== undefined) {
+    if (!isUndef(closeTimerId)) {
       clearTimeout(closeTimerId);
       closeTimerId = undefined;
     }
@@ -83,7 +84,7 @@ export function useToast(options: UseToastOptions): UseToastResult {
 
   const pauseTimer = () => {
     inClient(() => {
-      if (unwrapValue(isPersistent) || closeTimerId === undefined) return;
+      if (unwrapValue(isPersistent) || isUndef(closeTimerId)) return;
       const elapsedTime = Math.max(0, Date.now() - closeTimerStartTime);
       closeTimerRemainingTime = Math.max(0, closeTimerRemainingTime - elapsedTime);
       clearTimer();
@@ -120,7 +121,7 @@ export function useToast(options: UseToastOptions): UseToastResult {
     const unwatchPersistent = isObservable(isPersistent)
       ? isPersistent.watch((persistentVal) => {
           if (persistentVal) {
-            if (closeTimerId !== undefined) {
+            if (!isUndef(closeTimerId)) {
               const elapsedTime = Math.max(0, Date.now() - closeTimerStartTime);
               closeTimerRemainingTime = Math.max(0, closeTimerRemainingTime - elapsedTime);
               clearTimer();
@@ -139,7 +140,7 @@ export function useToast(options: UseToastOptions): UseToastResult {
       }
     });
 
-    let isTrackedInStore = toastStore.get(toastId) !== undefined;
+    let isTrackedInStore = !isUndef(toastStore.get(toastId));
     const unwatchStore = toastStore.toasts.watch((list) => {
       const current = list.find((t) => t.id === toastId);
       if (current) {

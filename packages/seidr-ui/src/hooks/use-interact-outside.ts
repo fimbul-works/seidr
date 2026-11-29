@@ -1,4 +1,4 @@
-import { isStr } from "@fimbul-works/hvat";
+import { isStr, isUndef } from "@fimbul-works/hvat";
 import {
   type EffectDependency,
   getDocument,
@@ -167,7 +167,7 @@ export function useInteractOutside<T extends Element = HTMLElement>(
     doc.addEventListener("focusin", onFocusIn, true);
 
     return () => {
-      if (pointerDownTimeoutId !== undefined) {
+      if (!isUndef(pointerDownTimeoutId)) {
         window.clearTimeout(pointerDownTimeoutId);
         pointerDownTimeoutId = undefined;
       }

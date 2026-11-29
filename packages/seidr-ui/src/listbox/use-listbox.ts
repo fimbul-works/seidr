@@ -1,4 +1,4 @@
-import { isArr, isStr } from "@fimbul-works/hvat";
+import { isArr, isIter, isNullish, isStr, isUndef } from "@fimbul-works/hvat";
 import {
   createValue,
   type DerivedValue,
@@ -20,13 +20,10 @@ const handledEvents = new WeakSet<KeyboardEvent>();
  * Normalizes user input values (string, array, Set, Iterable) into a string array.
  */
 function normalizeValues(raw: unknown): string[] {
-  if (raw === undefined || raw === null) return [];
+  if (isNullish(raw)) return [];
   if (isStr(raw)) return raw ? [raw] : [];
   if (isArr(raw)) return raw.map(String);
-  if (raw instanceof Set) return Array.from(raw, String);
-  if (typeof raw === "object" && Symbol.iterator in raw) {
-    return Array.from(raw as Iterable<unknown>, String);
-  }
+  if (isIter(raw)) return Array.from(raw, String);
   return [];
 }
 
@@ -51,11 +48,11 @@ export function useListbox(options: UseListboxOptions = {}): UseListboxResult {
 
   const computeInitialSelected = (): string[] => {
     const rawVal = unwrapValue(options.value);
-    if (rawVal !== undefined) {
+    if (!isUndef(rawVal)) {
       return normalizeValues(rawVal);
     }
     const def = options.defaultValue;
-    if (def !== undefined) {
+    if (!isUndef(def)) {
       return normalizeValues(def);
     }
     return [];
@@ -78,7 +75,7 @@ export function useListbox(options: UseListboxOptions = {}): UseListboxResult {
   const items: ListboxItemRegistration[] = [];
 
   const activeDescendantId: DerivedValue<string | undefined> = highlightedValue.as((key) => {
-    if (key === null) return undefined;
+    if (isNullish(key)) return undefined;
     const entry = items.find((item) => item.value === key);
     return entry?.el.id || `${id}-item-${key}`;
   });
@@ -105,7 +102,7 @@ export function useListbox(options: UseListboxOptions = {}): UseListboxResult {
       }
 
       const currentHighlighted = highlightedValue();
-      if (currentHighlighted !== null) {
+      if (!isNullish(currentHighlighted)) {
         return currentHighlighted === value ? 0 : -1;
       }
 
@@ -216,7 +213,7 @@ export function useListbox(options: UseListboxOptions = {}): UseListboxResult {
   let typeaheadTimer: ReturnType<typeof setTimeout> | null = null;
 
   const clearTypeaheadTimer = () => {
-    if (typeaheadTimer !== null) {
+    if (!isNullish(typeaheadTimer)) {
       clearTimeout(typeaheadTimer);
       typeaheadTimer = null;
     }
@@ -279,7 +276,7 @@ export function useListbox(options: UseListboxOptions = {}): UseListboxResult {
     } else if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       const current = highlightedValue();
-      if (current !== null) {
+      if (!isNullish(current)) {
         toggleOrSelect(current);
       }
     } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && e.key !== " ") {
@@ -319,7 +316,7 @@ export function useListbox(options: UseListboxOptions = {}): UseListboxResult {
   const registerItem = (entry: ListboxItemRegistration): (() => void) => {
     items.push(entry);
 
-    if (highlightedValue() === null && !entry.isItemDisabled()) {
+    if (isNullish(highlightedValue()) && !entry.isItemDisabled()) {
       if (selectedValues().includes(entry.value) || selectedValues().length === 0) {
         highlightedValue(entry.value);
       }

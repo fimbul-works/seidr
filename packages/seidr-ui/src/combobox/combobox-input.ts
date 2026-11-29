@@ -112,7 +112,7 @@ export function ComboboxInput<T extends keyof SeidrElementTagNameMap = "input">(
   });
 
   return $(as, {
-    ...(combobox.placeholder !== undefined ? { placeholder: combobox.placeholder } : {}),
+    ...(!isUndef(combobox.placeholder) ? { placeholder: combobox.placeholder } : {}),
     ...rest,
     ref: mergedRef,
     id: combobox.formControl.fieldId,

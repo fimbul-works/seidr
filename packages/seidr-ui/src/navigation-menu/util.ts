@@ -1,12 +1,12 @@
-import { isArr, isUndef } from "@fimbul-works/hvat";
+import { isArr, isNullish, isUndef } from "@fimbul-works/hvat";
 import type { SeidrChild } from "@fimbul-works/seidr";
 
 /**
  * Combines positional `children` and `props.children` without dropping falsy values like `0` or `""`.
  */
 export function resolveNavigationMenuChildren(children?: SeidrChild, propsChildren?: SeidrChild): SeidrChild {
-  const hasChildren = !isUndef(children) && children !== null;
-  const hasPropsChildren = !isUndef(propsChildren) && propsChildren !== null;
+  const hasChildren = !isNullish(children);
+  const hasPropsChildren = !isNullish(propsChildren);
   if (!hasChildren && !hasPropsChildren) return undefined;
   if (hasChildren && !hasPropsChildren) return children;
   if (!hasChildren && hasPropsChildren) return propsChildren;

@@ -1,4 +1,4 @@
-import { isUndef } from "@fimbul-works/hvat";
+import { isNullish, isUndef } from "@fimbul-works/hvat";
 import {
   createComponent,
   type ReactiveValue,
@@ -87,7 +87,7 @@ export const Image = createComponent(
       onLoadingStatusChange,
     });
 
-    const hasFallback = !isUndef(fallback) && fallback !== null && fallback !== false;
+    const hasFallback = !isNullish(fallback) && fallback !== false;
 
     return image.Root(
       {

@@ -3,6 +3,7 @@ import {
   composeRefs,
   createRef,
   type DerivedValue,
+  isElementNode,
   isRef,
   onUnmounted,
   type Ref,
@@ -18,6 +19,7 @@ import { composeEventHandlers } from "../utils/events.js";
 import { combineReactive, mapReactive, toARIABool, toARIABoolStrict, toDataAttr } from "../utils/reactive.js";
 import type { RatingItemProps, RatingItemState } from "./types.js";
 import { resolveChildren } from "./util.js";
+import { isNum } from "@fimbul-works/hvat";
 
 /**
  * Individual score item within a Rating group (role="radio").
@@ -46,7 +48,7 @@ export function RatingItem<T extends keyof SeidrElementTagNameMap = "span">(
     throw new SeidrError("RatingItem requires an instance coordinator");
   }
 
-  if (typeof value !== "number") {
+  if (!isNum(value)) {
     throw new SeidrError("RatingItem requires a numeric 'value' prop");
   }
 
@@ -55,7 +57,7 @@ export function RatingItem<T extends keyof SeidrElementTagNameMap = "span">(
   const internalRef: Ref<SeidrElementTagNameMap[T]> = createRef();
 
   const unbind = internalRef.bind((el) => {
-    instance.registerItem(value, typeof HTMLElement !== "undefined" && el instanceof HTMLElement ? el : null);
+    instance.registerItem(value, isElementNode(el) ? el : null);
   });
 
   onUnmounted(() => {
@@ -107,7 +109,7 @@ export function RatingItem<T extends keyof SeidrElementTagNameMap = "span">(
     userOnPointerMove,
     (e) => {
       const el = internalRef();
-      if (typeof HTMLElement !== "undefined" && el instanceof HTMLElement) {
+      if (isElementNode(el)) {
         instance.handleItemPointerMove(e, value, el);
       }
     },
@@ -118,7 +120,7 @@ export function RatingItem<T extends keyof SeidrElementTagNameMap = "span">(
     userOnPointerEnter,
     (e) => {
       const el = internalRef();
-      if (typeof HTMLElement !== "undefined" && el instanceof HTMLElement) {
+      if (isElementNode(el)) {
         instance.handleItemPointerEnter(e, value, el);
       }
     },

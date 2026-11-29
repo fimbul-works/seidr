@@ -1,6 +1,7 @@
 import { createComponent, type SeidrChild, type SeidrElementTagNameMap } from "@fimbul-works/seidr";
 import { createPopper } from "./create-popper.js";
 import type { PopperProps, PopperRootProps } from "./types.js";
+import { isArr, isUndef } from "@fimbul-works/hvat";
 
 /**
  * All-in-One Popper component factory (Tier 1).
@@ -61,9 +62,9 @@ function PopperFactory<T extends keyof SeidrElementTagNameMap = "div">(
     positionerChildren.push(popper.Arrow(arrowProps));
   }
 
-  const floatingContent = children !== undefined ? children : content;
-  if (floatingContent !== undefined) {
-    if (Array.isArray(floatingContent)) {
+  const floatingContent = children ?? content;
+  if (!isUndef(floatingContent)) {
+    if (isArr(floatingContent)) {
       positionerChildren.push(...floatingContent);
     } else {
       positionerChildren.push(floatingContent);

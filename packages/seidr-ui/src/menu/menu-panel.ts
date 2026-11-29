@@ -1,4 +1,4 @@
-import { isArr, isStr, isUndef } from "@fimbul-works/hvat";
+import { isArr, isNullish, isStr, isUndef } from "@fimbul-works/hvat";
 import {
   $,
   composeRefs,
@@ -33,8 +33,8 @@ import type { MenuPanelBehaviorOptions, UseMenuResult } from "./types.js";
  * Combines positional `children` and `props.children` without dropping falsy values like `0` or `""`.
  */
 export function resolveMenuChildren(children?: SeidrChild, propsChildren?: SeidrChild): SeidrChild {
-  const hasChildren = !isUndef(children) && children !== null;
-  const hasPropsChildren = !isUndef(propsChildren) && propsChildren !== null;
+  const hasChildren = !isNullish(children);
+  const hasPropsChildren = !isNullish(propsChildren);
   if (!hasChildren && !hasPropsChildren) return undefined;
   if (hasChildren && !hasPropsChildren) return children;
   if (!hasChildren && hasPropsChildren) return propsChildren;
@@ -185,7 +185,7 @@ export function renderMenuPanel<T extends keyof SeidrElementTagNameMap = "div">(
         onOpenAutoFocus?.(event);
         if (!event.defaultPrevented) {
           event.preventDefault();
-          if (menu.highlightedValue() === null) {
+          if (isNullish(menu.highlightedValue())) {
             const content = internalRef();
             if (content) {
               focusWithoutScrolling(content);

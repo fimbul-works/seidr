@@ -9,6 +9,7 @@ import {
 import { mapReactive } from "../utils/reactive.js";
 import { createFileField } from "./create-file-field.js";
 import type { FileFieldProps, FileFieldRootProps } from "./types.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * All-in-One Tier 1 FileField component.
@@ -82,12 +83,12 @@ export const FileField = createComponent(
 
     const content: (SeidrChild | undefined)[] = [];
 
-    if (label !== undefined) {
+    if (!isUndef(label)) {
       content.push(fileField.Label(labelProps, label));
     }
 
     const dropzoneChildren: (SeidrChild | undefined)[] = [];
-    if (dropzoneText !== undefined) {
+    if (!isUndef(dropzoneText)) {
       dropzoneChildren.push($("p", {}, dropzoneText));
     }
     dropzoneChildren.push(fileField.Trigger(triggerProps, triggerText));
@@ -99,11 +100,11 @@ export const FileField = createComponent(
       fileField.HiddenInput(hiddenInputProps),
     );
 
-    if (description !== undefined) {
+    if (!isUndef(description)) {
       content.push(fileField.Description(descriptionProps, description));
     }
 
-    if (errorMessage !== undefined) {
+    if (!isUndef(errorMessage)) {
       content.push(fileField.ErrorMessage(errorMessageProps, errorMessage));
     }
 
@@ -112,7 +113,7 @@ export const FileField = createComponent(
       let nextFileKey = 0;
       const getFileKey = (f: File): number => {
         let key = fileKeys.get(f);
-        if (key === undefined) {
+        if (isUndef(key)) {
           key = ++nextFileKey;
           fileKeys.set(f, key);
         }

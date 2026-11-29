@@ -1,4 +1,4 @@
-import { isUndef } from "@fimbul-works/hvat";
+import { isNullish, isUndef } from "@fimbul-works/hvat";
 import {
   $,
   type SeidrChild,
@@ -22,7 +22,7 @@ export function SelectIcon<T extends keyof SeidrElementTagNameMap = "span">(
     throw new SeidrError("SelectIcon requires an instance coordinator");
   }
 
-  const iconChildren = !isUndef(children) && children !== null ? children : "▼";
+  const iconChildren = children ?? "▼";
 
   return $(
     as,

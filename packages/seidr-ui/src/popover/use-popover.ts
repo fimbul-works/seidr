@@ -1,4 +1,4 @@
-import { isFn } from "@fimbul-works/hvat";
+import { isFn, isUndef } from "@fimbul-works/hvat";
 import {
   type CleanupFunction,
   createRef,
@@ -78,8 +78,9 @@ export function usePopover(options: UsePopoverOptions = {}): UsePopoverResult {
   const contentRef = createRef<HTMLElement>();
 
   const isModal: ReactiveValue<boolean> = mapReactive(modal, Boolean);
-  const preventScroll: ReactiveValue<boolean> =
-    userPreventScroll !== undefined ? mapReactive(userPreventScroll, Boolean) : isModal;
+  const preventScroll: ReactiveValue<boolean> = !isUndef(userPreventScroll)
+    ? mapReactive(userPreventScroll, Boolean)
+    : isModal;
   const forceMount: ReactiveValue<boolean> = mapReactive(forceMountProp, Boolean);
 
   const anchorParents: Observable[] = [anchorRef, triggerRef];

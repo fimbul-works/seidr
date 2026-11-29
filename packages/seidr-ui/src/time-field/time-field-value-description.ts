@@ -12,6 +12,7 @@ import { DATA_COMPONENT_TIME_FIELD, DATA_PART_VALUE_DESCRIPTION } from "../const
 import { deriveId, mapReactive } from "../utils/reactive.js";
 import type { TimeFieldValueDescriptionProps } from "./types.js";
 import { resolveChildren } from "./util.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Screen-reader value description element announcing the full selected time.
@@ -37,7 +38,7 @@ export function TimeFieldValueDescription<T extends keyof SeidrElementTagNameMap
   const id = customId ?? deriveId(instance.formControl.id, "value-description");
   const resolvedChildren = resolveChildren(children, propsChildren);
 
-  if (resolvedChildren !== undefined) {
+  if (!isUndef(resolvedChildren)) {
     onUnmounted(instance.registerValueDescription(id));
   } else {
     let unregister: CleanupFunction | undefined;
@@ -65,6 +66,6 @@ export function TimeFieldValueDescription<T extends keyof SeidrElementTagNameMap
       dataPart: DATA_PART_VALUE_DESCRIPTION,
       ...rest,
     } as SeidrElementProps<T>,
-    resolvedChildren === undefined ? defaultContent : resolvedChildren,
+    isUndef(resolvedChildren) ? defaultContent : resolvedChildren,
   );
 }

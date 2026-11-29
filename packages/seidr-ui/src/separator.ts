@@ -10,6 +10,7 @@ import {
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_SEPARATOR } from "./constants.js";
 import { mapReactive } from "./utils/reactive.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 export type Orientation = "horizontal" | "vertical";
 
@@ -57,8 +58,8 @@ export function Separator<T extends keyof SeidrElementTagNameMap = "hr">(
   return $(
     as,
     {
-      ...(resolvedRole !== undefined ? { role: resolvedRole } : {}),
-      ariaOrientation,
+      ...(!isUndef(resolvedRole) ? { role: resolvedRole } : {}),
+      ...(!isUndef(ariaOrientation) ? { ariaOrientation } : {}),
       dataOrientation: orientation,
       dataComponent: DATA_COMPONENT_SEPARATOR,
       ...rest,

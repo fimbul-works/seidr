@@ -10,6 +10,7 @@ import {
 } from "@fimbul-works/seidr";
 import { useCombobox } from "../combobox/use-combobox.js";
 import type { UseSearchOptions, UseSearchResult } from "./types.js";
+import { isFn, isNull, isUndef } from "@fimbul-works/hvat";
 
 /**
  * Headless state and logic coordinator for the Search component.
@@ -26,7 +27,7 @@ export function useSearch<Option = unknown, OptGroup = unknown>(
 
   const cancelPendingSearch = () => {
     requestSeq += 1;
-    if (debounceTimer !== null) {
+    if (!isNull(debounceTimer)) {
       clearTimeout(debounceTimer);
       debounceTimer = null;
     }
@@ -44,7 +45,7 @@ export function useSearch<Option = unknown, OptGroup = unknown>(
 
     try {
       const res = onInputChange(val);
-      if (res && typeof res.then === "function") {
+      if (isFn(res?.then)) {
         const settle = () => {
           if (seq === requestSeq) {
             isLoadingSuggestions(false);
@@ -63,12 +64,12 @@ export function useSearch<Option = unknown, OptGroup = unknown>(
   };
 
   const handleDebouncedInputChange = (val: string) => {
-    if (options.onInputChange === undefined) return;
+    if (isUndef(options.onInputChange)) return;
 
     requestSeq += 1;
     const seq = requestSeq;
 
-    if (debounceTimer !== null) {
+    if (!isNull(debounceTimer)) {
       clearTimeout(debounceTimer);
       debounceTimer = null;
     }

@@ -1,4 +1,4 @@
-import { isUndef } from "@fimbul-works/hvat";
+import { isNullish, isUndef } from "@fimbul-works/hvat";
 import {
   $,
   getComponentScope,
@@ -43,7 +43,7 @@ export function SelectValue<T extends keyof SeidrElementTagNameMap = "span">(
 
   let content: SeidrChild;
 
-  if (!isUndef(children) && children !== null) {
+  if (!isNullish(children)) {
     content = children;
   } else {
     content = combineReactive([select.listbox.selectedValues, select.normalizedOptions], () => {

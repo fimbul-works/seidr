@@ -10,6 +10,7 @@ import {
 import { DATA_COMPONENT_PROGRESS } from "../constants.js";
 import { combineReactive, mapReactive, toDataAttr } from "../utils/reactive.js";
 import type { ProgressDataSet, UseProgressOptions, UseProgressResult } from "./types.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Headless state and logic coordinator for Progress bars.
@@ -28,7 +29,7 @@ export function useProgress(options: UseProgressOptions = {}): UseProgressResult
 
   const id = customId ?? useId(dataComponent);
   const rawValue = rawValueProp ?? 0;
-  const isIndeterminate = rawIndeterminateProp !== undefined ? mapReactive(rawIndeterminateProp, Boolean) : false;
+  const isIndeterminate = !isUndef(rawIndeterminateProp) ? mapReactive(rawIndeterminateProp, Boolean) : false;
 
   const safeMaxValue = Math.max(minValue, maxValue);
   const hasPositiveRange = safeMaxValue > minValue;

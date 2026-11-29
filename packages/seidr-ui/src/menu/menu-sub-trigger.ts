@@ -20,6 +20,7 @@ import { composeEventHandlers } from "../utils/events.js";
 import { combineReactive, deriveId, mapReactive, toARIABool, toARIABoolStrict } from "../utils/reactive.js";
 import { resolveMenuChildren } from "./menu-panel.js";
 import type { MenuSubTriggerProps } from "./types.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 const SUBMENU_HOVER_OPEN_DELAY = 100;
 
@@ -56,8 +57,7 @@ export function MenuSubTrigger<T extends keyof SeidrElementTagNameMap = "div">(
   }
 
   const value = userValue ?? useId("MenuSubTrigger");
-  const isDisabled: ReactiveValue<boolean> =
-    itemDisabledProp === undefined ? false : mapReactive(itemDisabledProp, Boolean);
+  const isDisabled: ReactiveValue<boolean> = isUndef(itemDisabledProp) ? false : mapReactive(itemDisabledProp, Boolean);
   const isHighlighted = menu.highlightedValue.as((h) => h === value);
 
   const resolvedId = customId ?? deriveId(subInstance.id, "trigger");
@@ -73,7 +73,7 @@ export function MenuSubTrigger<T extends keyof SeidrElementTagNameMap = "div">(
   let hoverOpenTimer: ReturnType<typeof setTimeout> | undefined;
 
   const clearHoverTimer = () => {
-    if (hoverOpenTimer !== undefined) {
+    if (!isUndef(hoverOpenTimer)) {
       clearTimeout(hoverOpenTimer);
       hoverOpenTimer = undefined;
     }
@@ -92,7 +92,7 @@ export function MenuSubTrigger<T extends keyof SeidrElementTagNameMap = "div">(
     isDisabled: () => Boolean(unwrapValue(isDisabled)),
     getTextValue: () => {
       const tv = unwrapValue(textValue);
-      return tv !== undefined ? tv : (internalRef()?.textContent ?? "");
+      return tv ?? internalRef()?.textContent ?? "";
     },
     isSubmenuTrigger: true,
     openSubmenu,
@@ -126,7 +126,7 @@ export function MenuSubTrigger<T extends keyof SeidrElementTagNameMap = "div">(
       if (unwrapValue(isDisabled)) return;
       if (e.pointerType !== "mouse") return;
       menu.highlightItem(value);
-      if (!subInstance.isOpen() && hoverOpenTimer === undefined) {
+      if (!subInstance.isOpen() && isUndef(hoverOpenTimer)) {
         inClient(() => {
           hoverOpenTimer = setTimeout(() => {
             hoverOpenTimer = undefined;

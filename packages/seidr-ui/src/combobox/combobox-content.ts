@@ -18,6 +18,7 @@ import { DATA_COMPONENT_COMBOBOX, DATA_PART_CONTENT } from "../constants.js";
 import { PopperPositioner } from "../popper/popper-positioner.js";
 import { orReactive } from "../utils/reactive.js";
 import type { ComboboxContentProps } from "./types.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Dropdown overlay container for Combobox listbox content.
@@ -76,7 +77,7 @@ export function ComboboxContent<T extends keyof SeidrElementTagNameMap = "div">(
   };
 
   const shouldMountCondition =
-    forceMount === undefined && combobox.forceMount === false
+    isUndef(forceMount) && combobox.forceMount === false
       ? combobox.isOpen
       : orReactive(forceMount, combobox.forceMount, combobox.isOpen);
 

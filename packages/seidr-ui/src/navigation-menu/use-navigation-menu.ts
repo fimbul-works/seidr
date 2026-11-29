@@ -23,6 +23,7 @@ import type {
   UseNavigationMenuOptions,
   UseNavigationMenuResult,
 } from "./types.js";
+import { isNullish, isUndef } from "@fimbul-works/hvat";
 
 /**
  * Headless coordinator hook for a NavigationMenu system.
@@ -55,12 +56,12 @@ export function useNavigationMenu(options: UseNavigationMenuOptions = {}): UseNa
   };
 
   value.watch((next) => {
-    if (next !== null) {
+    if (!isNullish(next)) {
       activeTriggerState(next);
     }
   });
 
-  const isOpen: DerivedValue<boolean> = value.as((v) => v !== null);
+  const isOpen: DerivedValue<boolean> = value.as((v) => !isNullish(v));
 
   const rootRef = createRef<HTMLElement>();
   const viewportRef = createRef<HTMLElement>();
@@ -70,11 +71,11 @@ export function useNavigationMenu(options: UseNavigationMenuOptions = {}): UseNa
   let leaveTimerId: ReturnType<typeof setTimeout> | undefined;
 
   const cancelTimers = () => {
-    if (hoverTimerId !== undefined) {
+    if (!isUndef(hoverTimerId)) {
       clearTimeout(hoverTimerId);
       hoverTimerId = undefined;
     }
-    if (leaveTimerId !== undefined) {
+    if (!isUndef(leaveTimerId)) {
       clearTimeout(leaveTimerId);
       leaveTimerId = undefined;
     }
@@ -102,7 +103,7 @@ export function useNavigationMenu(options: UseNavigationMenuOptions = {}): UseNa
 
   const registerMenu = (reg: NavigationMenuRegistration): CleanupFunction => {
     registrations.set(reg.value, reg);
-    if (activeTriggerState() === null && !reg.isDisabled()) {
+    if (isNullish(activeTriggerState()) && !reg.isDisabled()) {
       activeTriggerState(reg.value);
     }
 
@@ -134,7 +135,7 @@ export function useNavigationMenu(options: UseNavigationMenuOptions = {}): UseNa
   const closeMenu = () => {
     cancelTimers();
     const currentVal = valueControl.get();
-    if (currentVal !== null) {
+    if (!isNullish(currentVal)) {
       const reg = registrations.get(currentVal);
       valueControl.setValue(null);
       reg?.close();
@@ -258,7 +259,7 @@ export function useNavigationMenu(options: UseNavigationMenuOptions = {}): UseNa
           e.stopPropagation();
           const currentKey = valueControl.get();
           closeMenu();
-          if (currentKey !== null) {
+          if (!isNullish(currentKey)) {
             registrations.get(currentKey)?.focusTrigger();
           }
         }

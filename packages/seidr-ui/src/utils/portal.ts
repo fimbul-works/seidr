@@ -42,7 +42,7 @@ export function createOverlayPortal(options: CreateOverlayPortalOptions = {}): O
   const { defaultTarget, defaultPortal = true, name = "OverlayPortal" } = options;
 
   return (props: OverlayPortalProps = {}, childrenArg?: SeidrChild): SeidrChild => {
-    const content = childrenArg !== undefined ? childrenArg : props.children;
+    const content = childrenArg ?? props.children;
     const shouldPortal = props.portal ?? defaultPortal;
 
     if (!shouldPortal) {

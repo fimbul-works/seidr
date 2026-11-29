@@ -1,4 +1,4 @@
-import { isArr, isObj, isStr } from "@fimbul-works/hvat";
+import { isArr, isClass, isFn, isNullish, isNum, isObj, isStr, isUndef } from "@fimbul-works/hvat";
 import {
   createRef,
   createValue,
@@ -53,18 +53,18 @@ const getItemValue = (v: unknown): string => {
 };
 
 const normalizeSelection = (raw: unknown): string[] => {
-  if (raw === undefined || raw === null) return [];
+  if (isNullish(raw)) return [];
   if (isArr(raw)) return raw.map(getItemValue);
-  if (raw instanceof Set) return Array.from(raw, getItemValue);
+  if (isClass(raw, Set)) return Array.from(raw, getItemValue);
   if (isStr(raw)) return raw === "" ? [] : [raw];
   return [getItemValue(raw)];
 };
 
 const getItemText = <Option>(item: ComboboxItemData<Option>): string => {
-  if (item.textValue !== undefined) {
+  if (!isUndef(item.textValue)) {
     return item.textValue;
   }
-  if (isStr(item.label) || typeof item.label === "number") {
+  if (isStr(item.label) || isNum(item.label)) {
     return String(item.label);
   }
   return item.value;
@@ -115,7 +115,7 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
   const defaultFilter: ComboboxFilter<Option> = options.defaultFilter ?? "contains";
 
   const filterFn = (item: ComboboxItemData<Option>, query: string): boolean => {
-    if (typeof defaultFilter === "function") {
+    if (isFn(defaultFilter)) {
       return defaultFilter(item, query);
     }
     const text = getItemText(item).toLowerCase();
@@ -169,24 +169,22 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
 
   // Options State (reuses existing observable without wrapping; read-only Value when static)
   const rawOptions = options.options;
-  const allOptions: ObservableValue<readonly ComboboxNode<Option>[]> =
-    typeof rawOptions !== "function"
-      ? createValue<readonly ComboboxNode<Option>[]>(rawOptions ?? [], { hydrate: false, readOnly: true })
-      : isValue<readonly ComboboxNode<Option>[]>(rawOptions)
-        ? rawOptions
-        : mergeValues(() => rawOptions() ?? [], { parents: [rawOptions] });
+  const allOptions: ObservableValue<readonly ComboboxNode<Option>[]> = !isFn(rawOptions)
+    ? createValue<readonly ComboboxNode<Option>[]>(rawOptions ?? [], { hydrate: false, readOnly: true })
+    : isValue<readonly ComboboxNode<Option>[]>(rawOptions)
+      ? rawOptions
+      : mergeValues(() => rawOptions() ?? [], { parents: [rawOptions] });
 
   // Controlled / uncontrolled selection state via createControlledValue
   const externalValue = options.value;
   const valueControl = createControlledValue<unknown>({
-    value:
-      externalValue === undefined
-        ? undefined
-        : isValue<unknown>(externalValue)
-          ? externalValue
-          : isObservable<unknown>(externalValue)
-            ? mergeValues<unknown>(() => externalValue(), { parents: [externalValue] })
-            : externalValue,
+    value: isUndef(externalValue)
+      ? undefined
+      : isValue<unknown>(externalValue)
+        ? externalValue
+        : isObservable<unknown>(externalValue)
+          ? mergeValues<unknown>(() => externalValue(), { parents: [externalValue] })
+          : externalValue,
     defaultValue: options.defaultValue ?? (multiple ? [] : null),
     isBlocked,
     onChange: (nextVal) => {
@@ -204,17 +202,17 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
       const allItems = flattenNodes<ComboboxItemData<Option>, ComboboxSectionData<Option>>(allOptions() ?? []);
       return vals
         .map((v) => allItems.find((i) => i.value === v))
-        .filter((i): i is ComboboxItemData<Option> => i !== undefined);
+        .filter((i): i is ComboboxItemData<Option> => !isUndef(i));
     },
     { parents: [selectedValues, allOptions] },
   );
 
   // Compute initial uncontrolled input value
   let defaultInputVal = options.defaultInputValue ?? "";
-  if (!multiple && options.defaultInputValue === undefined && options.inputValue === undefined) {
+  if (!multiple && isUndef(options.defaultInputValue) && isUndef(options.inputValue)) {
     const initialItems = flattenNodes<ComboboxItemData<Option>, ComboboxSectionData<Option>>(allOptions() ?? []);
     const initialKey = selectedValues()[0];
-    const matchingFirst = initialKey !== undefined ? initialItems.find((i) => i.value === initialKey) : undefined;
+    const matchingFirst = !isUndef(initialKey) ? initialItems.find((i) => i.value === initialKey) : undefined;
     if (matchingFirst) {
       defaultInputVal = getItemText(matchingFirst);
     }
@@ -348,13 +346,13 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
     if (multiple) {
       return keys.map((k) => {
         const found = allItems.find((i) => i.value === k);
-        return found && found.rawValue !== undefined ? found.rawValue : k;
+        return found?.rawValue ?? k;
       });
     }
     const firstKey = keys[0];
-    if (firstKey === undefined) return null;
+    if (isUndef(firstKey)) return null;
     const found = allItems.find((i) => i.value === firstKey);
-    return found && found.rawValue !== undefined ? found.rawValue : firstKey;
+    return found?.rawValue ?? firstKey;
   };
 
   const commitSelection = (nextKeys: string[]) => {
@@ -380,7 +378,7 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
         return;
       }
 
-      const vals = valOrVals === null ? [] : isArr(valOrVals) ? valOrVals : [valOrVals];
+      const vals = isNullish(valOrVals) ? [] : isArr(valOrVals) ? valOrVals : [valOrVals];
       internalConfig?.onSelectionCommit?.();
       commitSelection(vals);
 
@@ -559,7 +557,7 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
     setInputValue(nextVal);
 
     // If single selection uncontrolled, typing empty clears selection
-    if (nextVal === "" && !multiple && !disallowEmptySelection && options.value === undefined) {
+    if (nextVal === "" && !multiple && !disallowEmptySelection && isUndef(options.value)) {
       if (selectedValues().length > 0) {
         commitSelection([]);
       }
@@ -582,7 +580,7 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
         if (openControl.get()) {
           e.preventDefault();
           const highlighted = listbox.highlightedValue();
-          if (highlighted !== null) {
+          if (!isNullish(highlighted)) {
             listbox.toggleOrSelect(highlighted);
           }
         }
@@ -633,7 +631,7 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
           const current = selectedValues();
           if (current.length > 0) {
             const lastVal = current[current.length - 1];
-            if (lastVal !== undefined) {
+            if (!isUndef(lastVal)) {
               remove(lastVal);
             }
           }

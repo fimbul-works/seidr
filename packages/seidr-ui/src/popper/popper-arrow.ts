@@ -1,4 +1,4 @@
-import { isUndef } from "@fimbul-works/hvat";
+import { isFn, isUndef } from "@fimbul-works/hvat";
 import {
   $,
   composeRefs,
@@ -24,7 +24,7 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 function createArrowSvg(size: number, rotation: ObservableValue<string>): Element {
   const doc = getDocument();
   const createSvgElement = (tag: string): Element =>
-    typeof doc.createElementNS === "function" ? doc.createElementNS(SVG_NS, tag) : doc.createElement(tag);
+    isFn(doc.createElementNS) ? doc.createElementNS(SVG_NS, tag) : doc.createElement(tag);
 
   const svg = createSvgElement("svg");
   svg.setAttribute("viewBox", "0 0 30 30");

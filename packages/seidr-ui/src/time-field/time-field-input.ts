@@ -15,6 +15,7 @@ import { getOwnerDocument } from "../utils/dom.js";
 import { composeEventHandlers } from "../utils/events.js";
 import type { SegmentType, TimeFieldInputProps } from "./types.js";
 import { resolveChildren } from "./util.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Presentation container wrapping all interactive time segments.
@@ -38,7 +39,7 @@ export function TimeFieldInput<T extends keyof SeidrElementTagNameMap = "div">(
     throw new SeidrError("TimeFieldInput requires an instance coordinator");
   }
 
-  if (customId !== undefined) {
+  if (!isUndef(customId)) {
     onUnmounted(instance.formControl.registerField(customId));
   }
 

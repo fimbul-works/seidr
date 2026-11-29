@@ -58,7 +58,7 @@ export function MenubarTrigger<T extends keyof SeidrElementTagNameMap = "button"
 
   const value = menuValue ?? unwrapValue(menu.id);
   const isHorizontal = menubar.orientation === "horizontal";
-  const isDisabled: ReactiveValue<boolean> = disabledProp === undefined ? false : mapReactive(disabledProp, Boolean);
+  const isDisabled: ReactiveValue<boolean> = isUndef(disabledProp) ? false : mapReactive(disabledProp, Boolean);
 
   const resolvedId = customId ?? deriveId(menu.id, "trigger");
   const unregisterTriggerId = menu.registerTriggerId(resolvedId);

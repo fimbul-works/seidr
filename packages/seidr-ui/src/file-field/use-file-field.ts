@@ -11,6 +11,7 @@ import type {
   UseFileFieldResult,
 } from "./types.js";
 import { DEFAULT_FILE_FIELD_INTL, getFiles, parseAcceptedTypes } from "./util.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Headless state and coordination hook for FileField.
@@ -50,7 +51,7 @@ export function useFileField(options: UseFileFieldOptions = {}): UseFileFieldRes
   const maxFileSize = mapReactive<number | undefined, number>(userMaxFileSize, (s) => s ?? Number.POSITIVE_INFINITY);
   const maxFiles = combineReactive<number>([userMaxFiles, multiple], () => {
     const m = unwrapValue(userMaxFiles);
-    if (m !== undefined) return m;
+    if (!isUndef(m)) return m;
     return unwrapValue(multiple) ? Number.POSITIVE_INFINITY : 1;
   });
 

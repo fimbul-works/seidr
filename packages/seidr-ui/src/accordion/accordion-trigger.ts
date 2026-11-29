@@ -16,6 +16,7 @@ import { DATA_COMPONENT_ACCORDION, DATA_PART_TRIGGER } from "../constants.js";
 import { composeEventHandlers } from "../utils/events.js";
 import { combineReactive, orReactive, toARIABool, toARIABoolStrict } from "../utils/reactive.js";
 import type { AccordionItemInstance } from "./types.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 export interface AccordionTriggerOptions<T extends keyof SeidrElementTagNameMap = "button"> extends ButtonOptions<T> {
   /** Explicit item coordinator instance. */
@@ -48,7 +49,7 @@ export function AccordionTrigger<T extends keyof SeidrElementTagNameMap = "butto
     throw new SeidrError("AccordionTrigger requires an instance coordinator");
   }
 
-  if (customId !== undefined) {
+  if (!isUndef(customId)) {
     if (isObservable<string>(customId)) {
       customId.bind((val) => (val ? instance.registerTriggerId(val) : undefined));
     } else {

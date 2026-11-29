@@ -62,13 +62,13 @@ export function ContextMenuTrigger<T extends keyof SeidrElementTagNameMap = "div
     instance.triggerRef(el);
   });
 
-  const isDisabled: ReactiveValue<boolean> = disabledProp === undefined ? false : mapReactive(disabledProp, Boolean);
+  const isDisabled: ReactiveValue<boolean> = isUndef(disabledProp) ? false : mapReactive(disabledProp, Boolean);
 
   let longPressTimeoutId: ReturnType<typeof setTimeout> | undefined;
 
   const clearLongPressTimeout = () => {
     inClient(() => {
-      if (longPressTimeoutId !== undefined) {
+      if (!isUndef(longPressTimeoutId)) {
         clearTimeout(longPressTimeoutId);
         longPressTimeoutId = undefined;
       }

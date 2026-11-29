@@ -1,4 +1,4 @@
-import { isTruthy } from "@fimbul-works/hvat";
+import { isTruthy, isUndef } from "@fimbul-works/hvat";
 import {
   $,
   composeRefs,
@@ -44,7 +44,7 @@ export function SelectTrigger<T extends keyof SeidrElementTagNameMap = "button">
   const [ariaProps, rest] = extractARIAProps(rawRest);
 
   const resolvedId = userId ?? select.triggerId;
-  if (userId !== undefined) {
+  if (!isUndef(userId)) {
     const unregisterField = select.formControl.registerField(resolvedId);
     if (getComponentScope()) {
       onUnmounted(unregisterField);

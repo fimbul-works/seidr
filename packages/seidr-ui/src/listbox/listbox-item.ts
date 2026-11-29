@@ -1,4 +1,4 @@
-import { isUndef } from "@fimbul-works/hvat";
+import { isNullish, isUndef } from "@fimbul-works/hvat";
 import {
   $,
   composeRefs,
@@ -64,7 +64,7 @@ export function ListboxItem<T extends keyof SeidrElementTagNameMap = "li">(
     throw new SeidrError("ListboxItem requires an instance coordinator or a listbox coordinator");
   }
 
-  const resolvedTextValue = textValue !== undefined ? textValue : item.textValue;
+  const resolvedTextValue = textValue ?? item.textValue;
 
   let unregister: (() => void) | undefined;
   const itemRef = createRef<SeidrElementTagNameMap[T]>();
@@ -169,18 +169,18 @@ export function ListboxItem<T extends keyof SeidrElementTagNameMap = "li">(
   let itemContent: SeidrChild = children ?? [];
   if (isUndef(children) && (!isUndef(label) || !isUndef(description) || !isUndef(indicator))) {
     const parts: SeidrChild[] = [];
-    if (!isUndef(label) && label !== null) {
+    if (!isNullish(label)) {
       parts.push(ListboxItemLabel({ instance: item, dataComponent }, label));
     }
-    if (!isUndef(description) && description !== null) {
+    if (!isNullish(description)) {
       if (isValue(description)) {
-        const hasDescription = description.as((d) => !isUndef(d) && d !== null && d !== "");
+        const hasDescription = description.as((d) => !isNullish(d) && d !== "");
         parts.push(Show(hasDescription, () => ListboxItemDescription({ instance: item, dataComponent }, description)));
       } else if (description !== "") {
         parts.push(ListboxItemDescription({ instance: item, dataComponent }, description));
       }
     }
-    if (!isUndef(indicator) && indicator !== null) {
+    if (!isNullish(indicator)) {
       parts.push(ListboxItemIndicator({ instance: item, dataComponent }, indicator));
     }
     itemContent = parts;

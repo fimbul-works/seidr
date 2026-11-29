@@ -3,6 +3,7 @@ import {
   createValue,
   getComponentScope,
   inClient,
+  isClient,
   isObservable,
   mergeStyleProps,
   onMounted,
@@ -67,12 +68,11 @@ export function TabsIndicator<T extends keyof SeidrElementTagNameMap = "div">(
     let unbindOrientation: (() => void) | undefined;
 
     onMounted(() => {
-      ro =
-        typeof ResizeObserver !== "undefined"
-          ? new ResizeObserver(() => {
-              updatePosition(tabs.selectedTabElement());
-            })
-          : undefined;
+      ro = isClient()
+        ? new ResizeObserver(() => {
+            updatePosition(tabs.selectedTabElement());
+          })
+        : undefined;
 
       unbindElement = tabs.selectedTabElement.bind((el) => {
         updatePosition(el);

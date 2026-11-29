@@ -10,6 +10,7 @@ import {
 import { DATA_COMPONENT_FILE_FIELD, DATA_PART_HIDDEN_INPUT, VISUALLY_HIDDEN_STYLES } from "../constants.js";
 import { composeEventHandlers } from "../utils/events.js";
 import type { FileFieldHiddenInputProps } from "./types.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Visually hidden native `<input type="file">` element.
@@ -33,7 +34,7 @@ export function FileFieldHiddenInput(
     throw new SeidrError("FileFieldHiddenInput requires an instance coordinator");
   }
 
-  if (customId !== undefined) {
+  if (!isUndef(customId)) {
     onUnmounted(instance.formControl.registerField(customId));
   }
 

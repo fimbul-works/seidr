@@ -15,6 +15,7 @@ import { createControlledValue } from "../utils/controlled.js";
 import { combineReactive, mapReactive } from "../utils/reactive.js";
 import type { NumberFieldDataSet, UseNumberFieldOptions, UseNumberFieldResult } from "./types.js";
 import { handleDecimalOperation, isValidPartialNumber, parseNumberString, snapValueToStep } from "./utils.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Headless hook managing state, accessibility, decimal precision, formatting,
@@ -66,12 +67,12 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
     return formatNumber(parsed);
   };
 
-  const hasControlledValue = options.value !== undefined;
-  const hasControlledRawValue = options.rawValue !== undefined;
+  const hasControlledValue = !isUndef(options.value);
+  const hasControlledRawValue = !isUndef(options.rawValue);
 
   const initialRaw = hasControlledRawValue
     ? (unwrapValue(options.rawValue) ?? Number.NaN)
-    : options.defaultValue !== undefined
+    : !isUndef(options.defaultValue)
       ? parseRawValue(options.defaultValue)
       : hasControlledValue
         ? parseRawValue(unwrapValue(options.value))
@@ -82,7 +83,7 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
         const v = unwrapValue(options.value);
         return v != null ? String(v) : "";
       })()
-    : options.defaultValue !== undefined
+    : !isUndef(options.defaultValue)
       ? formatInitial(options.defaultValue)
       : !Number.isNaN(initialRaw)
         ? formatNumber(initialRaw)
@@ -157,7 +158,7 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
       value: options.rawValue,
       defaultValue: initialRaw,
       onChange: (next) => {
-        if (next !== undefined) {
+        if (!isUndef(next)) {
           options.onRawValueChange?.(next);
         }
       },
@@ -318,7 +319,7 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
   // Restore initial state on parent form reset (bypasses disabled/readOnly interaction guards)
   useFormResetListener(rootRef, () => {
     const defaultVal = options.defaultValue;
-    if (defaultVal !== undefined) {
+    if (!isUndef(defaultVal)) {
       const parsed = parseRawValue(defaultVal);
       if (!Number.isNaN(parsed)) {
         commitNumeric(parsed, true);
@@ -443,7 +444,7 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
   };
 
   const textValue = (
-    options.textValue !== undefined
+    !isUndef(options.textValue)
       ? combineReactive([options.textValue, exposedValue], () => {
           const custom = unwrapValue(options.textValue);
           return custom ?? exposedValue().replace("-", "\u2212");

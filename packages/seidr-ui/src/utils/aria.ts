@@ -1,4 +1,4 @@
-import { isTruthy } from "@fimbul-works/hvat";
+import { isTruthy, isUndef } from "@fimbul-works/hvat";
 import { type DerivedValue, type ReactiveValue, unwrapValue } from "@fimbul-works/seidr";
 import { combineReactive } from "./reactive.js";
 
@@ -79,7 +79,7 @@ export function extractARIAProps<T extends Record<string, unknown>>(props: T = {
 
 function firstDefined<V>(...values: (V | undefined)[]): V | undefined {
   for (const value of values) {
-    if (value !== undefined) return value;
+    if (!isUndef(value)) return value;
   }
   return undefined;
 }
@@ -98,7 +98,7 @@ export function extractARIAProp<T extends Record<string, unknown>, K extends str
   const rest: Record<string, unknown> = {};
 
   for (const key of keys) {
-    if (extracted === undefined && props[key] !== undefined) {
+    if (isUndef(extracted) && !isUndef(props[key])) {
       extracted = props[key] as ARIAValue;
     }
   }

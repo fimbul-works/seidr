@@ -1,4 +1,4 @@
-import { isArr } from "@fimbul-works/hvat";
+import { isArr, isNull, isNullish } from "@fimbul-works/hvat";
 import {
   type CleanupFunction,
   createValue,
@@ -78,7 +78,7 @@ export function useToggleGroup(options: UseToggleGroupOptions = {}): UseToggleGr
     rawValue = controlled.value;
     getSelectedList = () => {
       const current = controlled.get();
-      return current !== null ? [current] : [];
+      return !isNull(current) ? [current] : [];
     };
     isSelected = (itemValue: string) => mapReactive(controlled.value, (val) => val === itemValue);
     toggleSelected = (itemValue: string) => {
@@ -108,7 +108,7 @@ export function useToggleGroup(options: UseToggleGroupOptions = {}): UseToggleGr
       }
 
       const currentFocused = focusedKey();
-      if (currentFocused !== null) {
+      if (!isNull(currentFocused)) {
         return currentFocused === value ? 0 : -1;
       }
 
@@ -152,7 +152,7 @@ export function useToggleGroup(options: UseToggleGroupOptions = {}): UseToggleGr
     if (focusedKey() === value && isItemDisabled()) {
       const nextEnabled = items.find((item) => !item.isItemDisabled());
       focusedKey(nextEnabled ? nextEnabled.value : null);
-    } else if (focusedKey() === null && !isItemDisabled()) {
+    } else if (isNullish(focusedKey()) && !isItemDisabled()) {
       // If no focused key was set, set to first registered enabled item
       focusedKey(value);
     }
@@ -162,7 +162,7 @@ export function useToggleGroup(options: UseToggleGroupOptions = {}): UseToggleGr
           if (disabled && focusedKey() === value) {
             const nextEnabled = items.find((item) => !item.isItemDisabled());
             focusedKey(nextEnabled ? nextEnabled.value : null);
-          } else if (!disabled && !isGroupDisabled() && focusedKey() === null) {
+          } else if (!disabled && !isGroupDisabled() && isNullish(focusedKey())) {
             focusedKey(value);
           }
         })

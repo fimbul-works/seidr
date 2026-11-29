@@ -4,6 +4,7 @@ import { combineARIADescribedBy, combineARIALabelledBy, extractARIAProps } from 
 import { composeEventHandlers } from "../utils/events.js";
 import { combineReactive, mapReactive, toARIABool } from "../utils/reactive.js";
 import type { SliderInputProps } from "./types.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Visually hidden native HTML input for form integration and accessibility.
@@ -28,7 +29,7 @@ export function SliderInput(props: SliderInputProps = {}): HTMLInputElement {
   const [aria, rest] = extractARIAProps(rawRest);
 
   const inputId = customId ?? slider.generateInputId(index);
-  if (index === 0 && customId !== undefined) {
+  if (index === 0 && !isUndef(customId)) {
     onUnmounted(slider.formControl.registerField(inputId));
   }
 
@@ -76,10 +77,10 @@ export function SliderInput(props: SliderInputProps = {}): HTMLInputElement {
     required: slider.isRequired,
     disabled: slider.isDisabled,
     readOnly: slider.isReadOnly,
-    ...(aria.ariaLabel !== undefined ? { ariaLabel: aria.ariaLabel } : {}),
+    ...(!isUndef(aria.ariaLabel) ? { ariaLabel: aria.ariaLabel } : {}),
     ariaLabelledBy,
     ariaDescribedBy,
-    ...(aria.ariaErrorMessage !== undefined ? { ariaErrorMessage: aria.ariaErrorMessage } : {}),
+    ...(!isUndef(aria.ariaErrorMessage) ? { ariaErrorMessage: aria.ariaErrorMessage } : {}),
     ariaOrientation: slider.orientation,
     ariaValueText: slider.getThumbValueLabel(index),
     ariaInvalid: toARIABool(slider.isInvalid),

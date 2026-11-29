@@ -21,6 +21,7 @@ import { createDisclosureState } from "../utils/disclosure.js";
 import { contains, getOwnerWindow } from "../utils/dom.js";
 import { mapReactive } from "../utils/reactive.js";
 import type { UseTooltipOptions, UseTooltipResult } from "./types.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 interface TooltipAppState {
   activeTooltips: Map<string, (immediate?: boolean) => void>;
@@ -77,17 +78,17 @@ export function resetTooltipGlobalState(): void {
   state.activeTooltips.clear();
   state.mountedTooltips.clear();
   state.warmedUp = false;
-  if (state.warmUpTimeout !== undefined) {
+  if (!isUndef(state.warmUpTimeout)) {
     clearTimeout(state.warmUpTimeout);
     state.warmUpTimeout = undefined;
   }
   state.warmUpOwner = undefined;
-  if (state.coolDownTimeout !== undefined) {
+  if (!isUndef(state.coolDownTimeout)) {
     clearTimeout(state.coolDownTimeout);
     state.coolDownTimeout = undefined;
   }
   state.coolDownOwner = undefined;
-  if (state.skipDelayTimeout !== undefined) {
+  if (!isUndef(state.skipDelayTimeout)) {
     clearTimeout(state.skipDelayTimeout);
     state.skipDelayTimeout = undefined;
   }
@@ -150,11 +151,11 @@ export function useTooltip(options: UseTooltipOptions = {}): UseTooltipResult {
     onOpenChange,
   });
 
-  const isDisabled: ReactiveValue<boolean> = disabled === undefined ? false : mapReactive(disabled, Boolean);
-  const triggerOnFocusOnly: ReactiveValue<boolean> =
-    triggerOnFocusOnlyProp === undefined ? false : mapReactive(triggerOnFocusOnlyProp, Boolean);
-  const forceMount: ReactiveValue<boolean> =
-    forceMountProp === undefined ? false : mapReactive(forceMountProp, Boolean);
+  const isDisabled: ReactiveValue<boolean> = isUndef(disabled) ? false : mapReactive(disabled, Boolean);
+  const triggerOnFocusOnly: ReactiveValue<boolean> = isUndef(triggerOnFocusOnlyProp)
+    ? false
+    : mapReactive(triggerOnFocusOnlyProp, Boolean);
+  const forceMount: ReactiveValue<boolean> = isUndef(forceMountProp) ? false : mapReactive(forceMountProp, Boolean);
 
   const popper = usePopper({
     id: `${id}-popper`,
@@ -169,7 +170,7 @@ export function useTooltip(options: UseTooltipOptions = {}): UseTooltipResult {
   let closeTimeoutId: ReturnType<typeof setTimeout> | undefined;
 
   const clearWarmUpTimeout = () => {
-    if (groupState.warmUpTimeout !== undefined) {
+    if (!isUndef(groupState.warmUpTimeout)) {
       clearTimeout(groupState.warmUpTimeout);
       groupState.warmUpTimeout = undefined;
     }
@@ -177,7 +178,7 @@ export function useTooltip(options: UseTooltipOptions = {}): UseTooltipResult {
   };
 
   const clearCoolDownTimeout = () => {
-    if (groupState.coolDownTimeout !== undefined) {
+    if (!isUndef(groupState.coolDownTimeout)) {
       clearTimeout(groupState.coolDownTimeout);
       groupState.coolDownTimeout = undefined;
     }
@@ -185,7 +186,7 @@ export function useTooltip(options: UseTooltipOptions = {}): UseTooltipResult {
   };
 
   const clearSkipDelayTimeout = () => {
-    if (groupState.skipDelayTimeout !== undefined) {
+    if (!isUndef(groupState.skipDelayTimeout)) {
       clearTimeout(groupState.skipDelayTimeout);
       groupState.skipDelayTimeout = undefined;
     }
@@ -213,7 +214,7 @@ export function useTooltip(options: UseTooltipOptions = {}): UseTooltipResult {
 
   const cancelClosing = () => {
     if (isServer()) return;
-    if (closeTimeoutId !== undefined) {
+    if (!isUndef(closeTimeoutId)) {
       clearTimeout(closeTimeoutId);
       closeTimeoutId = undefined;
     }
@@ -225,7 +226,7 @@ export function useTooltip(options: UseTooltipOptions = {}): UseTooltipResult {
     if (immediate || closeDelay <= 0) {
       cancelClosing();
       disclosure.close();
-    } else if (closeTimeoutId === undefined) {
+    } else if (isUndef(closeTimeoutId)) {
       closeTimeoutId = setTimeout(() => {
         closeTimeoutId = undefined;
         disclosure.close();
@@ -275,7 +276,7 @@ export function useTooltip(options: UseTooltipOptions = {}): UseTooltipResult {
     closeOtherTooltips();
     ensureTooltipEntry();
 
-    if (!disclosure.isOpen() && groupState.warmUpTimeout === undefined && !groupState.warmedUp) {
+    if (!disclosure.isOpen() && isUndef(groupState.warmUpTimeout) && !groupState.warmedUp) {
       groupState.warmUpOwner = tooltipInternalKey;
       groupState.warmUpTimeout = setTimeout(() => {
         groupState.warmUpTimeout = undefined;
@@ -291,7 +292,7 @@ export function useTooltip(options: UseTooltipOptions = {}): UseTooltipResult {
   const openTooltip = (immediate = false) => {
     if (isServer() || unwrapValue(isDisabled)) return;
 
-    if (!immediate && openDelay > 0 && closeTimeoutId === undefined && groupState.skipDelayTimeout === undefined) {
+    if (!immediate && openDelay > 0 && isUndef(closeTimeoutId) && isUndef(groupState.skipDelayTimeout)) {
       warmupTooltip();
     } else {
       showTooltip();
@@ -325,7 +326,7 @@ export function useTooltip(options: UseTooltipOptions = {}): UseTooltipResult {
       }
     }
 
-    if (closeTimeoutId !== undefined) {
+    if (!isUndef(closeTimeoutId)) {
       return;
     }
 

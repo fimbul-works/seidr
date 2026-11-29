@@ -11,6 +11,7 @@ import {
 import { createDisclosureState } from "../utils/disclosure.js";
 import { mapReactive } from "../utils/reactive.js";
 import type { UseDialogProps, UseDialogResult } from "./types.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 const createSlotIdRegistrar =
   (target: Value<string | undefined>) =>
@@ -72,8 +73,9 @@ export function useDialog(props: UseDialogProps = {}): UseDialogResult {
   const isModal: ReactiveValue<boolean> = mapReactive(isModalProp, Boolean);
   const closeOnOutsideClick: ReactiveValue<boolean> = mapReactive(closeOnOutsideClickProp, Boolean);
   const closeOnEscapeKeyDown: ReactiveValue<boolean> = mapReactive(closeOnEscapeKeyDownProp, Boolean);
-  const preventScroll: ReactiveValue<boolean> =
-    preventScrollProp !== undefined ? mapReactive(preventScrollProp, Boolean) : isModal;
+  const preventScroll: ReactiveValue<boolean> = !isUndef(preventScrollProp)
+    ? mapReactive(preventScrollProp, Boolean)
+    : isModal;
 
   return {
     id,

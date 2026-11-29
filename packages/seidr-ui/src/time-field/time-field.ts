@@ -1,6 +1,7 @@
 import { createComponent, List, type SeidrChild, type SeidrElementTagNameMap } from "@fimbul-works/seidr";
 import { createTimeField } from "./create-time-field.js";
 import type { TimeFieldProps, TimeFieldRootProps } from "./types.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * All-in-One Tier 1 TimeField component.
@@ -67,7 +68,7 @@ export const TimeField = createComponent(
 
     const content: (SeidrChild | undefined)[] = [];
 
-    if (label !== undefined) {
+    if (!isUndef(label)) {
       content.push(timeField.Label(labelProps, label));
     }
 
@@ -93,11 +94,11 @@ export const TimeField = createComponent(
       timeField.ValueDescription(),
     );
 
-    if (description !== undefined) {
+    if (!isUndef(description)) {
       content.push(timeField.Description(descriptionProps, description));
     }
 
-    if (errorMessage !== undefined) {
+    if (!isUndef(errorMessage)) {
       content.push(timeField.ErrorMessage(errorMessageProps, errorMessage));
     }
 

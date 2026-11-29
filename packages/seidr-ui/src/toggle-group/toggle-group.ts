@@ -1,6 +1,7 @@
 import { createComponent, type ReactiveValue, type SeidrChild, type SeidrElementTagNameMap } from "@fimbul-works/seidr";
 import { createToggleGroup } from "./create-toggle-group.js";
 import type { ToggleGroupItemData, ToggleGroupProps, ToggleGroupRootProps, UseToggleGroupOptions } from "./types.js";
+import { isNull, isUndef } from "@fimbul-works/hvat";
 
 /**
  * Unified all-in-one ToggleGroup component (Tier 1).
@@ -85,11 +86,11 @@ export const ToggleGroup = createComponent(
 
     const group = createToggleGroup(options);
 
-    const renderedItems = items !== undefined ? group.List(items) : null;
+    const renderedItems = !isUndef(items) ? group.List(items) : null;
 
     return group.Root(
       { as: asTag, ...rest, ...rootProps } as Omit<ToggleGroupRootProps<T>, "instance">,
-      children !== undefined && renderedItems !== null ? [renderedItems, children] : (renderedItems ?? children ?? []),
+      !isUndef(children) && !isNull(renderedItems) ? [renderedItems, children] : (renderedItems ?? children ?? []),
     );
   },
   "ToggleGroup",

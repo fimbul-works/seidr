@@ -3,6 +3,7 @@ import { useCollapsible } from "../collapsible/use-collapsible.js";
 import { createDisclosureDataSet } from "../utils/dataset.js";
 import { mapReactive } from "../utils/reactive.js";
 import type { AccordionItemInstance, AccordionItemOptions, UseAccordionResult } from "./types.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Creates an item-level coordinator for an accordion panel.
@@ -22,7 +23,7 @@ export function useAccordionItem(accordion: UseAccordionResult, options: Accordi
   };
 
   const isOpen = accordion.isOpen(value);
-  const isDisabled: ReactiveValue<boolean> = disabled === undefined ? false : mapReactive(disabled, Boolean);
+  const isDisabled: ReactiveValue<boolean> = isUndef(disabled) ? false : mapReactive(disabled, Boolean);
 
   const dataset = createDisclosureDataSet(isOpen, isDisabled);
 

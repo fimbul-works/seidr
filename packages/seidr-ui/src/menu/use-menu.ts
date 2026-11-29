@@ -27,6 +27,7 @@ import type {
   UseMenuRadioGroupResult,
   UseMenuResult,
 } from "./types.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 const createSlotIdRegistrar =
   (target: Value<string | undefined>) =>
@@ -57,12 +58,14 @@ const createSlotIdRegistrar =
  */
 export function useMenu(options: UseMenuOptions = {}): UseMenuResult {
   const id: ReactiveValue<string> = options.id ?? useId("Menu");
-  const modal: ReactiveValue<boolean> = options.modal !== undefined ? mapReactive(options.modal, Boolean) : true;
-  const preventScroll: ReactiveValue<boolean> =
-    options.preventScroll !== undefined ? mapReactive(options.preventScroll, Boolean) : false;
-  const forceMount: ReactiveValue<boolean> =
-    options.forceMount !== undefined ? mapReactive(options.forceMount, Boolean) : false;
-  const loop: ReactiveValue<boolean> = options.loop !== undefined ? mapReactive(options.loop, Boolean) : true;
+  const modal: ReactiveValue<boolean> = !isUndef(options.modal) ? mapReactive(options.modal, Boolean) : true;
+  const preventScroll: ReactiveValue<boolean> = !isUndef(options.preventScroll)
+    ? mapReactive(options.preventScroll, Boolean)
+    : false;
+  const forceMount: ReactiveValue<boolean> = !isUndef(options.forceMount)
+    ? mapReactive(options.forceMount, Boolean)
+    : false;
+  const loop: ReactiveValue<boolean> = !isUndef(options.loop) ? mapReactive(options.loop, Boolean) : true;
   const closeOnSelect = options.closeOnSelect ?? true;
   const parentMenu = options.parentMenu ?? null;
 
@@ -119,14 +122,14 @@ export function useMenu(options: UseMenuOptions = {}): UseMenuResult {
   let openHighlightTimer: ReturnType<typeof setTimeout> | undefined;
 
   const clearTypeaheadTimer = () => {
-    if (typeaheadTimeout !== undefined) {
+    if (!isUndef(typeaheadTimeout)) {
       clearTimeout(typeaheadTimeout);
       typeaheadTimeout = undefined;
     }
   };
 
   const clearOpenHighlightTimer = () => {
-    if (openHighlightTimer !== undefined) {
+    if (!isUndef(openHighlightTimer)) {
       clearTimeout(openHighlightTimer);
       openHighlightTimer = undefined;
     }
@@ -491,8 +494,7 @@ export function useMenu(options: UseMenuOptions = {}): UseMenuResult {
  * Headless helper managing single-selection radio state within a Menu.
  */
 export function useMenuRadioGroup(options: UseMenuRadioGroupOptions = {}): UseMenuRadioGroupResult {
-  const isDisabled: ReactiveValue<boolean> =
-    options.disabled === undefined ? false : mapReactive(options.disabled, Boolean);
+  const isDisabled: ReactiveValue<boolean> = isUndef(options.disabled) ? false : mapReactive(options.disabled, Boolean);
 
   const valueControl = createControlledValue<string>({
     value: options.value,

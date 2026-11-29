@@ -1,3 +1,4 @@
+import { isConstructor } from "@fimbul-works/hvat";
 import type { VirtualElement } from "@floating-ui/dom";
 import type { AnchorRect, BasePlacement, Placement } from "./types.js";
 
@@ -7,7 +8,7 @@ import type { AnchorRect, BasePlacement, Placement } from "./types.js";
 export function createDOMRect(anchorRect?: AnchorRect): DOMRect {
   const { x = 0, y = 0, width = 0, height = 0 } = anchorRect ?? {};
 
-  if (typeof DOMRect === "function") {
+  if (isConstructor(DOMRect)) {
     return new DOMRect(x, y, width, height);
   }
 

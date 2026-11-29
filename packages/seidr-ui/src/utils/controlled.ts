@@ -1,4 +1,4 @@
-import { isFn } from "@fimbul-works/hvat";
+import { isFn, isUndef } from "@fimbul-works/hvat";
 import {
   createValue,
   isValue,
@@ -57,7 +57,7 @@ export function createControlledValue<T>(options: ControlledValueOptions<T>): Co
   let writableState: Value<T> | undefined;
   let exposedValue: T | ObservableValue<T>;
 
-  if (externalValue === undefined) {
+  if (isUndef(externalValue)) {
     writableState = createValue<T>(defaultValue, { hydrate: false });
     exposedValue = writableState;
   } else if (isValue<T>(externalValue)) {

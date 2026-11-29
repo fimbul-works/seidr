@@ -8,6 +8,7 @@ import {
 import { DATA_COMPONENT_TIME_FIELD, DATA_PART_SEPARATOR } from "../constants.js";
 import type { TimeFieldSeparatorProps } from "./types.js";
 import { resolveChildren } from "./util.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Visual separator (e.g. ":") between time segments.
@@ -38,6 +39,6 @@ export function TimeFieldSeparator<T extends keyof SeidrElementTagNameMap = "spa
       dataPart: DATA_PART_SEPARATOR,
       ...rest,
     } as SeidrElementProps<T>,
-    resolvedChildren === undefined ? ":" : resolvedChildren,
+    isUndef(resolvedChildren) ? ":" : resolvedChildren,
   );
 }

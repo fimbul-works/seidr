@@ -1,3 +1,4 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
   composeRefs,
   isRef,
@@ -70,7 +71,7 @@ export function buildTextFieldControlProps<
   const [aria, rest] = extractARIAProps(rawRest);
 
   const effectiveId = customId ?? tf.formControl.fieldId;
-  if (customId !== undefined) {
+  if (!isUndef(customId)) {
     onUnmounted(tf.formControl.registerField(customId));
   }
 
@@ -87,12 +88,15 @@ export function buildTextFieldControlProps<
   });
 
   const localReadOnly = readOnly ?? readonly;
-  const effectiveRequired =
-    required !== undefined ? orReactive(tf.formControl.isRequired, required) : tf.formControl.isRequired;
-  const effectiveDisabled =
-    disabled !== undefined ? orReactive(tf.formControl.isDisabled, disabled) : tf.formControl.isDisabled;
-  const effectiveReadOnly =
-    localReadOnly !== undefined ? orReactive(tf.formControl.isReadOnly, localReadOnly) : tf.formControl.isReadOnly;
+  const effectiveRequired = !isUndef(required)
+    ? orReactive(tf.formControl.isRequired, required)
+    : tf.formControl.isRequired;
+  const effectiveDisabled = !isUndef(disabled)
+    ? orReactive(tf.formControl.isDisabled, disabled)
+    : tf.formControl.isDisabled;
+  const effectiveReadOnly = !isUndef(localReadOnly)
+    ? orReactive(tf.formControl.isReadOnly, localReadOnly)
+    : tf.formControl.isReadOnly;
 
   const effectiveValue: ReactiveValue<string> = value ?? tf.value;
 
@@ -112,13 +116,13 @@ export function buildTextFieldControlProps<
     if (!target) return;
 
     if (unwrapValue(effectiveDisabled) || unwrapValue(effectiveReadOnly)) {
-      target.value = value !== undefined ? unwrapValue(value) : tf.getValue();
+      target.value = !isUndef(value) ? (unwrapValue(value) as string) : tf.getValue();
       return;
     }
 
     tf.onInput(e);
 
-    if (value !== undefined && value !== tf.value && isValue<string>(value) && !value.isDerived) {
+    if (!isUndef(value) && value !== tf.value && isValue<string>(value) && !value.isDerived) {
       value(target.value);
     }
   };
@@ -131,9 +135,9 @@ export function buildTextFieldControlProps<
   const elementProps = {
     ...rest,
     ...tf.dataset,
-    ...(required !== undefined ? { dataRequired: toDataAttr(effectiveRequired) } : {}),
-    ...(disabled !== undefined ? { dataDisabled: toDataAttr(effectiveDisabled) } : {}),
-    ...(localReadOnly !== undefined ? { dataReadonly: toDataAttr(effectiveReadOnly) } : {}),
+    ...(!isUndef(required) ? { dataRequired: toDataAttr(effectiveRequired) } : {}),
+    ...(!isUndef(disabled) ? { dataDisabled: toDataAttr(effectiveDisabled) } : {}),
+    ...(!isUndef(localReadOnly) ? { dataReadonly: toDataAttr(effectiveReadOnly) } : {}),
     id: effectiveId,
     name: name ?? tf.formControl.name,
     value: effectiveValue,
@@ -148,8 +152,8 @@ export function buildTextFieldControlProps<
     ariaReadOnly: toARIABool(effectiveReadOnly),
     ariaLabelledBy: effectiveARIALabelledBy,
     ariaDescribedBy: effectiveARIADescribedBy,
-    ...(aria.ariaLabel !== undefined ? { ariaLabel: aria.ariaLabel } : {}),
-    ...(aria.ariaErrorMessage !== undefined ? { ariaErrorMessage: aria.ariaErrorMessage } : {}),
+    ...(!isUndef(aria.ariaLabel) ? { ariaLabel: aria.ariaLabel } : {}),
+    ...(!isUndef(aria.ariaErrorMessage) ? { ariaErrorMessage: aria.ariaErrorMessage } : {}),
     dataComponent,
     dataPart,
   } as SeidrElementProps<T>;

@@ -3,6 +3,7 @@ import {
   createValue,
   getComponentScope,
   inClient,
+  isClient,
   isObservable,
   mergeStyleProps,
   onMounted,
@@ -18,6 +19,7 @@ import {
 import { DATA_COMPONENT_SEGMENTED_CONTROL, DATA_PART_INDICATOR } from "../constants.js";
 import { combineReactive, toDataAttr } from "../utils/reactive.js";
 import type { UseSegmentedControlResult } from "./types.js";
+import { isFn, isUndef } from "@fimbul-works/hvat";
 
 export interface SegmentedControlIndicatorOptions<T extends keyof SeidrElementTagNameMap = "div"> {
   /**
@@ -102,29 +104,28 @@ export function SegmentedControlIndicator<T extends keyof SeidrElementTagNameMap
     let resizeRafId: number | undefined;
 
     const clearResizeFrame = () => {
-      if (resizeRafId !== undefined) {
+      if (!isUndef(resizeRafId)) {
         cancelAnimationFrame(resizeRafId);
         resizeRafId = undefined;
       }
     };
 
     onMounted(() => {
-      ro =
-        typeof ResizeObserver !== "undefined"
-          ? new ResizeObserver(() => {
-              isResizing(true);
-              updatePosition(sc.selectedItemElement());
-              clearResizeFrame();
-              if (typeof requestAnimationFrame === "function") {
-                resizeRafId = requestAnimationFrame(() => {
-                  resizeRafId = undefined;
-                  isResizing(false);
-                });
-              } else {
+      ro = isClient()
+        ? new ResizeObserver(() => {
+            isResizing(true);
+            updatePosition(sc.selectedItemElement());
+            clearResizeFrame();
+            if (isFn(requestAnimationFrame)) {
+              resizeRafId = requestAnimationFrame(() => {
+                resizeRafId = undefined;
                 isResizing(false);
-              }
-            })
-          : undefined;
+              });
+            } else {
+              isResizing(false);
+            }
+          })
+        : undefined;
 
       unbindElement = sc.selectedItemElement.bind((el) => {
         updatePosition(el);

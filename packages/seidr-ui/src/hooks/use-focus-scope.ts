@@ -14,6 +14,7 @@ import { DATA_TOP_LAYER_ATTR, VISUALLY_HIDDEN_STYLES } from "../constants.js";
 import { getOwnerDocument } from "../utils/dom.js";
 import { focusWithoutScrolling } from "../utils/focus-without-scrolling.js";
 import { getAllTabbableIn } from "../utils/tabbable.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 export const AUTOFOCUS_ON_MOUNT_EVENT = "focusScope.autoFocusOnMount";
 export const AUTOFOCUS_ON_UNMOUNT_EVENT = "focusScope.autoFocusOnUnmount";
@@ -97,7 +98,7 @@ export function useFocusScope<T extends HTMLElement = HTMLElement>(ref: Ref<T>, 
   const getTrapFocus = (): boolean => !!unwrapValue(props.trapFocus);
 
   const clearMountAutoFocus = () => {
-    if (mountAutoFocusTimeoutId !== undefined) {
+    if (!isUndef(mountAutoFocusTimeoutId)) {
       clearTimeout(mountAutoFocusTimeoutId);
       mountAutoFocusTimeoutId = undefined;
     }

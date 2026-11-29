@@ -2,6 +2,7 @@ import {
   $,
   composeRefs,
   createRef,
+  isElementNode,
   isRef,
   onUnmounted,
   type Ref,
@@ -37,7 +38,7 @@ export function SliderRoot<T extends keyof SeidrElementTagNameMap = "div">(
 
   const rootRef: Ref<SeidrElementTagNameMap[T]> = createRef();
   const unbind = rootRef.bind((el) => {
-    slider.rootRef(typeof HTMLElement !== "undefined" && el instanceof HTMLElement ? el : null);
+    slider.rootRef(isElementNode(el) ? el : null);
   });
 
   onUnmounted(() => {

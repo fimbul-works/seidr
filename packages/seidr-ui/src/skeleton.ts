@@ -1,4 +1,4 @@
-import { isNum } from "@fimbul-works/hvat";
+import { isNum, isUndef } from "@fimbul-works/hvat";
 import {
   $,
   type ARIARole,
@@ -65,8 +65,8 @@ const formatDimension = (val: number | string | undefined, fallback: string): st
   isNum(val) ? `${val}px` : (val ?? fallback);
 
 const computeHeight = (c: boolean, w: number | string | undefined, h: number | string | undefined): string => {
-  if (h !== undefined) return isNum(h) ? `${h}px` : h;
-  if (c && w !== undefined) return isNum(w) ? `${w}px` : w;
+  if (!isUndef(h)) return isNum(h) ? `${h}px` : h;
+  if (c && !isUndef(w)) return isNum(w) ? `${w}px` : w;
   return "auto";
 };
 

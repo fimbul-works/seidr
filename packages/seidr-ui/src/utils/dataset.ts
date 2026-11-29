@@ -1,3 +1,4 @@
+import { isUndef } from "@fimbul-works/hvat";
 import type { DerivedValue } from "@fimbul-works/seidr";
 import { type ReactiveBoolean, toDataAttr, toDataAttrInverted } from "./reactive.js";
 
@@ -56,7 +57,7 @@ export function createDisclosureDataSet(isOpen: ReactiveBoolean, isDisabled?: Re
     dataClosed: toDataAttrInverted(isOpen),
   };
 
-  if (isDisabled !== undefined) {
+  if (!isUndef(isDisabled)) {
     dataset.dataDisabled = toDataAttr(isDisabled);
   }
 
@@ -73,15 +74,15 @@ export function createDisclosureDataSet(isOpen: ReactiveBoolean, isDisabled?: Re
 export function createSelectionDataSet(options: SelectionDataSetOptions = {}): SelectionDataSet {
   const dataset: SelectionDataSet = {};
 
-  if (options.isSelected !== undefined) {
+  if (!isUndef(options.isSelected)) {
     dataset.dataSelected = toDataAttr(options.isSelected);
   }
 
-  if (options.isHighlighted !== undefined) {
+  if (!isUndef(options.isHighlighted)) {
     dataset.dataHighlighted = toDataAttr(options.isHighlighted);
   }
 
-  if (options.isDisabled !== undefined) {
+  if (!isUndef(options.isDisabled)) {
     dataset.dataDisabled = toDataAttr(options.isDisabled);
   }
 

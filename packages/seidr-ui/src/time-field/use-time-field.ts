@@ -1,4 +1,4 @@
-import { isTruthy } from "@fimbul-works/hvat";
+import { isStr, isTruthy, isUndef } from "@fimbul-works/hvat";
 import {
   type CleanupFunction,
   createRef,
@@ -63,7 +63,7 @@ export function useTimeField(options: UseTimeFieldOptions = {}): UseTimeFieldRes
     value: userValue,
     defaultValue,
     onChange: (next) => {
-      if (next !== undefined) {
+      if (!isUndef(next)) {
         onChange?.(next);
       }
     },
@@ -208,7 +208,7 @@ export function useTimeField(options: UseTimeFieldOptions = {}): UseTimeFieldRes
 
     if (segment === "hour") {
       const h = time.hour;
-      if (h === undefined) return undefined;
+      if (isUndef(h)) return undefined;
       if (unwrapValue(hourCycle) === 12) {
         if (h > 12) return h - 12;
         if (h === 0) return 12;
@@ -222,11 +222,11 @@ export function useTimeField(options: UseTimeFieldOptions = {}): UseTimeFieldRes
   const getSegmentText = (segment: SegmentType): string => {
     if (segment === "dayPeriod") {
       const val = getSegmentValue("dayPeriod");
-      return typeof val === "string" ? val : translations.am;
+      return isStr(val) ? val : translations.am;
     }
 
     const val = getSegmentValue(segment);
-    if (val === undefined) {
+    if (isUndef(val)) {
       return "--";
     }
 
@@ -370,7 +370,7 @@ export function useTimeField(options: UseTimeFieldOptions = {}): UseTimeFieldRes
     }
 
     const currentVal = controlled.get()?.[segment];
-    if (currentVal === undefined) {
+    if (isUndef(currentVal)) {
       focusPrevious(segment);
       return;
     }

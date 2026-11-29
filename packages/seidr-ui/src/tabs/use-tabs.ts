@@ -99,7 +99,7 @@ export function useTabs(options: UseTabsOptions = {}): UseTabsResult {
     key: string,
     customId?: ReactiveValue<string>,
   ): CleanupFunction => {
-    if (customId === undefined) {
+    if (isUndef(customId)) {
       return () => {};
     }
     getId(key);
@@ -148,7 +148,7 @@ export function useTabs(options: UseTabsOptions = {}): UseTabsResult {
         focusedKey(key);
       }
     } else if (!currentValue && !isItemDisabled()) {
-      if (options.value === undefined) {
+      if (isUndef(options.value)) {
         suppressOnChange = true;
         try {
           valueControl.reset(key);

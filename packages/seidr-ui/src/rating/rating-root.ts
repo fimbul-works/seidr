@@ -2,6 +2,7 @@ import {
   $,
   composeRefs,
   createRef,
+  isElementNode,
   isRef,
   onUnmounted,
   type Ref,
@@ -46,7 +47,7 @@ export function RatingRoot<T extends keyof SeidrElementTagNameMap = "div">(
   const internalRef: Ref<SeidrElementTagNameMap[T]> = createRef();
 
   const unbind = internalRef.bind((el) => {
-    instance.rootRef(typeof HTMLElement !== "undefined" && el instanceof HTMLElement ? el : null);
+    instance.rootRef(isElementNode(el) ? el : null);
   });
 
   onUnmounted(() => {

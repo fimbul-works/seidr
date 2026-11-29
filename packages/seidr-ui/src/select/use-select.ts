@@ -1,4 +1,4 @@
-import { isArr, isFn, isNullish, isNum, isObj, isStr, isTruthy } from "@fimbul-works/hvat";
+import { isArr, isFn, isNull, isNullish, isNum, isObj, isStr, isTruthy, isUndef } from "@fimbul-works/hvat";
 import {
   type CleanupFunction,
   createRef,
@@ -287,11 +287,12 @@ export function useSelect<Option = unknown, OptGroup = unknown>(
   ): SelectValueInput<Option> => (isObservable<SelectValueInput<Option>>(val) ? val() : val);
 
   const defaultSelectedKeys = extractKeys(
-    options.defaultValue !== undefined ? options.defaultValue : readValueInput(options.value),
+    !isUndef(options.defaultValue) ? options.defaultValue : readValueInput(options.value),
   );
 
-  const externalKeys: ReactiveValue<string[]> | undefined =
-    options.value === undefined ? undefined : mapReactive(options.value, extractKeys);
+  const externalKeys: ReactiveValue<string[]> | undefined = isUndef(options.value)
+    ? undefined
+    : mapReactive(options.value, extractKeys);
 
   const controlledKeys = createControlledValue<string[]>({
     value: externalKeys,
@@ -329,7 +330,7 @@ export function useSelect<Option = unknown, OptGroup = unknown>(
     disabled: formControl.isDisabled,
     value: listboxValueSync,
     onChange: (valOrVals: string | string[] | null) => {
-      const nextKeys = valOrVals === null ? [] : isArr(valOrVals) ? valOrVals : [valOrVals];
+      const nextKeys = isNullish(valOrVals) ? [] : isArr(valOrVals) ? valOrVals : [valOrVals];
 
       if (!arraysEqual(controlledKeys.get(), nextKeys)) {
         controlledKeys.setValue(nextKeys);
@@ -464,7 +465,7 @@ export function useSelect<Option = unknown, OptGroup = unknown>(
   let typeaheadTimeout: ReturnType<typeof setTimeout> | null = null;
 
   const clearTypeaheadTimeout = () => {
-    if (typeaheadTimeout !== null) {
+    if (!isNull(typeaheadTimeout)) {
       clearTimeout(typeaheadTimeout);
       typeaheadTimeout = null;
     }

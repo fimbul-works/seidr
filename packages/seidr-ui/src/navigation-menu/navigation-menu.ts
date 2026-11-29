@@ -75,7 +75,7 @@ export const NavigationMenu = createComponent(
         return `href:${item.href}`;
       }
       let key = itemKeyMap.get(item);
-      if (key === undefined) {
+      if (isUndef(key)) {
         key = `nav-item-${++itemKeyCounter}`;
         itemKeyMap.set(item, key);
       }
@@ -84,7 +84,7 @@ export const NavigationMenu = createComponent(
 
     const renderedItems: SeidrChild[] = [];
 
-    if (items !== undefined) {
+    if (!isUndef(items)) {
       const itemsObservable = toArrayObservable(items);
       renderedItems.push(
         List<NavigationMenuItemDescriptor, string>(itemsObservable, getItemKey, (itemVal, key) => {
@@ -128,13 +128,13 @@ export const NavigationMenu = createComponent(
           const reactiveSubItems = hasSubItems
             ? combineReactive([itemVal, isObservable(initialDesc.items) ? initialDesc.items : undefined], () => {
                 const d = itemVal();
-                return d.items !== undefined ? unwrapValue(d.items) : [];
+                return !isUndef(d.items) ? unwrapValue(d.items) : [];
               })
             : undefined;
           const reactiveChildren = itemVal.as((d) => d.children);
 
           const contentEl = menuInst.Content(initialDesc.contentProps, [
-            reactiveSubItems !== undefined ? menuInst.List(reactiveSubItems) : null,
+            !isUndef(reactiveSubItems) ? menuInst.List(reactiveSubItems) : null,
             reactiveChildren,
           ]);
           const renderedContent =

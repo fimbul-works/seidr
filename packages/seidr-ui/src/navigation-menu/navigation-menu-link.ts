@@ -17,6 +17,7 @@ import { composeEventHandlers } from "../utils/events.js";
 import { combineReactive, mapReactive, orReactive, toARIABool, toDataAttr } from "../utils/reactive.js";
 import type { NavigationMenuLinkProps } from "./types.js";
 import { resolveNavigationMenuChildren } from "./util.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 const normalizeAriaBool = (val: boolean | "true" | "false" | null | undefined): boolean =>
   val === true || val === "true";
@@ -47,11 +48,12 @@ export function NavigationMenuLink<T extends keyof SeidrElementTagNameMap = "a">
   } = props;
 
   const autoId = useId("NavLink");
-  const value = userValue !== undefined ? unwrapValue(userValue) : autoId;
+  const value = !isUndef(userValue) ? unwrapValue(userValue) : autoId;
 
-  const disabledFlag: ReactiveValue<boolean> = disabled !== undefined ? mapReactive(disabled, Boolean) : false;
-  const ariaDisabledFlag: ReactiveValue<boolean> =
-    ariaDisabled !== undefined ? mapReactive(ariaDisabled, normalizeAriaBool) : false;
+  const disabledFlag: ReactiveValue<boolean> = !isUndef(disabled) ? mapReactive(disabled, Boolean) : false;
+  const ariaDisabledFlag: ReactiveValue<boolean> = !isUndef(ariaDisabled)
+    ? mapReactive(ariaDisabled, normalizeAriaBool)
+    : false;
   const effectiveDisabled = orReactive(disabledFlag, ariaDisabledFlag);
 
   const internalRef = createRef<HTMLElement>();

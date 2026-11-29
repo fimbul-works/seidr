@@ -1,4 +1,4 @@
-import { isArr } from "@fimbul-works/hvat";
+import { isArr, isFn, isObj, isUndef } from "@fimbul-works/hvat";
 import { createComponent, isValue, List, mergeValues, type SeidrChild, Show, unwrapValue } from "@fimbul-works/seidr";
 import { combineReactive } from "../utils/reactive.js";
 import { createBreadcrumbs } from "./create-breadcrumbs.js";
@@ -14,7 +14,7 @@ let objectKeySeq = 0;
 
 function getObjectKey(obj: object): string {
   let key = objectKeys.get(obj);
-  if (key === undefined) {
+  if (isUndef(key)) {
     key = ++objectKeySeq;
     objectKeys.set(obj, key);
   }
@@ -23,11 +23,11 @@ function getObjectKey(obj: object): string {
 
 function getBreadcrumbKey(item: BreadcrumbItemDescriptor): string {
   const rawHref = unwrapValue(item.href);
-  if (rawHref !== undefined) {
+  if (!isUndef(rawHref)) {
     return `href:${rawHref instanceof URL ? rawHref.href : rawHref}`;
   }
   const { label } = item;
-  if (label !== null && (typeof label === "object" || typeof label === "function")) {
+  if (isObj(label) || isFn(label)) {
     return `label:${getObjectKey(label)}`;
   }
   return `label:${String(label)}`;
@@ -65,7 +65,7 @@ export const Breadcrumbs = createComponent((props: BreadcrumbsProps = {}) => {
 
       const currentVal = combineReactive([itemVal, isLast, initialItem.current], () => {
         const item = itemVal();
-        if (item.current !== undefined) {
+        if (!isUndef(item.current)) {
           return Boolean(unwrapValue(item.current));
         }
         return isLast();

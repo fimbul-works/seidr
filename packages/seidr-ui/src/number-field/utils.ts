@@ -1,3 +1,5 @@
+import { isNullish, isNum, isUndef } from "@fimbul-works/hvat";
+
 /**
  * Returns the precision (number of digits after the decimal point) of a number.
  */
@@ -33,7 +35,7 @@ export function handleDecimalOperation(operator: "+" | "-", value1: number, valu
  * Snaps a numeric value to the nearest step within the [min, max] range.
  */
 export function snapValueToStep(value: number, min?: number, max?: number, step = 1): number {
-  const base = min !== undefined && Number.isFinite(min) ? min : 0;
+  const base = !isUndef(min) && Number.isFinite(min) ? min : 0;
   let remainder = (value - base) % step;
   remainder = handleDecimalOperation("+", remainder, 0); // fix floating point
 
@@ -45,9 +47,9 @@ export function snapValueToStep(value: number, min?: number, max?: number, step 
       : value - remainder;
   snapped = handleDecimalOperation("+", snapped, 0);
 
-  if (min !== undefined && Number.isFinite(min) && snapped < min) {
+  if (!isUndef(min) && Number.isFinite(min) && snapped < min) {
     snapped = min;
-  } else if (max !== undefined && Number.isFinite(max) && snapped > max) {
+  } else if (!isUndef(max) && Number.isFinite(max) && snapped > max) {
     snapped = max;
   }
 
@@ -59,8 +61,8 @@ export function snapValueToStep(value: number, min?: number, max?: number, step 
  * Cleans formatting characters like commas and currency symbols.
  */
 export function parseNumberString(str: string | number | undefined): number {
-  if (typeof str === "number") return str;
-  if (str == null || str.trim() === "") return Number.NaN;
+  if (isNum(str)) return str;
+  if (isNullish(str) || str.trim() === "") return Number.NaN;
 
   // Replace Unicode minus with standard minus
   let clean = str.replace(/\u2212/g, "-");

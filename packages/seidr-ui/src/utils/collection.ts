@@ -1,4 +1,4 @@
-import { isArr, isObj } from "@fimbul-works/hvat";
+import { isArr, isFn, isObj } from "@fimbul-works/hvat";
 import {
   $,
   createValue,
@@ -223,7 +223,7 @@ export function createCollectionListHelper<
       ]);
     };
 
-    if (typeof itemsProp !== "function") {
+    if (!isFn(itemsProp)) {
       return itemsProp.map((node) =>
         isCollectionSection(node) ? renderStaticSection(node as TSection) : renderStaticItem(node as TItem),
       );

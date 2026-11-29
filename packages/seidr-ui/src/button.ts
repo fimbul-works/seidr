@@ -13,6 +13,7 @@ import {
 import { DATA_COMPONENT_BUTTON } from "./constants.js";
 import { composeEventHandlers } from "./utils/events.js";
 import { mapReactive, toARIABool, toDataAttr } from "./utils/reactive.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 const BUTTON_INPUT_TYPES = new Set(["button", "color", "file", "image", "reset", "submit"]);
 
@@ -110,8 +111,8 @@ export function Button<T extends keyof SeidrElementTagNameMap = "button">(
         ? {
             type,
             disabled,
-            ...(role !== undefined ? { role } : {}),
-            ...(tabIndex !== undefined ? { tabIndex } : {}),
+            ...(!isUndef(role) ? { role } : {}),
+            ...(!isUndef(tabIndex) ? { tabIndex } : {}),
             dataDisabled: toDataAttr(disabled),
             onkeydown: userOnKeyDown,
             onkeyup: userOnKeyUp,

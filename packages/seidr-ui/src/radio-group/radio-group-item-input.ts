@@ -133,7 +133,7 @@ export function RadioGroupItemInput(props: RadioGroupItemInputProps = {}): HTMLI
       const root = item.group.rootRef();
       const groupName = currentInput.name;
       const selector = groupName
-        ? `input[type="radio"][name="${typeof CSS !== "undefined" && CSS.escape ? CSS.escape(groupName) : groupName}"]:not([disabled])`
+        ? `input[type="radio"][name="${!isUndef(CSS) && CSS.escape ? CSS.escape(groupName) : groupName}"]:not([disabled])`
         : 'input[type="radio"]:not([disabled])';
       const searchRoot = root ?? getOwnerDocument(currentInput);
       const inputs = Array.from(searchRoot?.querySelectorAll<HTMLInputElement>(selector) ?? []);

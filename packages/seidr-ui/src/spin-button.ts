@@ -161,12 +161,12 @@ export function SpinButton<T extends keyof SeidrElementTagNameMap = "div">(
   const isBlocked = () => Boolean(unwrapValue(disabled) || unwrapValue(readOnly));
 
   const state = createControlledValue<number | undefined>({
-    value: controlledValue,
+    value: controlledValue as ReactiveValue<number | undefined>,
     defaultValue,
     ...(onChange
       ? {
           onChange: (next: number | undefined) => {
-            if (next !== undefined) onChange(next);
+            if (!isUndef(next)) onChange(next);
           },
         }
       : {}),
@@ -313,16 +313,16 @@ export function SpinButton<T extends keyof SeidrElementTagNameMap = "div">(
     {
       dataComponent: DATA_COMPONENT_SPIN_BUTTON,
       ...rest,
-      ...(aria.ariaLabel !== undefined ? { ariaLabel: aria.ariaLabel } : {}),
-      ...(aria.ariaLabelledBy !== undefined ? { ariaLabelledBy: aria.ariaLabelledBy } : {}),
-      ...(aria.ariaDescribedBy !== undefined ? { ariaDescribedBy: aria.ariaDescribedBy } : {}),
-      ...(aria.ariaErrorMessage !== undefined ? { ariaErrorMessage: aria.ariaErrorMessage } : {}),
+      ...(!isUndef(aria.ariaLabel) ? { ariaLabel: aria.ariaLabel } : {}),
+      ...(!isUndef(aria.ariaLabelledBy) ? { ariaLabelledBy: aria.ariaLabelledBy } : {}),
+      ...(!isUndef(aria.ariaDescribedBy) ? { ariaDescribedBy: aria.ariaDescribedBy } : {}),
+      ...(!isUndef(aria.ariaErrorMessage) ? { ariaErrorMessage: aria.ariaErrorMessage } : {}),
       role: "spinbutton",
       tabIndex: effectiveTabIndex,
       ariaValueNow,
       ariaValueText: effectiveTextValue,
-      ...(ariaValueMin !== undefined ? { ariaValueMin } : {}),
-      ...(ariaValueMax !== undefined ? { ariaValueMax } : {}),
+      ...(!isUndef(ariaValueMin) ? { ariaValueMin } : {}),
+      ...(!isUndef(ariaValueMax) ? { ariaValueMax } : {}),
       ariaRequired: toARIABool(required),
       ariaDisabled: toARIABool(disabled),
       ariaReadOnly: toARIABool(readOnly),

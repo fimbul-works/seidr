@@ -70,11 +70,11 @@ export function Link<T extends keyof SeidrElementTagNameMap = "a">(
   const processedProps = handleLinkProps(as, {
     dataComponent: DATA_COMPONENT_LINK,
     ...restProps,
-    ...(dataCurrent !== undefined ? { dataCurrent } : {}),
-    ...(href !== undefined ? { href } : {}),
-    ...(disabled !== undefined ? { disabled } : {}),
-    ...(className !== undefined ? { className } : {}),
-    ...(resolvedARIACurrent !== undefined ? { ariaCurrent: resolvedARIACurrent } : {}),
+    ...(!isUndef(dataCurrent) ? { dataCurrent } : {}),
+    ...(!isUndef(href) ? { href } : {}),
+    ...(!isUndef(disabled) ? { disabled } : {}),
+    ...(!isUndef(className) ? { className } : {}),
+    ...(!isUndef(resolvedARIACurrent) ? { ariaCurrent: resolvedARIACurrent } : {}),
   } as LinkElementProps<T>);
 
   return $(as, processedProps, children);

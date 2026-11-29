@@ -1,4 +1,4 @@
-import { isUndef } from "@fimbul-works/hvat";
+import { isFn, isUndef } from "@fimbul-works/hvat";
 import {
   $,
   composeRefs,
@@ -193,7 +193,7 @@ export function ToastRoot<T extends keyof SeidrElementTagNameMap = "li">(
           swipeDelta = delta;
           rootEl.setAttribute("data-swipe", "start");
           const target = e.target as HTMLElement | null;
-          if (target && typeof target.setPointerCapture === "function") {
+          if (isFn(target?.setPointerCapture)) {
             target.setPointerCapture(e.pointerId);
           }
         }
@@ -208,7 +208,7 @@ export function ToastRoot<T extends keyof SeidrElementTagNameMap = "li">(
     const delta = swipeDelta;
     const target = e.target as HTMLElement | null;
 
-    if (target && typeof target.hasPointerCapture === "function" && target.hasPointerCapture(e.pointerId)) {
+    if (isFn(target?.hasPointerCapture) && target.hasPointerCapture(e.pointerId)) {
       target.releasePointerCapture(e.pointerId);
     }
 

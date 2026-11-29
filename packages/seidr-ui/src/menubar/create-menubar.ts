@@ -31,6 +31,7 @@ import type {
   UseMenubarOptions,
 } from "./types.js";
 import { useMenubar } from "./use-menubar.js";
+import { isNullish, isUndef } from "@fimbul-works/hvat";
 
 /**
  * Checks whether the current target, active element, or highlighted item inside
@@ -88,7 +89,7 @@ export function createMenubar(options: UseMenubarOptions = {}): MenubarInstance 
           menubar.closeMenu();
         }
         menubar.reconcileActiveTrigger();
-      } else if (menubar.activeTrigger() === null) {
+      } else if (isNullish(menubar.activeTrigger())) {
         menubar.reconcileActiveTrigger();
       }
     };
@@ -185,26 +186,25 @@ export function createMenubar(options: UseMenubarOptions = {}): MenubarInstance 
           isTriggerDisabled = Boolean(d);
           syncDisabledState(isDisabledFn());
         });
-      } else if (triggerDisabledProp !== undefined) {
+      } else if (!isUndef(triggerDisabledProp)) {
         isTriggerDisabled = Boolean(triggerDisabledProp);
         if (isTriggerDisabled) {
           syncDisabledState(true);
         }
       }
 
-      if (getComponentScope() && (unbindTriggerDisabled || triggerDisabledProp !== undefined)) {
+      if (getComponentScope() && (unbindTriggerDisabled || !isUndef(triggerDisabledProp))) {
         onUnmounted(() => {
           unbindTriggerDisabled?.();
           isTriggerDisabled = false;
         });
       }
 
-      const effectiveDisabled: ReactiveValue<boolean> | undefined =
-        menuDisabledOption === undefined
-          ? triggerDisabledProp
-          : triggerDisabledProp === undefined
-            ? menuDisabledOption
-            : orReactive(menuDisabledOption, triggerDisabledProp);
+      const effectiveDisabled: ReactiveValue<boolean> | undefined = isUndef(menuDisabledOption)
+        ? triggerDisabledProp
+        : isUndef(triggerDisabledProp)
+          ? menuDisabledOption
+          : orReactive(menuDisabledOption, triggerDisabledProp);
 
       return MenubarTrigger<T>(
         {

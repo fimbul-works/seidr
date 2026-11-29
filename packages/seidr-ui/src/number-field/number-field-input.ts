@@ -13,6 +13,7 @@ import { combineARIADescribedBy, combineARIALabelledBy, extractARIAProps } from 
 import { composeEventHandlers } from "../utils/events.js";
 import { mapReactive, toARIABool } from "../utils/reactive.js";
 import type { NumberFieldInputProps } from "./types.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * NumberFieldInput is the interactive text input with WAI-ARIA spinbutton attributes.
@@ -46,7 +47,7 @@ export function NumberFieldInput<T extends keyof SeidrElementTagNameMap = "input
   const [aria, rest] = extractARIAProps(rawRest);
 
   const effectiveId = customId ?? nf.formControl.fieldId;
-  if (customId !== undefined) {
+  if (!isUndef(customId)) {
     onUnmounted(nf.formControl.registerField(customId));
   }
 
@@ -99,8 +100,8 @@ export function NumberFieldInput<T extends keyof SeidrElementTagNameMap = "input
     ref: effectiveRef,
     value: nf.value,
     ariaValueNow,
-    ...(ariaValueMin !== undefined ? { ariaValueMin } : {}),
-    ...(ariaValueMax !== undefined ? { ariaValueMax } : {}),
+    ...(!isUndef(ariaValueMin) ? { ariaValueMin } : {}),
+    ...(!isUndef(ariaValueMax) ? { ariaValueMax } : {}),
     ariaValueText,
     ariaRequired: toARIABool(nf.formControl.isRequired),
     ariaDisabled: toARIABool(nf.formControl.isDisabled),
@@ -108,8 +109,8 @@ export function NumberFieldInput<T extends keyof SeidrElementTagNameMap = "input
     ariaInvalid: toARIABool(nf.formControl.isInvalid),
     ariaLabelledBy: effectiveARIALabelledBy,
     ariaDescribedBy: effectiveARIADescribedBy,
-    ...(aria.ariaLabel !== undefined ? { ariaLabel: aria.ariaLabel } : {}),
-    ...(aria.ariaErrorMessage !== undefined ? { ariaErrorMessage: aria.ariaErrorMessage } : {}),
+    ...(!isUndef(aria.ariaLabel) ? { ariaLabel: aria.ariaLabel } : {}),
+    ...(!isUndef(aria.ariaErrorMessage) ? { ariaErrorMessage: aria.ariaErrorMessage } : {}),
     disabled: nf.formControl.isDisabled,
     readOnly: nf.formControl.isReadOnly,
     required: nf.formControl.isRequired,

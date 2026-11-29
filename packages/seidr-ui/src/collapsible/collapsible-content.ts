@@ -1,5 +1,5 @@
 import { easeInOutCubic, tween } from "@fimbul-works/flaedi";
-import { isObj } from "@fimbul-works/hvat";
+import { isObj, isUndef } from "@fimbul-works/hvat";
 import {
   $,
   composeRefs,
@@ -88,7 +88,7 @@ export function CollapsibleContent<T extends keyof SeidrElementTagNameMap = "div
   const durationMs = animOptions.duration ?? 250;
   const easingFn = animOptions.easing ?? easeInOutCubic;
 
-  if (customId !== undefined) {
+  if (!isUndef(customId)) {
     if (isObservable<string>(customId)) {
       customId.bind((val) => (val ? col.registerContentId(val) : undefined));
     } else {

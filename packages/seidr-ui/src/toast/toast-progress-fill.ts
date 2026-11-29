@@ -13,6 +13,7 @@ import {
 } from "@fimbul-works/seidr";
 import { DATA_PART_PROGRESS_FILL } from "../constants.js";
 import type { ToastProgressFillProps } from "./types.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 const CSS_VAR_PROGRESS_FILL_WIDTH = "--seidr-toast-progress-fill-width";
 
@@ -36,14 +37,14 @@ export function ToastProgressFill<T extends keyof SeidrElementTagNameMap = "div"
     let intervalId: ReturnType<typeof setInterval> | undefined;
 
     const clearTick = () => {
-      if (intervalId !== undefined) {
+      if (!isUndef(intervalId)) {
         clearInterval(intervalId);
         intervalId = undefined;
       }
     };
 
     const pauseTick = () => {
-      if (intervalId !== undefined) {
+      if (!isUndef(intervalId)) {
         totalElapsedTime += Math.max(0, Date.now() - toast.closeTimerStartTime());
         clearTick();
       }

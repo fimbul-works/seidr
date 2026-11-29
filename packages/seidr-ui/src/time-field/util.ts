@@ -1,3 +1,4 @@
+import { isArr, isUndef } from "@fimbul-works/hvat";
 import type { SeidrChild } from "@fimbul-works/seidr";
 import type { Time, TimeFieldGranularity, TimeFieldHourCycle, TimeFieldIntlTranslations } from "./types.js";
 
@@ -5,13 +6,16 @@ import type { Time, TimeFieldGranularity, TimeFieldHourCycle, TimeFieldIntlTrans
  * Merges positional `children` and `props.children` without dropping falsy values like `0` or `""`.
  */
 export function resolveChildren(children?: SeidrChild, propsChildren?: SeidrChild): SeidrChild | undefined {
-  if (children === undefined) return propsChildren;
-  if (propsChildren === undefined) return children;
+  if (isUndef(children)) return propsChildren;
+  if (isUndef(propsChildren)) return children;
+
   const list: SeidrChild[] = [];
-  if (Array.isArray(children)) list.push(...children);
+  if (isArr(children)) list.push(...children);
   else list.push(children);
-  if (Array.isArray(propsChildren)) list.push(...propsChildren);
+
+  if (isArr(propsChildren)) list.push(...propsChildren);
   else list.push(propsChildren);
+
   return list;
 }
 
@@ -43,8 +47,8 @@ export function timeToNumber(t?: Time): number {
 export function isTimeInRange(time: Time | undefined, min?: Time, max?: Time): boolean {
   if (!time) return true;
   const val = timeToNumber(time);
-  if (min !== undefined && val < timeToNumber(min)) return false;
-  if (max !== undefined && val > timeToNumber(max)) return false;
+  if (!isUndef(min) && val < timeToNumber(min)) return false;
+  if (!isUndef(max) && val > timeToNumber(max)) return false;
   return true;
 }
 
@@ -55,7 +59,7 @@ export function formatTime(
   forceLeadingZeros: boolean,
   translations: TimeFieldIntlTranslations,
 ): string {
-  if (!time || (time.hour === undefined && time.minute === undefined && time.second === undefined)) {
+  if (!time || (isUndef(time.hour) && isUndef(time.minute) && isUndef(time.second))) {
     return "";
   }
 
@@ -96,8 +100,8 @@ export function parseTime(timeStr: string): Time | undefined {
 
   const [hStr, mStr, sStr] = timePart.split(":");
   let hour = Number.parseInt(hStr, 10);
-  const minute = mStr !== undefined ? Number.parseInt(mStr, 10) : undefined;
-  const second = sStr !== undefined ? Number.parseInt(sStr, 10) : undefined;
+  const minute = !isUndef(mStr) ? Number.parseInt(mStr, 10) : undefined;
+  const second = !isUndef(sStr) ? Number.parseInt(sStr, 10) : undefined;
 
   if (Number.isNaN(hour)) return undefined;
 

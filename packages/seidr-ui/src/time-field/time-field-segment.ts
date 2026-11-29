@@ -17,6 +17,7 @@ import { composeEventHandlers } from "../utils/events.js";
 import { combineReactive, deriveId, mapReactive, orReactive, toARIABool, toDataAttr } from "../utils/reactive.js";
 import type { TimeFieldSegmentProps } from "./types.js";
 import { PAGE_STEP, resolveChildren } from "./util.js";
+import { isNum, isUndef } from "@fimbul-works/hvat";
 
 /**
  * Interactive segment token (hours, minutes, seconds, AM/PM) adhering to the WAI-ARIA SpinButton pattern.
@@ -132,17 +133,14 @@ export function TimeFieldSegment<T extends keyof SeidrElementTagNameMap = "div">
 
   const ariaValueNow = combineReactive([instance.value, instance.hourCycle], () => {
     const v = instance.getSegmentValue(segment);
-    return typeof v === "number" ? v : undefined;
+    return isNum(v) ? v : undefined;
   });
 
   const segmentText = combineReactive([instance.value, instance.hourCycle, instance.forceLeadingZeros], () =>
     instance.getSegmentText(segment),
   );
 
-  const isPlaceholder = mapReactive(
-    instance.value,
-    (v) => v?.[segment === "dayPeriod" ? "hour" : segment] === undefined,
-  );
+  const isPlaceholder = mapReactive(instance.value, (v) => isUndef(v?.[segment === "dayPeriod" ? "hour" : segment]));
 
   const isNonEditable = orReactive(instance.isDisabled, instance.isReadOnly);
 
@@ -192,7 +190,7 @@ export function TimeFieldSegment<T extends keyof SeidrElementTagNameMap = "div">
       ariaLabel: ariaProps.ariaLabel ?? instance.translations[segment],
       ariaLabelledBy,
       ariaDescribedBy,
-      ...(ariaProps.ariaErrorMessage !== undefined ? { ariaErrorMessage: ariaProps.ariaErrorMessage } : {}),
+      ...(!isUndef(ariaProps.ariaErrorMessage) ? { ariaErrorMessage: ariaProps.ariaErrorMessage } : {}),
       dataType: segment,
       dataPlaceholder: toDataAttr(isPlaceholder),
       contentEditable: mapReactive(isNonEditable, (nonEditable) => (nonEditable ? undefined : "true")),
@@ -208,6 +206,6 @@ export function TimeFieldSegment<T extends keyof SeidrElementTagNameMap = "div">
       onbeforeinput: handleBeforeInput,
       ...rest,
     } as SeidrElementProps<T>,
-    resolvedChildren === undefined ? segmentText : resolvedChildren,
+    isUndef(resolvedChildren) ? segmentText : resolvedChildren,
   );
 }

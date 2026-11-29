@@ -171,7 +171,7 @@ export function TooltipTrigger<T extends keyof SeidrElementTagNameMap = "button"
 
   const isButton = as === "button";
   const resolvedAriaDisabled = !isButton
-    ? (userAriaDisabled ?? (localDisabled !== undefined ? toARIABool(localDisabled) : undefined))
+    ? (userAriaDisabled ?? (!isUndef(localDisabled) ? toARIABool(localDisabled) : undefined))
     : userAriaDisabled;
 
   return $(
@@ -180,8 +180,8 @@ export function TooltipTrigger<T extends keyof SeidrElementTagNameMap = "button"
       ...rest,
       ref: mergedRef,
       type: isButton ? (type ?? "button") : type,
-      ...(isButton && localDisabled !== undefined ? { disabled: localDisabled } : {}),
-      ...(resolvedAriaDisabled !== undefined ? { ariaDisabled: resolvedAriaDisabled } : {}),
+      ...(isButton && !isUndef(localDisabled) ? { disabled: localDisabled } : {}),
+      ...(!isUndef(resolvedAriaDisabled) ? { ariaDisabled: resolvedAriaDisabled } : {}),
       ...(!isUndef(ariaProps.ariaLabel) ? { ariaLabel: ariaProps.ariaLabel } : {}),
       ...(!isUndef(ariaProps.ariaLabelledBy) ? { ariaLabelledBy: ariaProps.ariaLabelledBy } : {}),
       ...(!isUndef(ariaProps.ariaErrorMessage) ? { ariaErrorMessage: ariaProps.ariaErrorMessage } : {}),
@@ -189,7 +189,7 @@ export function TooltipTrigger<T extends keyof SeidrElementTagNameMap = "button"
       dataComponent,
       dataPart: DATA_PART_TRIGGER,
       ...tooltip.dataset,
-      ...(localDisabled !== undefined ? { dataDisabled: toDataAttr(localDisabled) } : {}),
+      ...(!isUndef(localDisabled) ? { dataDisabled: toDataAttr(localDisabled) } : {}),
       onpointerenter: handlePointerEnter,
       onpointerleave: handlePointerLeave,
       onpointerdown: handlePointerDown,

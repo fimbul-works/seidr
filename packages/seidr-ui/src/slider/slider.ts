@@ -1,4 +1,4 @@
-import { isUndef } from "@fimbul-works/hvat";
+import { isBool, isUndef } from "@fimbul-works/hvat";
 import { createComponent, createValue, isObservable, List, unwrapValue } from "@fimbul-works/seidr";
 import { createSlider } from "./create-slider.js";
 import type { SliderProps, SliderRootProps } from "./types.js";
@@ -66,7 +66,7 @@ export const Slider = createComponent((props: SliderProps = {}) => {
 
   const getThumbCount = (): number => {
     const explicit = unwrapValue(thumbs);
-    if (explicit !== undefined) {
+    if (!isUndef(explicit)) {
       return Math.max(0, explicit);
     }
     return Math.max(1, slider.values().length);
@@ -102,7 +102,7 @@ export const Slider = createComponent((props: SliderProps = {}) => {
   return slider.Root({ as, ...rootProps } as Omit<SliderRootProps<"div">, "instance">, [
     !isUndef(label) ? slider.Label(labelProps, label) : null,
     !isUndef(valueLabel) && valueLabel !== false
-      ? slider.ValueLabel(valueLabelProps, typeof valueLabel === "boolean" ? undefined : valueLabel)
+      ? slider.ValueLabel(valueLabelProps, isBool(valueLabel) ? undefined : valueLabel)
       : null,
     trackElement,
     !isUndef(description) ? slider.Description(descriptionProps, description) : null,

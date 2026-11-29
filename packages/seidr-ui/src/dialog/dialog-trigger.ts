@@ -16,6 +16,7 @@ import { DATA_COMPONENT_DIALOG, DATA_PART_TRIGGER } from "../constants.js";
 import { composeEventHandlers } from "../utils/events.js";
 import { combineReactive, mapReactive, toARIABool, toARIABoolStrict, toDataAttr } from "../utils/reactive.js";
 import type { DialogTriggerProps } from "./types.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Trigger element that opens the Dialog when clicked.
@@ -55,7 +56,7 @@ export function DialogTrigger<T extends keyof SeidrElementTagNameMap = "button">
     });
   }
 
-  const isDisabled: ReactiveValue<boolean> = disabledProp === undefined ? false : mapReactive(disabledProp, Boolean);
+  const isDisabled: ReactiveValue<boolean> = isUndef(disabledProp) ? false : mapReactive(disabledProp, Boolean);
 
   const composedClick = composeEventHandlers<PointerEvent>(
     userOnClick,

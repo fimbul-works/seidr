@@ -108,7 +108,7 @@ export function useImage({
     let delayTimer: number | undefined;
 
     const clearDelayTimer = () => {
-      if (delayTimer !== undefined) {
+      if (!isUndef(delayTimer)) {
         window.clearTimeout(delayTimer);
         delayTimer = undefined;
       }

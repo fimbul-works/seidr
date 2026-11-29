@@ -16,6 +16,7 @@ import { createSelectionDataSet } from "../utils/dataset.js";
 import { composeEventHandlers } from "../utils/events.js";
 import { orReactive, toARIABool, toARIABoolStrict, toDataAttr } from "../utils/reactive.js";
 import type { ToggleGroupItemProps } from "./types.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Toggle button item within a ToggleGroup (role="button" or native <button>).
@@ -45,7 +46,7 @@ export function ToggleGroupItem<T extends keyof SeidrElementTagNameMap = "button
     throw new SeidrError("ToggleGroupItem requires an instance coordinator");
   }
 
-  if (value === undefined) {
+  if (isUndef(value)) {
     throw new SeidrError("ToggleGroupItem requires a unique 'value' prop");
   }
 
@@ -108,12 +109,12 @@ export function ToggleGroupItem<T extends keyof SeidrElementTagNameMap = "button
         ? {
             type: userType ?? "button",
             disabled: effectiveDisabled,
-            ...(userRole !== undefined ? { role: userRole } : {}),
+            ...(!isUndef(userRole) ? { role: userRole } : {}),
           }
         : {
             role: userRole ?? "button",
             ariaDisabled: toARIABool(effectiveDisabled),
-            ...(userType !== undefined ? { type: userType } : {}),
+            ...(!isUndef(userType) ? { type: userType } : {}),
           }),
       onclick: handleClick,
       onkeydown: handleKeyDown,

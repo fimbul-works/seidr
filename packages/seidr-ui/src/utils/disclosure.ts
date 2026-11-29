@@ -2,6 +2,7 @@ import { createValue, isObservable, type ObservableValue, type ReactiveValue, un
 import { createControlledValue } from "./controlled.js";
 import { createDisclosureDataSet, type DisclosureDataSet } from "./dataset.js";
 import type { ReactiveBoolean } from "./reactive.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Configuration options for {@link createDisclosureState}.
@@ -48,7 +49,7 @@ export interface DisclosureStateResult {
 export function createDisclosureState(options: DisclosureStateOptions = {}): DisclosureStateResult {
   const { open: openProp, defaultOpen = false, onOpenChange, disabled } = options;
 
-  const isBlocked = disabled !== undefined ? () => Boolean(unwrapValue(disabled)) : undefined;
+  const isBlocked = !isUndef(disabled) ? () => Boolean(unwrapValue(disabled)) : undefined;
 
   const controlled = createControlledValue<boolean>({
     value: openProp,

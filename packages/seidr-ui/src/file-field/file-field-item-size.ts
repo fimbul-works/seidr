@@ -10,6 +10,7 @@ import { DATA_COMPONENT_FILE_FIELD, DATA_PART_ITEM_SIZE } from "../constants.js"
 import { combineReactive } from "../utils/reactive.js";
 import type { FileFieldItemSizeProps } from "./types.js";
 import { formatBytes, resolveChildren } from "./util.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * File size display element formatted with localized units.
@@ -50,6 +51,6 @@ export function FileFieldItemSize<T extends keyof SeidrElementTagNameMap = "span
       dataPart: DATA_PART_ITEM_SIZE,
       ...rest,
     } as SeidrElementProps<T>,
-    resolvedChildren === undefined ? formattedSize : resolvedChildren,
+    isUndef(resolvedChildren) ? formattedSize : resolvedChildren,
   );
 }

@@ -19,6 +19,7 @@ import { composeEventHandlers } from "../utils/events.js";
 import { mapReactive, toARIABool } from "../utils/reactive.js";
 import { resolveMenuChildren } from "./menu-panel.js";
 import type { MenuItemProps } from "./types.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Standard selectable item within a Menu dropdown (`role="menuitem"`).
@@ -49,8 +50,7 @@ export function MenuItem<T extends keyof SeidrElementTagNameMap = "div">(
 
   const value = userValue ?? useId("MenuItem");
   const effectiveCloseOnSelect = closeOnSelect ?? menu.closeOnSelect;
-  const isDisabled: ReactiveValue<boolean> =
-    itemDisabledProp === undefined ? false : mapReactive(itemDisabledProp, Boolean);
+  const isDisabled: ReactiveValue<boolean> = isUndef(itemDisabledProp) ? false : mapReactive(itemDisabledProp, Boolean);
   const isHighlighted = menu.highlightedValue.as((h) => h === value);
 
   const internalRef = createRef<HTMLElement>();
@@ -70,7 +70,7 @@ export function MenuItem<T extends keyof SeidrElementTagNameMap = "div">(
     isDisabled: () => Boolean(unwrapValue(isDisabled)),
     getTextValue: () => {
       const tv = unwrapValue(textValue);
-      return tv !== undefined ? tv : (internalRef()?.textContent ?? "");
+      return tv ?? internalRef()?.textContent ?? "";
     },
     select,
   });

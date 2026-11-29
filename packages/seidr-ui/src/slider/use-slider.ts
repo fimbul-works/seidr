@@ -1,4 +1,4 @@
-import { isFn } from "@fimbul-works/hvat";
+import { isArr, isFn, isUndef } from "@fimbul-works/hvat";
 import {
   createRef,
   createValue,
@@ -73,12 +73,12 @@ export function useSlider(options: UseSliderOptions = {}): UseSliderResult {
   };
 
   const normalizeValues = (v: number[] | number | undefined): number[] => {
-    if (v === undefined) return [getMin()];
-    return Array.isArray(v) ? v : [v];
+    if (isUndef(v)) return [getMin()];
+    return isArr(v) ? v : [v];
   };
 
   const initialDefault = normalizeValues(options.defaultValue);
-  const isSingleNumberMode = options.value !== undefined && !Array.isArray(unwrapValue(options.value));
+  const isSingleNumberMode = !isUndef(options.value) && !isArr(unwrapValue(options.value));
   const isBlocked = (): boolean => formControl.isDisabled() || formControl.isReadOnly();
 
   const controlled = createControlledValue<number[] | number>({
@@ -89,7 +89,7 @@ export function useSlider(options: UseSliderOptions = {}): UseSliderResult {
   });
 
   let values: ObservableValue<number[]>;
-  if (options.value === undefined) {
+  if (isUndef(options.value)) {
     values = controlled.value as ObservableValue<number[]>;
   } else if (isObservable<number[] | number>(controlled.value)) {
     values = isSingleNumberMode
@@ -114,7 +114,7 @@ export function useSlider(options: UseSliderOptions = {}): UseSliderResult {
 
   const focusedThumb: Value<number | undefined> = createValue<number | undefined>(undefined, { hydrate: false });
   const draggingThumb: Value<number | undefined> = createValue<number | undefined>(undefined, { hydrate: false });
-  const isDragging: DerivedValue<boolean> = draggingThumb.as((idx) => idx !== undefined);
+  const isDragging: DerivedValue<boolean> = draggingThumb.as((idx) => !isUndef(idx));
   const isThumbDragging = (index: number): DerivedValue<boolean> => draggingThumb.as((idx) => idx === index);
 
   const trackElement: Value<HTMLElement | null> = createValue<HTMLElement | null>(null, { hydrate: false });
@@ -156,7 +156,7 @@ export function useSlider(options: UseSliderOptions = {}): UseSliderResult {
     if (index <= 0) return min;
     const vals = getValues();
     const prev = vals[index - 1];
-    return prev !== undefined ? prev + getMinStepsBetweenThumbs() * getStep() : min;
+    return !isUndef(prev) ? prev + getMinStepsBetweenThumbs() * getStep() : min;
   };
 
   const getThumbMaxValue = (index: number): number => {
@@ -164,7 +164,7 @@ export function useSlider(options: UseSliderOptions = {}): UseSliderResult {
     const vals = getValues();
     if (index < 0 || index >= vals.length - 1) return max;
     const next = vals[index + 1];
-    return next !== undefined ? next - getMinStepsBetweenThumbs() * getStep() : max;
+    return !isUndef(next) ? next - getMinStepsBetweenThumbs() * getStep() : max;
   };
 
   const setThumbValue = (index: number, rawVal: number): boolean => {
@@ -248,13 +248,14 @@ export function useSlider(options: UseSliderOptions = {}): UseSliderResult {
       const calculatedVal = getValueFromPointer({ x: e.clientX, y: e.clientY });
       const current = getValues();
 
-      const activeIndex =
-        initialThumbIndex !== undefined ? initialThumbIndex : getClosestValueIndex(current, calculatedVal);
+      const activeIndex = !isUndef(initialThumbIndex)
+        ? initialThumbIndex
+        : getClosestValueIndex(current, calculatedVal);
 
       focusedThumb(activeIndex);
       draggingThumb(activeIndex);
 
-      if (initialThumbIndex === undefined) {
+      if (isUndef(initialThumbIndex)) {
         setThumbValue(activeIndex, calculatedVal);
       }
 

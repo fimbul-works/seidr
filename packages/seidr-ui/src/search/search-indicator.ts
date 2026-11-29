@@ -9,6 +9,7 @@ import {
 import { DATA_COMPONENT_SEARCH, DATA_PART_INDICATOR } from "../constants.js";
 import { toDataAttr } from "../utils/reactive.js";
 import type { SearchIndicatorProps } from "./types.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Visual indicator element displayed inside the Search component.
@@ -30,14 +31,13 @@ export function SearchIndicator<T extends keyof SeidrElementTagNameMap = "span">
     throw new SeidrError("SearchIndicator requires an instance coordinator");
   }
 
-  const indicatorChild =
-    loadingComponent !== undefined
-      ? Show(
-          search.isLoadingSuggestions,
-          () => loadingComponent,
-          () => children ?? null,
-        )
-      : children;
+  const indicatorChild = !isUndef(loadingComponent)
+    ? Show(
+        search.isLoadingSuggestions,
+        () => loadingComponent,
+        () => children ?? null,
+      )
+    : children;
 
   return $(
     as,

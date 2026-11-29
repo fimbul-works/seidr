@@ -24,6 +24,7 @@ import type {
   UseMenubarOptions,
   UseMenubarResult,
 } from "./types.js";
+import { isNullish, isUndef } from "@fimbul-works/hvat";
 
 /**
  * Headless coordinator hook for a Menubar system.
@@ -31,7 +32,7 @@ import type {
 export function useMenubar(options: UseMenubarOptions = {}): UseMenubarResult {
   const id: ReactiveValue<string> = options.id ?? useId("Menubar");
   const dataComponent = options.dataComponent ?? DATA_COMPONENT_MENUBAR;
-  const loop: ReactiveValue<boolean> = options.loop !== undefined ? mapReactive(options.loop, Boolean) : true;
+  const loop: ReactiveValue<boolean> = !isUndef(options.loop) ? mapReactive(options.loop, Boolean) : true;
   const orientation: MenubarOrientation = options.orientation ?? "horizontal";
   const focusOnAlt = options.focusOnAlt ?? false;
 
@@ -47,7 +48,7 @@ export function useMenubar(options: UseMenubarOptions = {}): UseMenubarResult {
 
   const activeTriggerState = createValue<string | null>(valueControl.get(), { hydrate: false });
   const activeTrigger: ObservableValue<string | null> = activeTriggerState;
-  const isOpen: DerivedValue<boolean> = value.as((v) => v !== null);
+  const isOpen: DerivedValue<boolean> = value.as((v) => !isNullish(v));
 
   const rootRef = createRef<HTMLElement>();
   const registrations = new Map<string, MenubarMenuRegistration>();
@@ -71,7 +72,7 @@ export function useMenubar(options: UseMenubarOptions = {}): UseMenubarResult {
   };
 
   const setActiveTrigger = (menuValue: string | null) => {
-    if (menuValue !== null) {
+    if (!isNullish(menuValue)) {
       const reg = registrations.get(menuValue);
       if (reg?.isDisabled()) return;
     }
@@ -80,7 +81,7 @@ export function useMenubar(options: UseMenubarOptions = {}): UseMenubarResult {
 
   const reconcileActiveTrigger = () => {
     const current = activeTriggerState();
-    const currentReg = current !== null ? registrations.get(current) : undefined;
+    const currentReg = !isNullish(current) ? registrations.get(current) : undefined;
     if (!currentReg || currentReg.isDisabled()) {
       const enabled = getEnabledRegistrations();
       activeTriggerState(enabled.length > 0 ? enabled[0].value : null);
@@ -91,10 +92,10 @@ export function useMenubar(options: UseMenubarOptions = {}): UseMenubarResult {
   value.watch((nextVal) => {
     const prevVal = lastObservedValue;
     lastObservedValue = nextVal;
-    if (prevVal !== null && prevVal !== nextVal) {
+    if (!isNullish(prevVal) && prevVal !== nextVal) {
       registrations.get(prevVal)?.close();
     }
-    if (nextVal !== null) {
+    if (!isNullish(nextVal)) {
       const reg = registrations.get(nextVal);
       if (!reg?.isDisabled()) {
         activeTriggerState(nextVal);
@@ -104,7 +105,7 @@ export function useMenubar(options: UseMenubarOptions = {}): UseMenubarResult {
 
   const registerMenu = (reg: MenubarMenuRegistration): CleanupFunction => {
     registrations.set(reg.value, reg);
-    if (activeTriggerState() === null && !reg.isDisabled()) {
+    if (isNullish(activeTriggerState()) && !reg.isDisabled()) {
       activeTriggerState(reg.value);
     }
 
@@ -129,7 +130,7 @@ export function useMenubar(options: UseMenubarOptions = {}): UseMenubarResult {
     valueControl.setValue(menuValue);
 
     const currentValue = valueControl.get();
-    if (prevValue !== null && prevValue !== menuValue && currentValue !== prevValue) {
+    if (!isNullish(prevValue) && prevValue !== menuValue && currentValue !== prevValue) {
       lastObservedValue = currentValue;
       registrations.get(prevValue)?.close();
     }
@@ -141,10 +142,10 @@ export function useMenubar(options: UseMenubarOptions = {}): UseMenubarResult {
 
   const closeMenu = () => {
     const currentVal = valueControl.get();
-    if (currentVal !== null) {
+    if (!isNullish(currentVal)) {
       valueControl.setValue(null);
       const nextVal = valueControl.get();
-      if (nextVal === null) {
+      if (isNullish(nextVal)) {
         lastObservedValue = null;
         registrations.get(currentVal)?.close();
       }
@@ -252,7 +253,7 @@ export function useMenubar(options: UseMenubarOptions = {}): UseMenubarResult {
           e.stopPropagation();
           const currentKey = valueControl.get();
           closeMenu();
-          if (currentKey !== null) {
+          if (!isNullish(currentKey)) {
             registrations.get(currentKey)?.focusTrigger();
           }
         }
@@ -293,7 +294,7 @@ export function useMenubar(options: UseMenubarOptions = {}): UseMenubarResult {
           closeMenu();
         } else {
           const current = activeTriggerState();
-          const currentReg = current !== null ? registrations.get(current) : undefined;
+          const currentReg = !isNullish(current) ? registrations.get(current) : undefined;
           if (currentReg && !currentReg.isDisabled()) {
             currentReg.focusTrigger();
           } else {

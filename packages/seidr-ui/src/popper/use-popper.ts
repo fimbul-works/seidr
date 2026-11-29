@@ -1,4 +1,4 @@
-import { isFn } from "@fimbul-works/hvat";
+import { isFn, isStr, isUndef } from "@fimbul-works/hvat";
 import {
   createRef,
   createValue,
@@ -133,9 +133,9 @@ export function usePopper(options: UsePopperOptions = {}): UsePopperResult {
     ];
 
     if (flipOption !== false) {
-      const fallbackPlacements = typeof flipOption === "string" ? flipOption.split(" ") : undefined;
+      const fallbackPlacements = isStr(flipOption) ? flipOption.split(" ") : undefined;
 
-      if (fallbackPlacements !== undefined && !fallbackPlacements.every(isValidPlacement)) {
+      if (!isUndef(fallbackPlacements) && !fallbackPlacements.every(isValidPlacement)) {
         throw new Error("`flip` expects a space-delimited list of placements");
       }
 
@@ -266,7 +266,7 @@ export function usePopper(options: UsePopperOptions = {}): UsePopperResult {
         void updatePosition();
       },
       {
-        elementResize: typeof ResizeObserver === "function",
+        elementResize: isFn(ResizeObserver),
       },
     );
   };

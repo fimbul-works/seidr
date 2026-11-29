@@ -1,4 +1,4 @@
-import { isFn } from "@fimbul-works/hvat";
+import { isFn, isUndef } from "@fimbul-works/hvat";
 import {
   createValue,
   type DerivedValue,
@@ -37,7 +37,7 @@ const DEFAULT_STORAGE_KEY = "seidr-color-mode";
  * Updates the `class` or `data-theme` attribute on `document.documentElement`.
  */
 export function useColorMode(options: UseColorModeOptions = {}): UseColorModeResult {
-  const storageKey = options.storageKey !== undefined ? options.storageKey : DEFAULT_STORAGE_KEY;
+  const storageKey = !isUndef(options.storageKey) ? options.storageKey : DEFAULT_STORAGE_KEY;
 
   const getStoredMode = (): ColorMode | null => {
     if (isServer() || !storageKey) {
