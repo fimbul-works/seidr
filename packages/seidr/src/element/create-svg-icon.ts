@@ -1,3 +1,4 @@
+import { isNullish } from "@fimbul-works/hvat";
 import { getComponentScope } from "../component/component-scope.js";
 import { getDocument } from "../dom/get-document.js";
 import { $template } from "../elements/template.js";
@@ -30,7 +31,7 @@ export function parseSvgAttributes(attrString: string): Record<string, string> {
   const attrs: Record<string, string> = {};
   const attrRegex = /([a-zA-Z0-9_:-]+)(?:=(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
   let m: RegExpExecArray | null;
-  while ((m = attrRegex.exec(attrString)) !== null) {
+  while (!isNullish((m = attrRegex.exec(attrString)))) {
     const name = m[1];
     const val = m[2] ?? m[3] ?? m[4] ?? "";
     attrs[name] = val;

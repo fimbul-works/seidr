@@ -1,4 +1,4 @@
-import { isFn, isNullish, isStr } from "@fimbul-works/hvat";
+import { isFn, isNullish, isStr, isUndef } from "@fimbul-works/hvat";
 import { getAppState } from "../app-state/get-app-state.js";
 import { SEIDR_BASE_URL } from "../constants.js";
 import type { ReactiveValue, SeidrElementProps, SeidrElementTagNameMap } from "../element/types.js";
@@ -91,7 +91,7 @@ export const handleLinkProps = <
 
   // Determine role
   let role = originalRole;
-  if (role === undefined) {
+  if (isUndef(role)) {
     if (!isNativeLink) {
       role = "link";
     } else if (disabledObs) {
@@ -103,7 +103,7 @@ export const handleLinkProps = <
 
   // Determine tabIndex
   let tabIndex = originalTabIndex;
-  if (tabIndex === undefined && !isNativeLink && !isButton) {
+  if (isUndef(tabIndex) && !isNativeLink && !isButton) {
     if (disabledObs) {
       tabIndex = disabledObs.as((disabled) => (disabled ? undefined : 0));
     } else {
@@ -112,23 +112,21 @@ export const handleLinkProps = <
   }
 
   // Disabled attributes (preserve if already provided)
-  const ariaDisabled =
-    originalARIADisabled !== undefined
-      ? originalARIADisabled
-      : disabledObs
-        ? disabledObs.as((disabled) => (disabled ? "true" : undefined))
-        : isDisabledStatic
-          ? "true"
-          : undefined;
+  const ariaDisabled = !isUndef(originalARIADisabled)
+    ? originalARIADisabled
+    : disabledObs
+      ? disabledObs.as((disabled) => (disabled ? "true" : undefined))
+      : isDisabledStatic
+        ? "true"
+        : undefined;
 
-  const dataDisabled =
-    originalDataDisabled !== undefined
-      ? originalDataDisabled
-      : disabledObs
-        ? disabledObs.as((disabled) => (disabled ? "" : undefined))
-        : isDisabledStatic
-          ? ""
-          : undefined;
+  const dataDisabled = !isUndef(originalDataDisabled)
+    ? originalDataDisabled
+    : disabledObs
+      ? disabledObs.as((disabled) => (disabled ? "" : undefined))
+      : isDisabledStatic
+        ? ""
+        : undefined;
 
   // Only native link elements receive a DOM href attribute, and disabled removes it
   let href: unknown;
@@ -258,12 +256,12 @@ export const handleLinkProps = <
 
   const result = {
     ...restProps,
-    ...(href !== undefined ? { href } : {}),
-    ...(role !== undefined ? { role } : {}),
-    ...(tabIndex !== undefined ? { tabIndex } : {}),
-    ...(ariaDisabled !== undefined ? { ariaDisabled } : {}),
-    ...(dataDisabled !== undefined ? { dataDisabled } : {}),
-    ...(onkeydown !== undefined ? { onkeydown } : {}),
+    ...(!isUndef(href) ? { href } : {}),
+    ...(!isUndef(role) ? { role } : {}),
+    ...(!isUndef(tabIndex) ? { tabIndex } : {}),
+    ...(!isUndef(ariaDisabled) ? { ariaDisabled } : {}),
+    ...(!isUndef(dataDisabled) ? { dataDisabled } : {}),
+    ...(!isUndef(onkeydown) ? { onkeydown } : {}),
     onclick,
   } as SeidrElementProps<K>;
 

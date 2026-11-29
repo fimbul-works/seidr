@@ -1,4 +1,4 @@
-import { isFn, isObj, isStr } from "@fimbul-works/hvat";
+import { isFn, isNullish, isObj, isStr, isUndef } from "@fimbul-works/hvat";
 import { BOOL_ATTRIBUTES, TYPE_ELEMENT } from "../../constants.js";
 import { isCommentNode } from "../../dom/type-guards.js";
 import type { ReactiveStyleDeclaration, SeidrElementTagNameMap } from "../../element/types.js";
@@ -179,7 +179,7 @@ export class SSRElement<
   set textContent(value: string | null) {
     const children = this.childNodes as unknown as SSRNodeList;
     children.nodes.length = 0;
-    if (value !== null && value !== undefined) {
+    if (!isNullish(value)) {
       this.appendChild(new SSRTextNode(String(value), this._ownerDocument!));
     }
   }
@@ -215,7 +215,7 @@ export class SSRElement<
       return s || null;
     }
     const val = this._attributes[attr];
-    return val === undefined ? null : val;
+    return isUndef(val) ? null : val;
   }
 
   hasAttribute(name: string): boolean {
@@ -261,7 +261,7 @@ export class SSRElement<
       .filter(
         ([name]) =>
           !BOOL_ATTRIBUTES.has(name.toLowerCase()) ||
-          (this._attributes[name] !== false && this._attributes[name] !== undefined),
+          (this._attributes[name] !== false && !isUndef(this._attributes[name])),
       )
       .map(([name, value]) => {
         if (BOOL_ATTRIBUTES.has(name.toLowerCase())) return name.toLowerCase();
@@ -271,7 +271,7 @@ export class SSRElement<
       .join(" ");
 
     if (styleStr) {
-      if (currentStyle === undefined) delete this._attributes.style;
+      if (isUndef(currentStyle)) delete this._attributes.style;
       else this._attributes.style = currentStyle;
     }
 
@@ -304,9 +304,9 @@ export class SSRElement<
         if (prop === "toString") return () => self._serializeStyle();
         if (prop === "cssText") return self._serializeStyle();
         if (prop === "setProperty") {
-          return (k: string, v: string) => {
+          return (k: string, v: unknown) => {
             const kebab = camelToKebab(k);
-            if (v === null || v === undefined || v === "" || (v as any) === false) {
+            if (isNullish(v) || v === "" || v === false) {
               delete storage[k];
               delete storage[kebab];
             } else {
@@ -346,7 +346,7 @@ export class SSRElement<
         }
 
         const kebab = camelToKebab(prop);
-        if (value === null || value === undefined || value === "" || value === false) {
+        if (isNullish(value) || value === "" || value === false) {
           delete storage[kebab];
           delete storage[prop as string];
         } else {
@@ -391,7 +391,7 @@ export class SSRElement<
       contains: (cls: string) => this.className.split(/\s+/).includes(cls),
       toggle: (cls: string, force?: boolean) => {
         const exists = this.classList.contains(cls);
-        const next = force !== undefined ? force : !exists;
+        const next = !isUndef(force) ? force : !exists;
         if (next) this.classList.add(cls);
         else this.classList.remove(cls);
         return next;

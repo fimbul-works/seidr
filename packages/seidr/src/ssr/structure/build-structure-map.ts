@@ -1,3 +1,4 @@
+import { isUndef } from "@fimbul-works/hvat";
 import { isComponent, isMarkerComment } from "../../component/type-guards.js";
 import type { SeidrComponent } from "../../component/types.js";
 import { getMarkerText } from "../../component/util/get-marker-comments.js";
@@ -93,7 +94,7 @@ export function buildStructureMap(component: SeidrComponent): StructureMapTuple[
             if (!seenChildComponents.has(childComp)) {
               seenChildComponents.add(childComp);
               const idx = indexMap.get(childComp);
-              if (idx !== undefined) {
+              if (!isUndef(idx)) {
                 tuple.push(idx);
               }
             }
@@ -105,7 +106,7 @@ export function buildStructureMap(component: SeidrComponent): StructureMapTuple[
           }
 
           const idx = indexMap.get(domChild as ChildNode);
-          if (idx !== undefined) {
+          if (!isUndef(idx)) {
             tuple.push(idx);
           }
         }

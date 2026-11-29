@@ -1,3 +1,4 @@
+import { isUndef } from "@fimbul-works/hvat";
 import { getAppState, setAppStateProvider } from "../app-state/get-app-state.js";
 import { getSSRAppState, runWithAppState } from "../app-state/get-app-state.ssr.js";
 import { clearComponentRegistry } from "../component/component-registry.js";
@@ -85,7 +86,7 @@ export async function renderToString(
 
     // Restore previous SSR state for tests
     if (process.env.VITEST) {
-      if (prevSSR === undefined) {
+      if (isUndef(prevSSR)) {
         delete process.env.SEIDR_TEST_SSR;
       } else {
         process.env.SEIDR_TEST_SSR = prevSSR;

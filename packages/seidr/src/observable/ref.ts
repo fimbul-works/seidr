@@ -1,3 +1,4 @@
+import { isNullish, isUndef } from "@fimbul-works/hvat";
 import { TYPE_PROP } from "../constants.js";
 import { SeidrError } from "../types.js";
 import { defineValueProp } from "../util/define-prop.js";
@@ -23,7 +24,7 @@ export function createRef<T = any, R = T extends undefined | null ? never : Ref<
     if (!arguments.length) {
       return value();
     }
-    if (newValue !== undefined) {
+    if (!isUndef(newValue)) {
       value(newValue);
       return newValue;
     } else {
@@ -53,7 +54,7 @@ export function composeRefs<T = any>(...refs: (Ref<T> | null | undefined)[]): Re
   const validRefs = refs.filter(isRef);
 
   // If there is an initial non-null value among the refs, initialize with it
-  const initialValue = validRefs.find((r) => r() !== null)?.() ?? null;
+  const initialValue = validRefs.find((r) => !isNullish(r()))?.() ?? null;
   const composite = createRef<T>(initialValue);
 
   // Propagate updates on the composite ref to all constituent refs

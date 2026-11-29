@@ -1,3 +1,4 @@
+import { isUndef } from "@fimbul-works/hvat";
 import { getComponentScope, setComponentScope } from "../component/component-scope.js";
 import type { SeidrComponentFactory, SeidrComponentFactoryOrFunction } from "../component/types.js";
 import { wrapComponent } from "../component/wrap-component.js";
@@ -32,7 +33,7 @@ export const Show = (
       setComponentScope(scope);
     }
 
-    const branchId = slot !== undefined ? `${slot}:${branch}` : branch;
+    const branchId = !isUndef(slot) ? `${slot}:${branch}` : branch;
     try {
       return untrack(() => factory(undefined, branchId));
     } finally {

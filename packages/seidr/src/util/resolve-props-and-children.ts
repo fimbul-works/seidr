@@ -1,4 +1,4 @@
-import { isNullish, isObj } from "@fimbul-works/hvat";
+import { isArr, isNullish, isObj, isUndef } from "@fimbul-works/hvat";
 import { isValidSeidrChild } from "../element/type-guards.js";
 import type { SeidrChild } from "../element/types.js";
 
@@ -46,11 +46,11 @@ export function resolvePropsAndChildren<P extends object = Record<string, any>>(
   if (isObj(props) && "children" in props) {
     const { children: propsChildren, ...restProps } = props as Record<string, any>;
     props = restProps as P;
-    if (resolvedChildren === undefined) {
+    if (isUndef(resolvedChildren)) {
       resolvedChildren = propsChildren;
-    } else if (propsChildren !== undefined) {
-      const arr = Array.isArray(resolvedChildren) ? [...resolvedChildren] : [resolvedChildren];
-      if (Array.isArray(propsChildren)) {
+    } else if (!isUndef(propsChildren)) {
+      const arr = isArr(resolvedChildren) ? [...resolvedChildren] : [resolvedChildren];
+      if (isArr<SeidrChild>(propsChildren)) {
         arr.push(...propsChildren);
       } else {
         arr.push(propsChildren);

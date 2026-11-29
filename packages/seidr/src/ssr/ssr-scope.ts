@@ -11,6 +11,7 @@ import { registerStateStrategy } from "./register-state-strategy.js";
 import { buildStructureMap } from "./structure/build-structure-map.js";
 import type { StructureMapTuple } from "./structure/types.js";
 import type { HydrationData } from "./types.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Gets the SSR scope for the current render context.
@@ -38,7 +39,7 @@ export function setSSRScope(scope: SSRScope | undefined): void {
 
   try {
     const state: AppState = getAppState();
-    if (scope === undefined) {
+    if (isUndef(scope)) {
       state.deleteData(DATA_KEY_SSR_SCOPE);
     } else {
       state.setData(DATA_KEY_SSR_SCOPE, scope);
