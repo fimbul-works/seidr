@@ -17,6 +17,7 @@ import { matchRoute } from "../match-route.js";
 import { getNearestRouter } from "../router-tree/get-nearest-router.js";
 import { registerRouter } from "../router-tree/register-router.js";
 import type { Route, RouteMatch } from "../types.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Router component options.
@@ -55,7 +56,7 @@ export const Router = (
       }
       let current = parentNode;
       const prefixes = [current.matchedPath];
-      while (current.parentId !== undefined) {
+      while (!isUndef(current.parentId)) {
         const state = getRouterState();
         const parent = state.tree.get(current.parentId);
         if (!parent) {

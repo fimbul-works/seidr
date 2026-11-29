@@ -3,6 +3,7 @@ import { getComponentScope } from "@fimbul-works/seidr";
 import { getRouterState } from "../get-router-state.js";
 import type { RouterTreeNode } from "../types.js";
 import { getRouterTree } from "./get-router-tree.js";
+import { isNullish } from "@fimbul-works/hvat";
 
 /**
  * Get the nearest router tree node for the current component scope.
@@ -34,7 +35,7 @@ export const getNearestRouter = (component?: SeidrComponent | null): RouterTreeN
 
   // Traverse up the component tree until we find a router or reach the root
   let parent: SeidrComponent | null = component.parent;
-  while (parent !== null && !ids.has(parent.id)) {
+  while (!isNullish(parent) && !ids.has(parent.id)) {
     parent = parent.parent;
   }
 

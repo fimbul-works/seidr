@@ -1,6 +1,7 @@
 import { getAppState } from "@fimbul-works/seidr";
 import { DATA_KEY_ROUTER } from "../constants.js";
 import { getRouterTree } from "./get-router-tree.js";
+import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Unregister a router tree node for the given component ID.
@@ -29,7 +30,7 @@ export const unregisterRouter = (id: number): void => {
   }
 
   // Remove parent-child relationship if there is a parent router
-  if (router.parentId !== undefined) {
+  if (!isUndef(router.parentId)) {
     const parent = tree.get(router.parentId);
     if (parent) {
       parent.childrenIds.delete(id);

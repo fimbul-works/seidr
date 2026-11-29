@@ -1,4 +1,4 @@
-import { isObj, isStr } from "@fimbul-works/hvat";
+import { isObj, isStr, isUndef } from "@fimbul-works/hvat";
 import { createUnplugin, type UnpluginInstance } from "unplugin";
 import { isSvgComponent, loadSvgFile } from "./svg.js";
 import { transformSource } from "./transform.js";
@@ -70,7 +70,7 @@ export const unplugin: UnpluginInstance<SeidrBuildPluginOptions | undefined, fal
 
       // Auto-detect target environment when not explicitly configured
       let envTarget = target;
-      if (options.target === undefined) {
+      if (isUndef(options.target)) {
         const isViteSSR = (this as any)?.environment?.config?.consumer === "server" || (this as any)?.ssr;
         if (isViteSSR) {
           envTarget = "ssr";
