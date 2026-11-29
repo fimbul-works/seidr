@@ -62,7 +62,6 @@ export const DATA_COMPONENT_TOAST = "Toast";
 export const DATA_COMPONENT_TOGGLE_BUTTON = "ToggleButton";
 export const DATA_COMPONENT_TOGGLE_GROUP = "ToggleGroup";
 export const DATA_COMPONENT_TOOLTIP = "Tooltip";
-export const DATA_COMPONENT_VISUALLY_HIDDEN = "VisuallyHidden";
 
 export const DATA_PART_ANCHOR = "Anchor";
 export const DATA_PART_ARROW = "Arrow";

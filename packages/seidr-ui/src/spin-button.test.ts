@@ -64,7 +64,7 @@ describeDualMode("SpinButton", ({ getDocument, isSSR }) => {
     expect(el.textContent).toBe("Custom Content");
   });
 
-  it("should have aria-disabled and tabIndex=-1 if disabled", () => {
+  it("should have aria-disabled and no tabindex if disabled", () => {
     const root = setup(() => {
       return SpinButton({
         defaultValue: 2,
@@ -75,7 +75,7 @@ describeDualMode("SpinButton", ({ getDocument, isSSR }) => {
     const el = root.querySelector("[role='spinbutton']") as HTMLElement;
     expect(el.getAttribute("aria-disabled")).toBe("true");
     expect(el.hasAttribute("data-disabled")).toBe(true);
-    expect(el.tabIndex).toBe(-1);
+    expect(el.hasAttribute("tabindex")).toBe(false);
   });
 
   it("should have aria-readonly if readOnly", () => {
@@ -317,10 +317,10 @@ describeDualMode("SpinButton", ({ getDocument, isSSR }) => {
     expect(el.tabIndex).toBe(2);
 
     disabled(true);
-    expect(el.tabIndex).toBe(-1);
+    expect(el.hasAttribute("tabindex")).toBe(false);
 
     tabIndex(5);
-    expect(el.tabIndex).toBe(-1);
+    expect(el.hasAttribute("tabindex")).toBe(false);
 
     disabled(false);
     expect(el.tabIndex).toBe(5);
@@ -370,5 +370,91 @@ describeDualMode("SpinButton", ({ getDocument, isSSR }) => {
     required(false);
     expect(el.hasAttribute("aria-required")).toBe(false);
     expect(el.hasAttribute("data-required")).toBe(false);
+  });
+
+  it("should start empty when no value or defaultValue is provided (aria-valuetext=Empty)", () => {
+    const root = setup(() => SpinButton({ minValue: 1, maxValue: 12 }));
+
+    const el = root.querySelector("[role='spinbutton']") as HTMLElement;
+    expect(el.hasAttribute("aria-valuenow")).toBe(false);
+    expect(el.getAttribute("aria-valuetext")).toBe("Empty");
+    expect(el.textContent).toBe("Empty");
+  });
+
+  it("should jump to the range edges from the empty state on first interaction", () => {
+    if (isSSR) return;
+
+    const onChange = vi.fn();
+    const up = setup(() => SpinButton({ minValue: 1, maxValue: 12, onChange }));
+    const upEl = up.querySelector("[role='spinbutton']") as HTMLElement;
+    upEl.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
+    expect(onChange).toHaveBeenLastCalledWith(1);
+    expect(String(upEl.getAttribute("aria-valuenow"))).toBe("1");
+    unmount();
+    target.remove();
+
+    const down = setup(() => SpinButton({ minValue: 1, maxValue: 12, onChange }));
+    const downEl = down.querySelector("[role='spinbutton']") as HTMLElement;
+    downEl.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    expect(onChange).toHaveBeenLastCalledWith(12);
+    expect(String(downEl.getAttribute("aria-valuenow"))).toBe("12");
+    unmount();
+    target.remove();
+
+    const home = setup(() => SpinButton({ minValue: 1, maxValue: 12, onChange }));
+    const homeEl = home.querySelector("[role='spinbutton']") as HTMLElement;
+    homeEl.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
+    expect(onChange).toHaveBeenLastCalledWith(12);
+    unmount();
+    target.remove();
+
+    const unbounded = setup(() => SpinButton({ onChange }));
+    const unboundedEl = unbounded.querySelector("[role='spinbutton']") as HTMLElement;
+    unboundedEl.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
+    expect(onChange).toHaveBeenLastCalledWith(0);
+  });
+
+  it("should omit the tabindex attribute when disabled", () => {
+    const disabled = createValue(false);
+    const root = setup(() => SpinButton({ defaultValue: 1, disabled }));
+    const el = root.querySelector("[role='spinbutton']") as HTMLElement;
+
+    expect(String(el.getAttribute("tabindex"))).toBe("0");
+    disabled(true);
+    expect(el.hasAttribute("tabindex")).toBe(false);
+    disabled(false);
+    expect(String(el.getAttribute("tabindex"))).toBe("0");
+  });
+
+  it("should support reactive step, largeStep, and loop", () => {
+    if (isSSR) return;
+
+    const step = createValue(1);
+    const largeStep = createValue(5);
+    const loop = createValue(false);
+
+    const root = setup(() => SpinButton({ defaultValue: 9, minValue: 0, maxValue: 10, step, largeStep, loop }));
+    const el = root.querySelector("[role='spinbutton']") as HTMLElement;
+    const press = (key: string) => el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+
+    press("ArrowUp");
+    expect(String(el.getAttribute("aria-valuenow"))).toBe("10");
+
+    // Clamped without loop
+    press("ArrowUp");
+    expect(String(el.getAttribute("aria-valuenow"))).toBe("10");
+
+    // Reactive loop wraps to min
+    loop(true);
+    press("ArrowUp");
+    expect(String(el.getAttribute("aria-valuenow"))).toBe("0");
+
+    // Reactive step / largeStep
+    step(3);
+    press("ArrowUp");
+    expect(String(el.getAttribute("aria-valuenow"))).toBe("3");
+    largeStep(4);
+    press("PageUp");
+    expect(String(el.getAttribute("aria-valuenow"))).toBe("7");
   });
 });

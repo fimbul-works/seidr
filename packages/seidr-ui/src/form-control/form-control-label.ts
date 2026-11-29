@@ -25,8 +25,9 @@ export interface FormControlLabelOptions<T extends keyof SeidrElementTagNameMap 
 
   /**
    * The id of the form control that this label is associated with.
+   * Pass `null` to omit the `for` attribute (e.g., when labeling a `role="group"` via `aria-labelledby`).
    */
-  htmlFor?: ReactiveValue<string>;
+  htmlFor?: ReactiveValue<string> | null;
 
   /**
    * Component identifier override for delegating components.
@@ -40,7 +41,7 @@ export interface FormControlLabelOptions<T extends keyof SeidrElementTagNameMap 
 }
 
 export type FormControlLabelProps<T extends keyof SeidrElementTagNameMap = "label"> = FormControlLabelOptions<T> &
-  SeidrElementProps<T>;
+  Omit<SeidrElementProps<T>, "htmlFor" | "instance" | "dataComponent" | "dataPart">;
 
 /**
  * The label that gives the user information on the form control.
@@ -66,7 +67,7 @@ export function FormControlLabel<T extends keyof SeidrElementTagNameMap = "label
   const id = customId ?? deriveId(form.id, "label");
   onUnmounted(form.registerLabel(id));
 
-  const effectiveHtmlFor = as === "label" ? (htmlFor ?? form.fieldId) : undefined;
+  const effectiveHtmlFor = as === "label" && htmlFor !== null ? (htmlFor ?? form.fieldId) : undefined;
 
   return $(
     as,

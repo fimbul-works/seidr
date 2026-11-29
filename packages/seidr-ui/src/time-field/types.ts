@@ -136,11 +136,11 @@ export interface TimeFieldLabelOptions<T extends keyof SeidrElementTagNameMap = 
   as?: T;
   instance?: UseTimeFieldResult;
   dataComponent?: string;
-  htmlFor?: ReactiveValue<string>;
+  htmlFor?: ReactiveValue<string> | null;
   children?: SeidrChild;
 }
 export type TimeFieldLabelProps<T extends keyof SeidrElementTagNameMap = "label"> = TimeFieldLabelOptions<T> &
-  SeidrElementProps<T>;
+  Omit<SeidrElementProps<T>, "htmlFor" | "instance" | "dataComponent" | "children">;
 
 export interface TimeFieldInputOptions<T extends keyof SeidrElementTagNameMap = "div"> {
   as?: T;

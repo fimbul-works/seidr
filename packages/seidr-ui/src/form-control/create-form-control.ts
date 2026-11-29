@@ -49,7 +49,10 @@ export function createFormControl(options: UseFormControlOptions = {}): FormCont
   return {
     ...instance,
     Root: (props = {}, children) => FormControlRoot({ instance, ...props }, children),
-    Label: (props = {}, children) => FormControlLabel({ instance, ...props }, children),
+    Label: <T extends keyof SeidrElementTagNameMap = "label">(
+      props: FormControlLabelProps<T> = {} as FormControlLabelProps<T>,
+      children?: SeidrChild,
+    ) => FormControlLabel<T>({ instance, ...props } as FormControlLabelProps<T>, children),
     Description: (props = {}, children) => FormControlDescription({ instance, ...props }, children),
     ErrorMessage: (props = {}, children) => FormControlErrorMessage({ instance, ...props }, children),
   };

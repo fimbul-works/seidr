@@ -11,16 +11,16 @@ import { type UseToggleStateResult, useToggleState } from "../hooks/use-toggle-s
 import { composeEventHandlers } from "../utils/events.js";
 import { toARIABoolStrict, toDataAttr } from "../utils/reactive.js";
 
-export interface ToggleButtonRootState {
+export interface ToggleButtonState {
   /** The reactive pressed state Value (derived read-only). */
   pressed: ObservableValue<boolean>;
   /** Direct access to the underlying toggle state instance. */
   state: UseToggleStateResult;
 }
 
-export type ToggleButtonRenderContent = (state: ToggleButtonRootState) => SeidrChild;
+export type ToggleButtonRenderContent = (state: ToggleButtonState) => SeidrChild;
 
-export interface ToggleButtonRootOptions<T extends keyof SeidrElementTagNameMap = "button"> extends ButtonOptions<T> {
+export interface ToggleButtonOptions<T extends keyof SeidrElementTagNameMap = "button"> extends ButtonOptions<T> {
   /** The controlled pressed state of the toggle button. */
   pressed?: ReactiveValue<boolean>;
 
@@ -37,7 +37,7 @@ export interface ToggleButtonRootOptions<T extends keyof SeidrElementTagNameMap 
   renderContent?: ToggleButtonRenderContent;
 }
 
-export type ToggleButtonRootProps<T extends keyof SeidrElementTagNameMap = "button"> = ToggleButtonRootOptions<T> &
+export type ToggleButtonProps<T extends keyof SeidrElementTagNameMap = "button"> = ToggleButtonOptions<T> &
   Omit<ButtonProps<T>, "ariaPressed" | "dataPressed" | "onChange">;
 
 /**
@@ -48,14 +48,14 @@ export function ToggleButton<T extends keyof SeidrElementTagNameMap = "button">(
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T];
 export function ToggleButton<T extends keyof SeidrElementTagNameMap = "button">(
-  props?: ToggleButtonRootProps<T> | null,
+  props?: ToggleButtonProps<T> | null,
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T];
 export function ToggleButton<T extends keyof SeidrElementTagNameMap = "button">(
-  propsOrChildren?: ToggleButtonRootProps<T> | SeidrChild | null,
+  propsOrChildren?: ToggleButtonProps<T> | SeidrChild | null,
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
-  const [props, content] = resolvePropsAndChildren<ToggleButtonRootProps<T>>(propsOrChildren, children);
+  const [props, content] = resolvePropsAndChildren<ToggleButtonProps<T>>(propsOrChildren, children);
   const { pressed, defaultPressed, onChange, disabled, renderContent, onclick: userOnClick, ...rest } = props;
 
   const state = useToggleState({

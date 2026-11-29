@@ -3,6 +3,7 @@ import {
   type DerivedValue,
   getComponentScope,
   inClient,
+  mergeValues,
   onUnmounted,
   useId,
   type Value,
@@ -100,8 +101,8 @@ export function useSearch<Option = unknown, OptGroup = unknown>(
       noResetInputOnBlur: options.noResetInputOnBlur ?? true,
       // By default Search allows opening when collection is empty to display NoResult
       allowsEmptyCollection: options.allowsEmptyCollection ?? true,
-      // External filtering: client-side filter accepts all items provided in options
-      defaultFilter: () => true,
+      // External filtering when onInputChange is provided; local built-in filtering otherwise
+      defaultFilter: options.onInputChange ? () => true : undefined,
       onInputChange: handleDebouncedInputChange,
     },
     {
@@ -110,7 +111,10 @@ export function useSearch<Option = unknown, OptGroup = unknown>(
     },
   );
 
-  const noResult: DerivedValue<boolean> = combobox.allOptions.as((opts) => opts.length === 0);
+  const noResult: DerivedValue<boolean> = mergeValues(
+    () => !isLoadingSuggestions() && combobox.displayedOptions().length === 0,
+    { parents: [isLoadingSuggestions, combobox.displayedOptions] },
+  );
 
   return {
     ...combobox,

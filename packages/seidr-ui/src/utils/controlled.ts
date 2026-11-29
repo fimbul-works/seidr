@@ -1,10 +1,10 @@
 import { isFn } from "@fimbul-works/hvat";
 import {
   createValue,
-  isObservable,
   isValue,
   type ObservableValue,
   type ReactiveValue,
+  unwrapValue,
   type Value,
 } from "@fimbul-works/seidr";
 
@@ -69,7 +69,7 @@ export function createControlledValue<T>(options: ControlledValueOptions<T>): Co
     exposedValue = externalValue as T;
   }
 
-  const get = (): T => (isObservable<T>(exposedValue) ? exposedValue() : exposedValue);
+  const get = (): T => unwrapValue(exposedValue) as T;
 
   const commit = (next: T): void => {
     const prev = get();

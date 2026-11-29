@@ -15,6 +15,7 @@ export function TimeFieldLabel<T extends keyof SeidrElementTagNameMap = "label">
     as = "label" as T,
     instance,
     dataComponent = DATA_COMPONENT_TIME_FIELD,
+    htmlFor = null,
     children: propsChildren,
     ...rest
   } = props;
@@ -28,6 +29,7 @@ export function TimeFieldLabel<T extends keyof SeidrElementTagNameMap = "label">
       as,
       instance: instance.formControl,
       dataComponent,
+      htmlFor,
       ...rest,
     } as FormControlLabelProps<T>,
     resolveChildren(children, propsChildren),

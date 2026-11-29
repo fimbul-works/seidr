@@ -3,6 +3,7 @@ import { $div, $h2, $h3, $p, $section, $span } from "@fimbul-works/seidr/html";
 import { createSearch, Search, type SearchItemData } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
 import "./search.css";
+import { isStr } from "@fimbul-works/hvat";
 
 const ALL_PACKAGES: SearchItemData[] = [
   { value: "seidr-core", label: "@fimbul-works/seidr", description: "Fine-grained reactive UI library" },
@@ -42,10 +43,25 @@ export const SearchShowcase = createComponent(() => {
   };
 
   // Tier 2 Fine-Grained Coordinator
+  const customSearchResults = createValue(ALL_PACKAGES);
   const customSearch = createSearch({
     id: "fine-grained-search",
     options: ALL_PACKAGES,
     value: customSelected,
+    onInputChange: (query: string) => {
+      const q = query.trim().toLowerCase();
+      if (!q) {
+        customSearchResults(ALL_PACKAGES);
+      } else {
+        customSearchResults(
+          ALL_PACKAGES.filter(
+            (pkg) =>
+              (typeof pkg.label === "string" && pkg.label.toLowerCase().includes(q)) ||
+              (pkg.description && String(pkg.description).toLowerCase().includes(q)),
+          ),
+        );
+      }
+    },
     onChange: (val: string | null) => customSelected(val ?? ""),
   });
 
@@ -97,7 +113,7 @@ export const SearchShowcase = createComponent(() => {
               customSearch.Trigger({}, [customSearch.Icon({}, "🔍")]),
             ]),
             customSearch.Content({}, [
-              customSearch.Listbox({}, [customSearch.List(customSearch.displayedOptions, { indicator: "✓" })]),
+              customSearch.Listbox({}, [customSearch.List(customSearchResults, { indicator: "✓" })]),
               customSearch.NoResult({}, "Nothing matched."),
             ]),
           ]),

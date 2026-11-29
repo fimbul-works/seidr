@@ -320,6 +320,77 @@ describeDualMode("Search", ({ getDocument, isSSR }) => {
     expect(noResultEl.parentElement).toBe(contentEl);
   });
 
+  it("suppresses NoResult while isLoadingSuggestions is true and displays it after loading completes empty", async () => {
+    if (isSSR) return;
+
+    let resolveFetch!: () => void;
+    const options = createValue<Array<{ value: string; label: string }>>([]);
+
+    const root = setup(() =>
+      Search({
+        id: "loading-no-result-search",
+        label: "Async Search",
+        noResult: "Nothing found",
+        options,
+        debounceOptionsMillisecond: 0,
+        onInputChange: () =>
+          new Promise<void>((resolve) => {
+            resolveFetch = resolve;
+          }),
+      }),
+    );
+
+    const inputEl = root.querySelector("input") as HTMLInputElement;
+    inputEl.value = "xyz";
+    inputEl.dispatchEvent(new Event("input", { bubbles: true }));
+
+    expect(root.querySelector("[data-part='Indicator']")?.hasAttribute("data-loading")).toBe(true);
+    expect(root.querySelector("[data-part='NoResult']")).toBeNull();
+
+    resolveFetch();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(root.querySelector("[data-part='Indicator']")?.hasAttribute("data-loading")).toBe(false);
+    const noResultEl = root.querySelector("[data-part='NoResult']") as HTMLElement;
+    expect(noResultEl).not.toBeNull();
+    expect(noResultEl.textContent).toBe("Nothing found");
+  });
+
+  it("filters displayedOptions locally when onInputChange is omitted and shows NoResult when query has no matches", () => {
+    if (isSSR) return;
+
+    const root = setup(() =>
+      Search({
+        id: "local-filter-search",
+        label: "Local Filter Search",
+        noResult: "No local matches",
+        options: [
+          { value: "alpha", label: "Alpha" },
+          { value: "beta", label: "Beta" },
+          { value: "gamma", label: "Gamma" },
+        ],
+      }),
+    );
+
+    const inputEl = root.querySelector("input") as HTMLInputElement;
+    inputEl.value = "bet";
+    inputEl.dispatchEvent(new Event("input", { bubbles: true }));
+
+    const renderedItems = root.querySelectorAll("[data-part='Item']");
+    expect(renderedItems.length).toBe(1);
+    expect(renderedItems[0].textContent).toContain("Beta");
+    expect(root.querySelector("[data-part='NoResult']")).toBeNull();
+
+    inputEl.value = "zzz";
+    inputEl.dispatchEvent(new Event("input", { bubbles: true }));
+
+    expect(root.querySelectorAll("[data-part='Item']").length).toBe(0);
+    const noResultEl = root.querySelector("[data-part='NoResult']") as HTMLElement;
+    expect(noResultEl).not.toBeNull();
+    expect(noResultEl.textContent).toBe("No local matches");
+  });
+
   it("passes axe accessibility checks (closed and open with NoResult)", async () => {
     if (isSSR) return;
 

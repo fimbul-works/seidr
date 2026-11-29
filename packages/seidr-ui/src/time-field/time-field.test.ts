@@ -95,11 +95,15 @@ describeDualMode("TimeField", ({ getDocument, isSSR }) => {
     expect(separators[0].textContent).toBe(":");
     expect(separators[1].getAttribute("aria-hidden")).toBe("true");
 
-    // Default TimeField ID prefix & FormControl ARIA wiring
+    // Default TimeField ID prefix & FormControl ARIA wiring (<label> without for, aria-labelledby on Root & segments)
     expect(rootEl.id).toMatch(/^TimeField-/);
-    expect(label.getAttribute("for")).toBe(input.id);
+    expect(label.tagName).toBe("LABEL");
+    expect(label.getAttribute("for")).toBeNull();
     expect(label.getAttribute("data-component")).toBe("TimeField");
     expect(rootEl.getAttribute("aria-labelledby")).toContain(label.id);
+    expect(hourSeg.getAttribute("aria-labelledby")).toContain(label.id);
+    expect(minSeg.getAttribute("aria-labelledby")).toContain(label.id);
+    expect(periodSeg.getAttribute("aria-labelledby")).toContain(label.id);
     expect(rootEl.getAttribute("aria-describedby")).toContain(desc.id);
 
     // Description
@@ -420,6 +424,7 @@ describeDualMode("TimeField", ({ getDocument, isSSR }) => {
       );
 
       const results = await axe(target);
+      // @ts-expect-error
       expect(results).toHaveNoViolations();
     });
   }

@@ -18,8 +18,7 @@
 }
 
 /* Progress Header */
-[data-component="Progress"][data-part="Header"],
-.progress-header {
+[data-component="Progress"][data-part="Header"] {
   display: flex;
   justify-content: space-between;
   align-items: center;

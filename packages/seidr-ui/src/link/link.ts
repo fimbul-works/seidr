@@ -4,7 +4,6 @@ import {
   handleLinkProps,
   isUrlActive,
   type LinkElementProps,
-  resolvePropsAndChildren,
   type SeidrChild,
   type SeidrElementTagNameMap,
   unwrapValue,
@@ -22,16 +21,10 @@ import type { ARIACurrentType, LinkProps } from "./types.js";
  * supports active states (`data-current`, `aria-current`, `activeClass`),
  * and polymorphic elements (`as="span"`, `as="button"`, etc.).
  */
-export function Link<T extends keyof SeidrElementTagNameMap = "a">(children?: SeidrChild): SeidrElementTagNameMap[T];
 export function Link<T extends keyof SeidrElementTagNameMap = "a">(
   props: LinkProps<T>,
   children?: SeidrChild,
-): SeidrElementTagNameMap[T];
-export function Link<T extends keyof SeidrElementTagNameMap = "a">(
-  propsOrChildren?: LinkProps<T> | SeidrChild,
-  children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
-  const [props, content] = resolvePropsAndChildren<LinkProps<T>>(propsOrChildren, children);
   const {
     href,
     as = "a" as T,
@@ -84,5 +77,5 @@ export function Link<T extends keyof SeidrElementTagNameMap = "a">(
     ...(resolvedARIACurrent !== undefined ? { ariaCurrent: resolvedARIACurrent } : {}),
   } as LinkElementProps<T>);
 
-  return $(as, processedProps, content);
+  return $(as, processedProps, children);
 }

@@ -1,5 +1,4 @@
 export * from "./use-color-mode.js";
-export * from "./use-controllable-value.js";
 export { Direction, getDirection, useDirection } from "./use-direction.js";
 export * from "./use-escape-keydown.js";
 export * from "./use-focus-scope.js";

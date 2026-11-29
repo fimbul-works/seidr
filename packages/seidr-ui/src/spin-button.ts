@@ -22,10 +22,16 @@ export interface SpinButtonOptions<T extends keyof SeidrElementTagNameMap = "div
    */
   as?: T;
 
-  /** The controlled value of the spin button. */
-  value?: ReactiveValue<number>;
+  /**
+   * The controlled value of the spin button.
+   * `undefined` represents the empty state (announced as "Empty").
+   */
+  value?: ReactiveValue<number> | ReactiveValue<number | undefined>;
 
-  /** The default value when initially rendered (uncontrolled). */
+  /**
+   * The default value when initially rendered (uncontrolled).
+   * When omitted, the spin button starts empty (`aria-valuetext="Empty"`).
+   */
   defaultValue?: number;
 
   /** Event handler called when the value changes. */
@@ -41,13 +47,13 @@ export interface SpinButtonOptions<T extends keyof SeidrElementTagNameMap = "div
   maxValue?: ReactiveValue<number>;
 
   /** Increment/Decrement step (Arrow Up/Down). Defaults to 1. */
-  step?: number;
+  step?: ReactiveValue<number>;
 
   /** Page Increment/Decrement step (Page Up/Down). Defaults to 10 * step. */
-  largeStep?: number;
+  largeStep?: ReactiveValue<number>;
 
   /** Whether the value rolls around between min and max when reaching bounds. Defaults to false. */
-  loop?: boolean;
+  loop?: ReactiveValue<boolean>;
 
   /**
    * The tab index of the spin button.
@@ -154,28 +160,43 @@ export function SpinButton<T extends keyof SeidrElementTagNameMap = "div">(
 
   const isBlocked = () => Boolean(unwrapValue(disabled) || unwrapValue(readOnly));
 
-  const state = createControlledValue<number>({
+  const state = createControlledValue<number | undefined>({
     value: controlledValue,
-    defaultValue: defaultValue ?? 0,
-    onChange,
+    defaultValue,
+    ...(onChange
+      ? {
+          onChange: (next: number | undefined) => {
+            if (next !== undefined) onChange(next);
+          },
+        }
+      : {}),
     isBlocked,
   });
 
   const isInvalid = mapReactive(validationState, (s) => s === "invalid");
-  const effectiveLargeStep = largeStep ?? step * 10;
+  const getStep = () => unwrapValue(step) ?? 1;
+  const getLargeStep = () => unwrapValue(largeStep) ?? getStep() * 10;
+  const isEmpty = (v: number | undefined): v is undefined => isNullish(v) || Number.isNaN(v);
 
   const handleStep = (delta: number) => {
     if (isBlocked()) return;
-    const current = state.get() ?? 0;
+    const current = state.get();
     const min = unwrapValue(minValue);
     const max = unwrapValue(maxValue);
 
+    // From the empty state: increment jumps to the bottom of the range, decrement to the top.
+    if (isEmpty(current)) {
+      state.setValue(delta > 0 ? (min ?? 0) : (max ?? min ?? 0));
+      return;
+    }
+
+    const loopEnabled = Boolean(unwrapValue(loop));
     let next = current + delta;
 
     if (!isNullish(max) && next > max) {
-      next = loop && !isNullish(min) ? min : max;
+      next = loopEnabled && !isNullish(min) ? min : max;
     } else if (!isNullish(min) && next < min) {
-      next = loop && !isNullish(max) ? max : min;
+      next = loopEnabled && !isNullish(max) ? max : min;
     }
 
     state.setValue(next);
@@ -186,6 +207,8 @@ export function SpinButton<T extends keyof SeidrElementTagNameMap = "div">(
     const min = unwrapValue(minValue);
     if (!isUndef(min)) {
       state.setValue(min);
+    } else if (isEmpty(state.get())) {
+      state.setValue(0);
     }
   };
 
@@ -194,6 +217,8 @@ export function SpinButton<T extends keyof SeidrElementTagNameMap = "div">(
     const max = unwrapValue(maxValue);
     if (!isUndef(max)) {
       state.setValue(max);
+    } else if (isEmpty(state.get())) {
+      state.setValue(unwrapValue(minValue) ?? 0);
     }
   };
 
@@ -212,7 +237,7 @@ export function SpinButton<T extends keyof SeidrElementTagNameMap = "div">(
           } else if (onIncrement) {
             onIncrement();
           } else {
-            handleStep(effectiveLargeStep);
+            handleStep(getLargeStep());
           }
           break;
         case "ArrowUp":
@@ -221,7 +246,7 @@ export function SpinButton<T extends keyof SeidrElementTagNameMap = "div">(
           if (onIncrement) {
             onIncrement();
           } else {
-            handleStep(step);
+            handleStep(getStep());
           }
           break;
         case "PageDown":
@@ -231,7 +256,7 @@ export function SpinButton<T extends keyof SeidrElementTagNameMap = "div">(
           } else if (onDecrement) {
             onDecrement();
           } else {
-            handleStep(-effectiveLargeStep);
+            handleStep(-getLargeStep());
           }
           break;
         case "ArrowDown":
@@ -240,7 +265,7 @@ export function SpinButton<T extends keyof SeidrElementTagNameMap = "div">(
           if (onDecrement) {
             onDecrement();
           } else {
-            handleStep(-step);
+            handleStep(-getStep());
           }
           break;
         case "Home":
@@ -270,8 +295,9 @@ export function SpinButton<T extends keyof SeidrElementTagNameMap = "div">(
     : mapReactive(state.value, (v) => (!isNullish(v) ? String(v).replace("-", "\u2212") : "Empty"));
 
   const effectiveChildren = content ?? effectiveTextValue;
+  // Disabled spin buttons are not focusable: omit tabindex entirely instead of forcing -1.
   const effectiveTabIndex = combineReactive([disabled, tabIndex], () =>
-    unwrapValue(disabled) ? -1 : (unwrapValue(tabIndex) ?? 0),
+    unwrapValue(disabled) ? undefined : (unwrapValue(tabIndex) ?? 0),
   );
 
   const ariaValueNow = mapReactive(state.value, (v) => (!isNullish(v) && !Number.isNaN(v) ? v : undefined));
