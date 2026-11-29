@@ -43,12 +43,20 @@ describeDualMode("Menu", ({ getDocument, isSSR }) => {
     expect(triggerEl.tagName.toLowerCase()).toBe("button");
     expect(triggerEl.getAttribute("aria-haspopup")).toBe("menu");
     expect(triggerEl.getAttribute("aria-expanded")).toBe("false");
-    expect(triggerEl.getAttribute("aria-controls")).toBe("test-menu-content");
+    expect(triggerEl.getAttribute("aria-controls")).toBeNull();
     expect(triggerEl.textContent).toBe("Actions");
 
     if (!isSSR) {
       // Content should not be mounted initially when uncontrolled defaultOpen: false
       expect(root.querySelector("[data-part='Content']")).toBeNull();
+
+      // When open, aria-controls points to the mounted content ID
+      triggerEl.click();
+      expect(triggerEl.getAttribute("aria-expanded")).toBe("true");
+      expect(triggerEl.getAttribute("aria-controls")).toBe("test-menu-content");
+      const contentEl = root.querySelector("[data-part='Content']") as HTMLElement;
+      expect(contentEl?.id).toBe("test-menu-content");
+      expect(contentEl?.getAttribute("aria-labelledby")).toBe("test-menu-trigger");
     }
   });
 
@@ -539,5 +547,424 @@ describeDualMode("Menu", ({ getDocument, isSSR }) => {
 
     const results = await axe(root);
     expect(results).toHaveNoViolations();
+  });
+
+  it("hides declarative ItemIndicator until checkbox or radio item is checked (including mixed)", () => {
+    const root = setup(() =>
+      Menu({
+        id: "indicator-menu",
+        defaultOpen: true,
+        trigger: "Indicators",
+        items: [
+          {
+            type: "checkbox",
+            value: "unchecked",
+            label: "Unchecked",
+            defaultChecked: false,
+            indicator: "✓",
+          },
+          {
+            type: "checkbox",
+            value: "mixed",
+            label: "Mixed",
+            defaultChecked: "mixed",
+            indicator: "–",
+          },
+          {
+            type: "radio-group",
+            id: "rg-ind",
+            defaultValue: "b",
+            items: [
+              { value: "a", label: "Alpha", indicator: "●" },
+              { value: "b", label: "Beta", indicator: "●" },
+            ],
+          },
+        ],
+      }),
+    );
+
+    const checkboxes = root.querySelectorAll("[data-part='CheckboxItem']");
+    const uncheckedCb = checkboxes[0] as HTMLElement;
+    const mixedCb = checkboxes[1] as HTMLElement;
+
+    expect(uncheckedCb.querySelector("[data-part='ItemIndicator']")).toBeNull();
+    expect(mixedCb.querySelector("[data-part='ItemIndicator']")?.textContent).toBe("–");
+    expect(mixedCb.getAttribute("aria-checked")).toBe("mixed");
+    expect(mixedCb.hasAttribute("data-indeterminate")).toBe(true);
+    expect(mixedCb.hasAttribute("data-checked")).toBe(false);
+
+    const radios = root.querySelectorAll("[data-part='RadioItem']");
+    expect(radios[0]?.querySelector("[data-part='ItemIndicator']")).toBeNull();
+    expect(radios[1]?.querySelector("[data-part='ItemIndicator']")?.textContent).toBe("●");
+
+    if (!isSSR) {
+      uncheckedCb.click();
+      expect(uncheckedCb.querySelector("[data-part='ItemIndicator']")?.textContent).toBe("✓");
+
+      mixedCb.click();
+      expect(mixedCb.getAttribute("aria-checked")).toBe("true");
+      expect(mixedCb.hasAttribute("data-checked")).toBe(true);
+      expect(mixedCb.hasAttribute("data-indeterminate")).toBe(false);
+
+      (radios[0] as HTMLElement).click();
+      expect(radios[0]?.querySelector("[data-part='ItemIndicator']")?.textContent).toBe("●");
+      expect(radios[1]?.querySelector("[data-part='ItemIndicator']")).toBeNull();
+    }
+  });
+
+  it("handles MenuCheckboxItem checked: false without falling back to defaultChecked and supports DerivedValue", () => {
+    const onChangeStatic = vi.fn();
+    const state = createValue({ enabled: false }, { id: "cb-derived-src" });
+    const onChangeDerived = vi.fn((next: boolean) => state({ enabled: next }));
+
+    const root = setup(() => {
+      const derivedChecked = state.as((s) => s.enabled);
+      const menu = createMenu({ id: "cb-ctrl-menu", defaultOpen: true });
+      return menu.Root({}, [
+        menu.Trigger({}, "Checkboxes"),
+        menu.Content({}, [
+          menu.CheckboxItem(
+            {
+              value: "static-false",
+              checked: false,
+              defaultChecked: true,
+              onChange: onChangeStatic,
+            },
+            "Static False",
+          ),
+          menu.CheckboxItem(
+            {
+              value: "derived-cb",
+              checked: derivedChecked,
+              onChange: onChangeDerived,
+            },
+            "Derived CB",
+          ),
+        ]),
+      ]);
+    });
+
+    const items = root.querySelectorAll("[data-part='CheckboxItem']");
+    const staticCb = items[0] as HTMLElement;
+    const derivedCb = items[1] as HTMLElement;
+
+    expect(staticCb.getAttribute("aria-checked")).toBe("false");
+    expect(staticCb.hasAttribute("data-checked")).toBe(false);
+    expect(derivedCb.getAttribute("aria-checked")).toBe("false");
+
+    if (!isSSR) {
+      staticCb.click();
+      expect(onChangeStatic).toHaveBeenCalledWith(true);
+      // Controlled static false stays false
+      expect(staticCb.getAttribute("aria-checked")).toBe("false");
+
+      // DerivedValue does not throw when clicked and updates via onChange
+      derivedCb.click();
+      expect(onChangeDerived).toHaveBeenCalledWith(true);
+      expect(derivedCb.getAttribute("aria-checked")).toBe("true");
+    }
+  });
+
+  it("links MenuSubContent aria-labelledby to MenuSubTrigger id (default and custom)", () => {
+    const root = setup(() => {
+      const menu = createMenu({ id: "sub-id-root", defaultOpen: true });
+      const subDefault = menu.createSub({ id: "sub-default", defaultOpen: true });
+      const subCustom = menu.createSub({ id: "sub-custom", defaultOpen: true });
+
+      return menu.Root({}, [
+        menu.Trigger({}, "Root"),
+        menu.Content({}, [
+          menu.Sub({ subInstance: subDefault }, [
+            menu.SubTrigger({ subInstance: subDefault, value: "s1" }, "Default Sub"),
+            menu.SubContent({ subInstance: subDefault }, [subDefault.Item({ value: "i1" }, "Item 1")]),
+          ]),
+          menu.Sub({ subInstance: subCustom }, [
+            menu.SubTrigger({ subInstance: subCustom, id: "my-custom-sub-trigger", value: "s2" }, "Custom Sub"),
+            menu.SubContent({ subInstance: subCustom }, [subCustom.Item({ value: "i2" }, "Item 2")]),
+          ]),
+        ]),
+      ]);
+    });
+
+    const triggers = root.querySelectorAll("[data-part='SubTrigger']");
+    const contents = root.querySelectorAll("[data-part='SubContent']");
+
+    expect(triggers[0]?.id).toBe("sub-default-trigger");
+    expect(contents[0]?.getAttribute("aria-labelledby")).toBe("sub-default-trigger");
+
+    expect(triggers[1]?.id).toBe("my-custom-sub-trigger");
+    expect(contents[1]?.getAttribute("aria-labelledby")).toBe("my-custom-sub-trigger");
+  });
+
+  it("syncs custom trigger and content IDs reactively and links aria-controls", () => {
+    const root = setup(() => {
+      const menu = createMenu({ id: "custom-id-menu", defaultOpen: true });
+      return menu.Root({}, [
+        menu.Trigger({ id: "custom-trig" }, "Trigger"),
+        menu.Content({ id: "custom-panel" }, [menu.Item({ value: "one" }, "One")]),
+      ]);
+    });
+
+    const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
+    const contentEl = root.querySelector("[data-part='Content']") as HTMLElement;
+
+    expect(triggerEl.id).toBe("custom-trig");
+    expect(contentEl.id).toBe("custom-panel");
+    expect(triggerEl.getAttribute("aria-controls")).toBe("custom-panel");
+    expect(contentEl.getAttribute("aria-labelledby")).toBe("custom-trig");
+  });
+
+  it("wires UseMenuOptions.closeOnSelect, modal (useHideOutside), and preventScroll", () => {
+    if (isSSR) return;
+
+    const outsideSibling = getDocument().createElement("div");
+    outsideSibling.id = "outside-sibling";
+    outsideSibling.textContent = "Outside content";
+    getDocument().body.appendChild(outsideSibling);
+
+    try {
+      const root = setup(() =>
+        Menu({
+          id: "modal-scroll-menu",
+          modal: true,
+          preventScroll: true,
+          closeOnSelect: false,
+          trigger: "Open Modal Menu",
+          items: [
+            { value: "stay", label: "Stay Open" },
+            { value: "close", label: "Force Close", closeOnSelect: true },
+          ],
+        }),
+      );
+
+      const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
+      expect(getDocument().body.style.overflow).not.toBe("hidden");
+      expect(outsideSibling.getAttribute("aria-hidden")).toBeNull();
+
+      triggerEl.click();
+      expect(getDocument().body.style.overflow).toBe("hidden");
+      expect(outsideSibling.getAttribute("aria-hidden")).toBe("true");
+
+      // MenuItem inherits closeOnSelect: false from UseMenuOptions
+      const items = root.querySelectorAll("[data-part='Item']");
+      (items[0] as HTMLElement).click();
+      expect(triggerEl.getAttribute("aria-expanded")).toBe("true");
+
+      // Item-level closeOnSelect: true overrides menu default
+      (items[1] as HTMLElement).click();
+      expect(triggerEl.getAttribute("aria-expanded")).toBe("false");
+      expect(getDocument().body.style.overflow).toBe("");
+      expect(outsideSibling.getAttribute("aria-hidden")).toBeNull();
+    } finally {
+      outsideSibling.remove();
+    }
+  });
+
+  it("forwards custom dataComponent across all declarative parts including radio-group without Menu leak", () => {
+    const root = setup(() =>
+      Menu({
+        id: "branded-menu",
+        dataComponent: "DropdownMenu",
+        defaultOpen: true,
+        trigger: "Branded",
+        items: [
+          {
+            type: "group",
+            id: "g1",
+            label: "Group",
+            items: [{ value: "item-1", label: "Item 1" }],
+          },
+          { type: "separator", id: "sep-1" },
+          {
+            type: "radio-group",
+            id: "rg-1",
+            label: "Radio",
+            defaultValue: "r1",
+            items: [{ value: "r1", label: "R1", indicator: "●" }],
+          },
+          {
+            type: "sub",
+            value: "sub-1",
+            label: "Sub",
+            items: [{ value: "sub-item", label: "Sub Item" }],
+          },
+        ],
+      }),
+    );
+
+    const leaked = root.querySelectorAll("[data-component='Menu']");
+    expect(leaked.length).toBe(0);
+
+    const branded = root.querySelectorAll("[data-component='DropdownMenu']");
+    expect(branded.length).toBeGreaterThan(5);
+  });
+
+  it("supports multiple independent createRadioGroup coordinators without ambient closure interference", () => {
+    const onSort = vi.fn();
+    const onDir = vi.fn();
+
+    const root = setup(() => {
+      const menu = createMenu({ id: "multi-rg", defaultOpen: true });
+      const sortGroup = menu.createRadioGroup({ defaultValue: "name", onChange: onSort });
+      const dirGroup = menu.createRadioGroup({ defaultValue: "asc", onChange: onDir });
+
+      return menu.Root({}, [
+        menu.Trigger({}, "Sort"),
+        menu.Content({}, [
+          sortGroup.Root({}, [
+            sortGroup.RadioItem({ value: "name" }, "Name"),
+            sortGroup.RadioItem({ value: "date" }, "Date"),
+          ]),
+          dirGroup.Root({}, [
+            dirGroup.RadioItem({ value: "asc" }, "Asc"),
+            dirGroup.RadioItem({ value: "desc" }, "Desc"),
+          ]),
+        ]),
+      ]);
+    });
+
+    const items = root.querySelectorAll("[data-part='RadioItem']");
+    expect(items[0]?.getAttribute("aria-checked")).toBe("true");
+    expect(items[2]?.getAttribute("aria-checked")).toBe("true");
+
+    if (!isSSR) {
+      (items[1] as HTMLElement).click();
+      expect(onSort).toHaveBeenCalledWith("date");
+      expect(items[1]?.getAttribute("aria-checked")).toBe("true");
+      // Second group remains unaffected
+      expect(items[2]?.getAttribute("aria-checked")).toBe("true");
+    }
+  });
+
+  it("prevents Tab, closes entire submenu tree on Escape, highlights first item on keyboard sub open, and delays mouse-only hover", () => {
+    if (isSSR) return;
+
+    vi.useFakeTimers();
+    try {
+      const root = setup(() => {
+        const menu = createMenu({ id: "kb-tree", defaultOpen: true });
+        const sub = menu.createSub({ id: "kb-sub" });
+
+        return menu.Root({}, [
+          menu.Trigger({}, "Root Trigger"),
+          menu.Content({}, [
+            menu.Item({ value: "first" }, "First"),
+            menu.Sub({ subInstance: sub }, [
+              menu.SubTrigger({ subInstance: sub, value: "more" }, "More"),
+              menu.SubContent({ subInstance: sub }, [
+                sub.Item({ value: "sub-a" }, "Sub A"),
+                sub.Item({ value: "sub-b" }, "Sub B"),
+              ]),
+            ]),
+          ]),
+        ]);
+      });
+
+      const rootTrigger = root.querySelector("[data-part='Trigger']") as HTMLElement;
+      const contentEl = root.querySelector("[data-part='Content']") as HTMLElement;
+      const subTrigger = root.querySelector("[data-part='SubTrigger']") as HTMLElement;
+
+      // Tab is prevented while menu is open
+      const tabEvent = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+      contentEl.dispatchEvent(tabEvent);
+      expect(tabEvent.defaultPrevented).toBe(true);
+
+      // Touch pointermove does NOT open submenu
+      subTrigger.dispatchEvent(new PointerEvent("pointermove", { pointerType: "touch", bubbles: true }));
+      vi.advanceTimersByTime(200);
+      expect(subTrigger.getAttribute("aria-expanded")).toBe("false");
+
+      // Mouse pointermove opens after delay and cancels on pointerleave
+      subTrigger.dispatchEvent(new PointerEvent("pointermove", { pointerType: "mouse", bubbles: true }));
+      expect(subTrigger.getAttribute("aria-expanded")).toBe("false");
+      subTrigger.dispatchEvent(new PointerEvent("pointerleave", { pointerType: "mouse", bubbles: true }));
+      vi.advanceTimersByTime(200);
+      expect(subTrigger.getAttribute("aria-expanded")).toBe("false");
+
+      // Keyboard ArrowRight on highlighted SubTrigger opens submenu and highlights first item
+      contentEl.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+      contentEl.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+      contentEl.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+      vi.advanceTimersByTime(20);
+
+      expect(subTrigger.getAttribute("aria-expanded")).toBe("true");
+      const subContent = root.querySelector("[data-part='SubContent']") as HTMLElement;
+      expect(subContent).not.toBeNull();
+      const subItems = subContent.querySelectorAll("[data-part='Item']");
+      expect(subItems[0]?.hasAttribute("data-highlighted")).toBe(true);
+
+      // Escape inside submenu closes entire menu tree and focuses root trigger
+      subContent.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      expect(rootTrigger.getAttribute("aria-expanded")).toBe("false");
+      expect(root.querySelector("[data-part='Content']")).toBeNull();
+      expect(getDocument().activeElement).toBe(rootTrigger);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("supports controlled DerivedValue open and radio-group value without duplicate onChange", () => {
+    const openState = createValue(false, { id: "ctrl-open-src" });
+    const onOpenChange = vi.fn((next: boolean) => openState(next));
+
+    const radioState = createValue("a", { id: "ctrl-radio-src" });
+    const onRadioChange = vi.fn((next: string) => radioState(next));
+
+    const root = setup(() => {
+      const derivedOpen = openState.as((v) => v);
+      const derivedRadio = radioState.as((v) => v);
+      const menu = createMenu({ id: "ctrl-derived-menu", open: derivedOpen, onOpenChange });
+      const rg = menu.createRadioGroup({ value: derivedRadio, onChange: onRadioChange });
+
+      return menu.Root({}, [
+        menu.Trigger({}, "Controlled"),
+        menu.Content({}, [rg.Root({}, [rg.RadioItem({ value: "a" }, "A"), rg.RadioItem({ value: "b" }, "B")])]),
+      ]);
+    });
+
+    const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
+    expect(triggerEl.getAttribute("aria-expanded")).toBe("false");
+
+    if (!isSSR) {
+      triggerEl.click();
+      expect(onOpenChange).toHaveBeenCalledTimes(1);
+      expect(onOpenChange).toHaveBeenCalledWith(true);
+      expect(triggerEl.getAttribute("aria-expanded")).toBe("true");
+
+      const radios = root.querySelectorAll("[data-part='RadioItem']");
+      (radios[1] as HTMLElement).click();
+      expect(onRadioChange).toHaveBeenCalledTimes(1);
+      expect(onRadioChange).toHaveBeenCalledWith("b");
+      expect(radios[1]?.getAttribute("aria-checked")).toBe("true");
+    }
+  });
+
+  it("renders falsy trigger: 0 and reactively updates in-place List descriptors", () => {
+    const itemsVal = createValue<MenuItemDescriptor[]>([{ value: "edit", label: "Edit", disabled: false }], {
+      id: "inplace-items",
+    });
+
+    const root = setup(() =>
+      Menu({
+        id: "falsy-trigger-menu",
+        defaultOpen: true,
+        trigger: 0,
+        items: itemsVal,
+      }),
+    );
+
+    const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
+    expect(triggerEl).not.toBeNull();
+    expect(triggerEl.textContent).toBe("0");
+
+    const itemEl = root.querySelector("[data-part='Item']") as HTMLElement;
+    expect(itemEl.textContent).toBe("Edit");
+    expect(itemEl.hasAttribute("data-disabled")).toBe(false);
+
+    if (!isSSR) {
+      itemsVal([{ value: "edit", label: "Edit Renamed", disabled: true }]);
+      expect(itemEl.textContent).toBe("Edit Renamed");
+      expect(itemEl.hasAttribute("data-disabled")).toBe(true);
+    }
   });
 });

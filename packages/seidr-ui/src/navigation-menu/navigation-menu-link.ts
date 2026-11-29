@@ -1,9 +1,11 @@
-import { isFn } from "@fimbul-works/hvat";
 import {
   $,
+  composeRefs,
   createRef,
-  type DerivedValue,
-  onMounted,
+  getComponentScope,
+  isRef,
+  onUnmounted,
+  type ReactiveValue,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -11,7 +13,13 @@ import {
   useId,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_NAVIGATION_MENU, DATA_PART_LINK } from "../constants.js";
+import { composeEventHandlers } from "../utils/events.js";
+import { combineReactive, mapReactive, orReactive, toARIABool, toDataAttr } from "../utils/reactive.js";
 import type { NavigationMenuLinkProps } from "./types.js";
+import { resolveNavigationMenuChildren } from "./util.js";
+
+const normalizeAriaBool = (val: boolean | "true" | "false" | null | undefined): boolean =>
+  val === true || val === "true";
 
 /**
  * Direct navigation link item in a NavigationMenu (role="menuitem").
@@ -31,6 +39,7 @@ export function NavigationMenuLink<T extends keyof SeidrElementTagNameMap = "a">
     rel,
     disabled,
     ariaDisabled,
+    onclick: userOnClick,
     onfocus: userOnFocus,
     onpointerenter: userOnPointerEnter,
     children: propsChildren,
@@ -40,89 +49,89 @@ export function NavigationMenuLink<T extends keyof SeidrElementTagNameMap = "a">
   const autoId = useId("NavLink");
   const value = userValue !== undefined ? unwrapValue(userValue) : autoId;
 
-  const internalRef = createRef<SeidrElementTagNameMap[T]>();
+  const disabledFlag: ReactiveValue<boolean> = disabled !== undefined ? mapReactive(disabled, Boolean) : false;
+  const ariaDisabledFlag: ReactiveValue<boolean> =
+    ariaDisabled !== undefined ? mapReactive(ariaDisabled, normalizeAriaBool) : false;
+  const effectiveDisabled = orReactive(disabledFlag, ariaDisabledFlag);
 
-  internalRef.bind((el) => {
-    if (userRef && el && isFn(userRef)) {
-      Reflect.apply(userRef, null, [el]);
-    }
+  const internalRef = createRef<HTMLElement>();
+  const mergedRef = isRef(userRef) ? composeRefs(internalRef, userRef) : internalRef;
+
+  const unregister = navMenu?.registerMenu({
+    value,
+    focusTrigger: () => {
+      internalRef()?.focus();
+    },
+    getTriggerElement: () => internalRef(),
+    open: () => {},
+    close: () => {},
+    isDisabled: () => Boolean(unwrapValue(effectiveDisabled)),
   });
 
-  if (navMenu) {
-    onMounted(() => {
-      const unregister = navMenu.registerMenu({
-        value,
-        focusTrigger: () => {
-          const el = internalRef();
-          if (el && "focus" in el) {
-            (el as HTMLElement).focus();
-          }
-        },
-        getTriggerElement: () => (internalRef() as HTMLElement) ?? null,
-        open: () => {},
-        close: () => {},
-        isDisabled: () => {
-          const el = internalRef();
-          return Boolean(el?.hasAttribute("disabled") || el?.getAttribute("aria-disabled") === "true");
-        },
-      });
-
-      return unregister;
+  if (getComponentScope()) {
+    onUnmounted(() => {
+      unregister?.();
+      if (isRef(userRef)) {
+        userRef(null);
+      }
     });
   }
 
-  const isCurrentActive: DerivedValue<boolean> | undefined = navMenu
-    ? navMenu.activeTrigger.as((a) => a === value)
-    : undefined;
+  const composedClick = composeEventHandlers<PointerEvent>(userOnClick, () => {}, { checkDefaultPrevented: true });
 
-  const handleFocus = (e: FocusEvent) => {
-    if (isFn(userOnFocus)) {
-      Reflect.apply(userOnFocus, e.currentTarget, [e]);
+  const handleClick = (e: PointerEvent) => {
+    if (unwrapValue(effectiveDisabled)) {
+      e.preventDefault();
+      return;
     }
-    if (!e.defaultPrevented && navMenu) {
-      navMenu.activeTrigger(value);
-    }
+    composedClick(e);
   };
 
-  const handlePointerEnter = (e: PointerEvent) => {
-    if (isFn(userOnPointerEnter)) {
-      Reflect.apply(userOnPointerEnter, e.currentTarget, [e]);
-    }
-    if (e.defaultPrevented) return;
+  const handleFocus = composeEventHandlers<FocusEvent>(
+    userOnFocus,
+    () => {
+      if (navMenu && !unwrapValue(effectiveDisabled)) {
+        navMenu.setActiveTrigger(value);
+      }
+    },
+    { checkDefaultPrevented: true },
+  );
 
-    if (navMenu && navMenu.isOpen()) {
-      navMenu.closeMenu();
-    }
-  };
+  const handlePointerEnter = composeEventHandlers<PointerEvent>(
+    userOnPointerEnter,
+    () => {
+      if (navMenu?.isOpen()) {
+        navMenu.closeMenu();
+      }
+    },
+    { checkDefaultPrevented: true },
+  );
 
-  const resolvedChildren: (SeidrChild | undefined)[] = [];
-  if (children) {
-    if (Array.isArray(children)) resolvedChildren.push(...children);
-    else resolvedChildren.push(children);
-  }
-  if (propsChildren) {
-    if (Array.isArray(propsChildren)) resolvedChildren.push(...propsChildren);
-    else resolvedChildren.push(propsChildren);
-  }
+  const tabIndex = navMenu
+    ? combineReactive([navMenu.activeTrigger, effectiveDisabled], () =>
+        !unwrapValue(effectiveDisabled) && navMenu.activeTrigger() === value ? 0 : -1,
+      )
+    : mapReactive(effectiveDisabled, (d) => (d ? -1 : 0));
 
   return $(
     as,
     {
-      ref: internalRef,
+      ref: mergedRef,
       role: "menuitem",
       href,
       target,
       rel,
-      "aria-disabled": (ariaDisabled ?? disabled) ? "true" : undefined,
-      tabindex: isCurrentActive ? isCurrentActive.as((a) => (a ? 0 : -1)) : 0,
+      ariaDisabled: toARIABool(effectiveDisabled),
+      tabIndex,
       dataComponent,
       dataPart: DATA_PART_LINK,
       dataValue: value,
-      dataDisabled: disabled ? "" : undefined,
+      dataDisabled: toDataAttr(effectiveDisabled),
+      onclick: handleClick,
       onfocus: handleFocus,
       onpointerenter: handlePointerEnter,
       ...rest,
     } as SeidrElementProps<T>,
-    resolvedChildren,
+    resolveNavigationMenuChildren(children, propsChildren),
   );
 }

@@ -1,7 +1,23 @@
-import { createComponent, List, type SeidrChild, type SeidrElementTagNameMap, wrapValue } from "@fimbul-works/seidr";
+import { isUndef } from "@fimbul-works/hvat";
+import {
+  createComponent,
+  createValue,
+  isObservable,
+  List,
+  type ObservableValue,
+  type ReactiveValue,
+  type SeidrChild,
+  type SeidrElementTagNameMap,
+  Show,
+  unwrapValue,
+} from "@fimbul-works/seidr";
 import { DATA_COMPONENT_MENUBAR } from "../constants.js";
+import { combineReactive } from "../utils/reactive.js";
 import { createMenubar } from "./create-menubar.js";
 import type { MenubarMenuDescriptor, MenubarProps, MenubarRootProps } from "./types.js";
+
+const toArrayObservable = <T>(items: ReactiveValue<T[]>): ObservableValue<T[]> =>
+  isObservable<T[]>(items) ? items : createValue<T[]>(items, { hydrate: false, readOnly: true });
 
 /**
  * All-in-One Tier 1 Menubar component.
@@ -22,11 +38,19 @@ export const Menubar = createComponent(
       loop = true,
       orientation = "horizontal",
       focusOnAlt = false,
+      portal,
       portalTarget,
+      portalProps,
       menus,
+      rootProps = {} as Omit<MenubarRootProps<T>, "instance">,
       children,
-      ...rootProps
+      ...rest
     } = props;
+
+    const shouldPortal =
+      portal ?? Boolean(portalTarget ?? portalProps?.mount ?? portalProps?.target ?? portalProps?.portalTarget);
+
+    const resolvedPortalTarget = portalTarget ?? portalProps?.mount ?? portalProps?.target ?? portalProps?.portalTarget;
 
     const menubar = createMenubar({
       id,
@@ -37,38 +61,67 @@ export const Menubar = createComponent(
       loop,
       orientation,
       focusOnAlt,
-      portalTarget,
+      portal: shouldPortal,
+      portalTarget: resolvedPortalTarget,
     });
 
     const renderedMenus: SeidrChild[] = [];
 
-    if (menus) {
-      const menusObservable = wrapValue(menus);
+    if (!isUndef(menus)) {
+      const menusObservable = toArrayObservable(menus);
       renderedMenus.push(
         List<MenubarMenuDescriptor, string>(
           menusObservable,
-          (m) => m.value,
+          (m) => (!isUndef(m.key) ? String(m.key) : m.value),
           (itemVal) => {
-            const descriptor = itemVal();
-            const menuInst = menubar.createMenu(descriptor.value);
+            const initial = itemVal();
+            const reactiveDisabled = combineReactive(
+              [itemVal, isObservable(initial.disabled) ? initial.disabled : undefined],
+              () => Boolean(unwrapValue(itemVal().disabled)),
+            );
+            const reactiveTrigger = itemVal.as((d) => d.trigger);
+            const hasItems = itemVal.as((d) => !isUndef(d.items));
+            const reactiveItems = combineReactive(
+              [itemVal, isObservable(initial.items) ? initial.items : undefined],
+              () => {
+                const currentItems = itemVal().items;
+                return currentItems !== undefined ? unwrapValue(currentItems) : [];
+              },
+            );
+            const reactiveChildren = itemVal.as((d) => d.children);
+
+            const menuInst = menubar.createMenu(initial.value, {
+              disabled: reactiveDisabled,
+            });
+
+            const contentEl = menuInst.Content(initial.contentProps, [
+              Show(hasItems, () => menuInst.List(reactiveItems)),
+              reactiveChildren,
+            ]);
+
+            const menuPortalProps = initial.portalProps ?? portalProps;
+            const shouldPortalMenu =
+              menuPortalProps?.portal ??
+              (Boolean(menuPortalProps?.mount ?? menuPortalProps?.target ?? menuPortalProps?.portalTarget) ||
+                shouldPortal);
+
+            const renderedContent = shouldPortalMenu
+              ? menuInst.Portal({ target: resolvedPortalTarget, ...menuPortalProps, portal: true }, contentEl)
+              : contentEl;
 
             return menubar.Menu(
               {
-                value: descriptor.value,
-                ...(descriptor.menuProps ?? {}),
+                value: initial.value,
+                ...(initial.menuProps ?? {}),
               },
               [
                 menuInst.Trigger(
                   {
-                    disabled: descriptor.disabled,
-                    ...(descriptor.triggerProps ?? {}),
+                    ...(initial.triggerProps ?? {}),
                   },
-                  descriptor.trigger,
+                  reactiveTrigger,
                 ),
-                menuInst.Content(descriptor.contentProps, [
-                  descriptor.items ? menuInst.List(descriptor.items) : null,
-                  descriptor.children,
-                ]),
+                renderedContent,
               ],
             );
           },
@@ -76,12 +129,18 @@ export const Menubar = createComponent(
       );
     }
 
+    const rootChildren: SeidrChild[] = [...renderedMenus];
+    if (!isUndef(children) && children !== null) {
+      rootChildren.push(children);
+    }
+
     return menubar.Root<T>(
       {
         as,
         ...rootProps,
-      } as MenubarRootProps<T>,
-      [...renderedMenus, children],
+        ...rest,
+      } as Omit<MenubarRootProps<T>, "instance">,
+      rootChildren,
     );
   },
   "Menubar",

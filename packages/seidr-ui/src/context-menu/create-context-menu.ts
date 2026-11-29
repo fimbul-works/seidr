@@ -1,4 +1,11 @@
-import { createValue, type SeidrChild, type SeidrElementTagNameMap, useId, type Value } from "@fimbul-works/seidr";
+import {
+  createValue,
+  inClient,
+  type SeidrChild,
+  type SeidrElementTagNameMap,
+  useId,
+  type Value,
+} from "@fimbul-works/seidr";
 import { DATA_COMPONENT_CONTEXT_MENU } from "../constants.js";
 import { createMenu } from "../menu/create-menu.js";
 import type { AnchorRect } from "../popper/types.js";
@@ -7,7 +14,7 @@ import type { ContextMenuInstance, ContextMenuTriggerProps, UseContextMenuOption
 
 /**
  * Creates a headless coordinator for a ContextMenu (Tier 2).
- * Returns pre-bound element helpers with `dataComponent="context-menu"`, virtual anchor positioning,
+ * Returns pre-bound element helpers with `dataComponent="ContextMenu"`, virtual anchor positioning,
  * right-click / touch long-press event management, and reactive observables.
  */
 export function createContextMenu(options: UseContextMenuOptions = {}): ContextMenuInstance {
@@ -19,16 +26,15 @@ export function createContextMenu(options: UseContextMenuOptions = {}): ContextM
     ...rest
   } = options;
 
-  const anchorRect: Value<AnchorRect> = createValue<AnchorRect>({
-    x: 0,
-    y: 0,
-    width: 0,
-    height: 0,
-  });
-
-  const setAnchorRect = (rect: AnchorRect) => {
-    anchorRect(rect);
-  };
+  const anchorRectState: Value<AnchorRect> = createValue<AnchorRect>(
+    {
+      x: 0,
+      y: 0,
+      width: 0,
+      height: 0,
+    },
+    { hydrate: false },
+  );
 
   const menu = createMenu({
     id,
@@ -38,19 +44,29 @@ export function createContextMenu(options: UseContextMenuOptions = {}): ContextM
       if (customGetAnchorRect) {
         return customGetAnchorRect(anchor);
       }
-      return anchorRect();
+      return anchorRectState();
     },
     ...rest,
   });
 
+  const setAnchorRect = (rect: AnchorRect) => {
+    anchorRectState(rect);
+    if (menu.isOpen()) {
+      inClient(() => {
+        void menu.popper.updatePosition();
+      });
+    }
+  };
+
   const instance: ContextMenuInstance = {
     ...menu,
-    anchorRect,
+    anchorRect: anchorRectState,
     setAnchorRect,
     Trigger: <T extends keyof SeidrElementTagNameMap = "div">(
       props: Omit<ContextMenuTriggerProps<T>, "instance"> = {} as Omit<ContextMenuTriggerProps<T>, "instance">,
       children?: SeidrChild,
-    ) => ContextMenuTrigger({ instance, ...props } as ContextMenuTriggerProps<T>, children),
+    ): SeidrElementTagNameMap[T] =>
+      ContextMenuTrigger<T>({ dataComponent, ...props, instance } as ContextMenuTriggerProps<T>, children),
   };
 
   return instance;

@@ -1,6 +1,11 @@
 import { createComponent, createValue, List, type ReactiveValue, Show } from "@fimbul-works/seidr";
 import { $button, $div, $h2, $h3, $img, $p, $section, $span } from "@fimbul-works/seidr/html";
-import { createNavigationMenu, type MenubarOrientation, RadioGroup } from "@fimbul-works/seidr-ui";
+import {
+  createNavigationMenu,
+  type NavigationMenuMenuInstance,
+  type NavigationMenuOrientation,
+  RadioGroup,
+} from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
 import "./navigation-menu.css";
 
@@ -13,7 +18,7 @@ interface DynamicAction {
 
 export const NavigationMenuShowcase = createComponent(() => {
   const lastAction = createValue<string>("None");
-  const orientation = createValue<MenubarOrientation>("horizontal");
+  const orientation = createValue<NavigationMenuOrientation>("horizontal");
 
   const initialActions: DynamicAction[] = [
     {
@@ -63,11 +68,8 @@ export const NavigationMenuShowcase = createComponent(() => {
   const docsMenu = nav.createMenu("docs");
   const dynamicMenu = nav.createMenu("dynamic");
 
-  const chevronIcon = () =>
-    $span(
-      { className: "navigation-menu__trigger-indicator" },
-      $span({ style: { display: "inline-block", fontSize: "0.75rem", lineHeight: "1" } }, "▼"),
-    );
+  const chevronIcon = (menu: NavigationMenuMenuInstance) =>
+    menu.Icon({}, $span({ style: { display: "inline-block", fontSize: "0.75rem", lineHeight: "1" } }, "▼"));
 
   return $section({ className: "card" }, [
     $div({ className: "card-header" }, [
@@ -128,19 +130,19 @@ export const NavigationMenuShowcase = createComponent(() => {
             },
           },
           [
-            nav.Root({ className: "navigation-menu-wrapper" }, [
-              nav.List({ className: "navigation-menu__root" }, [
-                // 1. "Learn" / "Ecosystem" Sub-Menu (Content 1: Callout on Left + Stacked Links on Right)
+            nav.Root({}, [
+              nav.List({}, [
+                // 1. "Learn" / "Ecosystem" Sub-Menu (Callout on Left + Stacked Links on Right)
                 nav.Menu({ value: "learn" }, [
-                  learnMenu.Trigger({ className: "navigation-menu__trigger" }, ["Learn", chevronIcon()]),
-                  learnMenu.Content({ className: "navigation-menu__content content-1" }, [
+                  learnMenu.Trigger({}, ["Learn", chevronIcon(learnMenu)]),
+                  learnMenu.Content({ dataLayout: "callout" }, [
                     // Left Column: Hero Callout
                     learnMenu.Item(
                       {
                         as: "a",
                         href: "https://github.com",
                         target: "_blank",
-                        className: "navigation-menu__item-callout",
+                        dataCallout: "",
                         onclick: () => lastAction("Selected Seidr Hero Callout"),
                       },
                       [
@@ -149,9 +151,9 @@ export const NavigationMenuShowcase = createComponent(() => {
                           alt: "Seidr",
                           style: { width: "45px", height: "45px" },
                         }),
-                        learnMenu.ItemLabel({ className: "navigation-menu__item-label" }, "Seidr"),
+                        learnMenu.ItemLabel({}, "Seidr"),
                         learnMenu.ItemDescription(
-                          { className: "navigation-menu__item-description" },
+                          {},
                           "Single-pass reactive framework with fine-grained DOM binding and zero virtual DOM overhead.",
                         ),
                       ],
@@ -161,13 +163,12 @@ export const NavigationMenuShowcase = createComponent(() => {
                       {
                         as: "a",
                         href: "#core",
-                        className: "navigation-menu__item",
                         onclick: () => lastAction("Selected Seidr Core"),
                       },
                       [
-                        learnMenu.ItemLabel({ className: "navigation-menu__item-label" }, "Seidr Core"),
+                        learnMenu.ItemLabel({}, "Seidr Core"),
                         learnMenu.ItemDescription(
-                          { className: "navigation-menu__item-description" },
+                          {},
                           "Fine-grained values, reactive element factories ($), and control flows.",
                         ),
                       ],
@@ -176,13 +177,12 @@ export const NavigationMenuShowcase = createComponent(() => {
                       {
                         as: "a",
                         href: "#ui",
-                        className: "navigation-menu__item",
                         onclick: () => lastAction("Selected Seidr UI"),
                       },
                       [
-                        learnMenu.ItemLabel({ className: "navigation-menu__item-label" }, "Seidr UI"),
+                        learnMenu.ItemLabel({}, "Seidr UI"),
                         learnMenu.ItemDescription(
-                          { className: "navigation-menu__item-description" },
+                          {},
                           "Headless, accessible UI primitives with strict semantic CSS annotations.",
                         ),
                       ],
@@ -191,80 +191,63 @@ export const NavigationMenuShowcase = createComponent(() => {
                       {
                         as: "a",
                         href: "#examples",
-                        className: "navigation-menu__item",
                         onclick: () => lastAction("Selected Example Apps"),
                       },
                       [
-                        learnMenu.ItemLabel({ className: "navigation-menu__item-label" }, "Example Apps"),
-                        learnMenu.ItemDescription(
-                          { className: "navigation-menu__item-description" },
-                          "Explore TodoMVC, Pomodoro, Particles, and SSR examples.",
-                        ),
+                        learnMenu.ItemLabel({}, "Example Apps"),
+                        learnMenu.ItemDescription({}, "Explore TodoMVC, Pomodoro, Particles, and SSR examples."),
                       ],
                     ),
                   ]),
                 ]),
 
-                // 2. "Documentation" Sub-Menu (Content 2: 2-Column Grid)
+                // 2. "Documentation" Sub-Menu (2-Column Grid)
                 nav.Menu({ value: "docs" }, [
-                  docsMenu.Trigger({ className: "navigation-menu__trigger" }, ["Documentation", chevronIcon()]),
-                  docsMenu.Content({ className: "navigation-menu__content content-2" }, [
+                  docsMenu.Trigger({}, ["Documentation", chevronIcon(docsMenu)]),
+                  docsMenu.Content({ dataLayout: "grid" }, [
                     docsMenu.Item(
                       {
                         as: "a",
                         href: "#intro",
-                        className: "navigation-menu__item",
                         onclick: () => lastAction("Opened Introduction"),
                       },
                       [
-                        docsMenu.ItemLabel({ className: "navigation-menu__item-label" }, "Introduction"),
-                        docsMenu.ItemDescription(
-                          { className: "navigation-menu__item-description" },
-                          "Build high-quality, accessible design systems and web apps.",
-                        ),
+                        docsMenu.ItemLabel({}, "Introduction"),
+                        docsMenu.ItemDescription({}, "Build high-quality, accessible design systems and web apps."),
                       ],
                     ),
                     docsMenu.Item(
                       {
                         as: "a",
                         href: "#getting-started",
-                        className: "navigation-menu__item",
                         onclick: () => lastAction("Opened Getting Started"),
                       },
                       [
-                        docsMenu.ItemLabel({ className: "navigation-menu__item-label" }, "Getting Started"),
-                        docsMenu.ItemDescription(
-                          { className: "navigation-menu__item-description" },
-                          "A quick tutorial to get you up and running with Seidr.",
-                        ),
+                        docsMenu.ItemLabel({}, "Getting Started"),
+                        docsMenu.ItemDescription({}, "A quick tutorial to get you up and running with Seidr."),
                       ],
                     ),
                     docsMenu.Item(
                       {
                         as: "a",
                         href: "#reactivity",
-                        className: "navigation-menu__item",
                         onclick: () => lastAction("Opened Reactivity"),
                       },
                       [
-                        docsMenu.ItemLabel({ className: "navigation-menu__item-label" }, "Reactivity & Values"),
-                        docsMenu.ItemDescription(
-                          { className: "navigation-menu__item-description" },
-                          "Deep dive into Value<T>, DerivedValue, mergeValues, and Show.",
-                        ),
+                        docsMenu.ItemLabel({}, "Reactivity & Values"),
+                        docsMenu.ItemDescription({}, "Deep dive into Value<T>, DerivedValue, mergeValues, and Show."),
                       ],
                     ),
                     docsMenu.Item(
                       {
                         as: "a",
                         href: "#dom-binding",
-                        className: "navigation-menu__item",
                         onclick: () => lastAction("Opened DOM Data-Binding"),
                       },
                       [
-                        docsMenu.ItemLabel({ className: "navigation-menu__item-label" }, "DOM Data-Binding"),
+                        docsMenu.ItemLabel({}, "DOM Data-Binding"),
                         docsMenu.ItemDescription(
-                          { className: "navigation-menu__item-description" },
+                          {},
                           "Attribute binding, element factories, and automatic scope cleanup.",
                         ),
                       ],
@@ -273,30 +256,22 @@ export const NavigationMenuShowcase = createComponent(() => {
                       {
                         as: "a",
                         href: "#ssr",
-                        className: "navigation-menu__item",
                         onclick: () => lastAction("Opened SSR & Hydration"),
                       },
                       [
-                        docsMenu.ItemLabel({ className: "navigation-menu__item-label" }, "SSR & Hydration"),
-                        docsMenu.ItemDescription(
-                          { className: "navigation-menu__item-description" },
-                          "Deterministic AppState sequence IDs and isomorphic execution.",
-                        ),
+                        docsMenu.ItemLabel({}, "SSR & Hydration"),
+                        docsMenu.ItemDescription({}, "Deterministic AppState sequence IDs and isomorphic execution."),
                       ],
                     ),
                     docsMenu.Item(
                       {
                         as: "a",
                         href: "#changelog",
-                        className: "navigation-menu__item",
                         onclick: () => lastAction("Opened Changelog"),
                       },
                       [
-                        docsMenu.ItemLabel({ className: "navigation-menu__item-label" }, "Changelog"),
-                        docsMenu.ItemDescription(
-                          { className: "navigation-menu__item-description" },
-                          "Seidr releases, bug fixes, and feature additions.",
-                        ),
+                        docsMenu.ItemLabel({}, "Changelog"),
+                        docsMenu.ItemDescription({}, "Seidr releases, bug fixes, and feature additions."),
                       ],
                     ),
                   ]),
@@ -304,8 +279,8 @@ export const NavigationMenuShowcase = createComponent(() => {
 
                 // 3. "Dynamic Actions" Sub-Menu (Demonstrates Reactive Sub-menu State)
                 nav.Menu({ value: "dynamic" }, [
-                  dynamicMenu.Trigger({ className: "navigation-menu__trigger" }, ["Actions", chevronIcon()]),
-                  dynamicMenu.Content({ className: "navigation-menu__content content-dynamic" }, [
+                  dynamicMenu.Trigger({}, ["Actions", chevronIcon(dynamicMenu)]),
+                  dynamicMenu.Content({ dataLayout: "dynamic" }, [
                     // Dynamic Toolbar
                     $div({ className: "nav-dynamic-toolbar" }, [
                       $span(
@@ -356,20 +331,22 @@ export const NavigationMenuShowcase = createComponent(() => {
                             dynamicActions,
                             (item) => item.id,
                             (itemVal) => {
-                              const item = itemVal();
+                              const initial = itemVal();
                               return dynamicMenu.Item(
                                 {
-                                  value: item.id,
-                                  className: "navigation-menu__item",
+                                  value: initial.id,
                                   style: { display: "flex", alignItems: "center", justifyContent: "space-between" },
-                                  onclick: () => lastAction(`Triggered: ${item.title}`),
+                                  onclick: () => lastAction(`Triggered: ${itemVal().title}`),
                                 },
                                 [
                                   $div([
-                                    dynamicMenu.ItemLabel({ className: "navigation-menu__item-label" }, item.title),
+                                    dynamicMenu.ItemLabel(
+                                      {},
+                                      itemVal.as((i) => i.title),
+                                    ),
                                     dynamicMenu.ItemDescription(
-                                      { className: "navigation-menu__item-description" },
-                                      item.description,
+                                      {},
+                                      itemVal.as((i) => i.description),
                                     ),
                                   ]),
                                   $span(
@@ -383,7 +360,7 @@ export const NavigationMenuShowcase = createComponent(() => {
                                         color: "#38bdf8",
                                       },
                                     },
-                                    item.badge,
+                                    itemVal.as((i) => i.badge),
                                   ),
                                 ],
                               );
@@ -398,7 +375,7 @@ export const NavigationMenuShowcase = createComponent(() => {
                 nav.Menu({ value: "github" }, [
                   nav.Link(
                     {
-                      className: "navigation-menu__trigger",
+                      value: "github",
                       href: "https://github.com",
                       target: "_blank",
                       onclick: () => lastAction("Opened GitHub"),
@@ -407,9 +384,7 @@ export const NavigationMenuShowcase = createComponent(() => {
                   ),
                 ]),
               ]),
-              nav.Viewport({ className: "navigation-menu__viewport" }, [
-                nav.Arrow({ className: "navigation-menu__arrow" }),
-              ]),
+              nav.Viewport(),
             ]),
           ],
         ),
@@ -425,7 +400,7 @@ export const NavigationMenuShowcase = createComponent(() => {
             id: "nav-orientation-group",
             value: orientation as ReactiveValue<string>,
             orientation: "horizontal",
-            onChange: (val) => orientation(val as MenubarOrientation),
+            onChange: (val) => orientation(val as NavigationMenuOrientation),
             items: [
               { value: "horizontal", label: "Horizontal" },
               { value: "vertical", label: "Vertical" },
@@ -446,16 +421,16 @@ const learn = nav.createMenu("learn");
 const docs = nav.createMenu("docs");
 
 nav.Root({}, [
-  nav.List({ className: "navigation-menu__root" }, [
+  nav.List({}, [
     // Sub-menu 1: Asymmetric Hero Callout + Links
     nav.Menu({ value: "learn" }, [
-      learn.Trigger({ className: "navigation-menu__trigger" }, ["Learn ▼"]),
-      learn.Content({ className: "navigation-menu__content content-1" }, [
-        learn.Item({ className: "navigation-menu__item-callout", href: "/" }, [
+      learn.Trigger({}, ["Learn", learn.Icon({}, "▼")]),
+      learn.Content({ dataLayout: "callout" }, [
+        learn.Item({ as: "a", href: "/", dataCallout: "" }, [
           learn.ItemLabel({}, "Seidr"),
           learn.ItemDescription({}, "Single-pass reactive framework..."),
         ]),
-        learn.Item({ className: "navigation-menu__item", href: "/core" }, [
+        learn.Item({ as: "a", href: "/core" }, [
           learn.ItemLabel({}, "Seidr Core"),
         ]),
       ]),
@@ -463,19 +438,19 @@ nav.Root({}, [
 
     // Sub-menu 2: 2-Column Grid
     nav.Menu({ value: "docs" }, [
-      docs.Trigger({ className: "navigation-menu__trigger" }, ["Documentation ▼"]),
-      docs.Content({ className: "navigation-menu__content content-2" }, [
-        docs.Item({ className: "navigation-menu__item" }, [docs.ItemLabel({}, "Introduction")]),
-        docs.Item({ className: "navigation-menu__item" }, [docs.ItemLabel({}, "Getting Started")]),
+      docs.Trigger({}, ["Documentation", docs.Icon({}, "▼")]),
+      docs.Content({ dataLayout: "grid" }, [
+        docs.Item({}, [docs.ItemLabel({}, "Introduction")]),
+        docs.Item({}, [docs.ItemLabel({}, "Getting Started")]),
       ]),
     ]),
 
     // Direct External Link
     nav.Menu({ value: "github" }, [
-      nav.Link({ href: "https://github.com", target: "_blank" }, "GitHub ↗"),
+      nav.Link({ value: "github", href: "https://github.com", target: "_blank" }, "GitHub ↗"),
     ]),
   ]),
-  nav.Viewport({ className: "navigation-menu__viewport" }),
+  nav.Viewport(),
 ]);`,
         language: "typescript",
       }),

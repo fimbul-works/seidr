@@ -15,7 +15,13 @@ export function MenuSub<T extends keyof SeidrElementTagNameMap = "div">(
   props: MenuSubProps<T> = {} as MenuSubProps<T>,
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
-  const { as = "div" as T, instance: menu, subInstance, dataComponent = DATA_COMPONENT_MENU, ...rest } = props;
+  const {
+    as = "div" as T,
+    instance: menu,
+    subInstance: _subInstance,
+    dataComponent = DATA_COMPONENT_MENU,
+    ...rest
+  } = props;
 
   if (!menu) {
     throw new SeidrError("MenuSub requires a parent menu coordinator");

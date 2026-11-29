@@ -20,7 +20,7 @@ export const MenuShowcase = createComponent(() => {
 
   const addAction = () => {
     const id = nextActionId++;
-    dynamicItems((prev) => [...prev, { value: `action-` + id, label: `Quick Action ` + id, icon: "✨" }]);
+    dynamicItems((prev) => [...prev, { value: `action-${id}`, label: `Quick Action ${id}`, icon: "✨" }]);
   };
 
   const removeAction = () => {
@@ -120,36 +120,21 @@ export const MenuShowcase = createComponent(() => {
                     checked: autosave,
                     onChange: (val) => autosave(val),
                   },
-                  [
-                    customMenu.ItemIndicator(
-                      {},
-                      autosave.as((checked) => (checked ? "✓" : "")),
-                    ),
-                    customMenu.ItemLabel({}, "Autosave changes"),
-                  ],
+                  [customMenu.ItemIndicator({ checked: autosave }, "✓"), customMenu.ItemLabel({}, "Autosave changes")],
                 ),
                 customMenu.Separator(),
                 customMenu.GroupLabel({}, "Theme Mode"),
                 themeRadio.Root({}, [
-                  themeRadio.Item({ value: "light" }, [
-                    customMenu.ItemIndicator(
-                      {},
-                      theme.as((t) => (t === "light" ? "●" : "○")),
-                    ),
+                  themeRadio.RadioItem({ value: "light" }, [
+                    customMenu.ItemIndicator({ checked: themeRadio.isSelected("light") }, "●"),
                     customMenu.ItemLabel({}, "Light Theme"),
                   ]),
-                  themeRadio.Item({ value: "dark" }, [
-                    customMenu.ItemIndicator(
-                      {},
-                      theme.as((t) => (t === "dark" ? "●" : "○")),
-                    ),
+                  themeRadio.RadioItem({ value: "dark" }, [
+                    customMenu.ItemIndicator({ checked: themeRadio.isSelected("dark") }, "●"),
                     customMenu.ItemLabel({}, "Dark Theme"),
                   ]),
-                  themeRadio.Item({ value: "system" }, [
-                    customMenu.ItemIndicator(
-                      {},
-                      theme.as((t) => (t === "system" ? "●" : "○")),
-                    ),
+                  themeRadio.RadioItem({ value: "system" }, [
+                    customMenu.ItemIndicator({ checked: themeRadio.isSelected("system") }, "●"),
                     customMenu.ItemLabel({}, "System Default"),
                   ]),
                 ]),
@@ -273,12 +258,18 @@ const App = () =>
         menu.ItemLabel({}, "Save"),
       ]),
       menu.CheckboxItem({ value: "autosave", checked: isAutosave }, [
-        menu.ItemIndicator({}, "✓"),
+        menu.ItemIndicator({ checked: isAutosave }, "✓"),
         menu.ItemLabel({}, "Autosave"),
       ]),
       themeRadio.Root({}, [
-        themeRadio.Item({ value: "light" }, "Light"),
-        themeRadio.Item({ value: "dark" }, "Dark"),
+        themeRadio.RadioItem({ value: "light" }, [
+          menu.ItemIndicator({ checked: themeRadio.isSelected("light") }, "●"),
+          menu.ItemLabel({}, "Light"),
+        ]),
+        themeRadio.RadioItem({ value: "dark" }, [
+          menu.ItemIndicator({ checked: themeRadio.isSelected("dark") }, "●"),
+          menu.ItemLabel({}, "Dark"),
+        ]),
       ]),
     ]),
   ]);`,

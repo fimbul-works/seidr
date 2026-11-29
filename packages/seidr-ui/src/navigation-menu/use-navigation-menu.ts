@@ -1,41 +1,70 @@
 import {
+  type CleanupFunction,
   createRef,
   createValue,
   type DerivedValue,
+  getComponentScope,
   inClient,
+  isObservable,
   type ObservableValue,
   onUnmounted,
-  type Ref,
+  type ReactiveValue,
+  SeidrError,
+  unwrapValue,
   useId,
-  type Value,
-  wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_NAVIGATION_MENU } from "../constants.js";
 import { useInteractOutside } from "../hooks/use-interact-outside.js";
-import type { MenubarMenuRegistration, MenubarOrientation } from "../menubar/types.js";
-import type { UseNavigationMenuOptions, UseNavigationMenuResult } from "./types.js";
+import { createControlledValue } from "../utils/controlled.js";
+import { contains } from "../utils/dom.js";
+import type {
+  NavigationMenuOrientation,
+  NavigationMenuRegistration,
+  UseNavigationMenuOptions,
+  UseNavigationMenuResult,
+} from "./types.js";
 
 /**
  * Headless coordinator hook for a NavigationMenu system.
  */
 export function useNavigationMenu(options: UseNavigationMenuOptions = {}): UseNavigationMenuResult {
-  const id = options.id ?? useId("NavMenu");
+  if (!getComponentScope()) {
+    throw new SeidrError("useNavigationMenu must be called inside a component scope");
+  }
+
+  const id: ReactiveValue<string> = options.id ?? useId("NavMenu");
   const dataComponent = options.dataComponent ?? DATA_COMPONENT_NAVIGATION_MENU;
   const delayDuration = options.delayDuration ?? 200;
   const skipDelayDuration = options.skipDelayDuration ?? 300;
-  const loop = options.loop ?? true;
-  const orientation: ObservableValue<MenubarOrientation> = wrapValue(options.orientation ?? "horizontal");
+  const loop: ReactiveValue<boolean> = options.loop ?? true;
+  const orientation: ReactiveValue<NavigationMenuOrientation> = options.orientation ?? "horizontal";
 
-  const valueState: Value<string | null> = options.value
-    ? (wrapValue(options.value) as Value<string | null>)
-    : createValue<string | null>(options.defaultValue ?? null);
+  const valueControl = createControlledValue<string | null>({
+    value: options.value,
+    defaultValue: options.defaultValue ?? null,
+    onChange: options.onValueChange,
+  });
 
-  const activeTrigger = createValue<string | null>(options.defaultValue ?? null);
-  const isOpen: DerivedValue<boolean> = valueState.as((v) => v !== null);
+  const value: ObservableValue<string | null> = isObservable<string | null>(valueControl.value)
+    ? valueControl.value
+    : createValue<string | null>(valueControl.value, { hydrate: false, readOnly: true });
+
+  const activeTriggerState = createValue<string | null>(valueControl.get(), { hydrate: false });
+  const setActiveTrigger = (next: string | null) => {
+    activeTriggerState(next);
+  };
+
+  value.watch((next) => {
+    if (next !== null) {
+      activeTriggerState(next);
+    }
+  });
+
+  const isOpen: DerivedValue<boolean> = value.as((v) => v !== null);
 
   const rootRef = createRef<HTMLElement>();
   const viewportRef = createRef<HTMLElement>();
-  const registrations = new Map<string, MenubarMenuRegistration>();
+  const registrations = new Map<string, NavigationMenuRegistration>();
 
   let hoverTimerId: ReturnType<typeof setTimeout> | undefined;
   let leaveTimerId: ReturnType<typeof setTimeout> | undefined;
@@ -53,67 +82,62 @@ export function useNavigationMenu(options: UseNavigationMenuOptions = {}): UseNa
 
   onUnmounted(cancelTimers);
 
-  if (options.onValueChange) {
-    valueState.watch((v) => {
-      options.onValueChange?.(v);
+  const getRegisteredEntries = (): NavigationMenuRegistration[] => {
+    const entries = Array.from(registrations.values());
+    entries.sort((a, b) => {
+      const elA = a.getTriggerElement();
+      const elB = b.getTriggerElement();
+      if (!elA || !elB || elA === elB) return 0;
+      const pos = elA.compareDocumentPosition(elB);
+      if (pos & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
+      if (pos & Node.DOCUMENT_POSITION_PRECEDING) return 1;
+      return 0;
     });
-  }
-
-  const getRegisteredEntries = (): MenubarMenuRegistration[] => {
-    const rootEl = rootRef();
-    if (rootEl && inClient(() => true)) {
-      const triggers = Array.from(rootEl.querySelectorAll<HTMLElement>("[data-part='Trigger'], [data-part='Link']"));
-      if (triggers.length > 0) {
-        return Array.from(registrations.values()).sort((a, b) => {
-          const elA = a.getTriggerElement();
-          const elB = b.getTriggerElement();
-          if (!elA || !elB) return 0;
-          return triggers.indexOf(elA) - triggers.indexOf(elB);
-        });
-      }
-    }
-    return Array.from(registrations.values());
+    return entries;
   };
 
-  const getEnabledRegistrations = (): MenubarMenuRegistration[] => {
+  const getEnabledRegistrations = (): NavigationMenuRegistration[] => {
     return getRegisteredEntries().filter((reg) => !reg.isDisabled());
   };
 
-  const registerMenu = (reg: MenubarMenuRegistration): (() => void) => {
+  const registerMenu = (reg: NavigationMenuRegistration): CleanupFunction => {
     registrations.set(reg.value, reg);
-    if (!activeTrigger() && !reg.isDisabled()) {
-      activeTrigger(reg.value);
+    if (activeTriggerState() === null && !reg.isDisabled()) {
+      activeTriggerState(reg.value);
     }
 
     return () => {
-      registrations.delete(reg.value);
-      if (activeTrigger() === reg.value) {
-        const remaining = getEnabledRegistrations();
-        activeTrigger(remaining.length > 0 ? remaining[0].value : null);
+      if (registrations.get(reg.value) !== reg) {
+        return;
       }
-      if (valueState() === reg.value) {
-        valueState(null);
+      registrations.delete(reg.value);
+      if (activeTriggerState() === reg.value) {
+        const remaining = getEnabledRegistrations();
+        activeTriggerState(remaining.length > 0 ? remaining[0].value : null);
+      }
+      if (valueControl.get() === reg.value) {
+        valueControl.setValue(null);
       }
     };
   };
 
-  const openMenu = (menuValue: string, autoFocusFirst: boolean = false) => {
+  const openMenu = (menuValue: string, autoFocusFirst: boolean | "first" | "last" = false) => {
     cancelTimers();
     const reg = registrations.get(menuValue);
     if (!reg || reg.isDisabled()) return;
 
-    activeTrigger(menuValue);
-    valueState(menuValue);
+    activeTriggerState(menuValue);
+    valueControl.setValue(menuValue);
     reg.open(autoFocusFirst);
   };
 
   const closeMenu = () => {
     cancelTimers();
-    const currentVal = valueState();
-    if (currentVal) {
+    const currentVal = valueControl.get();
+    if (currentVal !== null) {
       const reg = registrations.get(currentVal);
+      valueControl.setValue(null);
       reg?.close();
-      valueState(null);
     }
   };
 
@@ -122,27 +146,33 @@ export function useNavigationMenu(options: UseNavigationMenuOptions = {}): UseNa
     const reg = registrations.get(menuValue);
     if (!reg || reg.isDisabled()) return;
 
-    // Grace period / skip delay: if already open, switch immediately without waiting 200ms!
+    // Grace period / skip delay: if already open, switch immediately without waiting delayDuration
     if (isOpen()) {
       openMenu(menuValue);
       return;
     }
 
-    hoverTimerId = setTimeout(() => {
-      openMenu(menuValue);
-    }, delayDuration);
+    inClient(() => {
+      hoverTimerId = setTimeout(() => {
+        hoverTimerId = undefined;
+        openMenu(menuValue);
+      }, delayDuration);
+    });
   };
 
   const startLeaveTimer = () => {
     cancelTimers();
-    leaveTimerId = setTimeout(() => {
-      closeMenu();
-    }, skipDelayDuration);
+    inClient(() => {
+      leaveTimerId = setTimeout(() => {
+        leaveTimerId = undefined;
+        closeMenu();
+      }, skipDelayDuration);
+    });
   };
 
-  const navigateToMenu = (targetReg: MenubarMenuRegistration | undefined, shouldOpen: boolean) => {
+  const navigateToMenu = (targetReg: NavigationMenuRegistration | undefined, shouldOpen: boolean) => {
     if (!targetReg) return;
-    activeTrigger(targetReg.value);
+    activeTriggerState(targetReg.value);
     targetReg.focusTrigger();
 
     if (shouldOpen) {
@@ -154,12 +184,12 @@ export function useNavigationMenu(options: UseNavigationMenuOptions = {}): UseNa
     const enabled = getEnabledRegistrations();
     if (enabled.length === 0) return;
 
-    const currentKey = activeTrigger() ?? enabled[0].value;
+    const currentKey = activeTriggerState() ?? enabled[0].value;
     const currentIndex = enabled.findIndex((r) => r.value === currentKey);
 
     let nextIndex = currentIndex + 1;
     if (nextIndex >= enabled.length) {
-      if (!loop) return;
+      if (!unwrapValue(loop)) return;
       nextIndex = 0;
     }
 
@@ -170,12 +200,12 @@ export function useNavigationMenu(options: UseNavigationMenuOptions = {}): UseNa
     const enabled = getEnabledRegistrations();
     if (enabled.length === 0) return;
 
-    const currentKey = activeTrigger() ?? enabled[0].value;
+    const currentKey = activeTriggerState() ?? enabled[0].value;
     const currentIndex = enabled.findIndex((r) => r.value === currentKey);
 
     let prevIndex = currentIndex - 1;
     if (prevIndex < 0) {
-      if (!loop) return;
+      if (!unwrapValue(loop)) return;
       prevIndex = enabled.length - 1;
     }
 
@@ -197,7 +227,7 @@ export function useNavigationMenu(options: UseNavigationMenuOptions = {}): UseNa
   };
 
   const handleListKeyDown = (e: KeyboardEvent) => {
-    const isHorizontal = orientation() === "horizontal";
+    const isHorizontal = unwrapValue(orientation) === "horizontal";
     const nextKey = isHorizontal ? "ArrowRight" : "ArrowDown";
     const prevKey = isHorizontal ? "ArrowLeft" : "ArrowUp";
 
@@ -226,9 +256,9 @@ export function useNavigationMenu(options: UseNavigationMenuOptions = {}): UseNa
         if (isOpen()) {
           e.preventDefault();
           e.stopPropagation();
-          const currentKey = valueState();
+          const currentKey = valueControl.get();
           closeMenu();
-          if (currentKey) {
+          if (currentKey !== null) {
             registrations.get(currentKey)?.focusTrigger();
           }
         }
@@ -246,17 +276,13 @@ export function useNavigationMenu(options: UseNavigationMenuOptions = {}): UseNa
     },
     shouldExcludeElement: (target) => {
       if (!target) return false;
-      const rootEl = rootRef();
-      if (rootEl && rootEl.contains(target)) return true;
-      const viewportEl = viewportRef();
-      if (viewportEl && viewportEl.contains(target)) return true;
+      if (contains(rootRef(), target)) return true;
+      if (contains(viewportRef(), target)) return true;
 
       for (const reg of registrations.values()) {
         if (reg.containsTarget?.(target)) return true;
-        const triggerEl = reg.getTriggerElement();
-        if (triggerEl && triggerEl.contains(target)) return true;
-        const contentEl = reg.getContentElement?.();
-        if (contentEl && contentEl.contains(target)) return true;
+        if (contains(reg.getTriggerElement(), target)) return true;
+        if (contains(reg.getContentElement?.(), target)) return true;
       }
       return false;
     },
@@ -265,8 +291,9 @@ export function useNavigationMenu(options: UseNavigationMenuOptions = {}): UseNa
   return {
     id,
     dataComponent,
-    value: valueState,
-    activeTrigger,
+    value,
+    activeTrigger: activeTriggerState,
+    setActiveTrigger,
     orientation,
     portalTarget: options.portalTarget,
     isOpen,

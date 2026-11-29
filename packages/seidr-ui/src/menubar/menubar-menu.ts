@@ -6,6 +6,7 @@ import {
   SeidrError,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_MENUBAR, DATA_PART_MENU } from "../constants.js";
+import { resolveMenuChildren } from "../menu/menu-panel.js";
 import type { MenubarMenuProps } from "./types.js";
 
 /**
@@ -19,24 +20,18 @@ export function MenubarMenu<T extends keyof SeidrElementTagNameMap = "div">(
     as = "div" as T,
     value,
     instance: menubar,
-    menuInstance,
+    menuInstance: _menuInstance,
     dataComponent = DATA_COMPONENT_MENUBAR,
     children: propsChildren,
     ...rest
   } = props;
 
-  if (!value) {
-    throw new SeidrError("MenubarMenu requires a unique 'value' prop");
+  if (!menubar) {
+    throw new SeidrError("MenubarMenu requires an instance coordinator");
   }
 
-  const resolvedChildren: (SeidrChild | undefined)[] = [];
-  if (children) {
-    if (Array.isArray(children)) resolvedChildren.push(...children);
-    else resolvedChildren.push(children);
-  }
-  if (propsChildren) {
-    if (Array.isArray(propsChildren)) resolvedChildren.push(...propsChildren);
-    else resolvedChildren.push(propsChildren);
+  if (!value) {
+    throw new SeidrError("MenubarMenu requires a unique 'value' prop");
   }
 
   return $(
@@ -47,6 +42,6 @@ export function MenubarMenu<T extends keyof SeidrElementTagNameMap = "div">(
       dataValue: value,
       ...rest,
     } as SeidrElementProps<T>,
-    resolvedChildren,
+    resolveMenuChildren(children, propsChildren),
   );
 }

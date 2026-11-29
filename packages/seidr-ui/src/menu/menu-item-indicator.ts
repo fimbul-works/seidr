@@ -9,11 +9,12 @@ import {
   wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_MENU, DATA_PART_ITEM_INDICATOR } from "../constants.js";
+import { mapReactive, orReactive } from "../utils/reactive.js";
 import type { MenuItemIndicatorProps } from "./types.js";
 
 /**
  * Visual indicator element (checkmark, dot, bullet) displayed when a checkbox
- * or radio menu item is checked.
+ * or radio menu item is checked or indeterminate (`"mixed"`).
  */
 export function MenuItemIndicator<T extends keyof SeidrElementTagNameMap = "span">(
   props: MenuItemIndicatorProps<T> = {} as MenuItemIndicatorProps<T>,
@@ -32,11 +33,14 @@ export function MenuItemIndicator<T extends keyof SeidrElementTagNameMap = "span
     throw new SeidrError("MenuItemIndicator requires an instance coordinator");
   }
 
+  const isChecked = checked !== undefined ? mapReactive(checked, (c) => c === true || c === "mixed") : true;
+  const shouldShow = wrapValue(orReactive(forceMount, isChecked));
+
   const renderIndicator = (): SeidrElementTagNameMap[T] =>
     $(
       as,
       {
-        "aria-hidden": "true",
+        ariaHidden: "true",
         dataComponent,
         dataPart: DATA_PART_ITEM_INDICATOR,
         ...rest,
@@ -44,16 +48,5 @@ export function MenuItemIndicator<T extends keyof SeidrElementTagNameMap = "span
       children,
     );
 
-  if (forceMount) {
-    return wrapValue(renderIndicator()) as unknown as DerivedValue<SeidrElementTagNameMap[T] | null>;
-  }
-
-  if (checked) {
-    return Show(
-      checked.as((c) => Boolean(c)),
-      () => renderIndicator(),
-    ) as DerivedValue<SeidrElementTagNameMap[T] | null>;
-  }
-
-  return wrapValue(renderIndicator()) as unknown as DerivedValue<SeidrElementTagNameMap[T] | null>;
+  return Show(shouldShow, renderIndicator) as DerivedValue<SeidrElementTagNameMap[T] | null>;
 }

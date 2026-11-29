@@ -6,11 +6,12 @@ import {
   SeidrError,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_MENU, DATA_PART_RADIO_GROUP } from "../constants.js";
+import { toDataAttr } from "../utils/reactive.js";
 import type { MenuRadioGroupProps } from "./types.js";
 import { useMenuRadioGroup } from "./use-menu.js";
 
 /**
- * Radio group container within a Menu (role="group").
+ * Radio group container within a Menu (`role="group"`).
  */
 export function MenuRadioGroup<T extends keyof SeidrElementTagNameMap = "div">(
   props: MenuRadioGroupProps<T> = {} as MenuRadioGroupProps<T>,
@@ -32,7 +33,6 @@ export function MenuRadioGroup<T extends keyof SeidrElementTagNameMap = "div">(
     throw new SeidrError("MenuRadioGroup requires an instance coordinator");
   }
 
-  // Create radio group instance if not explicitly provided
   const group =
     radioGroupInstance ??
     useMenuRadioGroup({
@@ -48,7 +48,7 @@ export function MenuRadioGroup<T extends keyof SeidrElementTagNameMap = "div">(
       role: "group",
       dataComponent,
       dataPart: DATA_PART_RADIO_GROUP,
-      dataDisabled: group.isDisabled.as((d) => (d ? "" : undefined)),
+      dataDisabled: toDataAttr(group.isDisabled),
       ...rest,
     } as SeidrElementProps<T>,
     children,

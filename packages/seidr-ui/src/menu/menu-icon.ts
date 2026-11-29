@@ -24,7 +24,7 @@ export function MenuIcon<T extends keyof SeidrElementTagNameMap = "span">(
   return $(
     as,
     {
-      "aria-hidden": "true",
+      ariaHidden: "true",
       dataComponent,
       dataPart: DATA_PART_ICON,
       ...rest,

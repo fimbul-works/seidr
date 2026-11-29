@@ -7,6 +7,7 @@ import {
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_NAVIGATION_MENU, DATA_PART_MENU } from "../constants.js";
 import type { NavigationMenuMenuProps } from "./types.js";
+import { resolveNavigationMenuChildren } from "./util.js";
 
 /**
  * Top-level menu item container in a NavigationMenu (renders a <li> container).
@@ -19,24 +20,17 @@ export function NavigationMenuMenu<T extends keyof SeidrElementTagNameMap = "li"
     as = "li" as T,
     value,
     instance,
-    menuInstance,
     dataComponent = DATA_COMPONENT_NAVIGATION_MENU,
     children: propsChildren,
     ...rest
   } = props;
 
-  if (!value) {
-    throw new SeidrError("NavigationMenuMenu requires a unique 'value' prop");
+  if (!instance) {
+    throw new SeidrError("NavigationMenuMenu requires an instance coordinator");
   }
 
-  const resolvedChildren: (SeidrChild | undefined)[] = [];
-  if (children) {
-    if (Array.isArray(children)) resolvedChildren.push(...children);
-    else resolvedChildren.push(children);
-  }
-  if (propsChildren) {
-    if (Array.isArray(propsChildren)) resolvedChildren.push(...propsChildren);
-    else resolvedChildren.push(propsChildren);
+  if (!value) {
+    throw new SeidrError("NavigationMenuMenu requires a unique 'value' prop");
   }
 
   return $(
@@ -48,6 +42,6 @@ export function NavigationMenuMenu<T extends keyof SeidrElementTagNameMap = "li"
       dataValue: value,
       ...rest,
     } as SeidrElementProps<T>,
-    resolvedChildren,
+    resolveNavigationMenuChildren(children, propsChildren),
   );
 }

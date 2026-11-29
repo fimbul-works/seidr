@@ -1,20 +1,27 @@
-import { isFn } from "@fimbul-works/hvat";
 import {
   $,
+  composeRefs,
   createRef,
+  getComponentScope,
+  isRef,
   onUnmounted,
+  type ReactiveValue,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
+  unwrapValue,
   useId,
-  wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_MENU, DATA_PART_ITEM } from "../constants.js";
+import { createSelectionDataSet } from "../utils/dataset.js";
+import { composeEventHandlers } from "../utils/events.js";
+import { mapReactive, toARIABool } from "../utils/reactive.js";
+import { resolveMenuChildren } from "./menu-panel.js";
 import type { MenuItemProps } from "./types.js";
 
 /**
- * Standard selectable item within a Menu dropdown (role="menuitem").
+ * Standard selectable item within a Menu dropdown (`role="menuitem"`).
  */
 export function MenuItem<T extends keyof SeidrElementTagNameMap = "div">(
   props: MenuItemProps<T> = {} as MenuItemProps<T>,
@@ -27,7 +34,7 @@ export function MenuItem<T extends keyof SeidrElementTagNameMap = "div">(
     value: userValue,
     disabled: itemDisabledProp,
     textValue,
-    closeOnSelect = true,
+    closeOnSelect,
     onSelect,
     ref: userRef,
     onclick: userOnClick,
@@ -41,81 +48,75 @@ export function MenuItem<T extends keyof SeidrElementTagNameMap = "div">(
   }
 
   const value = userValue ?? useId("MenuItem");
-  const disabledObservable = wrapValue(itemDisabledProp ?? false);
-
+  const effectiveCloseOnSelect = closeOnSelect ?? menu.closeOnSelect;
+  const isDisabled: ReactiveValue<boolean> =
+    itemDisabledProp === undefined ? false : mapReactive(itemDisabledProp, Boolean);
   const isHighlighted = menu.highlightedValue.as((h) => h === value);
-  const isDisabled = disabledObservable.as((d) => Boolean(d));
 
-  const itemRef = createRef<SeidrElementTagNameMap[T]>();
-
-  itemRef.bind((el) => {
-    if (userRef && el && isFn(userRef)) {
-      Reflect.apply(userRef, null, [el]);
-    }
-  });
+  const internalRef = createRef<HTMLElement>();
+  const mergedRef = isRef(userRef) ? composeRefs(internalRef, userRef) : internalRef;
 
   const select = () => {
-    if (disabledObservable()) return;
+    if (unwrapValue(isDisabled)) return;
     onSelect?.();
-    if (closeOnSelect) {
+    if (effectiveCloseOnSelect) {
       menu.rootMenu.close(true);
     }
   };
 
-  onUnmounted(
-    menu.registerItem({
-      value,
-      getElement: () => itemRef() as HTMLElement | null,
-      isDisabled: () => Boolean(disabledObservable()),
-      getTextValue: () => textValue ?? itemRef()?.textContent ?? "",
-      select,
-    }),
+  const unregisterItem = menu.registerItem({
+    value,
+    getElement: () => internalRef(),
+    isDisabled: () => Boolean(unwrapValue(isDisabled)),
+    getTextValue: () => {
+      const tv = unwrapValue(textValue);
+      return tv !== undefined ? tv : (internalRef()?.textContent ?? "");
+    },
+    select,
+  });
+
+  if (getComponentScope()) {
+    onUnmounted(() => {
+      unregisterItem();
+      if (isRef(userRef)) {
+        userRef(null);
+      }
+    });
+  }
+
+  const handleClick = composeEventHandlers<PointerEvent>(
+    userOnClick,
+    () => {
+      select();
+    },
+    { checkDefaultPrevented: true },
   );
 
-  const handleClick = (e: MouseEvent) => {
-    if (isFn(userOnClick)) {
-      Reflect.apply(userOnClick, e.currentTarget, [e]);
-    }
-    if (!e.defaultPrevented) {
-      select();
-    }
-  };
-
-  const handlePointerMove = (e: PointerEvent) => {
-    if (isFn(userOnPointerMove)) {
-      Reflect.apply(userOnPointerMove, e.currentTarget, [e]);
-    }
-    if (!e.defaultPrevented && !disabledObservable()) {
-      menu.highlightItem(value);
-    }
-  };
-
-  const resolvedChildren: (SeidrChild | undefined)[] = [];
-  if (children) {
-    if (Array.isArray(children)) resolvedChildren.push(...children);
-    else resolvedChildren.push(children);
-  }
-  if (propsChildren) {
-    if (Array.isArray(propsChildren)) resolvedChildren.push(...propsChildren);
-    else resolvedChildren.push(propsChildren);
-  }
+  const handlePointerMove = composeEventHandlers<PointerEvent>(
+    userOnPointerMove,
+    () => {
+      if (!unwrapValue(isDisabled)) {
+        menu.highlightItem(value);
+      }
+    },
+    { checkDefaultPrevented: true },
+  );
 
   return $(
     as,
     {
-      ref: itemRef,
+      ref: mergedRef,
       role: "menuitem",
       tabIndex: -1,
-      "aria-disabled": isDisabled.as((d) => (d ? "true" : undefined)),
+      ariaDisabled: toARIABool(isDisabled),
       dataComponent,
       dataPart: DATA_PART_ITEM,
       dataValue: value,
-      dataHighlighted: isHighlighted.as((h) => (h ? "" : undefined)),
-      dataDisabled: isDisabled.as((d) => (d ? "" : undefined)),
+      ...createSelectionDataSet({ isHighlighted, isDisabled }),
       onclick: handleClick,
       onpointermove: handlePointerMove,
       ...rest,
     } as SeidrElementProps<T>,
-    resolvedChildren,
+    resolveMenuChildren(children, propsChildren),
   );
 }

@@ -1,4 +1,5 @@
 import type {
+  CleanupFunction,
   DerivedValue,
   ObservableValue,
   ReactiveValue,
@@ -6,11 +7,9 @@ import type {
   SeidrChild,
   SeidrElementProps,
   SeidrElementTagNameMap,
-  Value,
 } from "@fimbul-works/seidr";
 import type {
   MenuArrowProps,
-  MenuCheckboxItemData,
   MenuCheckboxItemOptions,
   MenuCheckboxItemProps,
   MenuContentOptions,
@@ -22,7 +21,6 @@ import type {
   MenuIconOptions,
   MenuIconProps,
   MenuInstance,
-  MenuItemData,
   MenuItemDescriptionOptions,
   MenuItemDescriptionProps,
   MenuItemDescriptor,
@@ -32,45 +30,32 @@ import type {
   MenuItemLabelProps,
   MenuItemOptions,
   MenuItemProps,
-  MenuItemRegistration,
-  MenuLeafDescriptor,
-  MenuListRenderOptions,
   MenuPortalProps,
-  MenuRadioGroupData,
-  MenuRadioGroupInstance,
   MenuRadioGroupOptions,
   MenuRadioGroupProps,
-  MenuRadioItemDescriptor,
   MenuRadioItemOptions,
   MenuRadioItemProps,
-  MenuRootOptions,
-  MenuRootProps,
   MenuSeparatorOptions,
   MenuSeparatorProps,
   MenuSubContentOptions,
   MenuSubContentProps,
-  MenuSubMenuData,
   MenuSubOptions,
   MenuSubProps,
   MenuSubTriggerOptions,
   MenuSubTriggerProps,
   MenuTriggerOptions,
-  MenuTriggerProps,
   UseMenuOptions,
-  UseMenuRadioGroupOptions,
-  UseMenuRadioGroupResult,
-  UseMenuResult,
 } from "../menu/types.js";
-import type { Placement } from "../popper/types.js";
 
 export type MenubarOrientation = "horizontal" | "vertical";
+export type MenubarFocusTarget = "first" | "last";
 
 export interface MenubarMenuRegistration {
   value: string;
   getTriggerElement: () => HTMLElement | null;
   getContentElement?: () => HTMLElement | null;
   containsTarget?: (target: Node) => boolean;
-  open: (autoFocusFirst?: boolean) => void;
+  open: (autoFocus?: boolean | MenubarFocusTarget) => void;
   close: () => void;
   focusTrigger: () => void;
   isDisabled: () => boolean;
@@ -78,8 +63,8 @@ export interface MenubarMenuRegistration {
 
 export interface UseMenubarOptions {
   /** Unique identifier for the menubar coordinator. */
-  id?: string;
-  /** Custom data-component attribute prefix. Defaults to "menubar". */
+  id?: ReactiveValue<string>;
+  /** Custom data-component attribute prefix. Defaults to "Menubar". */
   dataComponent?: string;
   /** Controlled value of the currently open menu, or null when closed. */
   value?: ReactiveValue<string | null>;
@@ -88,182 +73,95 @@ export interface UseMenubarOptions {
   /** Event handler called when the active menu changes. */
   onValueChange?: (value: string | null) => void;
   /** When true, keyboard navigation loops from last item to first and vice versa. Defaults to true. */
-  loop?: boolean;
+  loop?: ReactiveValue<boolean>;
   /** The orientation of the menubar. Defaults to "horizontal". */
   orientation?: MenubarOrientation;
   /** When true, Alt key by itself focuses this menubar. Defaults to false. */
   focusOnAlt?: boolean;
+  /** Whether to portal menu dropdowns by default. */
+  portal?: boolean;
   /** Optional target element to portal the menu dropdowns into (e.g. `getDocument().body`). */
   portalTarget?: HTMLElement;
 }
 
 export interface UseMenubarResult {
   /** Unique identifier for the menubar instance. */
-  id: string;
+  id: ReactiveValue<string>;
   /** Custom data-component prefix. */
   dataComponent: string;
-  /** Value of the currently open menu, or null when none are open. */
-  value: Value<string | null>;
-  /** Value of the trigger that currently holds roving tabindex="0". */
-  activeTrigger: Value<string | null>;
+  /** Read-only observable value of the currently open menu, or null when none are open. */
+  value: ObservableValue<string | null>;
+  /** Read-only observable value of the trigger that currently holds roving tabindex="0". */
+  activeTrigger: ObservableValue<string | null>;
+  /** Updates the currently active roving-tabindex trigger value. */
+  setActiveTrigger: (menuValue: string | null) => void;
+  /** Ensures activeTrigger points to an enabled menu when registrations or disabled states change. */
+  reconcileActiveTrigger: () => void;
   /** Orientation of the menubar. */
   orientation: MenubarOrientation;
+  /** Optional default portal toggle. */
+  portal?: boolean;
   /** Optional target element to portal the menu dropdowns into. */
   portalTarget?: HTMLElement;
   /** Derived observable indicating whether any menu in the menubar is open. */
   isOpen: DerivedValue<boolean>;
-  /** Sets the currently open menu. */
-  openMenu: (menuValue: string, autoFocusFirst?: boolean) => void;
+  /** Opens the specified menu and optionally focuses its first or last enabled item. */
+  openMenu: (menuValue: string, autoFocus?: boolean | MenubarFocusTarget) => void;
   /** Closes any open menu. */
   closeMenu: () => void;
-  /** Focuses and optionally opens the next menu in sequence. */
-  nextMenu: (open?: boolean) => void;
-  /** Focuses and optionally opens the previous menu in sequence. */
-  prevMenu: (open?: boolean) => void;
-  /** Focuses the first menu trigger. */
+  /** Focuses and optionally opens the next enabled menu in sequence. */
+  nextMenu: (open?: boolean, autoFocus?: boolean | MenubarFocusTarget) => void;
+  /** Focuses and optionally opens the previous enabled menu in sequence. */
+  prevMenu: (open?: boolean, autoFocus?: boolean | MenubarFocusTarget) => void;
+  /** Focuses the first enabled menu trigger. */
   firstMenu: () => void;
-  /** Focuses the last menu trigger. */
+  /** Focuses the last enabled menu trigger. */
   lastMenu: () => void;
-  /** Registers a menu into the menubar coordinator. */
-  registerMenu: (registration: MenubarMenuRegistration) => () => void;
+  /** Registers a menu into the menubar coordinator and returns an unregister cleanup function. */
+  registerMenu: (registration: MenubarMenuRegistration) => CleanupFunction;
   /** Keyboard handler attached to the MenubarRoot element. */
   handleRootKeyDown: (e: KeyboardEvent) => void;
   /** Ref to the root container element. */
   rootRef: Ref<HTMLElement>;
 }
 
-export interface MenubarMenuInstance extends MenuInstance {
+export interface CreateMenubarMenuOptions extends Omit<UseMenuOptions, "open" | "onOpenChange"> {
+  /** Whether this top-level menu is disabled. */
+  disabled?: ReactiveValue<boolean>;
+}
+
+export interface MenubarMenuInstance extends Omit<MenuInstance, "Trigger" | "Content" | "Portal"> {
   /** The unique value identifier for this specific menu. */
   menuValue: string;
   /** Pre-bound trigger helper wired to the parent menubar coordinator. */
   Trigger: <T extends keyof SeidrElementTagNameMap = "button">(
-    props?: MenubarTriggerProps<T>,
+    props?: Omit<MenubarTriggerProps<T>, "instance" | "menubarInstance" | "menuValue">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
+  /** Pre-bound floating dropdown content helper with menubar horizontal switching and submenu awareness. */
+  Content: <T extends keyof SeidrElementTagNameMap = "div">(
+    props?: Omit<MenubarContentProps<T>, "instance">,
+    children?: SeidrChild,
+  ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
+  /** Option A Portal helper for this menu's dropdown content. */
+  Portal: (props?: MenubarPortalProps, children?: SeidrChild) => SeidrChild;
 }
 
 export interface MenubarInstance extends UseMenubarResult {
   /** Creates and binds an individual top-level menu inside the menubar. */
-  createMenu: (menuValue: string, menuOptions?: Omit<UseMenuOptions, "open" | "onOpenChange">) => MenubarMenuInstance;
-
-  /** Creates a radio group coordinator inside the active menu. */
-  createRadioGroup: (radioOptions?: UseMenuRadioGroupOptions) => MenuRadioGroupInstance;
-
-  /** Creates a nested submenu coordinator inside the active menu. */
-  createSub: (subOptions?: Omit<UseMenuOptions, "parentMenu">) => MenuInstance;
+  createMenu: (menuValue: string, menuOptions?: CreateMenubarMenuOptions) => MenubarMenuInstance;
 
   /** Menubar root container factory. */
   Root: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: MenubarRootProps<T>,
+    props?: Omit<MenubarRootProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
-  /** Menu root element factory. */
+  /** Menu container element factory. */
   Menu: <T extends keyof SeidrElementTagNameMap = "div">(
-    props: MenubarMenuProps<T>,
+    props: Omit<MenubarMenuProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
-
-  /** Top-level menu trigger button factory. */
-  Trigger: <T extends keyof SeidrElementTagNameMap = "button">(
-    props?: MenubarTriggerProps<T>,
-    children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
-
-  /** Portal helper for the active menu dropdown. */
-  Portal: (props?: MenubarPortalProps, children?: SeidrChild) => SeidrChild;
-
-  /** Menu floating dropdown content factory. */
-  Content: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: MenubarContentProps<T>,
-    children?: SeidrChild,
-  ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
-
-  /** Selectable menu item element factory. */
-  Item: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: MenubarItemProps<T>,
-    children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
-
-  /** Checkbox toggle menu item factory. */
-  CheckboxItem: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: MenubarCheckboxItemProps<T>,
-    children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
-
-  /** Radio group container factory. */
-  RadioGroup: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: MenubarRadioGroupProps<T>,
-    children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
-
-  /** Radio selection item factory. */
-  RadioItem: <T extends keyof SeidrElementTagNameMap = "div">(
-    props: MenubarRadioItemProps<T>,
-    children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
-
-  /** Submenu container factory. */
-  Sub: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: MenubarSubProps<T>,
-    children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
-
-  /** Submenu trigger element factory. */
-  SubTrigger: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: MenubarSubTriggerProps<T>,
-    children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
-
-  /** Submenu floating dropdown content factory. */
-  SubContent: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: MenubarSubContentProps<T>,
-    children?: SeidrChild,
-  ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
-
-  /** Separator divider factory. */
-  Separator: <T extends keyof SeidrElementTagNameMap = "hr">(
-    props?: MenubarSeparatorProps<T>,
-  ) => SeidrElementTagNameMap[T];
-
-  /** Group container factory. */
-  Group: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: MenubarGroupProps<T>,
-    children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
-
-  /** Group label factory. */
-  GroupLabel: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: MenubarGroupLabelProps<T>,
-    children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
-
-  /** Item label factory. */
-  ItemLabel: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: MenubarItemLabelProps<T>,
-    children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
-
-  /** Item description factory. */
-  ItemDescription: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: MenubarItemDescriptionProps<T>,
-    children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
-
-  /** Item indicator factory. */
-  ItemIndicator: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: MenubarItemIndicatorProps<T>,
-    children?: SeidrChild,
-  ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
-
-  /** Icon element factory. */
-  Icon: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: MenubarIconProps<T>,
-    children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
-
-  /** Arrow element factory. */
-  Arrow: <T extends keyof SeidrElementTagNameMap = "div">(props?: MenubarArrowProps<T>) => SeidrElementTagNameMap[T];
 }
 
 // ---------------------------------------------------------------------------
@@ -297,7 +195,7 @@ export interface MenubarTriggerOptions<T extends keyof SeidrElementTagNameMap = 
   children?: SeidrChild;
 }
 export type MenubarTriggerProps<T extends keyof SeidrElementTagNameMap = "button"> = MenubarTriggerOptions<T> &
-  SeidrElementProps<T>;
+  Omit<SeidrElementProps<T>, "disabled" | "type">;
 
 export type MenubarContentOptions<T extends keyof SeidrElementTagNameMap = "div"> = MenuContentOptions<T>;
 export type MenubarContentProps<T extends keyof SeidrElementTagNameMap = "div"> = MenuContentProps<T>;
@@ -352,6 +250,8 @@ export type MenubarArrowProps<T extends keyof SeidrElementTagNameMap = "div"> = 
  * High-level declarative descriptor for each menu in Tier 1 `Menubar`.
  */
 export interface MenubarMenuDescriptor {
+  /** Optional explicit key for reactive List reconciliation. */
+  key?: string;
   /** Unique identifier for the menu. */
   value: string;
   /** Trigger content or element. */
@@ -361,23 +261,35 @@ export interface MenubarMenuDescriptor {
   /** Optional custom child elements rendered inside the dropdown content. */
   children?: SeidrChild;
   /** Whether this entire menu is disabled. */
-  disabled?: boolean | ObservableValue<boolean>;
+  disabled?: ReactiveValue<boolean>;
   /** Custom element props forwarded to the menu container element. */
-  menuProps?: Partial<MenubarMenuProps>;
+  menuProps?: Partial<Omit<MenubarMenuProps<"div">, "instance" | "value">>;
   /** Custom element props forwarded to the trigger button element. */
-  triggerProps?: Partial<MenubarTriggerProps>;
+  triggerProps?: Partial<Omit<MenubarTriggerProps<"button">, "instance" | "menubarInstance" | "menuValue">>;
   /** Custom element props forwarded to the content dropdown element. */
-  contentProps?: Partial<MenubarContentProps>;
+  contentProps?: Partial<Omit<MenubarContentProps<"div">, "instance">>;
+  /** Custom element props forwarded to the portal when portaling is enabled. */
+  portalProps?: MenubarPortalProps;
+}
+
+/**
+ * High-level options for Tier 1 Menubar component.
+ */
+export interface MenubarOptions<T extends keyof SeidrElementTagNameMap = "div"> extends UseMenubarOptions {
+  /** Underlying HTML tag for root container element. Defaults to "div". */
+  as?: T;
+  /** Declarative list of menus in the menubar. */
+  menus?: ReactiveValue<MenubarMenuDescriptor[]>;
+  /** Props passed to Menubar.Root. */
+  rootProps?: Omit<MenubarRootProps<T>, "instance">;
+  /** Props passed to each menu's Portal when portaling is enabled. */
+  portalProps?: MenubarPortalProps;
+  /** Direct children rendered inside the menubar root. */
+  children?: SeidrChild;
 }
 
 /**
  * High-level unified props for Tier 1 Menubar component.
  */
-export interface MenubarProps<T extends keyof SeidrElementTagNameMap = "div"> extends UseMenubarOptions {
-  /** Underlying HTML tag for root container element. Defaults to "div". */
-  as?: T;
-  /** Declarative list of menus in the menubar. */
-  menus?: ReactiveValue<MenubarMenuDescriptor[]>;
-  /** Direct children when composing manually. */
-  children?: SeidrChild;
-}
+export type MenubarProps<T extends keyof SeidrElementTagNameMap = "div"> = MenubarOptions<T> &
+  Omit<SeidrElementProps<T>, keyof MenubarOptions<T>>;

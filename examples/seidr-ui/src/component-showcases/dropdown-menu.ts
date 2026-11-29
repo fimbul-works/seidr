@@ -121,10 +121,7 @@ export const DropdownMenuShowcase = createComponent(() => {
                     onChange: (val) => notifications(val),
                   },
                   [
-                    customDropdown.ItemIndicator(
-                      {},
-                      notifications.as((checked) => (checked ? "✓" : "")),
-                    ),
+                    customDropdown.ItemIndicator({ checked: notifications }, "✓"),
                     customDropdown.ItemLabel({}, "Enable notifications"),
                   ],
                 ),
@@ -132,24 +129,15 @@ export const DropdownMenuShowcase = createComponent(() => {
                 customDropdown.GroupLabel({}, "Sort By"),
                 sortRadio.Root({}, [
                   sortRadio.Item({ value: "date" }, [
-                    customDropdown.ItemIndicator(
-                      {},
-                      sortOrder.as((s) => (s === "date" ? "●" : "○")),
-                    ),
+                    customDropdown.ItemIndicator({ checked: sortRadio.isSelected("date") }, "●"),
                     customDropdown.ItemLabel({}, "Date Added"),
                   ]),
                   sortRadio.Item({ value: "name" }, [
-                    customDropdown.ItemIndicator(
-                      {},
-                      sortOrder.as((s) => (s === "name" ? "●" : "○")),
-                    ),
+                    customDropdown.ItemIndicator({ checked: sortRadio.isSelected("name") }, "●"),
                     customDropdown.ItemLabel({}, "Alphabetical"),
                   ]),
                   sortRadio.Item({ value: "size" }, [
-                    customDropdown.ItemIndicator(
-                      {},
-                      sortOrder.as((s) => (s === "size" ? "●" : "○")),
-                    ),
+                    customDropdown.ItemIndicator({ checked: sortRadio.isSelected("size") }, "●"),
                     customDropdown.ItemLabel({}, "File Size"),
                   ]),
                 ]),
@@ -254,6 +242,7 @@ export const DropdownMenuShowcase = createComponent(() => {
             [
               DropdownMenu({
                 id: "portaled-dropdown-demo",
+                portal: true,
                 portalTarget: getDocument().body,
                 trigger: "Portaled Actions (inside overflow: hidden) ▾",
                 items: [
@@ -317,12 +306,18 @@ dropdown.Root({}, [
       dropdown.ItemLabel({}, "Save"),
     ]),
     dropdown.CheckboxItem({ value: "notifications", checked: isNotifications }, [
-      dropdown.ItemIndicator({}, "✓"),
+      dropdown.ItemIndicator({ checked: isNotifications }, "✓"),
       dropdown.ItemLabel({}, "Notifications"),
     ]),
     sortRadio.Root({}, [
-      sortRadio.Item({ value: "date" }, "Date"),
-      sortRadio.Item({ value: "name" }, "Name"),
+      sortRadio.Item({ value: "date" }, [
+        dropdown.ItemIndicator({ checked: sortRadio.isSelected("date") }, "●"),
+        dropdown.ItemLabel({}, "Date"),
+      ]),
+      sortRadio.Item({ value: "name" }, [
+        dropdown.ItemIndicator({ checked: sortRadio.isSelected("name") }, "●"),
+        dropdown.ItemLabel({}, "Name"),
+      ]),
     ]),
   ]),
 ]);`,

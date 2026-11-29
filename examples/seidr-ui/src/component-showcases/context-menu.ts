@@ -103,21 +103,21 @@ export const ContextMenuShowcase = createComponent(() => {
               trigger: [
                 $span({ style: { fontSize: "1.75rem" } }, "🖱️"),
                 $span({ style: { fontWeight: "600" } }, "Standard Context Menu"),
-                $span({ className: "context-menu-target-hint" }, "Right-click or touch long-press here"),
+                $span({ style: { fontSize: "0.775rem", opacity: "0.7" } }, "Right-click or touch long-press here"),
               ],
               items: [
                 {
                   value: "reload",
                   label: "Reload",
                   icon: "🔄",
-                  children: [$span({ className: "context-menu-shortcut" }, "Ctrl+R")],
+                  description: "Ctrl+R",
                   onSelect: () => lastAction("Reload"),
                 },
                 {
                   value: "back",
                   label: "Back",
                   icon: "◀",
-                  children: [$span({ className: "context-menu-shortcut" }, "Alt+←")],
+                  description: "Alt+←",
                   onSelect: () => lastAction("Back"),
                 },
                 {
@@ -132,6 +132,7 @@ export const ContextMenuShowcase = createComponent(() => {
                   type: "checkbox",
                   value: "bookmarks",
                   label: "Show Bookmarks Bar",
+                  indicator: "✓",
                   checked: showBookmarks,
                   onChange: (checked) => {
                     showBookmarks(checked);
@@ -147,17 +148,16 @@ export const ContextMenuShowcase = createComponent(() => {
                     lastAction(`Zoom ${val}%`);
                   },
                   items: [
-                    { value: "100", label: "Zoom 100%" },
-                    { value: "125", label: "Zoom 125%" },
-                    { value: "150", label: "Zoom 150%" },
+                    { value: "100", label: "Zoom 100%", indicator: "●" },
+                    { value: "125", label: "Zoom 125%", indicator: "●" },
+                    { value: "150", label: "Zoom 150%", indicator: "●" },
                   ],
                 },
                 { type: "separator" },
                 {
-                  type: "submenu",
+                  type: "sub",
                   value: "share",
-                  label: "Share As... ▶",
-                  icon: "🔗",
+                  label: "🔗 Share As...",
                   items: [
                     {
                       value: "share-email",
@@ -182,7 +182,10 @@ export const ContextMenuShowcase = createComponent(() => {
               trigger: [
                 $span({ style: { fontSize: "1.75rem", opacity: "0.5" } }, "🚫"),
                 $span({ style: { fontWeight: "600" } }, "Disabled Context Menu"),
-                $span({ className: "context-menu-target-hint" }, "Right-click triggers default browser context menu"),
+                $span(
+                  { style: { fontSize: "0.775rem", opacity: "0.7" } },
+                  "Right-click triggers default browser context menu",
+                ),
               ],
             }),
           ]),
@@ -206,7 +209,7 @@ export const ContextMenuShowcase = createComponent(() => {
               [
                 $span({ style: { fontSize: "1.75rem" } }, "🎨"),
                 $span({ style: { fontWeight: "600" } }, "Canvas / Custom Target Area"),
-                $span({ className: "context-menu-target-hint" }, "Right-click to inspect canvas actions"),
+                $span({ style: { fontSize: "0.775rem", opacity: "0.7" } }, "Right-click to inspect canvas actions"),
               ],
             ),
             customCm.Content({}, [
@@ -266,7 +269,7 @@ export const ContextMenuShowcase = createComponent(() => {
               $span({ style: { fontSize: "1.75rem" } }, "⚡"),
               $span({ style: { fontWeight: "600" } }, "Dynamic Actions Target Area"),
               $span(
-                { className: "context-menu-target-hint" },
+                { style: { fontSize: "0.775rem", opacity: "0.7" } },
                 "Right-click to view the dynamically updated action list",
               ),
             ],
@@ -296,8 +299,9 @@ const MyContextMenu = ContextMenu({
       onChange: (v) => showBookmarks(v),
     },
     {
-      type: "submenu",
-      label: "Share As... ▶",
+      type: "sub",
+      value: "share",
+      label: "Share As...",
       items: [
         { value: "email", label: "Email" },
         { value: "copy", label: "Copy Link" },

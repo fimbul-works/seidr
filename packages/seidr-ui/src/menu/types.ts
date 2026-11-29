@@ -1,4 +1,5 @@
 import type {
+  CleanupFunction,
   DerivedValue,
   ObservableValue,
   ReactiveValue,
@@ -8,7 +9,14 @@ import type {
   SeidrElementTagNameMap,
   Value,
 } from "@fimbul-works/seidr";
+import type {
+  FocusOutsideEvent,
+  InteractOutsideEvent,
+  PointerDownOutsideEvent,
+} from "../hooks/use-interact-outside.js";
 import type { AnchorRect, Placement, UsePopperResult } from "../popper/types.js";
+import type { DisclosureDataSet } from "../utils/dataset.js";
+import type { OverlayPortalProps } from "../utils/portal.js";
 
 export type MenuOrientation = "horizontal" | "vertical";
 
@@ -24,6 +32,8 @@ export interface MenuItemRegistration {
 
 export interface MenuItemData {
   type?: "item";
+  /** Optional explicit key for reactive List reconciliation. */
+  key?: string;
   /** Unique identifier for the menu item. */
   value: string;
   /** Display label or child content. */
@@ -35,19 +45,21 @@ export interface MenuItemData {
   /** Optional trailing content or child elements. */
   children?: SeidrChild;
   /** Whether this individual item is disabled. */
-  disabled?: boolean | ObservableValue<boolean>;
+  disabled?: ReactiveValue<boolean>;
   /** Optional text representation for typeahead searches. */
-  textValue?: string;
-  /** Whether the menu closes upon selecting this item. Defaults to true. */
+  textValue?: ReactiveValue<string>;
+  /** Whether the menu closes upon selecting this item. Defaults to menu's `closeOnSelect` (true). */
   closeOnSelect?: boolean;
   /** Callback fired when the item is activated. */
   onSelect?: () => void;
   /** Custom element props forwarded to the item element. */
-  props?: Record<string, any>;
+  props?: Omit<MenuItemProps<"div">, "instance">;
 }
 
 export interface MenuCheckboxItemData {
   type: "checkbox";
+  /** Optional explicit key for reactive List reconciliation. */
+  key?: string;
   /** Unique identifier for the checkbox item. */
   value: string;
   /** Display label or child content. */
@@ -61,7 +73,9 @@ export interface MenuCheckboxItemData {
   /** Callback fired when the checked state changes. */
   onChange?: (checked: boolean) => void;
   /** Whether this individual item is disabled. */
-  disabled?: boolean | ObservableValue<boolean>;
+  disabled?: ReactiveValue<boolean>;
+  /** Optional text representation for typeahead searches. */
+  textValue?: ReactiveValue<string>;
   /** Whether the menu closes upon toggling this item. Defaults to false. */
   closeOnSelect?: boolean;
   /** Custom indicator element (e.g. checkmark). */
@@ -71,10 +85,12 @@ export interface MenuCheckboxItemData {
   /** Callback fired when the item is activated. */
   onSelect?: () => void;
   /** Custom element props forwarded to the item element. */
-  props?: Record<string, any>;
+  props?: Omit<MenuCheckboxItemProps<"div">, "instance">;
 }
 
 export interface MenuRadioItemDescriptor {
+  /** Optional explicit key for reactive List reconciliation. */
+  key?: string;
   /** Unique string value for this radio option. */
   value: string;
   /** Display label or child content. */
@@ -82,55 +98,77 @@ export interface MenuRadioItemDescriptor {
   /** Optional secondary description. */
   description?: SeidrChild;
   /** Whether this option is disabled. */
-  disabled?: boolean | ObservableValue<boolean>;
+  disabled?: ReactiveValue<boolean>;
+  /** Optional text representation for typeahead searches. */
+  textValue?: ReactiveValue<string>;
+  /** Whether the menu closes upon selecting this item. Defaults to false. */
+  closeOnSelect?: boolean;
+  /** Callback fired when the item is activated. */
+  onSelect?: () => void;
   /** Custom indicator element (e.g. dot or checkmark). */
   indicator?: SeidrChild;
   /** Optional trailing content or child elements. */
   children?: SeidrChild;
   /** Custom element props forwarded to the radio item element. */
-  props?: Record<string, any>;
+  props?: Omit<MenuRadioItemProps<"div">, "instance" | "radioGroupInstance">;
 }
 
 export interface MenuRadioGroupData {
   type: "radio-group";
-  /** Unique identifier for the radio group. */
+  /** Optional stable key for reactive List reconciliation. */
+  key?: string;
+  /** Optional stable ID for the radio group. */
+  id?: string;
+  /** Controlled selected value for the radio group. */
   value?: ReactiveValue<string>;
   /** Default selected value when initially rendered. */
   defaultValue?: string;
   /** Callback fired when the selected value changes. */
   onChange?: (value: string) => void;
   /** Whether the entire radio group is disabled. */
-  disabled?: boolean | ObservableValue<boolean>;
+  disabled?: ReactiveValue<boolean>;
   /** Optional accessible group label. */
   label?: SeidrChild;
-  /** Child radio items. */
-  items: MenuRadioItemDescriptor[];
+  /** Child radio items (static array or reactive observable). */
+  items: ReactiveValue<MenuRadioItemDescriptor[]>;
 }
 
 export type MenuLeafDescriptor = MenuItemData | MenuCheckboxItemData | MenuSeparatorData;
 
 export interface MenuSubMenuData {
   type: "sub";
+  /** Optional explicit key for reactive List reconciliation. */
+  key?: string;
   /** Unique identifier for the submenu. */
   value: string;
   /** Display label or trigger content. */
   label?: SeidrChild;
   /** Whether this submenu trigger is disabled. */
-  disabled?: boolean | ObservableValue<boolean>;
-  /** Child menu items rendered inside the submenu content. */
-  items: MenuLeafDescriptor[];
+  disabled?: ReactiveValue<boolean>;
+  /** Optional text representation for typeahead searches. */
+  textValue?: ReactiveValue<string>;
+  /** Child menu items rendered inside the submenu content (static or reactive). */
+  items: ReactiveValue<MenuItemDescriptor[]>;
 }
 
 export interface MenuSeparatorData {
   type: "separator";
+  /** Optional stable key for reactive List reconciliation. */
+  key?: string;
+  /** Optional stable ID for the separator. */
+  id?: string;
 }
 
 export interface MenuGroupData {
   type: "group";
+  /** Optional stable key for reactive List reconciliation. */
+  key?: string;
+  /** Optional stable ID for the group. */
+  id?: string;
   /** Optional accessible group label. */
   label?: SeidrChild;
-  /** Child menu items inside this group. */
-  items: MenuLeafDescriptor[];
+  /** Child menu items inside this group (static or reactive). */
+  items: ReactiveValue<MenuItemDescriptor[]>;
 }
 
 export type MenuItemDescriptor =
@@ -143,8 +181,8 @@ export type MenuItemDescriptor =
 
 export interface UseMenuOptions {
   /** Unique ID for the menu system. */
-  id?: string;
-  /** Custom data-component attribute prefix. Defaults to "menu". */
+  id?: ReactiveValue<string>;
+  /** Custom data-component attribute prefix. Defaults to "Menu". */
   dataComponent?: string;
   /** Controlled open state. */
   open?: ReactiveValue<boolean>;
@@ -154,33 +192,45 @@ export interface UseMenuOptions {
   onOpenChange?: (isOpen: boolean) => void;
   /** Floating placement for the menu content dropdown. Defaults to "bottom-start". */
   placement?: ReactiveValue<Placement>;
-  /** Whether the menu should be modal (closing on outside interaction and trapping focus). Defaults to true. */
-  modal?: boolean;
-  /** Whether the scroll should be prevented when open. Defaults to false. */
-  preventScroll?: boolean;
+  /** Whether the menu should be modal (closing on outside interaction, hiding outside, and trapping focus). Defaults to true. */
+  modal?: ReactiveValue<boolean>;
+  /** Whether body scroll should be prevented when open. Defaults to false. */
+  preventScroll?: ReactiveValue<boolean>;
   /** Force mounting the content in the DOM tree regardless of open state. */
-  forceMount?: boolean;
+  forceMount?: ReactiveValue<boolean>;
   /** Whether keyboard navigation loops around boundaries. Defaults to true. */
-  loop?: boolean;
+  loop?: ReactiveValue<boolean>;
   /** Whether an item closes the root menu on activation by default. Defaults to true. */
   closeOnSelect?: boolean;
   /** Reference to parent menu if this instance is a submenu. */
   parentMenu?: UseMenuResult | null;
   /** Custom function to determine virtual anchor boundaries for popper positioning. */
   getAnchorRect?: (anchor?: HTMLElement) => AnchorRect | undefined;
+  /** Whether to portal menu content when using Tier-1 `Menu` or declarative submenus. */
+  portal?: boolean;
   /** Optional target element to portal the menu content into (e.g. `getDocument().body`). */
   portalTarget?: HTMLElement;
 }
 
 export interface UseMenuResult {
   /** Unique ID of the menu. */
-  id: string;
-  /** Generated unique ID for the trigger element. */
-  triggerId: DerivedValue<string>;
-  /** Generated unique ID for the content element. */
-  contentId: DerivedValue<string>;
+  id: ReactiveValue<string>;
+  /** Reactive ID for the trigger element (updates when custom ID is registered). */
+  triggerId: ObservableValue<string>;
+  /** Reactive ID for the content element (updates when custom ID is registered). */
+  contentId: ObservableValue<string>;
+  /** Registered trigger ID (undefined when no trigger is mounted). */
+  registeredTriggerId: ObservableValue<string | undefined>;
+  /** Registered content ID (undefined when content is unmounted). */
+  registeredContentId: ObservableValue<string | undefined>;
+  /** Registers a mounted trigger element's ID and returns an unregister cleanup function. */
+  registerTriggerId: (id: ReactiveValue<string>) => CleanupFunction;
+  /** Registers a mounted content element's ID and returns an unregister cleanup function. */
+  registerContentId: (id: ReactiveValue<string>) => CleanupFunction;
   /** Reactive boolean indicating if the menu is open. */
-  isOpen: DerivedValue<boolean>;
+  isOpen: ObservableValue<boolean>;
+  /** Semantic disclosure dataset attributes (`dataExpanded`, `dataClosed`). */
+  dataset: DisclosureDataSet;
   /** Opens the menu. */
   open: () => void;
   /** Closes the menu. If recursively is true, also closes all ancestor parent menus. */
@@ -195,12 +245,14 @@ export interface UseMenuResult {
   popper: UsePopperResult;
   /** Currently highlighted item key or null. */
   highlightedValue: Value<string | null>;
-  /** Highlights a specific item key. */
+  /** Highlights and focuses a specific item key. */
   highlightItem: (val: string | null) => void;
+  /** Highlights and focuses the first or last enabled item (scheduling cleanly if opening). */
+  focusItem: (target: "first" | "last") => void;
   /** Registers a menu item with the coordinator for focus, keyboard, and typeahead tracking. */
-  registerItem: (data: MenuItemRegistration) => () => void;
+  registerItem: (data: MenuItemRegistration) => CleanupFunction;
   /** Registers a child submenu instance. */
-  registerSubmenu: (child: UseMenuResult) => () => void;
+  registerSubmenu: (child: UseMenuResult) => CleanupFunction;
   /** Event handler for trigger clicks. */
   handleTriggerClick: (e: MouseEvent) => void;
   /** Event handler for trigger keydown events. */
@@ -208,15 +260,21 @@ export interface UseMenuResult {
   /** Event handler for content container keydown events. */
   handleContentKeyDown: (e: KeyboardEvent) => void;
   /** Whether this menu instance is modal. */
-  modal: boolean;
+  modal: ReactiveValue<boolean>;
+  /** Whether body scroll should be prevented when open. */
+  preventScroll: ReactiveValue<boolean>;
   /** Whether forceMount is active. */
-  forceMount: boolean;
+  forceMount: ReactiveValue<boolean>;
+  /** Default close-on-select behavior for standard MenuItem activations. */
+  closeOnSelect: boolean;
+  /** Optional default portal toggle. */
+  portal?: boolean;
   /** Optional target element to portal the menu content into. */
   portalTarget?: HTMLElement;
   /** Checks whether a DOM node is inside this menu's trigger, content, or any nested submenu. */
   containsNode: (target: Node) => boolean;
   /** Whether keyboard loop navigation is active. */
-  loop: boolean;
+  loop: ReactiveValue<boolean>;
   /** Parent menu instance if this is a submenu. */
   parentMenu: UseMenuResult | null;
   /** Root-most menu instance in this menu tree hierarchy. */
@@ -231,27 +289,31 @@ export interface UseMenuRadioGroupOptions {
   /** Event handler called when the selected value changes. */
   onChange?: (value: string) => void;
   /** Whether the entire radio group is disabled. */
-  disabled?: boolean | ObservableValue<boolean>;
+  disabled?: ReactiveValue<boolean>;
 }
 
 export interface UseMenuRadioGroupResult {
-  /** Derived observable of the currently selected string value. */
-  value: DerivedValue<string>;
+  /** Observable of the currently selected string value. */
+  value: ObservableValue<string>;
   /** Sets the currently selected value. */
   setSelectedValue: (val: string) => void;
   /** Returns a derived observable boolean indicating if the given value is selected. */
   isSelected: (val: string) => DerivedValue<boolean>;
   /** Whether the radio group is disabled. */
-  isDisabled: DerivedValue<boolean>;
+  isDisabled: ReactiveValue<boolean>;
 }
 
 export interface MenuRadioGroupInstance extends UseMenuRadioGroupResult {
   Root: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: MenuRadioGroupProps<T>,
+    props?: Omit<MenuRadioGroupProps<T>, "instance" | "radioGroupInstance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   Item: <T extends keyof SeidrElementTagNameMap = "div">(
-    props: MenuRadioItemProps<T>,
+    props: Omit<MenuRadioItemProps<T>, "instance" | "radioGroupInstance">,
+    children?: SeidrChild,
+  ) => SeidrElementTagNameMap[T];
+  RadioItem: <T extends keyof SeidrElementTagNameMap = "div">(
+    props: Omit<MenuRadioItemProps<T>, "instance" | "radioGroupInstance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 }
@@ -270,35 +332,43 @@ export type MenuRootProps<T extends keyof SeidrElementTagNameMap = "div"> = Menu
 export interface MenuTriggerOptions<T extends keyof SeidrElementTagNameMap = "button"> {
   as?: T;
   type?: "button" | "submit" | "reset";
+  disabled?: ReactiveValue<boolean>;
   dataComponent?: string;
-  ariaLabel?: string;
-  ariaLabelledBy?: string;
-  ariaDescribedBy?: string;
   instance?: UseMenuResult;
 }
 export type MenuTriggerProps<T extends keyof SeidrElementTagNameMap = "button"> = MenuTriggerOptions<T> &
-  SeidrElementProps<T>;
+  Omit<SeidrElementProps<T>, "disabled" | "type">;
 
-export interface MenuContentOptions<T extends keyof SeidrElementTagNameMap = "div"> {
+export interface MenuPanelBehaviorOptions {
+  /** Force mounting this panel regardless of open state. */
+  forceMount?: ReactiveValue<boolean>;
+  /** Event handler called when focus moves into the menu on mount. */
+  onOpenAutoFocus?: (event: Event) => void;
+  /** Event handler called when focus moves back on unmount. */
+  onCloseAutoFocus?: (event: Event) => void;
+  /** Event handler called when the Escape key is pressed. */
+  onEscapeKeyDown?: (event: KeyboardEvent) => void;
+  /** Event handler called when a pointer down event occurs outside the menu. */
+  onPointerDownOutside?: (event: PointerDownOutsideEvent) => void;
+  /** Event handler called when focus moves outside the menu. */
+  onFocusOutside?: (event: FocusOutsideEvent) => void;
+  /** Event handler called when an interaction occurs outside the menu. */
+  onInteractOutside?: (event: InteractOutsideEvent) => void;
+}
+
+export interface MenuContentOptions<T extends keyof SeidrElementTagNameMap = "div"> extends MenuPanelBehaviorOptions {
   as?: T;
   dataComponent?: string;
   /** Optional dynamic items rendered inside this content via menu.List. */
   items?: ReactiveValue<MenuItemDescriptor[]>;
-  /** Internal render helper for dynamic items list. */
-  renderList?: (items: ReactiveValue<MenuItemDescriptor[]>) => SeidrChild;
-  /** Optional target element to portal the content into. Overrides `instance.portalTarget`. */
-  portalTarget?: HTMLElement;
-  ariaLabel?: string;
-  ariaLabelledBy?: string;
-  ariaDescribedBy?: string;
   instance?: UseMenuResult;
 }
 export type MenuContentProps<T extends keyof SeidrElementTagNameMap = "div"> = MenuContentOptions<T> &
   SeidrElementProps<T>;
 
-export interface MenuPortalProps {
-  /** Target element to portal into. Defaults to `instance.portalTarget ?? getDocument().body`. */
-  target?: HTMLElement;
+export interface MenuPortalProps extends OverlayPortalProps {
+  /** Alias for `target` / `mount`. */
+  portalTarget?: HTMLElement;
   instance?: UseMenuResult;
   subInstance?: UseMenuResult;
 }
@@ -307,14 +377,15 @@ export interface MenuItemOptions<T extends keyof SeidrElementTagNameMap = "div">
   as?: T;
   dataComponent?: string;
   value?: string;
-  disabled?: boolean | ObservableValue<boolean>;
-  textValue?: string;
+  disabled?: ReactiveValue<boolean>;
+  textValue?: ReactiveValue<string | undefined>;
   closeOnSelect?: boolean;
   onSelect?: () => void;
   children?: SeidrChild;
   instance?: UseMenuResult;
 }
-export type MenuItemProps<T extends keyof SeidrElementTagNameMap = "div"> = MenuItemOptions<T> & SeidrElementProps<T>;
+export type MenuItemProps<T extends keyof SeidrElementTagNameMap = "div"> = MenuItemOptions<T> &
+  Omit<SeidrElementProps<T>, "disabled">;
 
 export interface MenuCheckboxItemOptions<T extends keyof SeidrElementTagNameMap = "div"> {
   as?: T;
@@ -323,14 +394,15 @@ export interface MenuCheckboxItemOptions<T extends keyof SeidrElementTagNameMap 
   checked?: ReactiveValue<boolean | "mixed">;
   defaultChecked?: boolean | "mixed";
   onChange?: (checked: boolean) => void;
-  disabled?: boolean | ObservableValue<boolean>;
+  disabled?: ReactiveValue<boolean>;
+  textValue?: ReactiveValue<string | undefined>;
   closeOnSelect?: boolean;
   onSelect?: () => void;
   children?: SeidrChild;
   instance?: UseMenuResult;
 }
 export type MenuCheckboxItemProps<T extends keyof SeidrElementTagNameMap = "div"> = MenuCheckboxItemOptions<T> &
-  SeidrElementProps<T>;
+  Omit<SeidrElementProps<T>, "disabled" | "checked" | "onChange">;
 
 export interface MenuRadioGroupOptions<T extends keyof SeidrElementTagNameMap = "div">
   extends UseMenuRadioGroupOptions {
@@ -340,13 +412,14 @@ export interface MenuRadioGroupOptions<T extends keyof SeidrElementTagNameMap = 
   radioGroupInstance?: UseMenuRadioGroupResult;
 }
 export type MenuRadioGroupProps<T extends keyof SeidrElementTagNameMap = "div"> = MenuRadioGroupOptions<T> &
-  SeidrElementProps<T>;
+  Omit<SeidrElementProps<T>, "disabled" | "onChange">;
 
 export interface MenuRadioItemOptions<T extends keyof SeidrElementTagNameMap = "div"> {
   as?: T;
   dataComponent?: string;
   value: string;
-  disabled?: boolean | ObservableValue<boolean>;
+  disabled?: ReactiveValue<boolean>;
+  textValue?: ReactiveValue<string | undefined>;
   closeOnSelect?: boolean;
   onSelect?: () => void;
   children?: SeidrChild;
@@ -354,7 +427,7 @@ export interface MenuRadioItemOptions<T extends keyof SeidrElementTagNameMap = "
   radioGroupInstance?: UseMenuRadioGroupResult;
 }
 export type MenuRadioItemProps<T extends keyof SeidrElementTagNameMap = "div"> = MenuRadioItemOptions<T> &
-  SeidrElementProps<T>;
+  Omit<SeidrElementProps<T>, "disabled">;
 
 export interface MenuSubOptions<T extends keyof SeidrElementTagNameMap = "div"> {
   as?: T;
@@ -368,23 +441,19 @@ export interface MenuSubTriggerOptions<T extends keyof SeidrElementTagNameMap = 
   as?: T;
   dataComponent?: string;
   value?: string;
-  disabled?: boolean | ObservableValue<boolean>;
-  textValue?: string;
+  disabled?: ReactiveValue<boolean>;
+  textValue?: ReactiveValue<string | undefined>;
   children?: SeidrChild;
   instance?: UseMenuResult;
   subInstance?: UseMenuResult;
 }
 export type MenuSubTriggerProps<T extends keyof SeidrElementTagNameMap = "div"> = MenuSubTriggerOptions<T> &
-  SeidrElementProps<T>;
+  Omit<SeidrElementProps<T>, "disabled">;
 
-export interface MenuSubContentOptions<T extends keyof SeidrElementTagNameMap = "div"> {
+export interface MenuSubContentOptions<T extends keyof SeidrElementTagNameMap = "div">
+  extends MenuPanelBehaviorOptions {
   as?: T;
   dataComponent?: string;
-  /** Optional target element to portal the submenu content into. Overrides `subInstance.portalTarget`. */
-  portalTarget?: HTMLElement;
-  ariaLabel?: string;
-  ariaLabelledBy?: string;
-  ariaDescribedBy?: string;
   instance?: UseMenuResult;
   subInstance?: UseMenuResult;
 }
@@ -433,8 +502,8 @@ export type MenuItemDescriptionProps<T extends keyof SeidrElementTagNameMap = "s
 export interface MenuItemIndicatorOptions<T extends keyof SeidrElementTagNameMap = "span"> {
   as?: T;
   dataComponent?: string;
-  forceMount?: boolean;
-  checked?: ObservableValue<boolean | "mixed">;
+  forceMount?: ReactiveValue<boolean>;
+  checked?: ReactiveValue<boolean | "mixed">;
   instance?: UseMenuResult;
 }
 export type MenuItemIndicatorProps<T extends keyof SeidrElementTagNameMap = "span"> = MenuItemIndicatorOptions<T> &
@@ -456,8 +525,8 @@ export interface MenuArrowOptions<T extends keyof SeidrElementTagNameMap = "div"
 export type MenuArrowProps<T extends keyof SeidrElementTagNameMap = "div"> = MenuArrowOptions<T> & SeidrElementProps<T>;
 
 export interface MenuListRenderOptions {
-  renderItem?: (itemVal: Value<MenuItemDescriptor>, key: string, instance: MenuInstance) => SeidrChild;
-  itemProps?: Partial<MenuItemOptions<"div">> & Partial<SeidrElementProps<"div">>;
+  renderItem?: (itemVal: ObservableValue<MenuItemDescriptor>, key: string, instance: MenuInstance) => SeidrChild;
+  itemProps?: Partial<Omit<MenuItemProps<"div">, "instance">>;
 }
 
 // ---------------------------------------------------------------------------
@@ -466,76 +535,71 @@ export interface MenuListRenderOptions {
 
 export interface MenuInstance extends UseMenuResult {
   Root: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: MenuRootProps<T>,
+    props?: Omit<MenuRootProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   Trigger: <T extends keyof SeidrElementTagNameMap = "button">(
-    props?: MenuTriggerProps<T>,
+    props?: Omit<MenuTriggerProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   Portal: (props?: MenuPortalProps, children?: SeidrChild) => SeidrChild;
   Content: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: MenuContentProps<T>,
+    props?: Omit<MenuContentProps<T>, "instance">,
     children?: SeidrChild,
   ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
   Item: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: MenuItemProps<T>,
+    props?: Omit<MenuItemProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   CheckboxItem: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: MenuCheckboxItemProps<T>,
-    children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
-  RadioGroup: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: MenuRadioGroupProps<T>,
-    children?: SeidrChild,
-  ) => SeidrElementTagNameMap[T];
-  RadioItem: <T extends keyof SeidrElementTagNameMap = "div">(
-    props: MenuRadioItemProps<T>,
+    props?: Omit<MenuCheckboxItemProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   createRadioGroup: (options?: UseMenuRadioGroupOptions) => MenuRadioGroupInstance;
   createSub: (options?: Omit<UseMenuOptions, "parentMenu">) => MenuInstance;
   Sub: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: MenuSubProps<T>,
+    props?: Omit<MenuSubProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   SubTrigger: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: MenuSubTriggerProps<T>,
+    props?: Omit<MenuSubTriggerProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   SubContent: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: MenuSubContentProps<T>,
+    props?: Omit<MenuSubContentProps<T>, "instance">,
     children?: SeidrChild,
   ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
   Separator: <T extends keyof SeidrElementTagNameMap = "hr">(
-    props?: MenuSeparatorProps<T>,
+    props?: Omit<MenuSeparatorProps<T>, "instance">,
+    children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   Group: <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: MenuGroupProps<T>,
+    props?: Omit<MenuGroupProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   GroupLabel: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: MenuGroupLabelProps<T>,
+    props?: Omit<MenuGroupLabelProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   ItemLabel: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: MenuItemLabelProps<T>,
+    props?: Omit<MenuItemLabelProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   ItemDescription: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: MenuItemDescriptionProps<T>,
+    props?: Omit<MenuItemDescriptionProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
   ItemIndicator: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: MenuItemIndicatorProps<T>,
+    props?: Omit<MenuItemIndicatorProps<T>, "instance">,
     children?: SeidrChild,
   ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
   Icon: <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: MenuIconProps<T>,
+    props?: Omit<MenuIconProps<T>, "instance">,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
-  Arrow: <T extends keyof SeidrElementTagNameMap = "div">(props?: MenuArrowProps<T>) => SeidrElementTagNameMap[T];
+  Arrow: <T extends keyof SeidrElementTagNameMap = "div">(
+    props?: Omit<MenuArrowProps<T>, "instance">,
+  ) => SeidrElementTagNameMap[T];
   List: (items: ReactiveValue<MenuItemDescriptor[]>, options?: MenuListRenderOptions) => SeidrChild;
 }
 
@@ -547,13 +611,16 @@ export interface MenuOptions<T extends keyof SeidrElementTagNameMap = "div"> ext
   /** Declarative array or reactive observable of menu item descriptors. */
   items?: ReactiveValue<MenuItemDescriptor[]>;
   /** Props passed to Menu.Root. */
-  rootProps?: MenuRootOptions<T> & SeidrElementProps<T>;
+  rootProps?: Omit<MenuRootProps<T>, "instance">;
   /** Props passed to Menu.Trigger. */
-  triggerProps?: MenuTriggerOptions<"button"> & SeidrElementProps<"button">;
+  triggerProps?: Omit<MenuTriggerProps<"button">, "instance">;
   /** Props passed to Menu.Content. */
-  contentProps?: MenuContentOptions<"div"> & SeidrElementProps<"div">;
-  /** Children elements rendered directly inside Menu.Content or Root. */
+  contentProps?: Omit<MenuContentProps<"div">, "instance">;
+  /** Props passed to Menu.Portal when portaling is enabled. */
+  portalProps?: MenuPortalProps;
+  /** Children elements rendered directly inside Menu.Content. */
   children?: SeidrChild;
 }
 
-export type MenuProps<T extends keyof SeidrElementTagNameMap = "div"> = MenuOptions<T>;
+export type MenuProps<T extends keyof SeidrElementTagNameMap = "div"> = MenuOptions<T> &
+  Omit<SeidrElementProps<T>, keyof MenuOptions<T>>;

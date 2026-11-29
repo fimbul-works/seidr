@@ -1,5 +1,5 @@
 import { createComponent, createValue } from "@fimbul-works/seidr";
-import { $button, $div, $h2, $h3, $p, $section, $span } from "@fimbul-works/seidr/html";
+import { $div, $h2, $h3, $p, $section, $span } from "@fimbul-works/seidr/html";
 import { createMenubar, Menubar } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
 import "./menubar.css";
@@ -85,14 +85,14 @@ export const MenubarShowcase = createComponent(() => {
                     value: "new-window",
                     label: "New Window",
                     icon: "🪟",
-                    children: [$span({ className: "menubar-shortcut" }, "Ctrl+N")],
+                    description: "Ctrl+N",
                     onSelect: () => lastAction("New Window"),
                   },
                   {
                     value: "open-file",
                     label: "Open File...",
                     icon: "📂",
-                    children: [$span({ className: "menubar-shortcut" }, "Ctrl+O")],
+                    description: "Ctrl+O",
                     onSelect: () => lastAction("Open File..."),
                   },
                   {
@@ -116,8 +116,7 @@ export const MenubarShowcase = createComponent(() => {
                   {
                     type: "sub",
                     value: "share",
-                    label: "Share ▶",
-                    icon: "🔗",
+                    label: "🔗 Share ▶",
                     items: [
                       {
                         value: "share-email",
@@ -138,7 +137,7 @@ export const MenubarShowcase = createComponent(() => {
                     value: "exit",
                     label: "Exit Application",
                     icon: "🚪",
-                    children: [$span({ className: "menubar-shortcut" }, "Ctrl+Q")],
+                    description: "Ctrl+Q",
                     onSelect: () => lastAction("Exit Application"),
                   },
                 ],
@@ -151,14 +150,14 @@ export const MenubarShowcase = createComponent(() => {
                     value: "undo",
                     label: "Undo",
                     icon: "↩️",
-                    children: [$span({ className: "menubar-shortcut" }, "Ctrl+Z")],
+                    description: "Ctrl+Z",
                     onSelect: () => lastAction("Undo"),
                   },
                   {
                     value: "redo",
                     label: "Redo",
                     icon: "↪️",
-                    children: [$span({ className: "menubar-shortcut" }, "Ctrl+Y")],
+                    description: "Ctrl+Y",
                     onSelect: () => lastAction("Redo"),
                   },
                   { type: "separator" },
@@ -166,14 +165,14 @@ export const MenubarShowcase = createComponent(() => {
                     value: "cut",
                     label: "Cut",
                     icon: "✂️",
-                    children: [$span({ className: "menubar-shortcut" }, "Ctrl+X")],
+                    description: "Ctrl+X",
                     onSelect: () => lastAction("Cut"),
                   },
                   {
                     value: "copy",
                     label: "Copy",
                     icon: "📄",
-                    children: [$span({ className: "menubar-shortcut" }, "Ctrl+C")],
+                    description: "Ctrl+C",
                     onSelect: () => lastAction("Copy"),
                   },
                   {
@@ -181,7 +180,7 @@ export const MenubarShowcase = createComponent(() => {
                     label: "Paste",
                     icon: "📋",
                     disabled: true,
-                    children: [$span({ className: "menubar-shortcut" }, "Ctrl+V")],
+                    description: "Ctrl+V",
                     onSelect: () => lastAction("Paste"),
                   },
                 ],

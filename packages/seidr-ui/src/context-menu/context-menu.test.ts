@@ -1,6 +1,6 @@
-import { createComponent, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
+import { createComponent, createRef, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { ContextMenu, type ContextMenuItemDescriptor, createContextMenu } from "./index.js";
 
@@ -42,7 +42,9 @@ describeDualMode("ContextMenu", ({ getDocument, isSSR }) => {
     expect(triggerEl).not.toBeNull();
     expect(triggerEl.tagName.toLowerCase()).toBe("div");
     expect(triggerEl.getAttribute("data-component")).toBe("ContextMenu");
-    expect(triggerEl.getAttribute("data-state")).toBe("closed");
+    expect(triggerEl.hasAttribute("data-state")).toBe(false);
+    expect(triggerEl.hasAttribute("data-closed")).toBe(true);
+    expect(triggerEl.hasAttribute("data-expanded")).toBe(false);
     expect(triggerEl.textContent).toBe("Right click here");
 
     if (!isSSR) {
@@ -76,7 +78,9 @@ describeDualMode("ContextMenu", ({ getDocument, isSSR }) => {
     const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
     expect(triggerEl).not.toBeNull();
     expect(triggerEl.textContent).toBe("Context Area");
-    expect(triggerEl.getAttribute("data-state")).toBe("open");
+    expect(triggerEl.hasAttribute("data-state")).toBe(false);
+    expect(triggerEl.hasAttribute("data-expanded")).toBe(true);
+    expect(triggerEl.hasAttribute("data-closed")).toBe(false);
 
     const contentEl = root.querySelector("[data-part='Content']") as HTMLElement;
     expect(contentEl).not.toBeNull();
@@ -301,7 +305,7 @@ describeDualMode("ContextMenu", ({ getDocument, isSSR }) => {
 
     let cmInstance!: ReturnType<typeof createContextMenu>;
 
-    const root = setup(() => {
+    setup(() => {
       cmInstance = createContextMenu({ id: "outside-cm", defaultOpen: true });
 
       return cmInstance.Root({}, [
@@ -473,11 +477,8 @@ describeDualMode("ContextMenu", ({ getDocument, isSSR }) => {
   });
 
   it("safely handles items with props.children or children descriptor without throwing TypeError", () => {
-    let cmInstance!: ReturnType<typeof createContextMenu>;
-
-    const root = setup(() => {
-      cmInstance = createContextMenu({ id: "children-prop-cm" });
-      return ContextMenu({
+    const root = setup(() =>
+      ContextMenu({
         id: "children-prop-cm",
         trigger: "Right-Click Here",
         items: [
@@ -492,8 +493,8 @@ describeDualMode("ContextMenu", ({ getDocument, isSSR }) => {
             children: ["Alt+Left shortcut"],
           },
         ],
-      });
-    });
+      }),
+    );
 
     if (!isSSR) {
       const trigger = root.querySelector("[data-part='Trigger']") as HTMLElement;
@@ -512,6 +513,167 @@ describeDualMode("ContextMenu", ({ getDocument, isSSR }) => {
       expect(items.length).toBe(2);
       expect(items[0]?.textContent).toContain("Ctrl+R shortcut");
       expect(items[1]?.textContent).toContain("Alt+Left shortcut");
+    }
+  });
+
+  it("repositions popper immediately when right-clicking a new coordinate while already open", () => {
+    if (isSSR) return;
+
+    let cmInstance!: ReturnType<typeof createContextMenu>;
+
+    const root = setup(() => {
+      cmInstance = createContextMenu({ id: "reopen-pos-cm" });
+
+      return cmInstance.Root({}, [
+        cmInstance.Trigger({}, "Right Click Area"),
+        cmInstance.Content({}, [cmInstance.Item({ value: "item1" }, "Option 1")]),
+      ]);
+    });
+
+    const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
+
+    // First right-click opens the context menu at (100, 120)
+    triggerEl.dispatchEvent(
+      new MouseEvent("contextmenu", {
+        bubbles: true,
+        cancelable: true,
+        clientX: 100,
+        clientY: 120,
+      }),
+    );
+
+    expect(cmInstance.isOpen()).toBe(true);
+    expect(cmInstance.anchorRect()).toEqual({ x: 100, y: 120, width: 0, height: 0 });
+
+    const updateSpy = vi.spyOn(cmInstance.popper, "updatePosition");
+
+    // Second right-click while open at (340, 260) must update anchorRect and call updatePosition()
+    triggerEl.dispatchEvent(
+      new MouseEvent("contextmenu", {
+        bubbles: true,
+        cancelable: true,
+        clientX: 340,
+        clientY: 260,
+      }),
+    );
+
+    expect(cmInstance.isOpen()).toBe(true);
+    expect(cmInstance.anchorRect()).toEqual({ x: 340, y: 260, width: 0, height: 0 });
+    expect(updateSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("forwards custom dataComponent through Tier 1 and Tier 2 including Trigger and declarative radio-group", () => {
+    const root = setup(() =>
+      ContextMenu({
+        id: "custom-dc-cm",
+        dataComponent: "CustomContextMenu",
+        defaultOpen: true,
+        trigger: "Target",
+        items: [
+          { value: "a", label: "Item A" },
+          {
+            type: "radio-group",
+            defaultValue: "opt1",
+            items: [
+              { value: "opt1", label: "Option 1", indicator: "●" },
+              { value: "opt2", label: "Option 2", indicator: "●" },
+            ],
+          },
+        ],
+      }),
+    );
+
+    expect(root.querySelector("[data-part='Root']")?.getAttribute("data-component")).toBe("CustomContextMenu");
+    expect(root.querySelector("[data-part='Trigger']")?.getAttribute("data-component")).toBe("CustomContextMenu");
+    expect(root.querySelector("[data-part='Content']")?.getAttribute("data-component")).toBe("CustomContextMenu");
+    expect(root.querySelector("[data-part='Item']")?.getAttribute("data-component")).toBe("CustomContextMenu");
+    expect(root.querySelector("[data-part='RadioGroup']")?.getAttribute("data-component")).toBe("CustomContextMenu");
+
+    const radioItems = root.querySelectorAll("[data-part='RadioItem']");
+    expect(radioItems.length).toBe(2);
+    expect(radioItems[0]?.getAttribute("data-component")).toBe("CustomContextMenu");
+    expect(radioItems[1]?.getAttribute("data-component")).toBe("CustomContextMenu");
+    expect(radioItems[0]?.querySelector("[data-part='ItemIndicator']")).not.toBeNull();
+    expect(radioItems[1]?.querySelector("[data-part='ItemIndicator']")).toBeNull();
+  });
+
+  it("supports reactive disabled state and ref forwarding with unmount cleanup on ContextMenuTrigger", () => {
+    if (isSSR) return;
+
+    const isDisabled = createValue<boolean>(true, { id: "cm-reactive-disabled" });
+    const triggerRef = createRef<HTMLDivElement>();
+    let cmInstance!: ReturnType<typeof createContextMenu>;
+
+    const root = setup(() => {
+      cmInstance = createContextMenu({ id: "reactive-disabled-cm" });
+      return cmInstance.Root({}, [
+        cmInstance.Trigger({ disabled: isDisabled, ref: triggerRef }, "Reactive Target"),
+        cmInstance.Content({}, [cmInstance.Item({ value: "item1" }, "Item")]),
+      ]);
+    });
+
+    const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
+    expect(triggerRef()).toBe(triggerEl);
+    expect(triggerEl.hasAttribute("data-disabled")).toBe(true);
+    expect(triggerEl.getAttribute("aria-disabled")).toBe("true");
+
+    // Disabled -> right-click does not open
+    triggerEl.dispatchEvent(
+      new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 10, clientY: 10 }),
+    );
+    expect(cmInstance.isOpen()).toBe(false);
+
+    // Enable reactively
+    isDisabled(false);
+    expect(triggerEl.hasAttribute("data-disabled")).toBe(false);
+    expect(triggerEl.getAttribute("aria-disabled")).toBeNull();
+
+    // Enabled -> right-click opens
+    triggerEl.dispatchEvent(
+      new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 20, clientY: 30 }),
+    );
+    expect(cmInstance.isOpen()).toBe(true);
+
+    // Unmount clears forwarded ref to null
+    unmount();
+    expect(triggerRef()).toBeNull();
+  });
+
+  it("renders falsy trigger value 0 and supports Option A Portal", () => {
+    const root = setup(() =>
+      ContextMenu({
+        id: "zero-trigger-cm",
+        trigger: 0,
+        items: [{ value: "a", label: "A" }],
+      }),
+    );
+
+    const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
+    expect(triggerEl).not.toBeNull();
+    expect(triggerEl.textContent).toBe("0");
+
+    if (!isSSR) {
+      unmount();
+      target.remove();
+
+      const portalContainer = getDocument().createElement("div");
+      getDocument().body.appendChild(portalContainer);
+      try {
+        const portalRoot = setup(() => {
+          const cm = createContextMenu({ id: "portal-cm", defaultOpen: true });
+          return cm.Root({}, [
+            cm.Trigger({}, "Target"),
+            cm.Portal({ target: portalContainer }, cm.Content({}, [cm.Item({ value: "p1" }, "Portaled Item")])),
+          ]);
+        });
+
+        expect(portalRoot.querySelector("[data-part='Content']")).toBeNull();
+        const portaledContent = portalContainer.querySelector("[data-part='Content']") as HTMLElement;
+        expect(portaledContent).not.toBeNull();
+        expect(portaledContent.getAttribute("data-component")).toBe("ContextMenu");
+      } finally {
+        portalContainer.remove();
+      }
     }
   });
 });

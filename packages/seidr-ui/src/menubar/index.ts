@@ -1,11 +1,13 @@
 export { createMenubar } from "./create-menubar.js";
 export { Menubar } from "./menubar.js";
 export type {
+  CreateMenubarMenuOptions,
   MenubarArrowProps,
   MenubarCheckboxItemOptions,
   MenubarCheckboxItemProps,
   MenubarContentOptions,
   MenubarContentProps,
+  MenubarFocusTarget,
   MenubarGroupLabelOptions,
   MenubarGroupLabelProps,
   MenubarGroupOptions,
@@ -25,7 +27,10 @@ export type {
   MenubarMenuInstance,
   MenubarMenuOptions,
   MenubarMenuProps,
+  MenubarMenuRegistration,
+  MenubarOptions,
   MenubarOrientation,
+  MenubarPortalProps,
   MenubarProps,
   MenubarRadioGroupOptions,
   MenubarRadioGroupProps,

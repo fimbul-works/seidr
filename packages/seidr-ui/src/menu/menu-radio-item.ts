@@ -1,20 +1,25 @@
-import { isFn } from "@fimbul-works/hvat";
 import {
   $,
+  composeRefs,
   createRef,
-  mergeValues,
+  getComponentScope,
+  isRef,
   onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
-  wrapValue,
+  unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_MENU, DATA_PART_RADIO_ITEM } from "../constants.js";
+import { createSelectionDataSet } from "../utils/dataset.js";
+import { composeEventHandlers } from "../utils/events.js";
+import { orReactive, toARIABool, toARIABoolStrict, toDataAttr } from "../utils/reactive.js";
+import { resolveMenuChildren } from "./menu-panel.js";
 import type { MenuRadioItemProps } from "./types.js";
 
 /**
- * Radio selection item within a Menu radio group (role="menuitemradio").
+ * Radio selection item within a Menu radio group (`role="menuitemradio"`).
  */
 export function MenuRadioItem<T extends keyof SeidrElementTagNameMap = "div">(
   props: MenuRadioItemProps<T>,
@@ -27,6 +32,7 @@ export function MenuRadioItem<T extends keyof SeidrElementTagNameMap = "div">(
     value,
     radioGroupInstance,
     disabled: itemDisabledProp,
+    textValue,
     closeOnSelect = false,
     onSelect,
     ref: userRef,
@@ -48,24 +54,15 @@ export function MenuRadioItem<T extends keyof SeidrElementTagNameMap = "div">(
     throw new SeidrError("MenuRadioItem requires a unique 'value' prop");
   }
 
-  const disabledObservable = wrapValue(itemDisabledProp ?? false);
-  const isDisabled = mergeValues(() => Boolean(radioGroupInstance.isDisabled() || disabledObservable()), {
-    parents: [radioGroupInstance.isDisabled, disabledObservable],
-  });
-
+  const isDisabled = orReactive(radioGroupInstance.isDisabled, itemDisabledProp);
   const isSelected = radioGroupInstance.isSelected(value);
   const isHighlighted = menu.highlightedValue.as((h) => h === value);
 
-  const itemRef = createRef<SeidrElementTagNameMap[T]>();
-
-  itemRef.bind((el) => {
-    if (userRef && el && isFn(userRef)) {
-      Reflect.apply(userRef, null, [el]);
-    }
-  });
+  const internalRef = createRef<HTMLElement>();
+  const mergedRef = isRef(userRef) ? composeRefs(internalRef, userRef) : internalRef;
 
   const select = () => {
-    if (isDisabled()) return;
+    if (unwrapValue(isDisabled)) return;
     radioGroupInstance.setSelectedValue(value);
     onSelect?.();
     if (closeOnSelect) {
@@ -73,62 +70,61 @@ export function MenuRadioItem<T extends keyof SeidrElementTagNameMap = "div">(
     }
   };
 
-  onUnmounted(
-    menu.registerItem({
-      value,
-      getElement: () => itemRef() as HTMLElement | null,
-      isDisabled: () => isDisabled(),
-      getTextValue: () => itemRef()?.textContent ?? "",
-      select,
-    }),
+  const unregisterItem = menu.registerItem({
+    value,
+    getElement: () => internalRef(),
+    isDisabled: () => Boolean(unwrapValue(isDisabled)),
+    getTextValue: () => {
+      const tv = unwrapValue(textValue);
+      return tv !== undefined ? tv : (internalRef()?.textContent ?? "");
+    },
+    select,
+  });
+
+  if (getComponentScope()) {
+    onUnmounted(() => {
+      unregisterItem();
+      if (isRef(userRef)) {
+        userRef(null);
+      }
+    });
+  }
+
+  const handleClick = composeEventHandlers<PointerEvent>(
+    userOnClick,
+    () => {
+      select();
+    },
+    { checkDefaultPrevented: true },
   );
 
-  const handleClick = (e: MouseEvent) => {
-    if (isFn(userOnClick)) {
-      Reflect.apply(userOnClick, e.currentTarget, [e]);
-    }
-    if (!e.defaultPrevented) {
-      select();
-    }
-  };
-
-  const handlePointerMove = (e: PointerEvent) => {
-    if (isFn(userOnPointerMove)) {
-      Reflect.apply(userOnPointerMove, e.currentTarget, [e]);
-    }
-    if (!e.defaultPrevented && !isDisabled()) {
-      menu.highlightItem(value);
-    }
-  };
-
-  const resolvedChildren: (SeidrChild | undefined)[] = [];
-  if (children) {
-    if (Array.isArray(children)) resolvedChildren.push(...children);
-    else resolvedChildren.push(children);
-  }
-  if (propsChildren) {
-    if (Array.isArray(propsChildren)) resolvedChildren.push(...propsChildren);
-    else resolvedChildren.push(propsChildren);
-  }
+  const handlePointerMove = composeEventHandlers<PointerEvent>(
+    userOnPointerMove,
+    () => {
+      if (!unwrapValue(isDisabled)) {
+        menu.highlightItem(value);
+      }
+    },
+    { checkDefaultPrevented: true },
+  );
 
   return $(
     as,
     {
-      ref: itemRef,
+      ref: mergedRef,
       role: "menuitemradio",
       tabIndex: -1,
-      "aria-checked": isSelected.as((s) => (s ? "true" : "false")),
-      "aria-disabled": isDisabled.as((d) => (d ? "true" : undefined)),
+      ariaChecked: toARIABoolStrict(isSelected),
+      ariaDisabled: toARIABool(isDisabled),
       dataComponent,
       dataPart: DATA_PART_RADIO_ITEM,
       dataValue: value,
-      dataHighlighted: isHighlighted.as((h) => (h ? "" : undefined)),
-      dataDisabled: isDisabled.as((d) => (d ? "" : undefined)),
-      dataChecked: isSelected.as((s) => (s ? "" : undefined)),
+      ...createSelectionDataSet({ isHighlighted, isDisabled }),
+      dataChecked: toDataAttr(isSelected),
       onclick: handleClick,
       onpointermove: handlePointerMove,
       ...rest,
     } as SeidrElementProps<T>,
-    resolvedChildren,
+    resolveMenuChildren(children, propsChildren),
   );
 }

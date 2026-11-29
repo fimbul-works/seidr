@@ -1,13 +1,18 @@
-import { isFn } from "@fimbul-works/hvat";
 import {
   $,
+  composeRefs,
   createRef,
+  getComponentScope,
+  isRef,
+  onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_MENUBAR, DATA_PART_ROOT } from "../constants.js";
+import { resolveMenuChildren } from "../menu/menu-panel.js";
+import { composeEventHandlers } from "../utils/events.js";
 import type { MenubarRootProps } from "./types.js";
 
 /**
@@ -21,6 +26,7 @@ export function MenubarRoot<T extends keyof SeidrElementTagNameMap = "div">(
     as = "div" as T,
     instance,
     dataComponent = DATA_COMPONENT_MENUBAR,
+    id: customId,
     ref: userRef,
     onkeydown: userOnKeyDown,
     children: propsChildren,
@@ -31,49 +37,43 @@ export function MenubarRoot<T extends keyof SeidrElementTagNameMap = "div">(
     throw new SeidrError("MenubarRoot requires an instance coordinator");
   }
 
-  const internalRef = createRef<SeidrElementTagNameMap[T]>();
+  const internalRef = createRef<HTMLElement>();
+  const mergedRef = isRef(userRef) ? composeRefs(internalRef, userRef) : internalRef;
 
   internalRef.bind((el) => {
-    if (userRef && el && isFn(userRef)) {
-      Reflect.apply(userRef, null, [el]);
-    }
-    if (el) {
-      instance.rootRef(el as HTMLElement);
-    }
+    instance.rootRef(el);
   });
 
-  const handleKeyDown = (e: KeyboardEvent) => {
-    if (isFn(userOnKeyDown)) {
-      Reflect.apply(userOnKeyDown, e.currentTarget, [e]);
-    }
-    if (!e.defaultPrevented) {
-      instance.handleRootKeyDown(e);
-    }
-  };
+  if (getComponentScope()) {
+    onUnmounted(() => {
+      instance.rootRef(null);
+      if (isRef(userRef)) {
+        userRef(null);
+      }
+    });
+  }
 
-  const resolvedChildren: (SeidrChild | undefined)[] = [];
-  if (children) {
-    if (Array.isArray(children)) resolvedChildren.push(...children);
-    else resolvedChildren.push(children);
-  }
-  if (propsChildren) {
-    if (Array.isArray(propsChildren)) resolvedChildren.push(...propsChildren);
-    else resolvedChildren.push(propsChildren);
-  }
+  const handleKeyDown = composeEventHandlers<KeyboardEvent>(
+    userOnKeyDown,
+    (e) => {
+      instance.handleRootKeyDown(e);
+    },
+    { checkDefaultPrevented: true },
+  );
 
   return $(
     as,
     {
-      id: instance.id,
-      ref: internalRef,
+      id: customId ?? instance.id,
+      ref: mergedRef,
       role: "menubar",
-      "aria-orientation": instance.orientation,
+      ariaOrientation: instance.orientation,
       dataOrientation: instance.orientation,
       dataComponent,
       dataPart: DATA_PART_ROOT,
       onkeydown: handleKeyDown,
       ...rest,
     } as SeidrElementProps<T>,
-    resolvedChildren,
+    resolveMenuChildren(children, propsChildren),
   );
 }

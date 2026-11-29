@@ -1,14 +1,24 @@
-import { isFn } from "@fimbul-works/hvat";
+import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
+  composeRefs,
   createRef,
   type DerivedValue,
+  getComponentScope,
+  isRef,
+  onUnmounted,
+  type ReactiveValue,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
+  unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_MENUBAR, DATA_PART_TRIGGER } from "../constants.js";
+import { resolveMenuChildren } from "../menu/menu-panel.js";
+import { extractARIAProps } from "../utils/aria.js";
+import { composeEventHandlers } from "../utils/events.js";
+import { combineReactive, deriveId, mapReactive, toARIABool, toARIABoolStrict, toDataAttr } from "../utils/reactive.js";
 import type { MenubarTriggerProps } from "./types.js";
 
 /**
@@ -24,18 +34,16 @@ export function MenubarTrigger<T extends keyof SeidrElementTagNameMap = "button"
     menubarInstance: menubar,
     menuValue,
     dataComponent = DATA_COMPONENT_MENUBAR,
-    id: userId,
+    id: customId,
+    disabled: disabledProp,
     ref: userRef,
-    ariaLabel,
-    ariaLabelledBy,
-    ariaDescribedBy,
     type: userType,
     onclick: userOnClick,
     onfocus: userOnFocus,
     onmouseenter: userOnMouseEnter,
     onkeydown: userOnKeyDown,
     children: propsChildren,
-    ...rest
+    ...rawRest
   } = props;
 
   if (!menu) {
@@ -46,141 +54,176 @@ export function MenubarTrigger<T extends keyof SeidrElementTagNameMap = "button"
     throw new SeidrError("MenubarTrigger requires a menubarInstance coordinator");
   }
 
-  const value = menuValue ?? menu.id;
-  const isHorizontal = menubar.orientation === "horizontal";
+  const [ariaProps, rest] = extractARIAProps(rawRest);
 
-  const internalRef = createRef<SeidrElementTagNameMap[T]>();
+  const value = menuValue ?? unwrapValue(menu.id);
+  const isHorizontal = menubar.orientation === "horizontal";
+  const isDisabled: ReactiveValue<boolean> = disabledProp === undefined ? false : mapReactive(disabledProp, Boolean);
+
+  const resolvedId = customId ?? deriveId(menu.id, "trigger");
+  const unregisterTriggerId = menu.registerTriggerId(resolvedId);
+
+  const internalRef = createRef<HTMLElement>();
+  const mergedRef = isRef(userRef) ? composeRefs(internalRef, userRef) : internalRef;
 
   internalRef.bind((el) => {
-    if (userRef && el && isFn(userRef)) {
-      Reflect.apply(userRef, null, [el]);
-    }
-    if (el) {
-      menu.triggerRef(el as unknown as HTMLElement);
-    }
+    menu.triggerRef(el);
   });
 
+  if (getComponentScope()) {
+    onUnmounted(() => {
+      unregisterTriggerId();
+      menu.triggerRef(null);
+      if (isRef(userRef)) {
+        userRef(null);
+      }
+    });
+  }
+
   const isCurrentActive: DerivedValue<boolean> = menubar.activeTrigger.as((a) => a === value);
-  const isMenuOpen: DerivedValue<boolean> = menu.isOpen;
+  const isMenuOpen = menu.isOpen;
 
-  const handleClick = (e: MouseEvent) => {
-    if (isFn(userOnClick)) {
-      Reflect.apply(userOnClick, e.currentTarget, [e]);
-    }
-    if (e.defaultPrevented) return;
-
-    if (isMenuOpen()) {
-      menubar.closeMenu();
-    } else {
-      menubar.openMenu(value);
-    }
-  };
-
-  const handleFocus = (e: FocusEvent) => {
-    if (isFn(userOnFocus)) {
-      Reflect.apply(userOnFocus, e.currentTarget, [e]);
-    }
-    if (!e.defaultPrevented) {
-      menubar.activeTrigger(value);
-    }
-  };
-
-  const handleMouseEnter = (e: MouseEvent) => {
-    if (isFn(userOnMouseEnter)) {
-      Reflect.apply(userOnMouseEnter, e.currentTarget, [e]);
-    }
-    if (e.defaultPrevented) return;
-
-    // Desktop menubar behavior: switch to hovered menu immediately if any menu is currently open
-    if (menubar.isOpen() && menubar.value() !== value) {
-      menubar.openMenu(value);
-    }
-  };
-
-  const handleKeyDown = (e: KeyboardEvent) => {
-    if (isFn(userOnKeyDown)) {
-      Reflect.apply(userOnKeyDown, e.currentTarget, [e]);
-    }
-    if (e.defaultPrevented) return;
-
-    const openKey = isHorizontal ? "ArrowDown" : "ArrowRight";
-    const openLastKey = isHorizontal ? "ArrowUp" : "ArrowLeft";
-
-    if (e.key === openKey) {
-      e.preventDefault();
-      e.stopPropagation();
-      menubar.openMenu(value, true);
-      return;
-    }
-
-    if (e.key === openLastKey) {
-      e.preventDefault();
-      e.stopPropagation();
-      menubar.openMenu(value, true);
-      return;
-    }
-
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      e.stopPropagation();
+  const composedClick = composeEventHandlers<PointerEvent>(
+    userOnClick,
+    () => {
       if (isMenuOpen()) {
         menubar.closeMenu();
       } else {
-        menubar.openMenu(value, true);
+        menubar.openMenu(value);
       }
+    },
+    { checkDefaultPrevented: true },
+  );
+
+  const handleClick = (e: PointerEvent) => {
+    if (unwrapValue(isDisabled)) {
+      e.preventDefault();
       return;
     }
+    composedClick(e);
+  };
 
-    // Let ArrowRight / ArrowLeft / Home / End bubble to MenubarRoot or trigger directly
-    if (
-      e.key === "ArrowRight" ||
-      e.key === "ArrowLeft" ||
-      e.key === "ArrowUp" ||
-      e.key === "ArrowDown" ||
-      e.key === "Home" ||
-      e.key === "End"
-    ) {
-      menubar.handleRootKeyDown(e);
+  const composedFocus = composeEventHandlers<FocusEvent>(
+    userOnFocus,
+    () => {
+      menubar.setActiveTrigger(value);
+    },
+    { checkDefaultPrevented: true },
+  );
+
+  const handleFocus = (e: FocusEvent) => {
+    if (unwrapValue(isDisabled)) {
+      return;
     }
+    composedFocus(e);
+  };
+
+  const composedMouseEnter = composeEventHandlers<MouseEvent>(
+    userOnMouseEnter,
+    () => {
+      // Desktop menubar behavior: switch to hovered menu immediately if any menu is currently open
+      if (menubar.isOpen() && menubar.value() !== value) {
+        menubar.openMenu(value);
+      }
+    },
+    { checkDefaultPrevented: true },
+  );
+
+  const handleMouseEnter = (e: MouseEvent) => {
+    if (unwrapValue(isDisabled)) {
+      return;
+    }
+    composedMouseEnter(e);
+  };
+
+  const composedKeyDown = composeEventHandlers<KeyboardEvent>(
+    userOnKeyDown,
+    (e) => {
+      const openFirstKey = isHorizontal ? "ArrowDown" : "ArrowRight";
+      const openLastKey = isHorizontal ? "ArrowUp" : "ArrowLeft";
+
+      if (e.key === openFirstKey) {
+        e.preventDefault();
+        e.stopPropagation();
+        menubar.openMenu(value, "first");
+        return;
+      }
+
+      if (e.key === openLastKey) {
+        e.preventDefault();
+        e.stopPropagation();
+        menubar.openMenu(value, "last");
+        return;
+      }
+
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        e.stopPropagation();
+        if (isMenuOpen()) {
+          menubar.closeMenu();
+        } else {
+          menubar.openMenu(value, "first");
+        }
+        return;
+      }
+
+      // Let ArrowRight / ArrowLeft / Home / End bubble to MenubarRoot or trigger directly
+      if (
+        e.key === "ArrowRight" ||
+        e.key === "ArrowLeft" ||
+        e.key === "ArrowUp" ||
+        e.key === "ArrowDown" ||
+        e.key === "Home" ||
+        e.key === "End"
+      ) {
+        menubar.handleRootKeyDown(e);
+      }
+    },
+    { checkDefaultPrevented: true },
+  );
+
+  const handleKeyDown = (e: KeyboardEvent) => {
+    if (unwrapValue(isDisabled)) {
+      return;
+    }
+    composedKeyDown(e);
   };
 
   const isButton = as === "button";
-
-  const resolvedChildren: (SeidrChild | undefined)[] = [];
-  if (children) {
-    if (Array.isArray(children)) resolvedChildren.push(...children);
-    else resolvedChildren.push(children);
-  }
-  if (propsChildren) {
-    if (Array.isArray(propsChildren)) resolvedChildren.push(...propsChildren);
-    else resolvedChildren.push(propsChildren);
-  }
+  const tabIndex = combineReactive([isCurrentActive, isDisabled], () =>
+    isCurrentActive() && !unwrapValue(isDisabled) ? 0 : -1,
+  );
+  const ariaControls = combineReactive([isMenuOpen, menu.contentId], () =>
+    isMenuOpen() ? menu.contentId() : undefined,
+  );
 
   return $(
     as,
     {
-      id: userId ?? menu.triggerId,
-      ref: internalRef,
-      type: isButton ? (userType ?? "button") : undefined,
+      id: resolvedId,
+      ref: mergedRef,
+      type: isButton ? (userType ?? "button") : userType,
+      ...(isButton ? { disabled: isDisabled } : { ariaDisabled: toARIABool(isDisabled) }),
       role: "menuitem",
-      tabIndex: isCurrentActive.as((active) => (active ? 0 : -1)),
-      "aria-haspopup": "menu",
-      "aria-expanded": isMenuOpen.as((o) => (o ? "true" : "false")),
-      "aria-controls": isMenuOpen.as((o) => (o ? menu.contentId() : undefined)),
-      "aria-label": ariaLabel,
-      "aria-labelledby": ariaLabelledBy,
-      "aria-describedby": ariaDescribedBy,
+      tabIndex,
+      ariaHasPopup: "menu",
+      ariaExpanded: toARIABoolStrict(isMenuOpen),
+      ariaControls,
+      ...(!isUndef(ariaProps.ariaLabel) ? { ariaLabel: ariaProps.ariaLabel } : {}),
+      ...(!isUndef(ariaProps.ariaLabelledBy) ? { ariaLabelledBy: ariaProps.ariaLabelledBy } : {}),
+      ...(!isUndef(ariaProps.ariaDescribedBy) ? { ariaDescribedBy: ariaProps.ariaDescribedBy } : {}),
+      ...(!isUndef(ariaProps.ariaErrorMessage) ? { ariaErrorMessage: ariaProps.ariaErrorMessage } : {}),
       dataComponent,
       dataPart: DATA_PART_TRIGGER,
-      dataExpanded: isMenuOpen.as((o) => (o ? "" : undefined)),
-      dataClosed: isMenuOpen.as((o) => (!o ? "" : undefined)),
-      dataHighlighted: isCurrentActive.as((a) => (a ? "" : undefined)),
+      ...menu.dataset,
+      dataHighlighted: toDataAttr(isCurrentActive),
+      dataDisabled: toDataAttr(isDisabled),
       onclick: handleClick,
       onfocus: handleFocus,
       onmouseenter: handleMouseEnter,
       onkeydown: handleKeyDown,
       ...rest,
     } as SeidrElementProps<T>,
-    resolvedChildren,
+    resolveMenuChildren(children, propsChildren),
   );
 }

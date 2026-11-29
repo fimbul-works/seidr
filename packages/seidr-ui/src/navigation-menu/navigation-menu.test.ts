@@ -1,8 +1,10 @@
-import { createComponent, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
+import { createComponent, createRef, createValue, mount, type SeidrChild, SeidrError, Show } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { createNavigationMenu, NavigationMenu, type NavigationMenuItemDescriptor } from "./index.js";
+import { NavigationMenuMenu } from "./navigation-menu-menu.js";
+import { NavigationMenuViewport } from "./navigation-menu-viewport.js";
 
 describeDualMode("NavigationMenu", ({ getDocument, isSSR }) => {
   let target: HTMLElement;
@@ -399,26 +401,27 @@ describeDualMode("NavigationMenu", ({ getDocument, isSSR }) => {
         outsideEl.remove();
       });
 
-      it("supports controlled state via value and onValueChange", () => {
+      it("supports controlled state via value and onValueChange (writable Value, DerivedValue, and static null)", () => {
         const controlledVal = createValue<string | null>("menuA");
         const changeSpy = vi.fn();
+        let navInstance!: ReturnType<typeof createNavigationMenu>;
 
-        setup(() => {
-          const nav = createNavigationMenu({
+        const root = setup(() => {
+          navInstance = createNavigationMenu({
             id: "controlled-nav",
             value: controlledVal,
             onValueChange: changeSpy,
           });
-          const menuA = nav.createMenu("menuA");
-          const menuB = nav.createMenu("menuB");
+          const menuA = navInstance.createMenu("menuA");
+          const menuB = navInstance.createMenu("menuB");
 
-          return nav.Root({}, [
-            nav.List({}, [
-              nav.Menu({ value: "menuA" }, [
+          return navInstance.Root({}, [
+            navInstance.List({}, [
+              navInstance.Menu({ value: "menuA" }, [
                 menuA.Trigger({}, "Menu A"),
                 menuA.Content({}, [menuA.Item({ value: "a1" }, "A1")]),
               ]),
-              nav.Menu({ value: "menuB" }, [
+              navInstance.Menu({ value: "menuB" }, [
                 menuB.Trigger({}, "Menu B"),
                 menuB.Content({}, [menuB.Item({ value: "b1" }, "B1")]),
               ]),
@@ -426,15 +429,315 @@ describeDualMode("NavigationMenu", ({ getDocument, isSSR }) => {
           ]);
         });
 
-        expect(controlledVal()).toBe("menuA");
+        expect(navInstance.value()).toBe("menuA");
+        expect(navInstance.isOpen()).toBe(true);
 
-        // Mutating controlled value opens Menu B
-        controlledVal("menuB");
+        // User interaction triggers onValueChange and updates writable controlled value
+        const triggers = root.querySelectorAll("[data-part='Trigger']");
+        (triggers[1] as HTMLElement).click();
+        expect(controlledVal()).toBe("menuB");
         expect(changeSpy).toHaveBeenCalledWith("menuB");
 
-        // Mutating to null closes menu
-        controlledVal(null);
+        // Clicking open trigger closes and fires onValueChange(null)
+        (triggers[1] as HTMLElement).click();
+        expect(controlledVal()).toBeNull();
         expect(changeSpy).toHaveBeenCalledWith(null);
+
+        // External parent mutations sync state cleanly without redundantly firing onValueChange
+        changeSpy.mockClear();
+        controlledVal("menuA");
+        expect(navInstance.value()).toBe("menuA");
+        expect(navInstance.isOpen()).toBe(true);
+        expect(changeSpy).not.toHaveBeenCalled();
+
+        controlledVal(null);
+        expect(navInstance.value()).toBeNull();
+        expect(navInstance.isOpen()).toBe(false);
+        expect(changeSpy).not.toHaveBeenCalled();
+      });
+
+      it("handles read-only DerivedValue and controlled value: null without crashing or falling back to defaultValue", () => {
+        const source = createValue<string | null>(null);
+        const derivedVal = source.as((v) => v);
+        const changeSpy = vi.fn();
+        let navDerived!: ReturnType<typeof createNavigationMenu>;
+
+        const root = setup(() => {
+          navDerived = createNavigationMenu({
+            id: "derived-nav",
+            value: derivedVal,
+            defaultValue: "m1",
+            onValueChange: changeSpy,
+          });
+          const m1 = navDerived.createMenu("m1");
+
+          return navDerived.Root({}, [
+            navDerived.List({}, [
+              navDerived.Menu({ value: "m1" }, [
+                m1.Trigger({}, "M1"),
+                m1.Content({}, [m1.Item({ value: "i1" }, "I1")]),
+              ]),
+            ]),
+          ]);
+        });
+
+        // Controlled null must NOT fall back to defaultValue
+        expect(navDerived.value()).toBeNull();
+        expect(navDerived.isOpen()).toBe(false);
+
+        // Clicking trigger notifies onValueChange without crashing on DerivedValue
+        const trigger = root.querySelector("[data-part='Trigger']") as HTMLElement;
+        trigger.click();
+        expect(changeSpy).toHaveBeenCalledWith("m1");
+        expect(navDerived.value()).toBeNull();
+
+        // Parent updates source -> opens cleanly
+        source("m1");
+        expect(navDerived.isOpen()).toBe(true);
+      });
+
+      it("handles reactive disabled on NavigationMenuLink without treating ObservableValue<false> as truthy", () => {
+        const isDisabled = createValue(false);
+        const clickSpy = vi.fn();
+        let navInstance!: ReturnType<typeof createNavigationMenu>;
+
+        const root = setup(() => {
+          navInstance = createNavigationMenu({ id: "link-disabled-nav" });
+          const m1 = navInstance.createMenu("m1");
+
+          return navInstance.Root({}, [
+            navInstance.List({}, [
+              navInstance.Menu({ value: "m1" }, [
+                m1.Trigger({}, "Menu 1"),
+                m1.Content({}, [m1.Item({ value: "i1" }, "Item 1")]),
+              ]),
+              navInstance.Menu({ value: "docs" }, [
+                navInstance.Link(
+                  {
+                    value: "docs",
+                    href: "#docs",
+                    disabled: isDisabled,
+                    onclick: (e: PointerEvent) => {
+                      e.preventDefault();
+                      clickSpy();
+                    },
+                  },
+                  "Docs",
+                ),
+              ]),
+            ]),
+          ]);
+        });
+
+        const link = root.querySelector("[data-part='Link']") as HTMLElement;
+        expect(link.getAttribute("aria-disabled")).toBeNull();
+        expect(link.hasAttribute("data-disabled")).toBe(false);
+
+        // Enabled link responds to click & keyboard navigation
+        link.click();
+        expect(clickSpy).toHaveBeenCalledTimes(1);
+
+        const list = root.querySelector("[data-part='List']") as HTMLElement;
+        list.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+        expect(navInstance.activeTrigger()).toBe("docs");
+
+        // Toggle reactive disabled -> true
+        isDisabled(true);
+        expect(link.getAttribute("aria-disabled")).toBe("true");
+        expect(link.getAttribute("data-disabled")).toBe("");
+
+        // Disabled link blocks click and is skipped during keyboard navigation
+        link.click();
+        expect(clickSpy).toHaveBeenCalledTimes(1);
+        list.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true }));
+        expect(navInstance.activeTrigger()).toBe("m1");
+        list.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+        expect(navInstance.activeTrigger()).toBe("m1");
+
+        // Toggle back to false -> re-enabled cleanly
+        isDisabled(false);
+        expect(link.getAttribute("aria-disabled")).toBeNull();
+        expect(link.hasAttribute("data-disabled")).toBe(false);
+      });
+
+      it("supports reactive disabled on createMenu and Trigger", () => {
+        const menuDisabled = createValue(true);
+        let navInstance!: ReturnType<typeof createNavigationMenu>;
+
+        const root = setup(() => {
+          navInstance = createNavigationMenu({ id: "menu-disabled-nav" });
+          const m1 = navInstance.createMenu("m1");
+          const m2 = navInstance.createMenu("m2", { disabled: menuDisabled });
+          const m3 = navInstance.createMenu("m3");
+
+          return navInstance.Root({}, [
+            navInstance.List({}, [
+              navInstance.Menu({ value: "m1" }, [m1.Trigger({}, "M1"), m1.Content({}, [m1.Item({ value: "1" }, "1")])]),
+              navInstance.Menu({ value: "m2" }, [m2.Trigger({}, "M2"), m2.Content({}, [m2.Item({ value: "2" }, "2")])]),
+              navInstance.Menu({ value: "m3" }, [m3.Trigger({}, "M3"), m3.Content({}, [m3.Item({ value: "3" }, "3")])]),
+            ]),
+          ]);
+        });
+
+        const triggers = root.querySelectorAll("[data-part='Trigger']");
+        const trigger2 = triggers[1] as HTMLButtonElement;
+        expect(trigger2.disabled).toBe(true);
+        expect(trigger2.getAttribute("data-disabled")).toBe("");
+
+        // Disabled menu cannot be opened and is skipped by ArrowRight
+        navInstance.openMenu("m2");
+        expect(navInstance.isOpen()).toBe(false);
+
+        const list = root.querySelector("[data-part='List']") as HTMLElement;
+        list.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+        expect(navInstance.activeTrigger()).toBe("m3");
+
+        // Re-enable reactively
+        menuDisabled(false);
+        expect(trigger2.disabled).toBe(false);
+        expect(trigger2.hasAttribute("data-disabled")).toBe(false);
+
+        navInstance.openMenu("m2");
+        expect(navInstance.value()).toBe("m2");
+      });
+
+      it("unregisters NavigationMenuLink and createMenu cleanly on dynamic unmount", () => {
+        const showMiddle = createValue(true);
+        let navInstance!: ReturnType<typeof createNavigationMenu>;
+
+        const root = setup(() => {
+          navInstance = createNavigationMenu({ id: "cleanup-nav" });
+          const m1 = navInstance.createMenu("m1");
+
+          return navInstance.Root({}, [
+            navInstance.List({}, [
+              navInstance.Menu({ value: "m1" }, [
+                m1.Trigger({}, "M1"),
+                m1.Content({}, [m1.Item({ value: "i1" }, "I1")]),
+              ]),
+              Show(showMiddle, () =>
+                navInstance.Menu({ value: "temp-link" }, [
+                  navInstance.Link({ value: "temp-link", href: "#temp" }, "Temp"),
+                ]),
+              ),
+            ]),
+          ]);
+        });
+
+        const list = root.querySelector("[data-part='List']") as HTMLElement;
+        list.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+        expect(navInstance.activeTrigger()).toBe("temp-link");
+
+        // Unmount the link -> activeTrigger falls back to remaining trigger "m1"
+        showMiddle(false);
+        expect(navInstance.activeTrigger()).toBe("m1");
+        expect(root.querySelector("[data-part='Link']")).toBeNull();
+      });
+
+      it("throws SeidrError when createNavigationMenu is called outside a component scope or required instances are missing", () => {
+        expect(() => createNavigationMenu()).toThrow(SeidrError);
+        expect(() => NavigationMenuViewport({})).toThrow(SeidrError);
+        expect(() => NavigationMenuMenu({ value: "x" })).toThrow(SeidrError);
+      });
+
+      it("forwards user refs via composeRefs and clears them to null on unmount", () => {
+        const rootRef = createRef<HTMLElement>();
+        const triggerRef = createRef<HTMLButtonElement>();
+        const linkRef = createRef<HTMLAnchorElement>();
+        const viewportRef = createRef<HTMLDivElement>();
+
+        setup(() => {
+          const nav = createNavigationMenu({ id: "ref-nav" });
+          const m1 = nav.createMenu("m1");
+
+          return nav.Root({ ref: rootRef }, [
+            nav.List({}, [
+              nav.Menu({ value: "m1" }, [
+                m1.Trigger({ ref: triggerRef }, "Menu 1"),
+                m1.Content({}, [m1.Item({ value: "i1" }, "Item 1")]),
+              ]),
+              nav.Menu({ value: "l1" }, [nav.Link({ value: "l1", href: "#l1", ref: linkRef }, "Link 1")]),
+            ]),
+            nav.Viewport({ ref: viewportRef }),
+          ]);
+        });
+
+        expect(rootRef()).not.toBeNull();
+        expect(triggerRef()).not.toBeNull();
+        expect(linkRef()).not.toBeNull();
+        expect(viewportRef()).not.toBeNull();
+
+        unmount();
+        expect(rootRef()).toBeNull();
+        expect(triggerRef()).toBeNull();
+        expect(linkRef()).toBeNull();
+        expect(viewportRef()).toBeNull();
+      });
+
+      it("supports dynamic reactive Tier-1 items and preserves falsy numeric children like 0", () => {
+        const items = createValue<NavigationMenuItemDescriptor[]>([
+          {
+            value: "p1",
+            trigger: "Products",
+            items: [{ value: "a1", label: "Analytics" }],
+          },
+          {
+            href: "/count",
+            trigger: 0,
+          },
+        ]);
+
+        const root = setup(() => NavigationMenu({ id: "reactive-tier1", items }));
+
+        const link = root.querySelector("[data-part='Link']") as HTMLElement;
+        expect(link.textContent).toBe("0");
+
+        // In-place update propagates reactively
+        items([
+          {
+            value: "p1",
+            trigger: "Updated Products",
+            items: [{ value: "a1", label: "Analytics" }],
+          },
+          {
+            href: "/count",
+            trigger: "Updated Link",
+          },
+        ]);
+
+        const trigger = root.querySelector("[data-part='Trigger']") as HTMLElement;
+        expect(trigger.textContent).toBe("Updated Products");
+        expect(link.textContent).toBe("Updated Link");
+      });
+
+      it("cancels pending hover timers when unmounted", () => {
+        vi.useFakeTimers();
+        try {
+          let navInstance!: ReturnType<typeof createNavigationMenu>;
+          const root = setup(() => {
+            navInstance = createNavigationMenu({ id: "timer-unmount", delayDuration: 200 });
+            const m1 = navInstance.createMenu("m1");
+
+            return navInstance.Root({}, [
+              navInstance.List({}, [
+                navInstance.Menu({ value: "m1" }, [
+                  m1.Trigger({}, "Menu 1"),
+                  m1.Content({}, [m1.Item({ value: "i1" }, "Item 1")]),
+                ]),
+              ]),
+            ]);
+          });
+
+          const trigger = root.querySelector("[data-part='Trigger']") as HTMLElement;
+          trigger.dispatchEvent(new PointerEvent("pointerenter", { bubbles: true }));
+          unmount();
+
+          // Advancing past delayDuration must not open after unmount
+          vi.advanceTimersByTime(300);
+          expect(navInstance.isOpen()).toBe(false);
+        } finally {
+          vi.useRealTimers();
+        }
       });
 
       it("supports CheckboxItem and RadioGroup inside navigation dropdowns", () => {
@@ -550,6 +853,47 @@ describeDualMode("NavigationMenu", ({ getDocument, isSSR }) => {
         trigger.click();
         expect(navInstance.isOpen()).toBe(true);
         expect(viewport.querySelector("[data-part='Content']")).not.toBeNull();
+      });
+
+      it("supports Option A Portal with explicit target without mutating portalTarget and portal: false inline", () => {
+        const customContainer = getDocument().createElement("div");
+        getDocument().body.appendChild(customContainer);
+        let navInstance!: ReturnType<typeof createNavigationMenu>;
+        let m1PortalTargetBefore: HTMLElement | undefined;
+        let m1PortalTargetAfter: HTMLElement | undefined;
+
+        try {
+          const root = setup(() => {
+            navInstance = createNavigationMenu({ id: "custom-portal-nav", portalTarget: customContainer });
+            const m1 = navInstance.createMenu("m1");
+            const m2 = navInstance.createMenu("m2");
+            m1PortalTargetBefore = m1.portalTarget;
+            const portalEl = m1.Portal({}, [m1.Content({}, [m1.Item({ value: "p1" }, "Portaled Item")])]);
+            m1PortalTargetAfter = m1.portalTarget;
+
+            return navInstance.Root({}, [
+              navInstance.List({}, [
+                navInstance.Menu({ value: "m1" }, [m1.Trigger({}, "M1"), portalEl]),
+                navInstance.Menu({ value: "m2" }, [
+                  m2.Trigger({}, "M2"),
+                  m2.Portal({ portal: false }, [m2.Content({}, [m2.Item({ value: "p2" }, "Inline Item")])]),
+                ]),
+              ]),
+            ]);
+          });
+
+          expect(m1PortalTargetBefore).toBe(customContainer);
+          expect(m1PortalTargetAfter).toBe(customContainer);
+
+          const triggers = root.querySelectorAll("[data-part='Trigger']");
+          (triggers[0] as HTMLElement).click();
+          expect(customContainer.querySelector("[data-part='Content']")).not.toBeNull();
+
+          (triggers[1] as HTMLElement).click();
+          expect(root.querySelector("[data-part='Content']")).not.toBeNull();
+        } finally {
+          customContainer.remove();
+        }
       });
 
       it("has no accessibility violations (axe)", async () => {

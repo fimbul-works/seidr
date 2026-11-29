@@ -1,143 +1,200 @@
-import { isFn } from "@fimbul-works/hvat";
 import {
+  type CleanupFunction,
   createRef,
   createValue,
   type DerivedValue,
+  getComponentScope,
   inClient,
-  onMounted,
+  isObservable,
+  type ObservableValue,
   onUnmounted,
-  type Ref,
+  type ReactiveValue,
+  unwrapValue,
   useId,
-  type Value,
-  wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_MENUBAR } from "../constants.js";
 import { useInteractOutside } from "../hooks/use-interact-outside.js";
-import type { MenubarMenuRegistration, MenubarOrientation, UseMenubarOptions, UseMenubarResult } from "./types.js";
+import { createControlledValue } from "../utils/controlled.js";
+import { containsComposed, getEventTarget } from "../utils/dom.js";
+import { mapReactive } from "../utils/reactive.js";
+import type {
+  MenubarFocusTarget,
+  MenubarMenuRegistration,
+  MenubarOrientation,
+  UseMenubarOptions,
+  UseMenubarResult,
+} from "./types.js";
 
 /**
  * Headless coordinator hook for a Menubar system.
  */
 export function useMenubar(options: UseMenubarOptions = {}): UseMenubarResult {
-  const id = options.id ?? useId("Menubar");
+  const id: ReactiveValue<string> = options.id ?? useId("Menubar");
   const dataComponent = options.dataComponent ?? DATA_COMPONENT_MENUBAR;
-  const loop = options.loop ?? true;
+  const loop: ReactiveValue<boolean> = options.loop !== undefined ? mapReactive(options.loop, Boolean) : true;
   const orientation: MenubarOrientation = options.orientation ?? "horizontal";
   const focusOnAlt = options.focusOnAlt ?? false;
 
-  const valueState: Value<string | null> = options.value
-    ? (wrapValue(options.value) as Value<string | null>)
-    : createValue<string | null>(options.defaultValue ?? null);
+  const valueControl = createControlledValue<string | null>({
+    value: options.value,
+    defaultValue: options.defaultValue ?? null,
+    onChange: options.onValueChange,
+  });
 
-  const activeTrigger = createValue<string | null>(options.defaultValue ?? null);
-  const isOpen: DerivedValue<boolean> = valueState.as((v) => v !== null);
+  const value: ObservableValue<string | null> = isObservable<string | null>(valueControl.value)
+    ? valueControl.value
+    : createValue<string | null>(valueControl.value, { hydrate: false, readOnly: true });
+
+  const activeTriggerState = createValue<string | null>(valueControl.get(), { hydrate: false });
+  const activeTrigger: ObservableValue<string | null> = activeTriggerState;
+  const isOpen: DerivedValue<boolean> = value.as((v) => v !== null);
 
   const rootRef = createRef<HTMLElement>();
   const registrations = new Map<string, MenubarMenuRegistration>();
 
-  if (options.onValueChange) {
-    valueState.watch((v) => {
-      options.onValueChange?.(v);
-    });
-  }
-
   const getRegisteredEntries = (): MenubarMenuRegistration[] => {
-    // If root element is mounted in DOM, sort registrations according to DOM order
-    const rootEl = rootRef();
-    if (rootEl && inClient(() => true)) {
-      const triggers = Array.from(rootEl.querySelectorAll<HTMLElement>("[data-part='Trigger']"));
-      if (triggers.length > 0) {
-        return Array.from(registrations.values()).sort((a, b) => {
-          const elA = a.getTriggerElement();
-          const elB = b.getTriggerElement();
-          if (!elA || !elB) return 0;
-          return triggers.indexOf(elA) - triggers.indexOf(elB);
-        });
-      }
-    }
-    return Array.from(registrations.values());
+    const entries = Array.from(registrations.values());
+    entries.sort((a, b) => {
+      const elA = a.getTriggerElement();
+      const elB = b.getTriggerElement();
+      if (!elA || !elB || elA === elB) return 0;
+      const pos = elA.compareDocumentPosition(elB);
+      if (pos & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
+      if (pos & Node.DOCUMENT_POSITION_PRECEDING) return 1;
+      return 0;
+    });
+    return entries;
   };
 
   const getEnabledRegistrations = (): MenubarMenuRegistration[] => {
     return getRegisteredEntries().filter((reg) => !reg.isDisabled());
   };
 
-  const registerMenu = (reg: MenubarMenuRegistration): (() => void) => {
+  const setActiveTrigger = (menuValue: string | null) => {
+    if (menuValue !== null) {
+      const reg = registrations.get(menuValue);
+      if (reg?.isDisabled()) return;
+    }
+    activeTriggerState(menuValue);
+  };
+
+  const reconcileActiveTrigger = () => {
+    const current = activeTriggerState();
+    const currentReg = current !== null ? registrations.get(current) : undefined;
+    if (!currentReg || currentReg.isDisabled()) {
+      const enabled = getEnabledRegistrations();
+      activeTriggerState(enabled.length > 0 ? enabled[0].value : null);
+    }
+  };
+
+  let lastObservedValue: string | null = valueControl.get();
+  value.watch((nextVal) => {
+    const prevVal = lastObservedValue;
+    lastObservedValue = nextVal;
+    if (prevVal !== null && prevVal !== nextVal) {
+      registrations.get(prevVal)?.close();
+    }
+    if (nextVal !== null) {
+      const reg = registrations.get(nextVal);
+      if (!reg?.isDisabled()) {
+        activeTriggerState(nextVal);
+      }
+    }
+  });
+
+  const registerMenu = (reg: MenubarMenuRegistration): CleanupFunction => {
     registrations.set(reg.value, reg);
-    if (!activeTrigger() && !reg.isDisabled()) {
-      activeTrigger(reg.value);
+    if (activeTriggerState() === null && !reg.isDisabled()) {
+      activeTriggerState(reg.value);
     }
 
     return () => {
       registrations.delete(reg.value);
-      if (activeTrigger() === reg.value) {
+      if (activeTriggerState() === reg.value) {
         const remaining = getEnabledRegistrations();
-        activeTrigger(remaining.length > 0 ? remaining[0].value : null);
+        activeTriggerState(remaining.length > 0 ? remaining[0].value : null);
       }
-      if (valueState() === reg.value) {
-        valueState(null);
+      if (valueControl.get() === reg.value) {
+        valueControl.setValue(null);
       }
     };
   };
 
-  const openMenu = (menuValue: string, autoFocusFirst: boolean = false) => {
+  const openMenu = (menuValue: string, autoFocus: boolean | MenubarFocusTarget = false) => {
     const reg = registrations.get(menuValue);
     if (!reg || reg.isDisabled()) return;
 
-    activeTrigger(menuValue);
-    valueState(menuValue);
-    reg.open(autoFocusFirst);
+    const prevValue = valueControl.get();
+    activeTriggerState(menuValue);
+    valueControl.setValue(menuValue);
+
+    const currentValue = valueControl.get();
+    if (prevValue !== null && prevValue !== menuValue && currentValue !== prevValue) {
+      lastObservedValue = currentValue;
+      registrations.get(prevValue)?.close();
+    }
+
+    if (currentValue === menuValue) {
+      reg.open(autoFocus);
+    }
   };
 
   const closeMenu = () => {
-    const currentVal = valueState();
-    if (currentVal) {
-      const reg = registrations.get(currentVal);
-      reg?.close();
-      valueState(null);
+    const currentVal = valueControl.get();
+    if (currentVal !== null) {
+      valueControl.setValue(null);
+      const nextVal = valueControl.get();
+      if (nextVal === null) {
+        lastObservedValue = null;
+        registrations.get(currentVal)?.close();
+      }
     }
   };
 
-  const navigateToMenu = (targetReg: MenubarMenuRegistration | undefined, shouldOpen: boolean) => {
-    if (!targetReg) return;
-    activeTrigger(targetReg.value);
+  const navigateToMenu = (
+    targetReg: MenubarMenuRegistration | undefined,
+    shouldOpen: boolean,
+    autoFocus: boolean | MenubarFocusTarget = false,
+  ) => {
+    if (!targetReg || targetReg.isDisabled()) return;
+    activeTriggerState(targetReg.value);
     targetReg.focusTrigger();
 
     if (shouldOpen) {
-      openMenu(targetReg.value);
+      openMenu(targetReg.value, autoFocus);
     }
   };
 
-  const nextMenu = (shouldOpen: boolean = isOpen()) => {
+  const nextMenu = (shouldOpen: boolean = isOpen(), autoFocus: boolean | MenubarFocusTarget = false) => {
     const enabled = getEnabledRegistrations();
     if (enabled.length === 0) return;
 
-    const currentKey = activeTrigger() ?? enabled[0].value;
+    const currentKey = activeTriggerState() ?? enabled[0].value;
     const currentIndex = enabled.findIndex((r) => r.value === currentKey);
 
     let nextIndex = currentIndex + 1;
     if (nextIndex >= enabled.length) {
-      if (!loop) return;
+      if (!unwrapValue(loop)) return;
       nextIndex = 0;
     }
 
-    navigateToMenu(enabled[nextIndex], shouldOpen);
+    navigateToMenu(enabled[nextIndex], shouldOpen, autoFocus);
   };
 
-  const prevMenu = (shouldOpen: boolean = isOpen()) => {
+  const prevMenu = (shouldOpen: boolean = isOpen(), autoFocus: boolean | MenubarFocusTarget = false) => {
     const enabled = getEnabledRegistrations();
     if (enabled.length === 0) return;
 
-    const currentKey = activeTrigger() ?? enabled[0].value;
+    const currentKey = activeTriggerState() ?? enabled[0].value;
     const currentIndex = enabled.findIndex((r) => r.value === currentKey);
 
-    let prevIndex = currentIndex - 1;
+    let prevIndex = currentIndex === -1 ? enabled.length - 1 : currentIndex - 1;
     if (prevIndex < 0) {
-      if (!loop) return;
+      if (!unwrapValue(loop)) return;
       prevIndex = enabled.length - 1;
     }
 
-    navigateToMenu(enabled[prevIndex], shouldOpen);
+    navigateToMenu(enabled[prevIndex], shouldOpen, autoFocus);
   };
 
   const firstMenu = () => {
@@ -155,6 +212,15 @@ export function useMenubar(options: UseMenubarOptions = {}): UseMenubarResult {
   };
 
   const handleRootKeyDown = (e: KeyboardEvent) => {
+    const eventTarget = getEventTarget(e) ?? (e.target as Node | null);
+    if (eventTarget) {
+      for (const reg of registrations.values()) {
+        if (reg.containsTarget?.(eventTarget) && !containsComposed(reg.getTriggerElement(), eventTarget)) {
+          return;
+        }
+      }
+    }
+
     const isHorizontal = orientation === "horizontal";
     const nextKey = isHorizontal ? "ArrowRight" : "ArrowDown";
     const prevKey = isHorizontal ? "ArrowLeft" : "ArrowUp";
@@ -184,9 +250,9 @@ export function useMenubar(options: UseMenubarOptions = {}): UseMenubarResult {
         if (isOpen()) {
           e.preventDefault();
           e.stopPropagation();
-          const currentKey = valueState();
+          const currentKey = valueControl.get();
           closeMenu();
-          if (currentKey) {
+          if (currentKey !== null) {
             registrations.get(currentKey)?.focusTrigger();
           }
         }
@@ -204,15 +270,12 @@ export function useMenubar(options: UseMenubarOptions = {}): UseMenubarResult {
     },
     shouldExcludeElement: (target) => {
       if (!target) return false;
-      const rootEl = rootRef();
-      if (rootEl && rootEl.contains(target)) return true;
+      if (containsComposed(rootRef(), target)) return true;
 
       for (const reg of registrations.values()) {
         if (reg.containsTarget?.(target)) return true;
-        const triggerEl = reg.getTriggerElement();
-        if (triggerEl && triggerEl.contains(target)) return true;
-        const contentEl = reg.getContentElement?.();
-        if (contentEl && contentEl.contains(target)) return true;
+        if (containsComposed(reg.getTriggerElement(), target)) return true;
+        if (containsComposed(reg.getContentElement?.(), target)) return true;
       }
       return false;
     },
@@ -229,9 +292,10 @@ export function useMenubar(options: UseMenubarOptions = {}): UseMenubarResult {
         if (isOpen()) {
           closeMenu();
         } else {
-          const current = activeTrigger();
-          if (current && registrations.has(current)) {
-            registrations.get(current)?.focusTrigger();
+          const current = activeTriggerState();
+          const currentReg = current !== null ? registrations.get(current) : undefined;
+          if (currentReg && !currentReg.isDisabled()) {
+            currentReg.focusTrigger();
           } else {
             firstMenu();
           }
@@ -240,17 +304,22 @@ export function useMenubar(options: UseMenubarOptions = {}): UseMenubarResult {
     };
 
     window.addEventListener("keydown", handleAltKeyDown);
-    onUnmounted(() => {
-      window.removeEventListener("keydown", handleAltKeyDown);
-    });
+    if (getComponentScope()) {
+      onUnmounted(() => {
+        window.removeEventListener("keydown", handleAltKeyDown);
+      });
+    }
   });
 
   return {
     id,
     dataComponent,
-    value: valueState,
+    value,
     activeTrigger,
+    setActiveTrigger,
+    reconcileActiveTrigger,
     orientation,
+    portal: options.portal,
     portalTarget: options.portalTarget,
     isOpen,
     openMenu,

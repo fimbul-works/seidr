@@ -1,20 +1,25 @@
-import { isFn, isNullish } from "@fimbul-works/hvat";
 import {
+  type CleanupFunction,
   createRef,
   createValue,
   type DerivedValue,
+  getComponentScope,
   inClient,
-  isValue,
-  mergeValues,
+  isObservable,
+  type ObservableValue,
   onUnmounted,
+  type ReactiveValue,
   type Ref,
   unwrapValue,
   useId,
   type Value,
-  wrapValue,
 } from "@fimbul-works/seidr";
-import { useInteractOutside } from "../hooks/use-interact-outside.js";
 import { usePopper } from "../popper/use-popper.js";
+import { createControlledValue } from "../utils/controlled.js";
+import { createDisclosureState } from "../utils/disclosure.js";
+import { containsComposed, getEventTarget } from "../utils/dom.js";
+import { focusWithoutScrolling } from "../utils/focus-without-scrolling.js";
+import { combineReactive, deriveId, mapReactive } from "../utils/reactive.js";
 import type {
   MenuItemRegistration,
   UseMenuOptions,
@@ -23,36 +28,68 @@ import type {
   UseMenuResult,
 } from "./types.js";
 
+const createSlotIdRegistrar =
+  (target: Value<string | undefined>) =>
+  (newId: ReactiveValue<string>): CleanupFunction => {
+    if (newId === target) {
+      return () => {};
+    }
+    if (isObservable<string>(newId)) {
+      const unbind = newId.bind((val) => {
+        target(val);
+      });
+      return () => {
+        unbind();
+        target(undefined);
+      };
+    }
+    target(newId);
+    return () => {
+      if (target() === newId) {
+        target(undefined);
+      }
+    };
+  };
+
 /**
  * Headless hook managing state, accessibility attributes, keyboard navigation,
  * typeahead, and Popper positioning for an accessible WAI-ARIA Menu.
  */
 export function useMenu(options: UseMenuOptions = {}): UseMenuResult {
-  const id = options.id ?? useId("Menu");
-  const modal = options.modal ?? true;
-  const forceMount = options.forceMount ?? false;
-  const loop = options.loop ?? true;
+  const id: ReactiveValue<string> = options.id ?? useId("Menu");
+  const modal: ReactiveValue<boolean> = options.modal !== undefined ? mapReactive(options.modal, Boolean) : true;
+  const preventScroll: ReactiveValue<boolean> =
+    options.preventScroll !== undefined ? mapReactive(options.preventScroll, Boolean) : false;
+  const forceMount: ReactiveValue<boolean> =
+    options.forceMount !== undefined ? mapReactive(options.forceMount, Boolean) : false;
+  const loop: ReactiveValue<boolean> = options.loop !== undefined ? mapReactive(options.loop, Boolean) : true;
+  const closeOnSelect = options.closeOnSelect ?? true;
   const parentMenu = options.parentMenu ?? null;
 
-  const triggerId: DerivedValue<string> = createValue(`${id}-trigger`).as((v) => v);
-  const contentId: DerivedValue<string> = createValue(`${id}-content`).as((v) => v);
+  const defaultTriggerId = deriveId(id, "trigger");
+  const defaultContentId = deriveId(id, "content");
 
-  // Controlled or uncontrolled open state
-  const rawOpen = options.open;
-  const isOpenState: Value<boolean> = createValue<boolean>(
-    Boolean(unwrapValue(rawOpen) ?? options.defaultOpen ?? false),
-  );
-  if (rawOpen !== undefined && isValue(rawOpen)) {
-    rawOpen.watch((next: boolean) => isOpenState(Boolean(next)));
-  }
+  const registeredTriggerId = createValue<string | undefined>(undefined, { hydrate: false });
+  const registeredContentId = createValue<string | undefined>(undefined, { hydrate: false });
 
-  const isOpen: DerivedValue<boolean> = isOpenState.as((o) => o);
+  const registerTriggerId = createSlotIdRegistrar(registeredTriggerId);
+  const registerContentId = createSlotIdRegistrar(registeredContentId);
 
-  const setOpen = (newVal: boolean) => {
-    if (isOpenState() === newVal) return;
-    isOpenState(newVal);
-    options.onOpenChange?.(newVal);
-  };
+  const triggerId: ObservableValue<string> = combineReactive(
+    [registeredTriggerId, defaultTriggerId],
+    () => registeredTriggerId() ?? unwrapValue(defaultTriggerId),
+  ) as ObservableValue<string>;
+
+  const contentId: ObservableValue<string> = combineReactive(
+    [registeredContentId, defaultContentId],
+    () => registeredContentId() ?? unwrapValue(defaultContentId),
+  ) as ObservableValue<string>;
+
+  const disclosure = createDisclosureState({
+    open: options.open,
+    defaultOpen: options.defaultOpen ?? false,
+    onOpenChange: options.onOpenChange,
+  });
 
   const triggerRef: Ref<HTMLElement> = createRef<HTMLElement>();
   const contentRef: Ref<HTMLElement> = createRef<HTMLElement>();
@@ -60,14 +97,14 @@ export function useMenu(options: UseMenuOptions = {}): UseMenuResult {
   // Popper positioning
   const popper = usePopper({
     anchorRef: triggerRef,
-    contentRef: contentRef,
+    contentRef,
     placement: options.placement ?? (parentMenu ? "right-start" : "bottom-start"),
     flip: true,
     gutter: 4,
     getAnchorRect: options.getAnchorRect,
   });
 
-  const highlightedValue: Value<string | null> = createValue<string | null>(null);
+  const highlightedValue: Value<string | null> = createValue<string | null>(null, { hydrate: false });
 
   // Item registry
   const items = new Map<string, MenuItemRegistration>();
@@ -76,7 +113,26 @@ export function useMenu(options: UseMenuOptions = {}): UseMenuResult {
   // Child submenus registry
   const submenus = new Set<UseMenuResult>();
 
-  const registerItem = (data: MenuItemRegistration) => {
+  // Tracked client timers
+  let typeaheadBuffer = "";
+  let typeaheadTimeout: ReturnType<typeof setTimeout> | undefined;
+  let openHighlightTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const clearTypeaheadTimer = () => {
+    if (typeaheadTimeout !== undefined) {
+      clearTimeout(typeaheadTimeout);
+      typeaheadTimeout = undefined;
+    }
+  };
+
+  const clearOpenHighlightTimer = () => {
+    if (openHighlightTimer !== undefined) {
+      clearTimeout(openHighlightTimer);
+      openHighlightTimer = undefined;
+    }
+  };
+
+  const registerItem = (data: MenuItemRegistration): CleanupFunction => {
     items.set(data.value, data);
     if (!itemOrder.includes(data.value)) {
       itemOrder.push(data.value);
@@ -94,7 +150,7 @@ export function useMenu(options: UseMenuOptions = {}): UseMenuResult {
     };
   };
 
-  const registerSubmenu = (child: UseMenuResult) => {
+  const registerSubmenu = (child: UseMenuResult): CleanupFunction => {
     submenus.add(child);
     return () => {
       submenus.delete(child);
@@ -107,38 +163,12 @@ export function useMenu(options: UseMenuOptions = {}): UseMenuResult {
       const reg = items.get(val);
       const el = reg?.getElement();
       if (el) {
-        el.focus();
+        focusWithoutScrolling(el);
       }
     }
   };
 
-  const openMenu = () => {
-    setOpen(true);
-    inClient(() => {
-      popper.updatePosition();
-    });
-  };
-
-  const closeMenu = (recursively = false) => {
-    setOpen(false);
-    highlightedValue(null);
-    for (const sub of submenus) {
-      sub.close(false);
-    }
-    if (recursively && parentMenu) {
-      parentMenu.close(true);
-    }
-  };
-
-  const toggleMenu = () => {
-    if (isOpenState()) {
-      closeMenu(false);
-    } else {
-      openMenu();
-    }
-  };
-
-  // Helper to find enabled items in order
+  // Helper to find enabled items in DOM order
   const getEnabledItems = (): MenuItemRegistration[] => {
     const list: MenuItemRegistration[] = [];
     for (const key of itemOrder) {
@@ -147,6 +177,15 @@ export function useMenu(options: UseMenuOptions = {}): UseMenuResult {
         list.push(item);
       }
     }
+    list.sort((a, b) => {
+      const elA = a.getElement();
+      const elB = b.getElement();
+      if (!elA || !elB || elA === elB) return 0;
+      const pos = elA.compareDocumentPosition(elB);
+      if (pos & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
+      if (pos & Node.DOCUMENT_POSITION_PRECEDING) return 1;
+      return 0;
+    });
     return list;
   };
 
@@ -154,6 +193,7 @@ export function useMenu(options: UseMenuOptions = {}): UseMenuResult {
     const enabled = getEnabledItems();
     if (enabled.length === 0) return;
 
+    const shouldLoop = Boolean(unwrapValue(loop));
     const currentKey = highlightedValue();
     const currentIndex = currentKey ? enabled.findIndex((i) => i.value === currentKey) : -1;
 
@@ -167,7 +207,7 @@ export function useMenu(options: UseMenuOptions = {}): UseMenuResult {
         targetIndex = 0;
       } else if (currentIndex < enabled.length - 1) {
         targetIndex = currentIndex + 1;
-      } else if (loop) {
+      } else if (shouldLoop) {
         targetIndex = 0;
       } else {
         targetIndex = currentIndex;
@@ -177,7 +217,7 @@ export function useMenu(options: UseMenuOptions = {}): UseMenuResult {
         targetIndex = enabled.length - 1;
       } else if (currentIndex > 0) {
         targetIndex = currentIndex - 1;
-      } else if (loop) {
+      } else if (shouldLoop) {
         targetIndex = enabled.length - 1;
       } else {
         targetIndex = currentIndex;
@@ -190,20 +230,76 @@ export function useMenu(options: UseMenuOptions = {}): UseMenuResult {
     }
   };
 
-  // Typeahead search state
-  let typeaheadBuffer = "";
-  let typeaheadTimeout: ReturnType<typeof setTimeout> | undefined;
+  const focusItem = (target: "first" | "last") => {
+    clearOpenHighlightTimer();
+    const enabled = getEnabledItems();
+    if (disclosure.isOpen() && enabled.length > 0) {
+      moveHighlight(target);
+      return;
+    }
+    inClient(() => {
+      openHighlightTimer = setTimeout(() => {
+        openHighlightTimer = undefined;
+        if (disclosure.isOpen()) {
+          moveHighlight(target);
+        }
+      }, 0);
+    });
+  };
+
+  const openMenu = () => {
+    disclosure.open();
+    inClient(() => {
+      popper.updatePosition();
+    });
+  };
+
+  const closeMenu = (recursively = false) => {
+    clearOpenHighlightTimer();
+    disclosure.close();
+    highlightedValue(null);
+    for (const sub of submenus) {
+      sub.close(false);
+    }
+    if (recursively && parentMenu) {
+      parentMenu.close(true);
+    }
+  };
+
+  const toggleMenu = () => {
+    if (disclosure.isOpen()) {
+      closeMenu(false);
+    } else {
+      openMenu();
+    }
+  };
+
+  // Sync external controlled open changes
+  disclosure.isOpen.watch((open) => {
+    if (!open) {
+      clearOpenHighlightTimer();
+      highlightedValue(null);
+      for (const sub of submenus) {
+        sub.close(false);
+      }
+    } else {
+      inClient(() => {
+        popper.updatePosition();
+      });
+    }
+  });
 
   const handleTypeahead = (char: string) => {
     if (char.length !== 1) return;
 
-    if (typeaheadTimeout) {
-      clearTimeout(typeaheadTimeout);
-    }
     typeaheadBuffer += char.toLowerCase();
-    typeaheadTimeout = setTimeout(() => {
-      typeaheadBuffer = "";
-    }, 500);
+    inClient(() => {
+      clearTypeaheadTimer();
+      typeaheadTimeout = setTimeout(() => {
+        typeaheadTimeout = undefined;
+        typeaheadBuffer = "";
+      }, 500);
+    });
 
     const enabled = getEnabledItems();
     if (enabled.length === 0) return;
@@ -231,7 +327,12 @@ export function useMenu(options: UseMenuOptions = {}): UseMenuResult {
     id,
     triggerId,
     contentId,
-    isOpen,
+    registeredTriggerId,
+    registeredContentId,
+    registerTriggerId,
+    registerContentId,
+    isOpen: disclosure.isOpen,
+    dataset: disclosure.dataset,
     open: openMenu,
     close: closeMenu,
     toggle: toggleMenu,
@@ -240,6 +341,7 @@ export function useMenu(options: UseMenuOptions = {}): UseMenuResult {
     popper,
     highlightedValue,
     highlightItem,
+    focusItem,
     registerItem,
     registerSubmenu,
     handleTriggerClick: (e: MouseEvent) => {
@@ -250,29 +352,45 @@ export function useMenu(options: UseMenuOptions = {}): UseMenuResult {
       if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") {
         e.preventDefault();
         openMenu();
-        inClient(() => {
-          setTimeout(() => moveHighlight("first"), 10);
-        });
+        focusItem("first");
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
         openMenu();
-        inClient(() => {
-          setTimeout(() => moveHighlight("last"), 10);
-        });
+        focusItem("last");
       }
     },
     handleContentKeyDown: (e: KeyboardEvent) => {
+      const currentTarget = e.currentTarget as Node | null;
+      const eventTarget = getEventTarget(e) ?? (e.target as Node | null);
+      if (currentTarget && eventTarget && !containsComposed(currentTarget, eventTarget)) {
+        return;
+      }
+
+      // Ignore events that originated inside a nested submenu's content panel
+      if (eventTarget) {
+        for (const sub of submenus) {
+          const subContent = sub.contentRef();
+          if (subContent && containsComposed(subContent, eventTarget)) {
+            return;
+          }
+        }
+      }
+
       if (e.key === "ArrowDown") {
         e.preventDefault();
+        e.stopPropagation();
         moveHighlight("next");
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
+        e.stopPropagation();
         moveHighlight("prev");
       } else if (e.key === "Home") {
         e.preventDefault();
+        e.stopPropagation();
         moveHighlight("first");
       } else if (e.key === "End") {
         e.preventDefault();
+        e.stopPropagation();
         moveHighlight("last");
       } else if (e.key === "ArrowRight") {
         const currentKey = highlightedValue();
@@ -280,15 +398,19 @@ export function useMenu(options: UseMenuOptions = {}): UseMenuResult {
           const item = items.get(currentKey);
           if (item?.isSubmenuTrigger && item.openSubmenu) {
             e.preventDefault();
+            e.stopPropagation();
             item.openSubmenu();
           }
         }
       } else if (e.key === "ArrowLeft") {
         if (parentMenu) {
           e.preventDefault();
+          e.stopPropagation();
           closeMenu(false);
           const parentTrigger = triggerRef();
-          parentTrigger?.focus();
+          if (parentTrigger) {
+            focusWithoutScrolling(parentTrigger);
+          }
         }
       } else if (e.key === "Enter" || e.key === " ") {
         const currentKey = highlightedValue();
@@ -296,6 +418,7 @@ export function useMenu(options: UseMenuOptions = {}): UseMenuResult {
           const item = items.get(currentKey);
           if (item && !item.isDisabled()) {
             e.preventDefault();
+            e.stopPropagation();
             if (item.isSubmenuTrigger && item.openSubmenu) {
               item.openSubmenu();
             } else if (item.select) {
@@ -303,23 +426,32 @@ export function useMenu(options: UseMenuOptions = {}): UseMenuResult {
             }
           }
         }
+      } else if (e.key === "Tab") {
+        e.preventDefault();
       } else if (e.key === "Escape") {
         e.preventDefault();
-        closeMenu(false);
-        const triggerEl = triggerRef();
-        triggerEl?.focus();
+        e.stopPropagation();
+        const rootTrigger = result.rootMenu.triggerRef();
+        closeMenu(true);
+        if (rootTrigger) {
+          focusWithoutScrolling(rootTrigger);
+        }
       } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.stopPropagation();
         handleTypeahead(e.key);
       }
     },
     modal,
+    preventScroll,
     forceMount,
+    closeOnSelect,
+    portal: options.portal ?? parentMenu?.portal,
     portalTarget: options.portalTarget ?? parentMenu?.portalTarget,
     containsNode: (target: Node): boolean => {
       const trigger = triggerRef();
-      if (trigger && (trigger === target || trigger.contains(target))) return true;
+      if (containsComposed(trigger, target)) return true;
       const content = contentRef();
-      if (content && (content === target || content.contains(target))) return true;
+      if (containsComposed(content, target)) return true;
       for (const sub of submenus) {
         if (sub.containsNode(target)) return true;
       }
@@ -339,28 +471,18 @@ export function useMenu(options: UseMenuOptions = {}): UseMenuResult {
     },
   };
 
-  // If this is a submenu, register with parent
-  if (parentMenu) {
-    onUnmounted(parentMenu.registerSubmenu(result));
+  if (getComponentScope()) {
+    onUnmounted(() => {
+      clearTypeaheadTimer();
+      clearOpenHighlightTimer();
+    });
+
+    if (parentMenu) {
+      onUnmounted(parentMenu.registerSubmenu(result));
+    }
+  } else if (parentMenu) {
+    parentMenu.registerSubmenu(result);
   }
-
-  // Dismiss on outside click
-  const isOutsideDisabled = isOpenState.as((open) => !open || !!parentMenu);
-
-  useInteractOutside(contentRef, {
-    isDisabled: isOutsideDisabled,
-    onInteractOutside: (e) => {
-      const originalEv = e.detail?.originalEvent;
-      const target = (originalEv?.target ?? e.target) as Node | null;
-      if (!target) return;
-
-      if (result.containsNode(target)) {
-        return;
-      }
-
-      closeMenu(true);
-    },
-  });
 
   return result;
 }
@@ -369,24 +491,25 @@ export function useMenu(options: UseMenuOptions = {}): UseMenuResult {
  * Headless helper managing single-selection radio state within a Menu.
  */
 export function useMenuRadioGroup(options: UseMenuRadioGroupOptions = {}): UseMenuRadioGroupResult {
-  const rawValue = options.value;
-  const state: Value<string> = createValue<string>(unwrapValue(rawValue) ?? options.defaultValue ?? "");
-  if (rawValue !== undefined && isValue(rawValue)) {
-    rawValue.watch((next: string) => state(next ?? ""));
-  }
+  const isDisabled: ReactiveValue<boolean> =
+    options.disabled === undefined ? false : mapReactive(options.disabled, Boolean);
 
-  const value = state.as((v) => v);
+  const valueControl = createControlledValue<string>({
+    value: options.value,
+    defaultValue: options.defaultValue ?? "",
+    onChange: options.onChange,
+    isBlocked: () => Boolean(unwrapValue(isDisabled)),
+  });
 
-  const disabledObservable = wrapValue(options.disabled ?? false);
-  const isDisabled = disabledObservable.as((d) => Boolean(d));
+  const value: ObservableValue<string> = isObservable<string>(valueControl.value)
+    ? valueControl.value
+    : createValue<string>(valueControl.value, { hydrate: false, readOnly: true });
 
   const setSelectedValue = (newVal: string) => {
-    if (isDisabled()) return;
-    state(newVal);
-    options.onChange?.(newVal);
+    valueControl.setValue(newVal);
   };
 
-  const isSelected = (val: string) => state.as((curr) => curr === val);
+  const isSelected = (val: string): DerivedValue<boolean> => value.as((curr) => curr === val);
 
   return {
     value,

@@ -1,55 +1,26 @@
-import { isFn } from "@fimbul-works/hvat";
 import {
   type DerivedValue,
+  getComponentScope,
+  isObservable,
+  onUnmounted,
+  type ReactiveValue,
   type SeidrChild,
   type SeidrElementTagNameMap,
-  SeidrError,
-  wrapValue,
+  unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_MENUBAR } from "../constants.js";
 import { createMenu as createMenuCore } from "../menu/create-menu.js";
-import { MenuArrow } from "../menu/menu-arrow.js";
-import { MenuCheckboxItem } from "../menu/menu-checkbox-item.js";
-import { MenuContent } from "../menu/menu-content.js";
-import { MenuGroup } from "../menu/menu-group.js";
-import { MenuGroupLabel } from "../menu/menu-group-label.js";
-import { MenuIcon } from "../menu/menu-icon.js";
-import { MenuItem } from "../menu/menu-item.js";
-import { MenuItemDescription } from "../menu/menu-item-description.js";
-import { MenuItemIndicator } from "../menu/menu-item-indicator.js";
-import { MenuItemLabel } from "../menu/menu-item-label.js";
-import { MenuRadioGroup } from "../menu/menu-radio-group.js";
-import { MenuRadioItem } from "../menu/menu-radio-item.js";
-import { MenuSeparator } from "../menu/menu-separator.js";
-import { MenuSub } from "../menu/menu-sub.js";
-import { MenuSubContent } from "../menu/menu-sub-content.js";
-import { MenuSubTrigger } from "../menu/menu-sub-trigger.js";
-import type {
-  MenuArrowProps,
-  MenuCheckboxItemProps,
-  MenuContentProps,
-  MenuGroupLabelProps,
-  MenuGroupProps,
-  MenuIconProps,
-  MenuInstance,
-  MenuItemDescriptionProps,
-  MenuItemIndicatorProps,
-  MenuItemLabelProps,
-  MenuItemProps,
-  MenuRadioGroupInstance,
-  MenuRadioGroupProps,
-  MenuRadioItemProps,
-  MenuSeparatorProps,
-  MenuSubContentProps,
-  MenuSubProps,
-  MenuSubTriggerProps,
-  UseMenuOptions,
-  UseMenuRadioGroupOptions,
-} from "../menu/types.js";
+import type { MenuContentProps } from "../menu/types.js";
+import { closestComposed, containsComposed, getActiveElement, getEventTarget } from "../utils/dom.js";
+import { composeEventHandlers } from "../utils/events.js";
+import { focusWithoutScrolling } from "../utils/focus-without-scrolling.js";
+import { createOverlayPortal } from "../utils/portal.js";
+import { orReactive } from "../utils/reactive.js";
 import { MenubarMenu } from "./menubar-menu.js";
 import { MenubarRoot } from "./menubar-root.js";
 import { MenubarTrigger } from "./menubar-trigger.js";
 import type {
+  CreateMenubarMenuOptions,
   MenubarContentProps,
   MenubarInstance,
   MenubarMenuInstance,
@@ -62,28 +33,82 @@ import type {
 import { useMenubar } from "./use-menubar.js";
 
 /**
+ * Checks whether the current target, active element, or highlighted item inside
+ * `contentEl` is an enabled submenu trigger.
+ */
+function isActiveSubmenuTrigger(contentEl: HTMLElement | null, targetEl: Element | null): boolean {
+  if (!contentEl) return false;
+
+  const isEnabledSubTrigger = (el: Element | null): boolean =>
+    Boolean(
+      el &&
+        containsComposed(contentEl, el) &&
+        (el.getAttribute("aria-haspopup") === "menu" || el.getAttribute("data-part") === "SubTrigger") &&
+        el.getAttribute("aria-disabled") !== "true" &&
+        !el.hasAttribute("data-disabled"),
+    );
+
+  const targetItem = targetEl ? closestComposed(targetEl, '[role="menuitem"]') : null;
+  if (isEnabledSubTrigger(targetItem)) {
+    return true;
+  }
+
+  const activeEl = getActiveElement(contentEl);
+  if (isEnabledSubTrigger(activeEl)) {
+    return true;
+  }
+
+  return Boolean(
+    contentEl.querySelector(
+      '[data-highlighted][aria-haspopup="menu"]:not([data-disabled]), [data-highlighted][data-part="SubTrigger"]:not([data-disabled])',
+    ),
+  );
+}
+
+/**
  * Creates a headless coordinator for a Menubar system (Tier 2).
- * Returns pre-bound element helpers and reactive navigation state.
+ * Returns pre-bound `Root`, `Menu`, and `createMenu` helpers along with reactive navigation state.
  */
 export function createMenubar(options: UseMenubarOptions = {}): MenubarInstance {
   const { dataComponent = DATA_COMPONENT_MENUBAR, ...menubarOptions } = options;
   const menubar = useMenubar({ dataComponent, ...menubarOptions });
 
   const createdMenus = new Map<string, MenubarMenuInstance>();
-  let activeCreatedMenu: MenubarMenuInstance | undefined;
 
-  const createMenu = (
-    menuValue: string,
-    menuOptions?: Omit<UseMenuOptions, "open" | "onOpenChange">,
-  ): MenubarMenuInstance => {
+  const createMenu = (menuValue: string, menuOptions?: CreateMenubarMenuOptions): MenubarMenuInstance => {
+    const { disabled: menuDisabledOption, ...restMenuOptions } = menuOptions ?? {};
     const isThisMenuOpen = menubar.value.as((v) => v === menuValue);
+
+    let isTriggerDisabled = false;
+    const isDisabledFn = (): boolean => Boolean(unwrapValue(menuDisabledOption)) || isTriggerDisabled;
+
+    const syncDisabledState = (disabled: boolean) => {
+      if (disabled) {
+        if (menubar.value() === menuValue) {
+          menubar.closeMenu();
+        }
+        menubar.reconcileActiveTrigger();
+      } else if (menubar.activeTrigger() === null) {
+        menubar.reconcileActiveTrigger();
+      }
+    };
+
+    if (isObservable<boolean>(menuDisabledOption)) {
+      menuDisabledOption.watch((d) => {
+        syncDisabledState(Boolean(d) || isTriggerDisabled);
+      });
+    }
+
+    const resolvedPortalTarget = restMenuOptions.portalTarget ?? menubar.portalTarget;
+    const resolvedPortal = restMenuOptions.portal ?? menubar.portal;
 
     const underlyingMenu = createMenuCore({
       dataComponent,
-      portalTarget: menubar.portalTarget,
-      ...menuOptions,
+      portal: resolvedPortal,
+      portalTarget: resolvedPortalTarget,
+      ...restMenuOptions,
       modal: false,
-      placement: menuOptions?.placement ?? (menubar.orientation === "horizontal" ? "bottom-start" : "right-start"),
+      placement: restMenuOptions.placement ?? (menubar.orientation === "horizontal" ? "bottom-start" : "right-start"),
       open: isThisMenuOpen,
       onOpenChange: (open) => {
         if (open) {
@@ -94,76 +119,155 @@ export function createMenubar(options: UseMenubarOptions = {}): MenubarInstance 
       },
     });
 
-    menubar.registerMenu({
+    const unregisterMenu = menubar.registerMenu({
       value: menuValue,
       getTriggerElement: () => underlyingMenu.triggerRef(),
       getContentElement: () => underlyingMenu.contentRef(),
       containsTarget: (target) => underlyingMenu.containsNode(target),
-      open: (autoFocusFirst) => {
+      open: (autoFocus) => {
         underlyingMenu.open();
-        if (autoFocusFirst) {
-          setTimeout(() => {
-            underlyingMenu.highlightItem(underlyingMenu.highlightedValue() ?? "first");
-          }, 0);
+        if (autoFocus === "last") {
+          underlyingMenu.focusItem("last");
+        } else if (autoFocus === true || autoFocus === "first") {
+          underlyingMenu.focusItem("first");
         }
       },
       close: () => underlyingMenu.close(),
-      focusTrigger: () => underlyingMenu.triggerRef()?.focus(),
-      isDisabled: () => false,
+      focusTrigger: () => {
+        const triggerEl = underlyingMenu.triggerRef();
+        if (triggerEl) {
+          focusWithoutScrolling(triggerEl);
+        }
+      },
+      isDisabled: isDisabledFn,
     });
 
+    const overlayPortal = createOverlayPortal({
+      defaultTarget: resolvedPortalTarget,
+      defaultPortal: resolvedPortal ?? true,
+      name: "MenubarPortal",
+    });
+
+    const Portal = (props: MenubarPortalProps = {}, children?: SeidrChild): SeidrChild => {
+      const {
+        portalTarget: propPortalTarget,
+        target,
+        mount,
+        portal: propPortal,
+        instance: propInst,
+        subInstance,
+        children: propChildren,
+      } = props;
+      const targetInst = subInstance ?? propInst ?? underlyingMenu;
+      return overlayPortal(
+        {
+          target: target ?? propPortalTarget ?? targetInst.portalTarget,
+          mount,
+          portal: propPortal,
+          children: propChildren,
+        },
+        children,
+      );
+    };
+
     const Trigger = <T extends keyof SeidrElementTagNameMap = "button">(
-      props?: MenubarTriggerProps<T>,
+      props: Omit<MenubarTriggerProps<T>, "instance" | "menubarInstance" | "menuValue"> = {} as Omit<
+        MenubarTriggerProps<T>,
+        "instance" | "menubarInstance" | "menuValue"
+      >,
       children?: SeidrChild,
-    ): SeidrElementTagNameMap[T] =>
-      MenubarTrigger<T>(
+    ): SeidrElementTagNameMap[T] => {
+      const { disabled: triggerDisabledProp, ...restTriggerProps } = props;
+
+      let unbindTriggerDisabled: (() => void) | undefined;
+      if (isObservable<boolean>(triggerDisabledProp)) {
+        unbindTriggerDisabled = triggerDisabledProp.bind((d) => {
+          isTriggerDisabled = Boolean(d);
+          syncDisabledState(isDisabledFn());
+        });
+      } else if (triggerDisabledProp !== undefined) {
+        isTriggerDisabled = Boolean(triggerDisabledProp);
+        if (isTriggerDisabled) {
+          syncDisabledState(true);
+        }
+      }
+
+      if (getComponentScope() && (unbindTriggerDisabled || triggerDisabledProp !== undefined)) {
+        onUnmounted(() => {
+          unbindTriggerDisabled?.();
+          isTriggerDisabled = false;
+        });
+      }
+
+      const effectiveDisabled: ReactiveValue<boolean> | undefined =
+        menuDisabledOption === undefined
+          ? triggerDisabledProp
+          : triggerDisabledProp === undefined
+            ? menuDisabledOption
+            : orReactive(menuDisabledOption, triggerDisabledProp);
+
+      return MenubarTrigger<T>(
         {
           dataComponent,
+          ...restTriggerProps,
+          disabled: effectiveDisabled,
           menuValue,
           menubarInstance: menubar,
           instance: underlyingMenu,
-          ...props,
         } as MenubarTriggerProps<T>,
         children,
       );
+    };
 
     const Content = <T extends keyof SeidrElementTagNameMap = "div">(
-      props?: MenubarContentProps<T>,
+      props: Omit<MenubarContentProps<T>, "instance"> = {} as Omit<MenubarContentProps<T>, "instance">,
       children?: SeidrChild,
     ): DerivedValue<SeidrElementTagNameMap[T] | null> => {
-      const { onkeydown: userOnKeyDown, ...restProps } = props ?? {};
+      const { onkeydown: userOnKeyDown, ...restProps } = props;
 
-      const handleContentKeyDown = (e: KeyboardEvent) => {
-        if (isFn(userOnKeyDown)) {
-          Reflect.apply(userOnKeyDown, e.currentTarget, [e]);
-        }
-        if (e.defaultPrevented) return;
+      const handleContentKeyDown = composeEventHandlers<KeyboardEvent>(
+        userOnKeyDown,
+        (e) => {
+          if (menubar.orientation !== "horizontal") return;
+          if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
 
-        // Desktop horizontal menubar switching when active inside a menu dropdown
-        if (menubar.orientation === "horizontal") {
-          if (e.key === "ArrowRight") {
-            const currentHighlight = underlyingMenu.highlightedValue();
-            // If current item is not a submenu trigger, switch to next menu
-            e.preventDefault();
-            e.stopPropagation();
-            menubar.nextMenu(true);
+          const currentTarget = e.currentTarget as HTMLElement | null;
+          const eventTarget = getEventTarget(e) ?? (e.target as Node | null);
+          if (currentTarget && eventTarget && !containsComposed(currentTarget, eventTarget)) {
             return;
           }
+
+          const targetEl = eventTarget instanceof Element ? eventTarget : null;
+          const closestMenu = targetEl ? closestComposed(targetEl, '[role="menu"]') : null;
+          if (closestMenu && currentTarget && closestMenu !== currentTarget) {
+            return;
+          }
+
+          if (e.key === "ArrowRight") {
+            if (isActiveSubmenuTrigger(currentTarget, targetEl)) {
+              return;
+            }
+            e.preventDefault();
+            e.stopPropagation();
+            menubar.nextMenu(true, "first");
+            return;
+          }
+
           if (e.key === "ArrowLeft") {
             e.preventDefault();
             e.stopPropagation();
-            menubar.prevMenu(true);
-            return;
+            menubar.prevMenu(true, "first");
           }
-        }
-      };
+        },
+        { checkDefaultPrevented: true },
+      );
 
       return underlyingMenu.Content<T>(
         {
           dataComponent,
           ...restProps,
           onkeydown: handleContentKeyDown,
-        } as MenuContentProps<T>,
+        } as Omit<MenuContentProps<T>, "instance">,
         children,
       );
     };
@@ -171,280 +275,51 @@ export function createMenubar(options: UseMenubarOptions = {}): MenubarInstance 
     const menuInstance: MenubarMenuInstance = {
       ...underlyingMenu,
       menuValue,
+      Portal,
       Trigger,
       Content,
     };
 
     createdMenus.set(menuValue, menuInstance);
-    activeCreatedMenu = menuInstance;
+
+    if (getComponentScope()) {
+      onUnmounted(() => {
+        unregisterMenu();
+        if (createdMenus.get(menuValue) === menuInstance) {
+          createdMenus.delete(menuValue);
+        }
+      });
+    }
+
     return menuInstance;
   };
 
   const Root = <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: MenubarRootProps<T>,
+    props: Omit<MenubarRootProps<T>, "instance"> = {} as Omit<MenubarRootProps<T>, "instance">,
     children?: SeidrChild,
   ): SeidrElementTagNameMap[T] =>
-    MenubarRoot<T>({ dataComponent, instance: menubar, ...props } as MenubarRootProps<T>, children);
+    MenubarRoot<T>({ dataComponent, ...props, instance: menubar } as MenubarRootProps<T>, children);
 
   const Menu = <T extends keyof SeidrElementTagNameMap = "div">(
-    props: MenubarMenuProps<T>,
+    props: Omit<MenubarMenuProps<T>, "instance">,
     children?: SeidrChild,
   ): SeidrElementTagNameMap[T] => {
-    let menuInst = createdMenus.get(props.value);
-    if (!menuInst) {
-      menuInst = createMenu(props.value);
-    }
-    activeCreatedMenu = menuInst;
+    const menuInst = createdMenus.get(props.value);
     return MenubarMenu<T>(
       {
         dataComponent,
-        instance: menubar,
         menuInstance: menuInst,
         ...props,
+        instance: menubar,
       } as MenubarMenuProps<T>,
       children,
     );
   };
 
-  const Trigger = <T extends keyof SeidrElementTagNameMap = "button">(
-    props?: MenubarTriggerProps<T>,
-    children?: SeidrChild,
-  ): SeidrElementTagNameMap[T] => {
-    const targetMenu = props?.menuValue
-      ? (createdMenus.get(props.menuValue) ?? createMenu(props.menuValue))
-      : activeCreatedMenu;
-
-    if (!targetMenu) {
-      throw new SeidrError("MenubarTrigger requires either a menuValue prop or an active MenubarMenu context");
-    }
-
-    return targetMenu.Trigger<T>(props, children);
-  };
-
-  const Portal = (props?: MenubarPortalProps, children?: SeidrChild): SeidrChild => {
-    const targetMenu = activeCreatedMenu;
-    if (!targetMenu) {
-      throw new SeidrError("MenubarPortal requires an active MenubarMenu context");
-    }
-    return targetMenu.Portal(props, children);
-  };
-
-  const Content = <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: MenubarContentProps<T>,
-    children?: SeidrChild,
-  ): DerivedValue<SeidrElementTagNameMap[T] | null> => {
-    const targetMenu = activeCreatedMenu;
-    if (!targetMenu) {
-      throw new SeidrError("MenubarContent requires an active MenubarMenu context");
-    }
-    return targetMenu.Content<T>(props, children);
-  };
-
-  const Item = <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: MenuItemProps<T>,
-    children?: SeidrChild,
-  ): SeidrElementTagNameMap[T] => {
-    const targetMenu = activeCreatedMenu;
-    if (!targetMenu) {
-      throw new SeidrError("Menubar.Item requires an active MenubarMenu context");
-    }
-    return targetMenu.Item<T>(props, children);
-  };
-
-  const CheckboxItem = <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: MenuCheckboxItemProps<T>,
-    children?: SeidrChild,
-  ): SeidrElementTagNameMap[T] => {
-    const targetMenu = activeCreatedMenu;
-    if (!targetMenu) {
-      throw new SeidrError("Menubar.CheckboxItem requires an active MenubarMenu context");
-    }
-    return targetMenu.CheckboxItem<T>(props, children);
-  };
-
-  const RadioGroup = <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: MenuRadioGroupProps<T>,
-    children?: SeidrChild,
-  ): SeidrElementTagNameMap[T] => {
-    const targetMenu = activeCreatedMenu;
-    if (!targetMenu) {
-      throw new SeidrError("Menubar.RadioGroup requires an active MenubarMenu context");
-    }
-    return targetMenu.RadioGroup<T>(props, children);
-  };
-
-  const RadioItem = <T extends keyof SeidrElementTagNameMap = "div">(
-    props: MenuRadioItemProps<T>,
-    children?: SeidrChild,
-  ): SeidrElementTagNameMap[T] => {
-    const targetMenu = activeCreatedMenu;
-    if (!targetMenu) {
-      throw new SeidrError("Menubar.RadioItem requires an active MenubarMenu context");
-    }
-    return targetMenu.RadioItem<T>(props, children);
-  };
-
-  const Sub = <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: MenuSubProps<T>,
-    children?: SeidrChild,
-  ): SeidrElementTagNameMap[T] => {
-    const targetMenu = activeCreatedMenu;
-    if (!targetMenu) {
-      throw new SeidrError("Menubar.Sub requires an active MenubarMenu context");
-    }
-    return targetMenu.Sub<T>(props, children);
-  };
-
-  const SubTrigger = <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: MenuSubTriggerProps<T>,
-    children?: SeidrChild,
-  ): SeidrElementTagNameMap[T] => {
-    const targetMenu = activeCreatedMenu;
-    if (!targetMenu) {
-      throw new SeidrError("Menubar.SubTrigger requires an active MenubarMenu context");
-    }
-    return targetMenu.SubTrigger<T>(props, children);
-  };
-
-  const SubContent = <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: MenuSubContentProps<T>,
-    children?: SeidrChild,
-  ): DerivedValue<SeidrElementTagNameMap[T] | null> => {
-    const targetMenu = activeCreatedMenu;
-    if (!targetMenu) {
-      throw new SeidrError("Menubar.SubContent requires an active MenubarMenu context");
-    }
-    return targetMenu.SubContent<T>(props, children);
-  };
-
-  const Separator = <T extends keyof SeidrElementTagNameMap = "hr">(
-    props?: MenuSeparatorProps<T>,
-  ): SeidrElementTagNameMap[T] => {
-    return MenuSeparator<T>({
-      dataComponent,
-      ...props,
-      instance: activeCreatedMenu,
-    } as MenuSeparatorProps<T>);
-  };
-
-  const Group = <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: MenuGroupProps<T>,
-    children?: SeidrChild,
-  ): SeidrElementTagNameMap[T] => {
-    return MenuGroup<T>({ dataComponent, ...props, instance: activeCreatedMenu } as MenuGroupProps<T>, children);
-  };
-
-  const GroupLabel = <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: MenuGroupLabelProps<T>,
-    children?: SeidrChild,
-  ): SeidrElementTagNameMap[T] => {
-    return MenuGroupLabel<T>(
-      {
-        dataComponent,
-        ...props,
-        instance: activeCreatedMenu,
-      } as MenuGroupLabelProps<T>,
-      children,
-    );
-  };
-
-  const ItemLabel = <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: MenuItemLabelProps<T>,
-    children?: SeidrChild,
-  ): SeidrElementTagNameMap[T] => {
-    return MenuItemLabel<T>(
-      {
-        dataComponent,
-        ...props,
-        instance: activeCreatedMenu,
-      } as MenuItemLabelProps<T>,
-      children,
-    );
-  };
-
-  const ItemDescription = <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: MenuItemDescriptionProps<T>,
-    children?: SeidrChild,
-  ): SeidrElementTagNameMap[T] => {
-    return MenuItemDescription<T>(
-      {
-        dataComponent,
-        ...props,
-        instance: activeCreatedMenu,
-      } as MenuItemDescriptionProps<T>,
-      children,
-    );
-  };
-
-  const ItemIndicator = <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: MenuItemIndicatorProps<T>,
-    children?: SeidrChild,
-  ): DerivedValue<SeidrElementTagNameMap[T] | null> => {
-    return MenuItemIndicator<T>(
-      {
-        dataComponent,
-        ...props,
-        instance: activeCreatedMenu,
-      } as MenuItemIndicatorProps<T>,
-      children,
-    );
-  };
-
-  const Icon = <T extends keyof SeidrElementTagNameMap = "span">(
-    props?: MenuIconProps<T>,
-    children?: SeidrChild,
-  ): SeidrElementTagNameMap[T] => {
-    return MenuIcon<T>({ dataComponent, ...props, instance: activeCreatedMenu } as MenuIconProps<T>, children);
-  };
-
-  const Arrow = <T extends keyof SeidrElementTagNameMap = "div">(
-    props?: MenuArrowProps<T>,
-  ): SeidrElementTagNameMap[T] => {
-    return MenuArrow<T>({
-      dataComponent,
-      ...props,
-      instance: activeCreatedMenu,
-    } as MenuArrowProps<T>);
-  };
-
-  const createRadioGroup = (radioOptions?: UseMenuRadioGroupOptions): MenuRadioGroupInstance => {
-    if (!activeCreatedMenu) {
-      throw new SeidrError("createRadioGroup requires an active MenubarMenu context");
-    }
-    return activeCreatedMenu.createRadioGroup(radioOptions);
-  };
-
-  const createSub = (subOptions?: Omit<UseMenuOptions, "parentMenu">): MenuInstance => {
-    if (!activeCreatedMenu) {
-      throw new SeidrError("createSub requires an active MenubarMenu context");
-    }
-    return activeCreatedMenu.createSub(subOptions);
-  };
-
   return {
     ...menubar,
     createMenu,
-    createRadioGroup,
-    createSub,
     Root,
     Menu,
-    Trigger,
-    Portal,
-    Content,
-    Item,
-    CheckboxItem,
-    RadioGroup,
-    RadioItem,
-    Sub,
-    SubTrigger,
-    SubContent,
-    Separator,
-    Group,
-    GroupLabel,
-    ItemLabel,
-    ItemDescription,
-    ItemIndicator,
-    Icon,
-    Arrow,
   };
 }

@@ -1,15 +1,26 @@
-import { isFn, isObj, isStr } from "@fimbul-works/hvat";
+import { isStr, isUndef } from "@fimbul-works/hvat";
 import {
   $,
+  composeRefs,
   createRef,
+  getComponentScope,
   inClient,
+  isRef,
+  mergeStyleProps,
   onUnmounted,
+  type ReactiveStyleDeclaration,
+  type ReactiveValue,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
+  unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_CONTEXT_MENU, DATA_PART_TRIGGER } from "../constants.js";
+import { extractARIAProps } from "../utils/aria.js";
+import { createDisclosureDataSet } from "../utils/dataset.js";
+import { composeEventHandlers } from "../utils/events.js";
+import { deriveId, mapReactive, toARIABool } from "../utils/reactive.js";
 import type { ContextMenuTriggerProps } from "./types.js";
 
 /**
@@ -22,7 +33,7 @@ export function ContextMenuTrigger<T extends keyof SeidrElementTagNameMap = "div
   const {
     as = "div" as T,
     instance,
-    disabled = false,
+    disabled: disabledProp,
     dataComponent = DATA_COMPONENT_CONTEXT_MENU,
     id: userId,
     ref: userRef,
@@ -32,72 +43,80 @@ export function ContextMenuTrigger<T extends keyof SeidrElementTagNameMap = "div
     onpointermove: userOnPointerMove,
     onpointercancel: userOnPointerCancel,
     onpointerup: userOnPointerUp,
-    ...rest
+    ...rawRest
   } = props;
 
   if (!instance) {
     throw new SeidrError("ContextMenuTrigger requires an instance coordinator");
   }
 
-  const internalRef = createRef<SeidrElementTagNameMap[T]>();
+  const [ariaProps, rest] = extractARIAProps(rawRest);
+
+  const resolvedId = userId ?? deriveId(instance.id, "trigger");
+  const unregisterTriggerId = instance.registerTriggerId(resolvedId);
+
+  const internalRef = createRef<HTMLElement>();
+  const mergedRef = isRef(userRef) ? composeRefs(internalRef, userRef) : internalRef;
 
   internalRef.bind((el) => {
-    if (userRef && el && isFn(userRef)) {
-      Reflect.apply(userRef, null, [el]);
-    }
-    instance.triggerRef(el as unknown as HTMLElement);
+    instance.triggerRef(el);
   });
 
-  let longPressTimeoutId: any = 0;
+  const isDisabled: ReactiveValue<boolean> = disabledProp === undefined ? false : mapReactive(disabledProp, Boolean);
+
+  let longPressTimeoutId: ReturnType<typeof setTimeout> | undefined;
 
   const clearLongPressTimeout = () => {
     inClient(() => {
-      if (longPressTimeoutId) {
+      if (longPressTimeoutId !== undefined) {
         clearTimeout(longPressTimeoutId);
-        longPressTimeoutId = 0;
+        longPressTimeoutId = undefined;
       }
     });
   };
 
-  onUnmounted(() => {
-    clearLongPressTimeout();
-  });
+  if (getComponentScope()) {
+    onUnmounted(() => {
+      clearLongPressTimeout();
+      unregisterTriggerId();
+      instance.triggerRef(null);
+      if (isRef(userRef)) {
+        userRef(null);
+      }
+    });
+  }
 
   const isTouchOrPen = (e: PointerEvent): boolean => e.pointerType === "touch" || e.pointerType === "pen";
 
-  const handleContextMenu = (e: MouseEvent) => {
-    if (isFn(userOnContextMenu)) {
-      Reflect.apply(userOnContextMenu, e.currentTarget, [e]);
-    }
+  const handleContextMenu = composeEventHandlers<PointerEvent>(
+    userOnContextMenu,
+    (e) => {
+      if (unwrapValue(isDisabled)) {
+        return;
+      }
 
-    if (disabled || e.defaultPrevented) {
-      return;
-    }
+      clearLongPressTimeout();
+      e.preventDefault();
+      e.stopPropagation();
 
-    clearLongPressTimeout();
-    e.preventDefault();
-    e.stopPropagation();
+      instance.setAnchorRect({
+        x: e.clientX,
+        y: e.clientY,
+        width: 0,
+        height: 0,
+      });
 
-    instance.setAnchorRect({
-      x: e.clientX,
-      y: e.clientY,
-      width: 0,
-      height: 0,
-    });
+      if (instance.isOpen()) {
+        instance.contentRef()?.focus();
+      } else {
+        instance.open();
+      }
+    },
+    { checkDefaultPrevented: true },
+  );
 
-    if (instance.isOpen()) {
-      instance.contentRef()?.focus();
-    } else {
-      instance.open();
-    }
-  };
-
-  const handlePointerDown = (e: PointerEvent) => {
-    if (isFn(userOnPointerDown)) {
-      Reflect.apply(userOnPointerDown, e.currentTarget, [e]);
-    }
-
-    if (!disabled && isTouchOrPen(e)) {
+  const handlePointerDown = composeEventHandlers<PointerEvent>(userOnPointerDown, (e) => {
+    if (!unwrapValue(isDisabled) && isTouchOrPen(e)) {
       clearLongPressTimeout();
       instance.setAnchorRect({
         x: e.clientX,
@@ -107,65 +126,55 @@ export function ContextMenuTrigger<T extends keyof SeidrElementTagNameMap = "div
       });
 
       inClient(() => {
-        longPressTimeoutId = window.setTimeout(() => {
+        longPressTimeoutId = setTimeout(() => {
+          longPressTimeoutId = undefined;
           instance.open();
         }, 700);
       });
     }
-  };
+  });
 
-  const handlePointerMove = (e: PointerEvent) => {
-    if (isFn(userOnPointerMove)) {
-      Reflect.apply(userOnPointerMove, e.currentTarget, [e]);
-    }
-
-    if (!disabled && isTouchOrPen(e)) {
+  const handlePointerMove = composeEventHandlers<PointerEvent>(userOnPointerMove, (e) => {
+    if (!unwrapValue(isDisabled) && isTouchOrPen(e)) {
       clearLongPressTimeout();
     }
-  };
+  });
 
-  const handlePointerCancel = (e: PointerEvent) => {
-    if (isFn(userOnPointerCancel)) {
-      Reflect.apply(userOnPointerCancel, e.currentTarget, [e]);
-    }
-
-    if (!disabled && isTouchOrPen(e)) {
+  const handlePointerCancel = composeEventHandlers<PointerEvent>(userOnPointerCancel, (e) => {
+    if (!unwrapValue(isDisabled) && isTouchOrPen(e)) {
       clearLongPressTimeout();
     }
-  };
+  });
 
-  const handlePointerUp = (e: PointerEvent) => {
-    if (isFn(userOnPointerUp)) {
-      Reflect.apply(userOnPointerUp, e.currentTarget, [e]);
-    }
-
-    if (!disabled && isTouchOrPen(e)) {
+  const handlePointerUp = composeEventHandlers<PointerEvent>(userOnPointerUp, (e) => {
+    if (!unwrapValue(isDisabled) && isTouchOrPen(e)) {
       clearLongPressTimeout();
     }
-  };
+  });
 
-  const baseStyle: Record<string, string> = {
+  const baseStyle = {
     WebkitTouchCallout: "none",
-  };
+  } as ReactiveStyleDeclaration;
 
-  let combinedStyle: any = baseStyle;
-  if (isObj(userStyle)) {
-    combinedStyle = { ...baseStyle, ...userStyle };
-  } else if (isStr(userStyle)) {
-    combinedStyle = `-webkit-touch-callout: none; ${userStyle}`;
-  }
+  const combinedStyle = isStr(unwrapValue(userStyle))
+    ? mapReactive(userStyle as ReactiveValue<string>, (s) => `-webkit-touch-callout: none; ${s}`)
+    : mergeStyleProps(baseStyle, userStyle);
+
+  const dataset = createDisclosureDataSet(instance.isOpen, isDisabled);
 
   return $(
     as,
     {
-      id: userId ?? instance.triggerId,
-      ref: internalRef,
+      id: resolvedId,
+      ref: mergedRef,
+      ariaDisabled: toARIABool(isDisabled),
+      ...(!isUndef(ariaProps.ariaLabel) ? { ariaLabel: ariaProps.ariaLabel } : {}),
+      ...(!isUndef(ariaProps.ariaLabelledBy) ? { ariaLabelledBy: ariaProps.ariaLabelledBy } : {}),
+      ...(!isUndef(ariaProps.ariaDescribedBy) ? { ariaDescribedBy: ariaProps.ariaDescribedBy } : {}),
+      ...(!isUndef(ariaProps.ariaErrorMessage) ? { ariaErrorMessage: ariaProps.ariaErrorMessage } : {}),
       dataComponent,
       dataPart: DATA_PART_TRIGGER,
-      dataState: instance.isOpen.as((o) => (o ? "open" : "closed")),
-      dataExpanded: instance.isOpen.as((o) => (o ? "" : undefined)),
-      dataClosed: instance.isOpen.as((o) => (!o ? "" : undefined)),
-      dataDisabled: disabled ? "" : undefined,
+      ...dataset,
       style: combinedStyle,
       oncontextmenu: handleContextMenu,
       onpointerdown: handlePointerDown,

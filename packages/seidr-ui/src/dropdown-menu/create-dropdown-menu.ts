@@ -5,7 +5,7 @@ import type { DropdownMenuInstance, UseDropdownMenuOptions } from "./types.js";
 
 /**
  * Creates a headless coordinator for a DropdownMenu (Tier 2).
- * Returns pre-bound element helpers with `dataComponent="dropdown-menu"` and reactive observables.
+ * Returns pre-bound element helpers with `dataComponent="DropdownMenu"` and reactive observables.
  */
 export function createDropdownMenu(options: UseDropdownMenuOptions = {}): DropdownMenuInstance {
   const { id = useId("DropdownMenu"), dataComponent = DATA_COMPONENT_DROPDOWN_MENU, ...rest } = options;

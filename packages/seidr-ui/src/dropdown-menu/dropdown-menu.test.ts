@@ -43,12 +43,14 @@ describeDualMode("DropdownMenu", ({ getDocument, isSSR }) => {
     expect(triggerEl.tagName.toLowerCase()).toBe("button");
     expect(triggerEl.getAttribute("aria-haspopup")).toBe("menu");
     expect(triggerEl.getAttribute("aria-expanded")).toBe("false");
-    expect(triggerEl.getAttribute("aria-controls")).toBe("test-dropdown-content");
+    expect(triggerEl.getAttribute("aria-controls")).toBeNull();
     expect(triggerEl.getAttribute("data-component")).toBe("DropdownMenu");
     expect(triggerEl.textContent).toBe("Actions");
 
     if (!isSSR) {
       expect(root.querySelector("[data-part='Content']")).toBeNull();
+      triggerEl.click();
+      expect(triggerEl.getAttribute("aria-controls")).toBe("test-dropdown-content");
     }
   });
 
@@ -295,8 +297,14 @@ describeDualMode("DropdownMenu", ({ getDocument, isSSR }) => {
       }),
     );
 
+    const radioGroup = root.querySelector("[data-part='RadioGroup']") as HTMLElement;
+    expect(radioGroup).not.toBeNull();
+    expect(radioGroup.getAttribute("data-component")).toBe("DropdownMenu");
+
     const radioItems = root.querySelectorAll("[data-part='RadioItem']");
     expect(radioItems.length).toBe(2);
+    expect(radioItems[0]?.getAttribute("data-component")).toBe("DropdownMenu");
+    expect(radioItems[1]?.getAttribute("data-component")).toBe("DropdownMenu");
     expect(radioItems[0]?.getAttribute("aria-checked")).toBe("true");
     expect(radioItems[1]?.getAttribute("aria-checked")).toBe("false");
 
@@ -434,6 +442,94 @@ describeDualMode("DropdownMenu", ({ getDocument, isSSR }) => {
       items = root.querySelectorAll("[data-part='Item']");
       expect(items.length).toBe(4);
       expect(items[3]?.textContent).toContain("Action 4");
+    }
+  });
+
+  it("forwards custom dataComponent through Tier 1 DropdownMenu including declarative radio-group and submenus", () => {
+    const root = setup(() =>
+      DropdownMenu({
+        id: "custom-dc-dropdown",
+        dataComponent: "CustomDropdown",
+        defaultOpen: true,
+        trigger: "Custom",
+        items: [
+          { value: "one", label: "One" },
+          {
+            type: "radio-group",
+            defaultValue: "a",
+            items: [
+              { value: "a", label: "A", indicator: "●" },
+              { value: "b", label: "B", indicator: "●" },
+            ],
+          },
+          {
+            type: "group",
+            label: "More",
+            items: [{ value: "two", label: "Two" }],
+          },
+          {
+            type: "sub",
+            value: "sub-1",
+            label: "Submenu",
+            items: [{ value: "sub-item", label: "Sub Item" }],
+          },
+        ],
+      }),
+    );
+
+    expect(root.querySelector("[data-part='Root']")?.getAttribute("data-component")).toBe("CustomDropdown");
+    expect(root.querySelector("[data-part='Trigger']")?.getAttribute("data-component")).toBe("CustomDropdown");
+    expect(root.querySelector("[data-part='Content']")?.getAttribute("data-component")).toBe("CustomDropdown");
+    expect(root.querySelector("[data-part='RadioGroup']")?.getAttribute("data-component")).toBe("CustomDropdown");
+    expect(root.querySelector("[data-part='Group']")?.getAttribute("data-component")).toBe("CustomDropdown");
+    expect(root.querySelector("[data-part='GroupLabel']")?.getAttribute("data-component")).toBe("CustomDropdown");
+    expect(root.querySelector("[data-part='SubTrigger']")?.getAttribute("data-component")).toBe("CustomDropdown");
+
+    const radioItems = root.querySelectorAll("[data-part='RadioItem']");
+    expect(radioItems.length).toBe(2);
+    expect(radioItems[0]?.getAttribute("data-component")).toBe("CustomDropdown");
+    expect(radioItems[1]?.getAttribute("data-component")).toBe("CustomDropdown");
+
+    // Declarative ItemIndicator only mounts on the checked radio item
+    expect(radioItems[0]?.querySelector("[data-part='ItemIndicator']")).not.toBeNull();
+    expect(radioItems[1]?.querySelector("[data-part='ItemIndicator']")).toBeNull();
+  });
+
+  it("renders falsy trigger value 0 in Tier 1 DropdownMenu", () => {
+    const root = setup(() =>
+      DropdownMenu({
+        id: "zero-trigger-dropdown",
+        trigger: 0,
+        items: [{ value: "item", label: "Item" }],
+      }),
+    );
+
+    const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
+    expect(triggerEl).not.toBeNull();
+    expect(triggerEl.textContent).toBe("0");
+  });
+
+  it("supports Option A Portal in Tier 1 and Tier 2", () => {
+    if (isSSR) return;
+
+    const portalContainer = getDocument().createElement("div");
+    getDocument().body.appendChild(portalContainer);
+
+    try {
+      const root = setup(() => {
+        const dropdown = createDropdownMenu({ id: "portal-dropdown", defaultOpen: true });
+        return dropdown.Root({}, [
+          dropdown.Trigger({}, "Portaled"),
+          dropdown.Portal({ target: portalContainer }, dropdown.Content({}, [dropdown.Item({ value: "p1" }, "Item")])),
+        ]);
+      });
+
+      expect(root.querySelector("[data-part='Content']")).toBeNull();
+      const portaledContent = portalContainer.querySelector("[data-part='Content']") as HTMLElement;
+      expect(portaledContent).not.toBeNull();
+      expect(portaledContent.getAttribute("data-component")).toBe("DropdownMenu");
+    } finally {
+      portalContainer.remove();
     }
   });
 

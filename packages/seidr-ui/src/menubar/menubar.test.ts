@@ -1,8 +1,9 @@
-import { createComponent, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
+import { createComponent, createRef, createValue, mount, type SeidrChild, SeidrError } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { createMenubar, Menubar, type MenubarMenuDescriptor } from "./index.js";
+import { MenubarMenu } from "./menubar-menu.js";
 
 describeDualMode("Menubar", ({ getDocument, isSSR }) => {
   let target: HTMLElement;
@@ -460,5 +461,378 @@ describeDualMode("Menubar", ({ getDocument, isSSR }) => {
 
     const results = await axe(root);
     expect(results).toHaveNoViolations();
+  });
+
+  it("opens submenu on ArrowRight when SubTrigger is highlighted and closes submenu on ArrowLeft without switching top-level menu", () => {
+    if (isSSR) return;
+
+    let menubarInstance!: ReturnType<typeof createMenubar>;
+    let fileMenu!: ReturnType<typeof menubarInstance.createMenu>;
+    let sub!: ReturnType<typeof fileMenu.createSub>;
+
+    const root = setup(() => {
+      menubarInstance = createMenubar({ id: "submenu-nav-mb" });
+      fileMenu = menubarInstance.createMenu("file");
+      const editMenu = menubarInstance.createMenu("edit");
+      sub = fileMenu.createSub();
+
+      return menubarInstance.Root({}, [
+        menubarInstance.Menu({ value: "file" }, [
+          fileMenu.Trigger({}, "File"),
+          fileMenu.Content({}, [
+            fileMenu.Item({ value: "new" }, "New"),
+            fileMenu.Sub({ subInstance: sub }, [
+              fileMenu.SubTrigger({ subInstance: sub, value: "recent" }, "Recent"),
+              fileMenu.SubContent({ subInstance: sub }, [
+                sub.Item({ value: "doc1" }, "Doc 1"),
+                sub.Item({ value: "doc2" }, "Doc 2"),
+              ]),
+            ]),
+          ]),
+        ]),
+        menubarInstance.Menu({ value: "edit" }, [
+          editMenu.Trigger({}, "Edit"),
+          editMenu.Content({}, [editMenu.Item({ value: "undo" }, "Undo")]),
+        ]),
+      ]);
+    });
+
+    const triggers = root.querySelectorAll("[data-part='Trigger']");
+    (triggers[0] as HTMLElement).click();
+    expect(menubarInstance.value()).toBe("file");
+
+    const fileContent = root.querySelector("[data-part='Content']") as HTMLElement;
+    // Highlight the submenu trigger
+    fileMenu.highlightItem("recent");
+    expect(fileMenu.highlightedValue()).toBe("recent");
+
+    // ArrowRight on SubTrigger should open submenu, NOT switch to Edit
+    const subTrigger = root.querySelector("[data-part='SubTrigger']") as HTMLElement;
+    subTrigger.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    expect(menubarInstance.value()).toBe("file");
+    expect(sub.isOpen()).toBe(true);
+
+    const subContent = root.querySelector("[data-part='SubContent']") as HTMLElement;
+    expect(subContent).not.toBeNull();
+
+    // ArrowLeft inside SubContent should close ONLY the submenu, NOT switch to Edit
+    const subItem = subContent.querySelector("[data-part='Item']") as HTMLElement;
+    subItem.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+    expect(sub.isOpen()).toBe(false);
+    expect(menubarInstance.value()).toBe("file");
+
+    // ArrowRight on a normal item switches to Edit
+    fileMenu.highlightItem("new");
+    const newItem = fileContent.querySelector("[data-part='Item']") as HTMLElement;
+    newItem.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    expect(menubarInstance.value()).toBe("edit");
+  });
+
+  it("opens menu with first item focused on ArrowDown and last item focused on ArrowUp", () => {
+    if (isSSR) return;
+
+    let menubarInstance!: ReturnType<typeof createMenubar>;
+    let fileMenu!: ReturnType<typeof menubarInstance.createMenu>;
+
+    const root = setup(() => {
+      menubarInstance = createMenubar({ id: "arrow-focus-mb" });
+      fileMenu = menubarInstance.createMenu("file");
+
+      return menubarInstance.Root({}, [
+        menubarInstance.Menu({ value: "file" }, [
+          fileMenu.Trigger({}, "File"),
+          fileMenu.Content({}, [
+            fileMenu.Item({ value: "first" }, "First"),
+            fileMenu.Item({ value: "middle" }, "Middle"),
+            fileMenu.Item({ value: "last" }, "Last"),
+          ]),
+        ]),
+      ]);
+    });
+
+    const trigger = root.querySelector("[data-part='Trigger']") as HTMLElement;
+
+    // ArrowDown -> opens and highlights first item
+    trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    expect(menubarInstance.value()).toBe("file");
+    expect(fileMenu.highlightedValue()).toBe("first");
+
+    menubarInstance.closeMenu();
+    expect(fileMenu.highlightedValue()).toBeNull();
+
+    // ArrowUp -> opens and highlights last item
+    trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
+    expect(menubarInstance.value()).toBe("file");
+    expect(fileMenu.highlightedValue()).toBe("last");
+  });
+
+  it("skips disabled menus (static and reactive) during navigation, click, and hover", () => {
+    if (isSSR) return;
+
+    const editDisabled = createValue<boolean>(true);
+    let menubarInstance!: ReturnType<typeof createMenubar>;
+
+    const root = setup(() => {
+      menubarInstance = createMenubar({ id: "disabled-mb" });
+      const fileMenu = menubarInstance.createMenu("file");
+      const editMenu = menubarInstance.createMenu("edit", { disabled: editDisabled });
+      const viewMenu = menubarInstance.createMenu("view");
+
+      return menubarInstance.Root({}, [
+        menubarInstance.Menu({ value: "file" }, [
+          fileMenu.Trigger({}, "File"),
+          fileMenu.Content({}, [fileMenu.Item({ value: "f1" }, "F1")]),
+        ]),
+        menubarInstance.Menu({ value: "edit" }, [
+          editMenu.Trigger({}, "Edit"),
+          editMenu.Content({}, [editMenu.Item({ value: "e1" }, "E1")]),
+        ]),
+        menubarInstance.Menu({ value: "view" }, [
+          viewMenu.Trigger({}, "View"),
+          viewMenu.Content({}, [viewMenu.Item({ value: "v1" }, "V1")]),
+        ]),
+      ]);
+    });
+
+    const triggers = root.querySelectorAll("[data-part='Trigger']");
+    const tFile = triggers[0] as HTMLButtonElement;
+    const tEdit = triggers[1] as HTMLButtonElement;
+    const tView = triggers[2] as HTMLButtonElement;
+
+    expect(tEdit.disabled).toBe(true);
+    expect(tEdit.hasAttribute("data-disabled")).toBe(true);
+
+    // ArrowRight from File skips disabled Edit and lands on View
+    tFile.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    expect(menubarInstance.activeTrigger()).toBe("view");
+
+    // Clicking disabled Edit does not open it
+    tEdit.click();
+    expect(menubarInstance.isOpen()).toBe(false);
+
+    // Opening File and hovering disabled Edit does NOT switch to Edit
+    tFile.click();
+    expect(menubarInstance.value()).toBe("file");
+    tEdit.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
+    expect(menubarInstance.value()).toBe("file");
+
+    // Re-enabling Edit reactively allows opening and switching to it
+    editDisabled(false);
+    expect(tEdit.disabled).toBe(false);
+    tEdit.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
+    expect(menubarInstance.value()).toBe("edit");
+
+    // Disabling Edit while open closes it and reconciles activeTrigger
+    editDisabled(true);
+    expect(menubarInstance.isOpen()).toBe(false);
+    expect(menubarInstance.activeTrigger()).not.toBe("edit");
+    expect(tView.getAttribute("tabindex") === "0" || tFile.getAttribute("tabindex") === "0").toBe(true);
+  });
+
+  it("supports controlled value: null and read-only DerivedValue without mutating or crashing", () => {
+    if (isSSR) return;
+
+    const source = createValue<string | null>(null);
+    const derivedValue = source.as((v) => v);
+    const onValueChange = vi.fn((next: string | null) => {
+      source(next);
+    });
+
+    const root = setup(() =>
+      Menubar({
+        id: "controlled-mb",
+        value: derivedValue,
+        defaultValue: "file",
+        onValueChange,
+        menus: [
+          { value: "file", trigger: "File", items: [{ value: "new", label: "New" }] },
+          { value: "edit", trigger: "Edit", items: [{ value: "undo", label: "Undo" }] },
+        ],
+      }),
+    );
+
+    // value: null should NOT fall back to defaultValue: "file"
+    expect(root.querySelector("[data-part='Content']")).toBeNull();
+
+    const triggers = root.querySelectorAll("[data-part='Trigger']");
+    (triggers[0] as HTMLElement).click();
+    expect(onValueChange).toHaveBeenCalledWith("file");
+    expect(root.querySelector("[data-part='Content']")).not.toBeNull();
+
+    (triggers[0] as HTMLElement).click();
+    expect(onValueChange).toHaveBeenCalledWith(null);
+    expect(root.querySelector("[data-part='Content']")).toBeNull();
+  });
+
+  it("resets previous menu highlight and closes open submenus when switching menus", () => {
+    if (isSSR) return;
+
+    let menubarInstance!: ReturnType<typeof createMenubar>;
+    let fileMenu!: ReturnType<typeof menubarInstance.createMenu>;
+    let sub!: ReturnType<typeof fileMenu.createSub>;
+
+    const root = setup(() => {
+      menubarInstance = createMenubar({ id: "cleanup-switch-mb" });
+      fileMenu = menubarInstance.createMenu("file");
+      const editMenu = menubarInstance.createMenu("edit");
+      sub = fileMenu.createSub();
+
+      return menubarInstance.Root({}, [
+        menubarInstance.Menu({ value: "file" }, [
+          fileMenu.Trigger({}, "File"),
+          fileMenu.Content({}, [
+            fileMenu.Sub({ subInstance: sub }, [
+              fileMenu.SubTrigger({ subInstance: sub, value: "recent" }, "Recent"),
+              fileMenu.SubContent({ subInstance: sub }, [sub.Item({ value: "doc1" }, "Doc 1")]),
+            ]),
+          ]),
+        ]),
+        menubarInstance.Menu({ value: "edit" }, [
+          editMenu.Trigger({}, "Edit"),
+          editMenu.Content({}, [editMenu.Item({ value: "undo" }, "Undo")]),
+        ]),
+      ]);
+    });
+
+    const triggers = root.querySelectorAll("[data-part='Trigger']");
+    (triggers[0] as HTMLElement).click();
+    fileMenu.highlightItem("recent");
+    sub.open();
+    expect(sub.isOpen()).toBe(true);
+
+    // Switch to Edit menu
+    menubarInstance.openMenu("edit");
+    expect(menubarInstance.value()).toBe("edit");
+    expect(fileMenu.highlightedValue()).toBeNull();
+    expect(sub.isOpen()).toBe(false);
+  });
+
+  it("updates Tier-1 List descriptors reactively, cleans up removed menus, and preserves falsy trigger 0", () => {
+    if (isSSR) return;
+
+    const menusState = createValue<MenubarMenuDescriptor[]>([
+      {
+        value: "zero",
+        trigger: 0,
+        items: [
+          {
+            type: "radio-group",
+            defaultValue: "a",
+            items: [{ value: "a", label: "Alpha" }],
+          },
+        ],
+      },
+      {
+        value: "edit",
+        trigger: "Edit",
+        items: [{ value: "undo", label: "Undo" }],
+      },
+    ]);
+
+    const root = setup(() =>
+      Menubar({
+        id: "reactive-list-mb",
+        className: "custom-root-class",
+        rootProps: { title: "App Menubar" },
+        menus: menusState,
+      }),
+    );
+
+    const rootEl = root.querySelector("[data-part='Root']") as HTMLElement;
+    expect(rootEl.classList.contains("custom-root-class")).toBe(true);
+    expect(rootEl.getAttribute("title")).toBe("App Menubar");
+
+    const triggers = root.querySelectorAll("[data-part='Trigger']");
+    expect(triggers.length).toBe(2);
+    expect(triggers[0]?.textContent).toBe("0");
+
+    // Open menu and verify declarative radio-group carries data-component="Menubar"
+    (triggers[0] as HTMLElement).click();
+    const radioGroup = root.querySelector("[data-part='RadioGroup']") as HTMLElement;
+    expect(radioGroup).not.toBeNull();
+    expect(radioGroup.getAttribute("data-component")).toBe("Menubar");
+
+    // Update descriptor in-place (trigger text + disabled)
+    menusState([
+      {
+        value: "zero",
+        trigger: "Zero Updated",
+        disabled: true,
+        items: [],
+      },
+      {
+        value: "edit",
+        trigger: "Edit",
+        items: [{ value: "undo", label: "Undo" }],
+      },
+    ]);
+    expect(triggers[0]?.textContent).toBe("Zero Updated");
+    expect((triggers[0] as HTMLButtonElement).disabled).toBe(true);
+
+    // Dynamically remove first menu -> cleans up registration
+    menusState([{ value: "edit", trigger: "Edit", items: [{ value: "undo", label: "Undo" }] }]);
+    const remainingTriggers = root.querySelectorAll("[data-part='Trigger']");
+    expect(remainingTriggers.length).toBe(1);
+    expect(remainingTriggers[0]?.textContent).toBe("Edit");
+    expect(remainingTriggers[0]?.getAttribute("tabindex")).toBe("0");
+  });
+
+  it("forwards refs on Root and Trigger and clears them to null on unmount", () => {
+    if (isSSR) return;
+
+    const rootUserRef = createRef<HTMLDivElement>();
+    const triggerUserRef = createRef<HTMLButtonElement>();
+
+    setup(() => {
+      const mb = createMenubar({ id: "ref-mb" });
+      const file = mb.createMenu("file");
+      return mb.Root({ ref: rootUserRef }, [
+        mb.Menu({ value: "file" }, [file.Trigger({ ref: triggerUserRef }, "File")]),
+      ]);
+    });
+
+    expect(rootUserRef()).toBeInstanceOf(HTMLElement);
+    expect(triggerUserRef()).toBeInstanceOf(HTMLButtonElement);
+
+    unmount();
+    expect(rootUserRef()).toBeNull();
+    expect(triggerUserRef()).toBeNull();
+  });
+
+  it("portals menu content via Option A Portal without mutating portalTarget", () => {
+    if (isSSR) return;
+
+    const portalHost = getDocument().createElement("div");
+    getDocument().body.appendChild(portalHost);
+
+    try {
+      const root = setup(() =>
+        Menubar({
+          id: "portal-mb",
+          portal: true,
+          portalTarget: portalHost,
+          menus: [
+            {
+              value: "file",
+              trigger: "File",
+              items: [{ value: "new", label: "New File" }],
+            },
+          ],
+        }),
+      );
+
+      const trigger = root.querySelector("[data-part='Trigger']") as HTMLElement;
+      trigger.click();
+
+      expect(root.querySelector("[data-part='Content']")).toBeNull();
+      expect(portalHost.querySelector("[data-part='Content']")).not.toBeNull();
+      expect(portalHost.textContent).toContain("New File");
+    } finally {
+      portalHost.remove();
+    }
+  });
+
+  it("throws SeidrError when MenubarMenu is called without an instance", () => {
+    expect(() => MenubarMenu({ value: "file" })).toThrow(SeidrError);
   });
 });

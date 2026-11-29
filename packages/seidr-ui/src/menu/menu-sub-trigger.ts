@@ -1,20 +1,30 @@
-import { isFn } from "@fimbul-works/hvat";
 import {
   $,
+  composeRefs,
   createRef,
+  getComponentScope,
+  inClient,
+  isRef,
   onUnmounted,
+  type ReactiveValue,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
+  unwrapValue,
   useId,
-  wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_MENU, DATA_PART_SUB_TRIGGER } from "../constants.js";
+import { createSelectionDataSet } from "../utils/dataset.js";
+import { composeEventHandlers } from "../utils/events.js";
+import { combineReactive, deriveId, mapReactive, toARIABool, toARIABoolStrict } from "../utils/reactive.js";
+import { resolveMenuChildren } from "./menu-panel.js";
 import type { MenuSubTriggerProps } from "./types.js";
 
+const SUBMENU_HOVER_OPEN_DELAY = 100;
+
 /**
- * An item within a Menu that triggers opening a nested submenu (role="menuitem").
+ * An item within a Menu that triggers opening a nested submenu (`role="menuitem"`).
  */
 export function MenuSubTrigger<T extends keyof SeidrElementTagNameMap = "div">(
   props: MenuSubTriggerProps<T> = {} as MenuSubTriggerProps<T>,
@@ -25,12 +35,14 @@ export function MenuSubTrigger<T extends keyof SeidrElementTagNameMap = "div">(
     instance: menu,
     subInstance,
     dataComponent = DATA_COMPONENT_MENU,
+    id: customId,
     value: userValue,
     disabled: itemDisabledProp,
     textValue,
     ref: userRef,
     onclick: userOnClick,
     onpointermove: userOnPointerMove,
+    onpointerleave: userOnPointerLeave,
     children: propsChildren,
     ...rest
   } = props;
@@ -44,74 +56,124 @@ export function MenuSubTrigger<T extends keyof SeidrElementTagNameMap = "div">(
   }
 
   const value = userValue ?? useId("MenuSubTrigger");
-  const disabledObservable = wrapValue(itemDisabledProp ?? false);
-
+  const isDisabled: ReactiveValue<boolean> =
+    itemDisabledProp === undefined ? false : mapReactive(itemDisabledProp, Boolean);
   const isHighlighted = menu.highlightedValue.as((h) => h === value);
-  const isDisabled = disabledObservable.as((d) => Boolean(d));
 
-  const triggerRef = createRef<SeidrElementTagNameMap[T]>();
+  const resolvedId = customId ?? deriveId(subInstance.id, "trigger");
+  const unregisterTriggerId = subInstance.registerTriggerId(resolvedId);
 
-  triggerRef.bind((el) => {
-    if (userRef && el && isFn(userRef)) {
-      Reflect.apply(userRef, null, [el]);
-    }
-    subInstance.triggerRef(el as unknown as HTMLElement);
+  const internalRef = createRef<HTMLElement>();
+  const mergedRef = isRef(userRef) ? composeRefs(internalRef, userRef) : internalRef;
+
+  internalRef.bind((el) => {
+    subInstance.triggerRef(el);
   });
 
-  const openSubmenu = () => {
-    if (disabledObservable()) return;
-    subInstance.open();
+  let hoverOpenTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const clearHoverTimer = () => {
+    if (hoverOpenTimer !== undefined) {
+      clearTimeout(hoverOpenTimer);
+      hoverOpenTimer = undefined;
+    }
   };
 
-  onUnmounted(
-    menu.registerItem({
-      value,
-      getElement: () => triggerRef() as HTMLElement | null,
-      isDisabled: () => Boolean(disabledObservable()),
-      getTextValue: () => textValue ?? triggerRef()?.textContent ?? "",
-      isSubmenuTrigger: true,
-      openSubmenu,
-    }),
+  const openSubmenu = () => {
+    if (unwrapValue(isDisabled)) return;
+    clearHoverTimer();
+    subInstance.open();
+    subInstance.focusItem("first");
+  };
+
+  const unregisterItem = menu.registerItem({
+    value,
+    getElement: () => internalRef(),
+    isDisabled: () => Boolean(unwrapValue(isDisabled)),
+    getTextValue: () => {
+      const tv = unwrapValue(textValue);
+      return tv !== undefined ? tv : (internalRef()?.textContent ?? "");
+    },
+    isSubmenuTrigger: true,
+    openSubmenu,
+  });
+
+  if (getComponentScope()) {
+    onUnmounted(() => {
+      clearHoverTimer();
+      unregisterItem();
+      unregisterTriggerId();
+      subInstance.triggerRef(null);
+      if (isRef(userRef)) {
+        userRef(null);
+      }
+    });
+  }
+
+  const handleClick = composeEventHandlers<PointerEvent>(
+    userOnClick,
+    () => {
+      if (unwrapValue(isDisabled)) return;
+      clearHoverTimer();
+      subInstance.toggle();
+    },
+    { checkDefaultPrevented: true },
   );
 
-  const handleClick = (e: MouseEvent) => {
-    if (isFn(userOnClick)) {
-      Reflect.apply(userOnClick, e.currentTarget, [e]);
-    }
-    if (!e.defaultPrevented && !disabledObservable()) {
-      subInstance.toggle();
-    }
-  };
-
-  const handlePointerMove = (e: PointerEvent) => {
-    if (isFn(userOnPointerMove)) {
-      Reflect.apply(userOnPointerMove, e.currentTarget, [e]);
-    }
-    if (!e.defaultPrevented && !disabledObservable()) {
+  const handlePointerMove = composeEventHandlers<PointerEvent>(
+    userOnPointerMove,
+    (e) => {
+      if (unwrapValue(isDisabled)) return;
+      if (e.pointerType !== "mouse") return;
       menu.highlightItem(value);
-      subInstance.open();
-    }
-  };
+      if (!subInstance.isOpen() && hoverOpenTimer === undefined) {
+        inClient(() => {
+          hoverOpenTimer = setTimeout(() => {
+            hoverOpenTimer = undefined;
+            if (menu.isOpen() && !unwrapValue(isDisabled)) {
+              subInstance.open();
+            }
+          }, SUBMENU_HOVER_OPEN_DELAY);
+        });
+      }
+    },
+    { checkDefaultPrevented: true },
+  );
+
+  const handlePointerLeave = composeEventHandlers<PointerEvent>(
+    userOnPointerLeave,
+    (e) => {
+      if (e.pointerType === "mouse") {
+        clearHoverTimer();
+      }
+    },
+    { checkDefaultPrevented: false },
+  );
+
+  const ariaControls = combineReactive([subInstance.isOpen, subInstance.contentId], () =>
+    subInstance.isOpen() ? subInstance.contentId() : undefined,
+  );
 
   return $(
     as,
     {
-      ref: triggerRef,
+      id: resolvedId,
+      ref: mergedRef,
       role: "menuitem",
       tabIndex: -1,
-      "aria-haspopup": "menu",
-      "aria-expanded": subInstance.isOpen.as((o) => (o ? "true" : "false")),
-      "aria-controls": subInstance.isOpen.as((o) => (o ? subInstance.contentId() : undefined)),
-      "aria-disabled": isDisabled.as((d) => (d ? "true" : undefined)),
+      ariaHasPopup: "menu",
+      ariaExpanded: toARIABoolStrict(subInstance.isOpen),
+      ariaControls,
+      ariaDisabled: toARIABool(isDisabled),
       dataComponent,
       dataPart: DATA_PART_SUB_TRIGGER,
-      dataHighlighted: isHighlighted.as((h) => (h ? "" : undefined)),
-      dataDisabled: isDisabled.as((d) => (d ? "" : undefined)),
-      dataExpanded: subInstance.isOpen.as((o) => (o ? "" : undefined)),
+      ...subInstance.dataset,
+      ...createSelectionDataSet({ isHighlighted, isDisabled }),
       onclick: handleClick,
       onpointermove: handlePointerMove,
+      onpointerleave: handlePointerLeave,
       ...rest,
     } as SeidrElementProps<T>,
-    [children, propsChildren],
+    resolveMenuChildren(children, propsChildren),
   );
 }

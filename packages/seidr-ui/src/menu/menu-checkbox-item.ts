@@ -1,22 +1,28 @@
-import { isFn } from "@fimbul-works/hvat";
 import {
   $,
+  composeRefs,
   createRef,
-  createValue,
+  getComponentScope,
+  isRef,
   onUnmounted,
+  type ReactiveValue,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
+  unwrapValue,
   useId,
-  type Value,
-  wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_MENU, DATA_PART_CHECKBOX_ITEM } from "../constants.js";
+import { createControlledValue } from "../utils/controlled.js";
+import { createSelectionDataSet } from "../utils/dataset.js";
+import { composeEventHandlers } from "../utils/events.js";
+import { mapReactive, toARIABool } from "../utils/reactive.js";
+import { resolveMenuChildren } from "./menu-panel.js";
 import type { MenuCheckboxItemProps } from "./types.js";
 
 /**
- * Checkbox toggle item within a Menu dropdown (role="menuitemcheckbox").
+ * Checkbox toggle item within a Menu dropdown (`role="menuitemcheckbox"`).
  */
 export function MenuCheckboxItem<T extends keyof SeidrElementTagNameMap = "div">(
   props: MenuCheckboxItemProps<T> = {} as MenuCheckboxItemProps<T>,
@@ -31,6 +37,7 @@ export function MenuCheckboxItem<T extends keyof SeidrElementTagNameMap = "div">
     defaultChecked = false,
     onChange,
     disabled: itemDisabledProp,
+    textValue,
     closeOnSelect = false,
     onSelect,
     ref: userRef,
@@ -45,96 +52,93 @@ export function MenuCheckboxItem<T extends keyof SeidrElementTagNameMap = "div">
   }
 
   const value = userValue ?? useId("MenuCheckbox");
-  const disabledObservable = wrapValue(itemDisabledProp ?? false);
+  const isDisabled: ReactiveValue<boolean> =
+    itemDisabledProp === undefined ? false : mapReactive(itemDisabledProp, Boolean);
 
-  const checkedState: Value<boolean | "mixed"> = controlledChecked
-    ? (wrapValue(controlledChecked) as Value<boolean | "mixed">)
-    : createValue<boolean | "mixed">(defaultChecked);
-
-  const isHighlighted = menu.highlightedValue.as((h) => h === value);
-  const isDisabled = disabledObservable.as((d) => Boolean(d));
-
-  const isChecked = checkedState.as((c) => Boolean(c));
-  const isIndeterminate = checkedState.as((c) => c === "mixed");
-  const ariaChecked = checkedState.as((c) => (c === "mixed" ? "mixed" : c ? "true" : "false"));
-
-  const itemRef = createRef<SeidrElementTagNameMap[T]>();
-
-  itemRef.bind((el) => {
-    if (userRef && el && isFn(userRef)) {
-      Reflect.apply(userRef, null, [el]);
-    }
+  const checkedControl = createControlledValue<boolean | "mixed">({
+    value: controlledChecked,
+    defaultValue: defaultChecked,
+    onChange: onChange ? (val) => onChange(val === true) : undefined,
+    isBlocked: () => Boolean(unwrapValue(isDisabled)),
   });
 
+  const isHighlighted = menu.highlightedValue.as((h) => h === value);
+  const ariaChecked = mapReactive(checkedControl.value, (c): "true" | "false" | "mixed" =>
+    c === "mixed" ? "mixed" : c ? "true" : "false",
+  );
+  const dataChecked = mapReactive(checkedControl.value, (c) => (c === true ? "" : undefined));
+  const dataIndeterminate = mapReactive(checkedControl.value, (c) => (c === "mixed" ? "" : undefined));
+
+  const internalRef = createRef<HTMLElement>();
+  const mergedRef = isRef(userRef) ? composeRefs(internalRef, userRef) : internalRef;
+
   const select = () => {
-    if (disabledObservable()) return;
-    const current = checkedState();
+    if (unwrapValue(isDisabled)) return;
+    const current = checkedControl.get();
     const next = current === "mixed" ? true : !current;
-    checkedState(next);
-    onChange?.(next);
+    checkedControl.setValue(next);
     onSelect?.();
     if (closeOnSelect) {
       menu.rootMenu.close(true);
     }
   };
 
-  onUnmounted(
-    menu.registerItem({
-      value,
-      getElement: () => itemRef() as HTMLElement | null,
-      isDisabled: () => Boolean(disabledObservable()),
-      getTextValue: () => itemRef()?.textContent ?? "",
-      select,
-    }),
+  const unregisterItem = menu.registerItem({
+    value,
+    getElement: () => internalRef(),
+    isDisabled: () => Boolean(unwrapValue(isDisabled)),
+    getTextValue: () => {
+      const tv = unwrapValue(textValue);
+      return tv !== undefined ? tv : (internalRef()?.textContent ?? "");
+    },
+    select,
+  });
+
+  if (getComponentScope()) {
+    onUnmounted(() => {
+      unregisterItem();
+      if (isRef(userRef)) {
+        userRef(null);
+      }
+    });
+  }
+
+  const handleClick = composeEventHandlers<PointerEvent>(
+    userOnClick,
+    () => {
+      select();
+    },
+    { checkDefaultPrevented: true },
   );
 
-  const handleClick = (e: MouseEvent) => {
-    if (isFn(userOnClick)) {
-      Reflect.apply(userOnClick, e.currentTarget, [e]);
-    }
-    if (!e.defaultPrevented) {
-      select();
-    }
-  };
-
-  const handlePointerMove = (e: PointerEvent) => {
-    if (isFn(userOnPointerMove)) {
-      Reflect.apply(userOnPointerMove, e.currentTarget, [e]);
-    }
-    if (!e.defaultPrevented && !disabledObservable()) {
-      menu.highlightItem(value);
-    }
-  };
-
-  const resolvedChildren: (SeidrChild | undefined)[] = [];
-  if (children) {
-    if (Array.isArray(children)) resolvedChildren.push(...children);
-    else resolvedChildren.push(children);
-  }
-  if (propsChildren) {
-    if (Array.isArray(propsChildren)) resolvedChildren.push(...propsChildren);
-    else resolvedChildren.push(propsChildren);
-  }
+  const handlePointerMove = composeEventHandlers<PointerEvent>(
+    userOnPointerMove,
+    () => {
+      if (!unwrapValue(isDisabled)) {
+        menu.highlightItem(value);
+      }
+    },
+    { checkDefaultPrevented: true },
+  );
 
   return $(
     as,
     {
-      ref: itemRef,
+      ref: mergedRef,
       role: "menuitemcheckbox",
       tabIndex: -1,
-      "aria-checked": ariaChecked,
-      "aria-disabled": isDisabled.as((d) => (d ? "true" : undefined)),
+      ariaChecked,
+      ariaDisabled: toARIABool(isDisabled),
       dataComponent,
       dataPart: DATA_PART_CHECKBOX_ITEM,
       dataValue: value,
-      dataHighlighted: isHighlighted.as((h) => (h ? "" : undefined)),
-      dataDisabled: isDisabled.as((d) => (d ? "" : undefined)),
-      dataChecked: isChecked.as((c) => (c ? "" : undefined)),
-      dataIndeterminate: isIndeterminate.as((i) => (i ? "" : undefined)),
+      ...createSelectionDataSet({ isHighlighted, isDisabled }),
+      dataChecked,
+      dataIndeterminate,
       onclick: handleClick,
       onpointermove: handlePointerMove,
       ...rest,
     } as SeidrElementProps<T>,
-    resolvedChildren,
+    resolveMenuChildren(children, propsChildren),
   );
 }

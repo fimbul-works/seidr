@@ -25,7 +25,7 @@ export function MenuSeparator<T extends keyof SeidrElementTagNameMap = "hr">(
     as,
     {
       role: "separator",
-      "aria-orientation": "horizontal",
+      ariaOrientation: "horizontal",
       dataComponent,
       dataPart: DATA_PART_SEPARATOR,
       ...rest,
