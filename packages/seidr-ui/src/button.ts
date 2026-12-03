@@ -1,3 +1,4 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   type ARIARole,
@@ -13,7 +14,6 @@ import {
 import { DATA_COMPONENT_BUTTON } from "./constants.js";
 import { composeEventHandlers } from "./utils/events.js";
 import { mapReactive, toARIABool, toDataAttr } from "./utils/reactive.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 const BUTTON_INPUT_TYPES = new Set(["button", "color", "file", "image", "reset", "submit"]);
 

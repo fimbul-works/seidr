@@ -15,6 +15,7 @@ import {
   type SeidrElementTagNameMap,
   SeidrError,
   unwrapValue,
+  useEffect,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_TABS, DATA_PART_INDICATOR } from "../constants.js";
 import { combineReactive } from "../utils/reactive.js";
@@ -62,39 +63,34 @@ export function TabsIndicator<T extends keyof SeidrElementTagNameMap = "div">(
     }
   };
 
-  inClient(() => {
-    let ro: ResizeObserver | undefined;
+  useEffect(() => {
     let unbindElement: (() => void) | undefined;
     let unbindOrientation: (() => void) | undefined;
 
-    onMounted(() => {
-      ro = isClient()
-        ? new ResizeObserver(() => {
-            updatePosition(tabs.selectedTabElement());
-          })
-        : undefined;
+    const ro = new ResizeObserver(() => {
+      updatePosition(tabs.selectedTabElement());
+    });
 
-      unbindElement = tabs.selectedTabElement.bind((el) => {
-        updatePosition(el);
-        ro?.disconnect();
-        if (el) {
-          ro?.observe(el);
-        }
-      });
-
-      if (isObservable(tabs.orientation)) {
-        unbindOrientation = tabs.orientation.watch(() => {
-          updatePosition(tabs.selectedTabElement());
-        });
+    unbindElement = tabs.selectedTabElement.bind((el) => {
+      updatePosition(el);
+      ro?.disconnect();
+      if (el) {
+        ro?.observe(el);
       }
     });
+
+    if (isObservable(tabs.orientation)) {
+      unbindOrientation = tabs.orientation.watch(() => {
+        updatePosition(tabs.selectedTabElement());
+      });
+    }
 
     onUnmounted(() => {
       unbindElement?.();
       unbindOrientation?.();
       ro?.disconnect();
     });
-  });
+  }, []);
 
   const transform = combineReactive([offset, tabs.orientation], () =>
     unwrapValue(tabs.orientation) === "horizontal" ? `translateX(${offset()}px)` : `translateY(${offset()}px)`,

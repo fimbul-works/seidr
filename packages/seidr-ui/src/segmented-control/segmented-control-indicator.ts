@@ -1,9 +1,9 @@
+import { isFn, isUndef } from "@fimbul-works/hvat";
 import {
   $,
   createValue,
   getComponentScope,
   inClient,
-  isClient,
   isObservable,
   mergeStyleProps,
   onMounted,
@@ -15,11 +15,11 @@ import {
   type SeidrElementTagNameMap,
   SeidrError,
   unwrapValue,
+  useEffect,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_SEGMENTED_CONTROL, DATA_PART_INDICATOR } from "../constants.js";
 import { combineReactive, toDataAttr } from "../utils/reactive.js";
 import type { UseSegmentedControlResult } from "./types.js";
-import { isFn, isUndef } from "@fimbul-works/hvat";
 
 export interface SegmentedControlIndicatorOptions<T extends keyof SeidrElementTagNameMap = "div"> {
   /**
@@ -97,8 +97,7 @@ export function SegmentedControlIndicator<T extends keyof SeidrElementTagNameMap
     height(h);
   };
 
-  inClient(() => {
-    let ro: ResizeObserver | undefined;
+  useEffect(() => {
     let unbindElement: (() => void) | undefined;
     let unbindOrientation: (() => void) | undefined;
     let resizeRafId: number | undefined;
@@ -110,49 +109,47 @@ export function SegmentedControlIndicator<T extends keyof SeidrElementTagNameMap
       }
     };
 
-    onMounted(() => {
-      ro = isClient()
-        ? new ResizeObserver(() => {
-            isResizing(true);
-            updatePosition(sc.selectedItemElement());
-            clearResizeFrame();
-            if (isFn(requestAnimationFrame)) {
-              resizeRafId = requestAnimationFrame(() => {
-                resizeRafId = undefined;
-                isResizing(false);
-              });
-            } else {
-              isResizing(false);
-            }
-          })
-        : undefined;
-
-      unbindElement = sc.selectedItemElement.bind((el) => {
-        updatePosition(el);
-        ro?.disconnect();
-        if (el) {
-          ro?.observe(el);
-        }
-        const root = sc.rootRef();
-        if (root) {
-          ro?.observe(root);
-        }
-      });
-
-      if (isObservable(sc.orientation)) {
-        unbindOrientation = sc.orientation.watch(() => {
-          updatePosition(sc.selectedItemElement());
+    const ro = new ResizeObserver(() => {
+      isResizing(true);
+      updatePosition(sc.selectedItemElement());
+      clearResizeFrame();
+      if (isFn(requestAnimationFrame)) {
+        resizeRafId = requestAnimationFrame(() => {
+          resizeRafId = undefined;
+          isResizing(false);
         });
+      } else {
+        isResizing(false);
       }
     });
+
+    unbindElement = sc.selectedItemElement.bind((el) => {
+      updatePosition(el);
+      ro.disconnect();
+      if (el) {
+        ro.observe(el);
+      }
+      const root = sc.rootRef();
+      if (root) {
+        ro.observe(root);
+      }
+    });
+
+    if (isObservable(sc.orientation)) {
+      unbindOrientation = sc.orientation.watch(() => {
+        updatePosition(sc.selectedItemElement());
+      });
+    }
 
     onUnmounted(() => {
       clearResizeFrame();
       unbindElement?.();
       unbindOrientation?.();
-      ro?.disconnect();
+      ro.disconnect();
     });
-  });
+  }, []);
+
+  inClient(() => {});
 
   const transform = combineReactive([offset, sc.orientation], () =>
     unwrapValue(sc.orientation) === "horizontal" ? `translateX(${offset()}px)` : `translateY(${offset()}px)`,
