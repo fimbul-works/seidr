@@ -80,7 +80,7 @@ export type CSSProperties = CSS.Properties<string | number>;
  */
 export type ReactiveStyleDeclaration = Partial<{
   [K in keyof CSSProperties]-?: ReactiveValue<CSSProperties[K]>;
-}>;
+}> & { [key: `--${string}`]: ReactiveValue<string | number> };
 
 /**
  * Props for Seidr HTML elements.
