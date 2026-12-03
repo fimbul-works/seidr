@@ -1,0 +1,29 @@
+{
+  "name": "@fimbul-works/seidr-dnd",
+  "description": "Pointer drag and drop and sortable lists for Seidr",
+  "version": "1.0.0",
+  "type": "module",
+  "license": "MIT",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc",
+    "check-types": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@fimbul-works/seidr": "^1.0.0"
+  },
+  "devDependencies": {
+    "@fimbul-works/seidr": "workspace:*",
+    "@repo/typescript-config": "workspace:*"
+  }
+}

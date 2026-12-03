@@ -11,7 +11,8 @@
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
-    "@fimbul-works/seidr": "workspace:*"
+    "@fimbul-works/seidr": "workspace:*",
+    "@fimbul-works/seidr-dnd": "workspace:*"
   },
   "devDependencies": {
     "@example/particles": "workspace:*",

@@ -11,6 +11,3 @@ bundle-sizes/
 examples/ssr/data/
 coverage/
 public/particles.js
-
-# Temporary
-packages/seidr-ui/kobalte-main/

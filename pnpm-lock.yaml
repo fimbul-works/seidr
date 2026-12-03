@@ -322,6 +322,9 @@ importers:
       '@fimbul-works/seidr':
         specifier: workspace:*
         version: link:../../packages/seidr
+      '@fimbul-works/seidr-dnd':
+        specifier: workspace:*
+        version: link:../../packages/seidr-dnd
     devDependencies:
       '@example/particles':
         specifier: workspace:*
@@ -469,6 +472,15 @@ importers:
       vite:
         specifier: ^8.3.2
         version: 8.3.8(@types/node@26.6.6)(esbuild@0.25.12)(terser@5.51.2)(tsx@4.23.15)
+
+  packages/seidr-dnd:
+    devDependencies:
+      '@fimbul-works/seidr':
+        specifier: workspace:*
+        version: link:../seidr
+      '@repo/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
 
   packages/seidr-router:
     devDependencies:
