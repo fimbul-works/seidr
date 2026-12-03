@@ -140,4 +140,11 @@ export const initRouter = (
 
   // Eagerly initialize the browser router singleton
   browserRouter();
+
+  // If client-side URL does not match SSR, replace client-side addreess
+  if (isClient()) {
+    if (url().href !== window.location.href) {
+      window.history.replaceState({}, "", url().href);
+    }
+  }
 };
