@@ -64,13 +64,22 @@ describeDualMode("Accordion", ({ getDocument, isSSR }) => {
     expect(thirdTrigger.hasAttribute("data-closed")).toBe(true);
     expect(thirdTrigger.getAttribute("data-key")).toBe("three");
 
-    const contentOne = root.querySelector('[role="region"]')!;
-    expect(contentOne).not.toBeNull();
+    const regions = root.querySelectorAll('[role="region"]');
+    expect(regions.length).toBe(3);
+
+    const [contentOne, contentTwo, contentThree] = Array.from(regions);
     expect(contentOne.textContent).toBe("Content One");
     expect(contentOne.getAttribute("data-component")).toBe("Accordion");
     expect(contentOne.getAttribute("data-part")).toBe("Content");
+    expect(contentOne.hasAttribute("hidden")).toBe(false);
+    expect(contentOne.hasAttribute("data-expanded")).toBe(true);
     expect(contentOne.getAttribute("aria-labelledby")).toBe(firstTrigger.id);
     expect(firstTrigger.getAttribute("aria-controls")).toBe(contentOne.id);
+
+    expect(contentTwo.hasAttribute("hidden")).toBe(true);
+    expect(contentTwo.hasAttribute("data-closed")).toBe(true);
+    expect(contentThree.hasAttribute("hidden")).toBe(true);
+    expect(contentThree.hasAttribute("data-closed")).toBe(true);
   });
 
   it("should support fine-grained Tier 2 coordinator via createAccordion", () => {
@@ -88,9 +97,12 @@ describeDualMode("Accordion", ({ getDocument, isSSR }) => {
     expect(triggers[0].getAttribute("aria-expanded")).toBe("false");
     expect(triggers[1].getAttribute("aria-expanded")).toBe("true");
 
-    const contentTwo = root.querySelector('[role="region"]')!;
-    expect(contentTwo).not.toBeNull();
-    expect(contentTwo.textContent).toBe("Body 2");
+    const regions = root.querySelectorAll('[role="region"]');
+    expect(regions.length).toBe(2);
+    expect(regions[0].hasAttribute("hidden")).toBe(true);
+    expect(regions[1].hasAttribute("hidden")).toBe(false);
+    expect(regions[1].hasAttribute("data-expanded")).toBe(true);
+    expect(regions[1].textContent).toBe("Body 2");
   });
 
   it("should support createItem helper for fine-grained subcomponent instances", () => {
@@ -320,28 +332,47 @@ describeDualMode("Accordion", ({ getDocument, isSSR }) => {
         }),
       );
 
-      const content = root.querySelector('[role="region"]') as HTMLElement;
+      const content = root.querySelector('[role="region"][data-expanded]') as HTMLElement;
       expect(content).not.toBeNull();
       expect(content.style.getPropertyValue("--seidr-accordion-content-height")).toContain(
         "var(--seidr-collapsible-content-height)",
       );
+      expect(content.style.getPropertyValue("--seidr-accordion-content-width")).toContain(
+        "var(--seidr-collapsible-content-width)",
+      );
     });
 
-    it("should accept custom Flaedi animation options", () => {
+    it("should defer hidden attribute until running Web Animations finish on collapse", async () => {
       const root = setup(() =>
         Accordion({
+          collapsible: true,
           defaultValue: ["one"],
-          animation: {
-            duration: 350,
-            easing: (t) => t,
-          },
           items: DEFAULT_ITEMS,
         }),
       );
 
-      const content = root.querySelector('[role="region"]') as HTMLElement;
-      expect(content).not.toBeNull();
-      expect(content.getAttribute("data-expanded")).toBe("");
+      const firstTrigger = root.querySelectorAll("button")[0];
+      const content = root.querySelectorAll('[role="region"]')[0] as HTMLElement;
+
+      let resolveAnim!: () => void;
+      const finished = new Promise<void>((resolve) => {
+        resolveAnim = resolve;
+      });
+      content.getAnimations = vi.fn(() => [{ finished } as unknown as Animation]);
+
+      firstTrigger.click();
+
+      expect(firstTrigger.getAttribute("aria-expanded")).toBe("false");
+      expect(content.hasAttribute("data-closed")).toBe(true);
+      expect(content.hasAttribute("data-animating")).toBe(true);
+      expect(content.hasAttribute("hidden")).toBe(false);
+
+      resolveAnim();
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(content.hasAttribute("data-animating")).toBe(false);
+      expect(content.hasAttribute("hidden")).toBe(true);
     });
 
     it("should support read-only DerivedValue<string[]> without crashing", () => {

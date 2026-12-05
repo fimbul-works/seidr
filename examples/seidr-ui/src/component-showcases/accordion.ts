@@ -1,4 +1,3 @@
-import { easeOutBack } from "@fimbul-works/flaedi";
 import { createComponent, createValue } from "@fimbul-works/seidr";
 import { $div, $h2, $h3, $p, $section, $span } from "@fimbul-works/seidr/html";
 import { Accordion, createAccordion } from "@fimbul-works/seidr-ui";
@@ -21,7 +20,7 @@ export const AccordionShowcase = createComponent(() => {
     ]),
     $p(
       { className: "card-desc" },
-      "A vertically stacked set of interactive disclosure headings that each reveal an associated section of content. Implements full WAI-ARIA Accordion roles, arrow key roving navigation, and smooth Flaedi tween animations via wrapValueObject.",
+      "A vertically stacked set of interactive disclosure headings that each reveal an associated section of content. Implements full WAI-ARIA Accordion roles, arrow key roving navigation, and element-scoped CSS variable transitions.",
     ),
 
     // Live Previews
@@ -183,25 +182,22 @@ export const AccordionShowcase = createComponent(() => {
           }),
         ]),
 
-        // 6. Custom Flaedi Interpolation (duration: 400ms, easeOutBack)
+        // 6. Custom CSS Spring Easing (duration: 400ms, cubic-bezier(0.34, 1.56, 0.64, 1))
         $div({ className: "accordion-example-group" }, [
-          $h3({ className: "accordion-example-title" }, "6. Custom Flaedi Easing (duration: 400ms, easeOutBack)"),
+          $h3({ className: "accordion-example-title" }, "6. Custom CSS Spring Easing (400ms)"),
           $p(
             { className: "accordion-example-desc" },
-            "Demonstrates custom spring-like interpolation using Flaedi's easeOutBack curve over 400ms.",
+            "Demonstrates custom spring-like timing via CSS transitions targeting --seidr-accordion-content-height with mid-animation reversal.",
           ),
           Accordion({
             collapsible: true,
-            animation: { duration: 400, easing: easeOutBack },
+            className: "spring-accordion",
             items: [
               {
                 value: "spring-1",
-                trigger: [
-                  $span("Flaedi Spring Animation (easeOutBack)"),
-                  $span({ className: "accordion-chevron" }, "▼"),
-                ],
+                trigger: [$span("CSS Spring Animation (cubic-bezier)"), $span({ className: "accordion-chevron" }, "▼")],
                 content: $p(
-                  "Flaedi interpolates height using wrapValueObject proxying the reactive observable directly into rAF deltas with zero layout lag.",
+                  "Element-scoped CSS variables (--seidr-accordion-content-height) let pure CSS animate height and padding cleanly using @starting-style and Web Animations tracking.",
                 ),
               },
             ],
@@ -241,13 +237,11 @@ accordion.Root({}, [
   }),
 ]);
 
-// 4. Custom Flaedi Easing & Duration
-import { easeOutBack } from "@fimbul-works/flaedi";
-
-Accordion({
-  animation: { duration: 400, easing: easeOutBack },
-  items: [ ... ],
-});`,
+// 4. CSS transitions target --seidr-accordion-content-height & --seidr-accordion-content-width
+// [data-component="Accordion"][data-part="Content"] {
+//   height: var(--seidr-accordion-content-height);
+//   transition: height 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
+// }`,
     }),
   ]);
 }, "AccordionShowcase");

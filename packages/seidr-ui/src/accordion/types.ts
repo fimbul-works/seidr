@@ -1,13 +1,12 @@
 import type {
   CleanupFunction,
-  DerivedValue,
   ObservableValue,
   ReactiveValue,
   SeidrChild,
   SeidrElementProps,
   SeidrElementTagNameMap,
 } from "@fimbul-works/seidr";
-import type { CollapsibleAnimationOptions, UseCollapsibleResult } from "../collapsible/types.js";
+import type { UseCollapsibleResult } from "../collapsible/types.js";
 import type { DisclosureDataSet } from "../utils/dataset.js";
 import type { AccordionContentProps } from "./accordion-content.js";
 import type { AccordionHeaderProps } from "./accordion-header.js";
@@ -38,9 +37,6 @@ export interface UseAccordionOptions {
 
   /** Unique base ID for the accordion. */
   id?: string;
-
-  /** Animation configuration using Flaedi, or false to disable JS tweening. */
-  animation?: boolean | CollapsibleAnimationOptions;
 }
 
 export interface UseAccordionResult {
@@ -87,9 +83,6 @@ export interface AccordionItemOptions {
 
   /** Whether the item is disabled. */
   disabled?: ReactiveValue<boolean>;
-
-  /** Whether to keep the item content mounted in the DOM when collapsed. */
-  forceMount?: ReactiveValue<boolean>;
 
   /** Unique ID for the item. */
   id?: string;
@@ -156,7 +149,7 @@ export interface AccordionItemBoundHelpers {
   Content: <T extends keyof SeidrElementTagNameMap = "div">(
     props?: Omit<AccordionContentProps<T>, "instance">,
     children?: SeidrChild,
-  ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
+  ) => SeidrElementTagNameMap[T];
 }
 
 export interface AccordionItemDescriptor {
@@ -171,9 +164,6 @@ export interface AccordionItemDescriptor {
 
   /** Whether the item is disabled. */
   disabled?: ReactiveValue<boolean>;
-
-  /** Whether to keep the item content mounted in the DOM when collapsed. */
-  forceMount?: ReactiveValue<boolean>;
 
   /** Optional custom ID for the item. */
   id?: string;
@@ -192,9 +182,6 @@ export interface AccordionItemDescriptor {
 
   /** Element properties for the content region. */
   contentProps?: Omit<AccordionContentProps<"div">, "instance">;
-
-  /** Animation configuration using Flaedi, or false to disable JS tweening. */
-  animation?: boolean | CollapsibleAnimationOptions;
 }
 
 export interface AccordionInstance extends UseAccordionResult {
@@ -209,7 +196,7 @@ export interface AccordionInstance extends UseAccordionResult {
    * (Header, Trigger, and Content). For custom DOM sculpting, use `createItem`.
    */
   Item: <T extends keyof SeidrElementTagNameMap = "div">(
-    options: AccordionItemDescriptor & Omit<AccordionItemProps<T>, "instance" | "forceMount" | "id">,
+    options: AccordionItemDescriptor & Omit<AccordionItemProps<T>, "instance" | "id">,
   ) => SeidrElementTagNameMap[T];
 
   /** Creates an item-level coordinator with pre-bound item helpers for fine-grained DOM sculpting. */

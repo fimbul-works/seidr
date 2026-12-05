@@ -50,26 +50,38 @@
   transform: rotate(180deg);
 }
 
-/* Collapsible Content Panel */
+/* Collapsible Content Panel with CSS transition & @starting-style */
 [data-component="Collapsible"][data-part="Content"] {
-  padding: 0 1rem 1rem 1rem;
+  overflow: hidden;
+  height: var(--seidr-collapsible-content-height);
+  padding: 0.75rem 1rem 1rem 1rem;
   font-size: 0.9rem;
   line-height: 1.5;
   color: var(--fg-muted, #9ca3af);
   border-top: 1px solid var(--border, rgba(255, 255, 255, 0.06));
-}
-
-/* Smooth CSS discrete transition with allow-discrete */
-[data-component="Collapsible"][data-part="Content"].animated {
-  transition:
-    opacity 0.2s ease,
-    transform 0.2s ease,
-    display 0.2s allow-discrete;
   opacity: 1;
-  transform: translateY(0);
+  transition:
+    height 250ms cubic-bezier(0.16, 1, 0.3, 1),
+    padding-top 250ms cubic-bezier(0.16, 1, 0.3, 1),
+    padding-bottom 250ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 200ms ease;
+
+  @starting-style {
+    height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    opacity: 0;
+  }
 }
 
-[data-component="Collapsible"][data-part="Content"].animated[data-closed] {
+[data-component="Collapsible"][data-part="Content"][data-expanded]:not([data-animating]) {
+  height: auto;
+}
+
+[data-component="Collapsible"][data-part="Content"][data-closed] {
+  height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
   opacity: 0;
-  transform: translateY(-4px);
+  border-top-color: transparent;
 }

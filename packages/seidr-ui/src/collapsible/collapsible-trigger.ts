@@ -2,7 +2,7 @@ import { type SeidrChild, type SeidrElementTagNameMap, SeidrError, unwrapValue }
 import { Button, type ButtonOptions, type ButtonProps } from "../button.js";
 import { DATA_COMPONENT_COLLAPSIBLE, DATA_PART_TRIGGER } from "../constants.js";
 import { composeEventHandlers } from "../utils/events.js";
-import { combineReactive, orReactive, toARIABoolStrict } from "../utils/reactive.js";
+import { orReactive, toARIABoolStrict } from "../utils/reactive.js";
 import type { UseCollapsibleResult } from "./types.js";
 
 export interface CollapsibleTriggerOptions<T extends keyof SeidrElementTagNameMap = "button"> extends ButtonOptions<T> {
@@ -29,10 +29,6 @@ export function CollapsibleTrigger<T extends keyof SeidrElementTagNameMap = "but
 
   const effectiveDisabled = orReactive(disabled, col.isDisabled);
 
-  const ariaControls = combineReactive([col.isOpen, col.contentId], () =>
-    unwrapValue(col.isOpen) ? col.contentId() : undefined,
-  );
-
   const handleClick = composeEventHandlers(
     userOnClick,
     () => {
@@ -48,7 +44,7 @@ export function CollapsibleTrigger<T extends keyof SeidrElementTagNameMap = "but
       disabled: effectiveDisabled,
       onclick: handleClick,
       ariaExpanded: toARIABoolStrict(col.isOpen),
-      ariaControls,
+      ariaControls: col.contentId,
       dataComponent: DATA_COMPONENT_COLLAPSIBLE,
       dataPart: DATA_PART_TRIGGER,
       ...col.dataset,

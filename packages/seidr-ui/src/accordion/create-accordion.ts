@@ -19,8 +19,7 @@ import { useAccordionItem } from "./use-accordion-item.js";
  * Creates an Accordion state coordinator instance with pre-bound compound element helpers.
  */
 export function createAccordion(options: UseAccordionOptions = {}): AccordionInstance {
-  const { animation: defaultAnimation, ...accordionOptions } = options;
-  const instance = useAccordion(accordionOptions);
+  const instance = useAccordion(options);
 
   const createItem = (itemOptions: AccordionItemOptions): AccordionItemInstance & AccordionItemBoundHelpers => {
     const itemInstance = useAccordionItem(instance, itemOptions);
@@ -43,11 +42,7 @@ export function createAccordion(options: UseAccordionOptions = {}): AccordionIns
     const Content = <T extends keyof SeidrElementTagNameMap = "div">(
       props?: Omit<AccordionContentProps<T>, "instance">,
       children?: SeidrChild,
-    ) =>
-      AccordionContent<T>(
-        { instance: itemInstance, animation: defaultAnimation, ...props } as AccordionContentProps<T>,
-        children,
-      );
+    ) => AccordionContent<T>({ instance: itemInstance, ...props } as AccordionContentProps<T>, children);
 
     return {
       ...itemInstance,
@@ -65,16 +60,14 @@ export function createAccordion(options: UseAccordionOptions = {}): AccordionIns
   ) => AccordionRoot<T>({ instance, ...props } as AccordionRootProps<T>, children);
 
   const Item = <T extends keyof SeidrElementTagNameMap = "div">(
-    optionsOrProps: AccordionItemDescriptor & Omit<AccordionItemProps<T>, "instance" | "forceMount" | "id">,
+    optionsOrProps: AccordionItemDescriptor & Omit<AccordionItemProps<T>, "instance" | "id">,
   ) => {
     const {
       value,
       disabled,
-      forceMount,
       id,
       trigger,
       content,
-      animation,
       headerAs = "h3",
       itemProps,
       headerProps,
@@ -83,17 +76,11 @@ export function createAccordion(options: UseAccordionOptions = {}): AccordionIns
       ...rootProps
     } = optionsOrProps;
 
-    const itemInst = createItem({ value, disabled, forceMount, id: id as string | undefined });
+    const itemInst = createItem({ value, disabled, id: id as string | undefined });
 
     const headerEl = itemInst.Header({ as: headerAs, ...(headerProps ?? {}) }, itemInst.Trigger(triggerProps, trigger));
 
-    const contentEl = itemInst.Content(
-      {
-        animation: animation ?? defaultAnimation,
-        ...(contentProps ?? {}),
-      },
-      content,
-    );
+    const contentEl = itemInst.Content(contentProps, content);
 
     return itemInst.Root({ ...(itemProps ?? {}), ...rootProps } as Omit<AccordionItemProps<T>, "instance">, [
       headerEl,

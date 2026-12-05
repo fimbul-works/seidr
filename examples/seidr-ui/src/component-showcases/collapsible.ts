@@ -45,18 +45,16 @@ export const CollapsibleShowcase = createComponent(() => {
           ),
         ]),
 
-        // 3. Controlled Mode with forceMount for CSS Discrete Transitions
+        // 3. Controlled Mode with CSS transitions via --seidr-collapsible-content-height
         Collapsible({
           open: isControlledOpen,
           onOpenChange: (open) => isControlledOpen(open),
-          forceMount: true,
           trigger: [
             isControlledOpen.as((o) => (o ? "Hide Advanced Settings" : "Show Advanced Settings")),
             $span({ className: "collapsible-chevron" }, "▼"),
           ],
-          contentProps: { className: "animated" },
           children: $p(
-            "This panel uses forceMount: true with CSS transition-behavior: allow-discrete, smoothly transitioning opacity and transform while remaining in the DOM.",
+            "This panel stays mounted and animates height, padding, and opacity smoothly using --seidr-collapsible-content-height, @starting-style, and data-animating.",
           ),
         }),
 
@@ -87,10 +85,10 @@ col.Root({}, [
   col.Content({}, $p("Collapsible details here...")),
 ]);
 
-// 3. Force-mounted with CSS transitions
+// 3. Controlled reactive state
 Collapsible({
   open: isOpen,
-  forceMount: true,
+  onOpenChange: (next) => isOpen(next),
   trigger: "Advanced Settings",
   children: $p("Animated content..."),
 });`,

@@ -1,4 +1,4 @@
-import type { DerivedValue, SeidrChild, SeidrElementTagNameMap } from "@fimbul-works/seidr";
+import type { SeidrChild, SeidrElementTagNameMap } from "@fimbul-works/seidr";
 import { CollapsibleContent, type CollapsibleContentProps } from "./collapsible-content.js";
 import { CollapsibleRoot, type CollapsibleRootProps } from "./collapsible-root.js";
 import { CollapsibleTrigger, type CollapsibleTriggerProps } from "./collapsible-trigger.js";
@@ -28,7 +28,7 @@ export interface CollapsibleInstance extends UseCollapsibleResult {
   Content: <T extends keyof SeidrElementTagNameMap = "div">(
     props?: CollapsibleContentProps<T>,
     children?: SeidrChild,
-  ) => DerivedValue<SeidrElementTagNameMap[T] | null>;
+  ) => SeidrElementTagNameMap[T];
 }
 
 /**

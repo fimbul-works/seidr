@@ -1,16 +1,16 @@
+import { isUndef } from "@fimbul-works/hvat";
 import { type CleanupFunction, createValue, type ReactiveValue, unwrapValue, useId } from "@fimbul-works/seidr";
 import { createControlledValue } from "../utils/controlled.js";
 import { createDisclosureDataSet } from "../utils/dataset.js";
 import { mapReactive } from "../utils/reactive.js";
 import type { UseCollapsibleOptions, UseCollapsibleResult } from "./types.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Headless hook that provides state management and accessibility coordinates
  * for an interactive disclosure / collapsible widget.
  */
 export function useCollapsible(options: UseCollapsibleOptions = {}): UseCollapsibleResult {
-  const { open, defaultOpen, onOpenChange, disabled, forceMount, id: providedId } = options;
+  const { open, defaultOpen, onOpenChange, disabled, id: providedId } = options;
 
   const id = providedId ?? useId("Collapsible");
   const defaultContentId = `${id}-content`;
@@ -54,7 +54,6 @@ export function useCollapsible(options: UseCollapsibleOptions = {}): UseCollapsi
   return {
     isOpen: controlled.value,
     isDisabled,
-    forceMount,
     id,
     contentId,
     registerContentId,

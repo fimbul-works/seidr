@@ -1,3 +1,4 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
   composeRefs,
   createRef,
@@ -14,9 +15,8 @@ import {
 import { Button, type ButtonOptions, type ButtonProps } from "../button.js";
 import { DATA_COMPONENT_ACCORDION, DATA_PART_TRIGGER } from "../constants.js";
 import { composeEventHandlers } from "../utils/events.js";
-import { combineReactive, orReactive, toARIABool, toARIABoolStrict } from "../utils/reactive.js";
+import { orReactive, toARIABool, toARIABoolStrict } from "../utils/reactive.js";
 import type { AccordionItemInstance } from "./types.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 export interface AccordionTriggerOptions<T extends keyof SeidrElementTagNameMap = "button"> extends ButtonOptions<T> {
   /** Explicit item coordinator instance. */
@@ -92,10 +92,6 @@ export function AccordionTrigger<T extends keyof SeidrElementTagNameMap = "butto
     { checkDefaultPrevented: true },
   );
 
-  const ariaControls = combineReactive([instance.isOpen, instance.contentId], () =>
-    unwrapValue(instance.isOpen) ? instance.contentId() : undefined,
-  );
-
   return Button(
     {
       as,
@@ -104,7 +100,7 @@ export function AccordionTrigger<T extends keyof SeidrElementTagNameMap = "butto
       onclick: handleClick,
       onkeydown: handleKeyDown,
       ariaExpanded: toARIABoolStrict(instance.isOpen),
-      ariaControls,
+      ariaControls: instance.contentId,
       ariaDisabled: toARIABool(effectiveDisabled),
       disabled: effectiveDisabled,
       dataComponent: DATA_COMPONENT_ACCORDION,

@@ -3,20 +3,6 @@ import type { DisclosureDataSet } from "../utils/dataset.js";
 
 export type CollapsibleDataSet = DisclosureDataSet;
 
-export interface CollapsibleAnimationOptions {
-  /**
-   * Duration of the animation in milliseconds.
-   * @default 250
-   */
-  duration?: number;
-
-  /**
-   * Easing interpolation function (t: 0..1 => value: 0..1).
-   * @default easeInOutCubic
-   */
-  easing?: (t: number) => number;
-}
-
 export interface UseCollapsibleOptions {
   /** The controlled open state of the collapsible. */
   open?: ReactiveValue<boolean>;
@@ -30,11 +16,6 @@ export interface UseCollapsibleOptions {
   /** Whether the collapsible is disabled. */
   disabled?: ReactiveValue<boolean>;
 
-  /**
-   * Used to force mounting the collapsible content when more control is needed.
-   */
-  forceMount?: ReactiveValue<boolean>;
-
   /** Unique base identifier for the collapsible. */
   id?: string;
 }
@@ -45,9 +26,6 @@ export interface UseCollapsibleResult {
 
   /** The disabled state (reactive observable or static boolean). */
   isDisabled: ReactiveValue<boolean>;
-
-  /** Whether the collapsible is force mounted in the DOM. */
-  forceMount?: ReactiveValue<boolean>;
 
   /** The base ID of the collapsible. */
   id: string;

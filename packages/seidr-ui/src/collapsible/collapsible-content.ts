@@ -1,33 +1,27 @@
-import { easeInOutCubic, tween } from "@fimbul-works/flaedi";
-import { isObj, isUndef } from "@fimbul-works/hvat";
+import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   composeRefs,
   createRef,
   createValue,
-  type DerivedValue,
   getComponentScope,
   inClient,
   isObservable,
   isRef,
   mergeStyleProps,
-  mergeValues,
   onMounted,
   onUnmounted,
   type ReactiveStyleDeclaration,
-  type ReactiveValue,
   type Ref,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
-  Show,
   unwrapValue,
-  wrapValueObject,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_COLLAPSIBLE, DATA_PART_CONTENT } from "../constants.js";
-import { combineReactive, mapReactive } from "../utils/reactive.js";
-import type { CollapsibleAnimationOptions, UseCollapsibleResult } from "./types.js";
+import { combineReactive, toDataAttr } from "../utils/reactive.js";
+import type { UseCollapsibleResult } from "./types.js";
 
 export interface CollapsibleContentOptions<T extends keyof SeidrElementTagNameMap = "div"> {
   /**
@@ -40,40 +34,22 @@ export interface CollapsibleContentOptions<T extends keyof SeidrElementTagNameMa
    * Explicit instance providing reactive state.
    */
   instance?: UseCollapsibleResult;
-
-  /**
-   * Used to force mounting the collapsible content when more control is needed (e.g. for CSS transitions).
-   */
-  forceMount?: ReactiveValue<boolean>;
-
-  /**
-   * Animation configuration using Flaedi, or `false` to disable JS tweening.
-   * @default true
-   */
-  animation?: boolean | CollapsibleAnimationOptions;
 }
 
 export type CollapsibleContentProps<T extends keyof SeidrElementTagNameMap = "div"> = CollapsibleContentOptions<T> &
   Omit<SeidrElementProps<T>, "forceMount">;
 
 /**
- * Contains the content to be rendered when the collapsible is expanded.
- * Supports smooth JavaScript height tweening via Flaedi and CSS custom property animations.
+ * Contains the content to be rendered for the collapsible region.
+ * Stays mounted in the DOM and exposes element-scoped `--seidr-collapsible-content-height`
+ * and `--seidr-collapsible-content-width` CSS variables alongside `data-animating` for
+ * CSS transitions (`@starting-style`) and keyframe animations.
  */
 export function CollapsibleContent<T extends keyof SeidrElementTagNameMap = "div">(
   props: CollapsibleContentProps<T>,
   children?: SeidrChild,
-): DerivedValue<SeidrElementTagNameMap[T] | null> {
-  const {
-    as = "div" as T,
-    instance: col,
-    forceMount,
-    id: customId,
-    ref: userRef,
-    style,
-    animation = true,
-    ...rest
-  } = props;
+): SeidrElementTagNameMap[T] {
+  const { as = "div" as T, instance: col, id: customId, ref: userRef, style, ...rest } = props;
 
   if (!col) {
     throw new SeidrError("CollapsibleContent requires an instance coordinator");
@@ -82,11 +58,6 @@ export function CollapsibleContent<T extends keyof SeidrElementTagNameMap = "div
   if (!getComponentScope()) {
     throw new SeidrError("CollapsibleContent must be used inside a component");
   }
-
-  const isAnimationEnabled = animation !== false;
-  const animOptions = isObj(animation) ? animation : {};
-  const durationMs = animOptions.duration ?? 250;
-  const easingFn = animOptions.easing ?? easeInOutCubic;
 
   if (!isUndef(customId)) {
     if (isObservable<string>(customId)) {
@@ -97,227 +68,194 @@ export function CollapsibleContent<T extends keyof SeidrElementTagNameMap = "div
   }
   const resolvedId = customId ?? col.contentId;
 
-  const isForceMounted = mapReactive(forceMount ?? col.forceMount, Boolean);
-
-  const isPresent = createValue<boolean>(Boolean(unwrapValue(isForceMounted) || unwrapValue(col.isOpen)), {
-    hydrate: false,
-  });
   const fullHeight = createValue<number>(0, { hydrate: false });
   const fullWidth = createValue<number>(0, { hydrate: false });
-  const height = createValue<number>(0, { hydrate: false });
-  const padTopVal = createValue<number>(0, { hydrate: false });
-  const padBottomVal = createValue<number>(0, { hydrate: false });
   const isAnimating = createValue<boolean>(false, { hydrate: false });
+  const suppressMountAnim = createValue<boolean>(false, { hydrate: false });
 
-  const animTarget = wrapValueObject(height, "height");
-
-  const progress = mergeValues(
-    () => {
-      const th = fullHeight();
-      return th > 0 ? Math.min(1, Math.max(0, height() / th)) : 1;
-    },
-    { parents: [height, fullHeight] },
-  );
-
-  const inlineHeight = mergeValues(() => (isAnimating() ? `${height()}px` : ""), { parents: [isAnimating, height] });
-
-  const inlineOverflow = isAnimating.as((anim) => (anim ? "hidden" : ""));
-
-  const inlinePaddingTop = mergeValues(
-    () => (isAnimating() && padTopVal() > 0 ? `${progress() * padTopVal()}px` : ""),
-    { parents: [isAnimating, progress, padTopVal] },
-  );
-
-  const inlinePaddingBottom = mergeValues(
-    () => (isAnimating() && padBottomVal() > 0 ? `${progress() * padBottomVal()}px` : ""),
-    { parents: [isAnimating, progress, padBottomVal] },
-  );
-
-  const dynamicStyles = {
+  const dynamicStyles: ReactiveStyleDeclaration = {
     "--seidr-collapsible-content-height": fullHeight.as((h: number) => (h ? `${h}px` : "")),
     "--seidr-collapsible-content-width": fullWidth.as((w: number) => (w ? `${w}px` : "")),
-    height: inlineHeight,
-    overflow: inlineOverflow,
-    paddingTop: inlinePaddingTop,
-    paddingBottom: inlinePaddingBottom,
-  } as ReactiveStyleDeclaration;
-
-  const elementProps = {
-    id: resolvedId,
-    style: mergeStyleProps(dynamicStyles, style),
-    ...col.dataset,
-    ...rest,
+    animationName: suppressMountAnim.as((s) => (s ? "none" : "")),
+    transitionDuration: suppressMountAnim.as((s) => (s ? "0s" : "")),
   };
 
   const contentRef = createRef<SeidrElementTagNameMap[T], Ref<SeidrElementTagNameMap[T]>>();
-  let measureFull = () => 0;
+  const effectiveRef = isRef(userRef)
+    ? composeRefs<SeidrElementTagNameMap[T]>(contentRef, userRef as Ref<SeidrElementTagNameMap[T]>)
+    : contentRef;
 
+  // Register client animation listeners BEFORE `$()` so `col.isOpen.watch` runs
+  // after `col.dataset` updates `data-expanded`/`data-closed` and before `hidden` settles.
   inClient(() => {
-    let activeTween: (Promise<void> & { stop: () => void }) | null = null;
+    if (unwrapValue(col.isOpen)) {
+      suppressMountAnim(true);
+    }
 
-    measureFull = () => {
-      const contentEl = contentRef();
-      if (!contentEl) return 0;
+    let animGen = 0;
+    let mountRafId: number | null = null;
 
-      const prevAnim = contentEl.style.animationName;
-      const prevTrans = contentEl.style.transitionDuration;
-      const prevHeight = contentEl.style.height;
-      const prevOverflow = contentEl.style.overflow;
-      const prevPadTop = contentEl.style.paddingTop;
-      const prevPadBottom = contentEl.style.paddingBottom;
-      const prevHidden = contentEl.hidden;
+    const measureFull = () => {
+      const el = contentRef();
+      if (!el) return;
 
-      contentEl.style.animationName = "none";
-      contentEl.style.transitionDuration = "0s";
-      contentEl.style.height = "auto";
-      contentEl.style.overflow = "visible";
-      contentEl.style.paddingTop = "";
-      contentEl.style.paddingBottom = "";
-      contentEl.hidden = false;
+      const prevAnim = el.style.animationName;
+      const prevTrans = el.style.transitionDuration;
+      const prevHeight = el.style.height;
+      const prevOverflow = el.style.overflow;
+      const prevHidden = el.hidden;
+      const hadClosed = el.hasAttribute("data-closed");
+      const hadExpanded = el.hasAttribute("data-expanded");
 
-      const measuredHeight = contentEl.offsetHeight || contentEl.scrollHeight;
-      const measuredWidth = contentEl.offsetWidth || contentEl.scrollWidth;
+      el.style.animationName = "none";
+      el.style.transitionDuration = "0s";
+      el.style.height = "auto";
+      el.style.overflow = "visible";
+      el.hidden = false;
 
-      try {
-        const comp = window.getComputedStyle(contentEl);
-        const pt = parseFloat(comp.paddingTop) || 0;
-        const pb = parseFloat(comp.paddingBottom) || 0;
-        padTopVal(pt);
-        padBottomVal(pb);
-      } catch {
-        // Safe fallback in test environments without full computed styles
+      if (hadClosed) {
+        el.removeAttribute("data-closed");
+        el.setAttribute("data-expanded", "");
       }
 
-      contentEl.style.animationName = prevAnim;
-      contentEl.style.transitionDuration = prevTrans;
-      contentEl.style.height = prevHeight;
-      contentEl.style.overflow = prevOverflow;
-      contentEl.style.paddingTop = prevPadTop;
-      contentEl.style.paddingBottom = prevPadBottom;
-      contentEl.hidden = prevHidden;
+      const measuredHeight = el.offsetHeight || el.scrollHeight;
+      const measuredWidth = el.offsetWidth || el.scrollWidth;
+
+      if (hadClosed) {
+        el.setAttribute("data-closed", "");
+      } else {
+        el.removeAttribute("data-closed");
+      }
+      if (hadExpanded) {
+        el.setAttribute("data-expanded", "");
+      } else {
+        el.removeAttribute("data-expanded");
+      }
+
+      el.style.animationName = prevAnim;
+      el.style.transitionDuration = prevTrans;
+      el.style.height = prevHeight;
+      el.style.overflow = prevOverflow;
+      el.hidden = prevHidden;
 
       if (measuredWidth > 0) {
         fullWidth(measuredWidth);
-        contentEl.style.setProperty("--seidr-collapsible-content-width", `${measuredWidth}px`);
+        el.style.setProperty("--seidr-collapsible-content-width", `${measuredWidth}px`);
       }
       if (measuredHeight > 0) {
         fullHeight(measuredHeight);
-        contentEl.style.setProperty("--seidr-collapsible-content-height", `${measuredHeight}px`);
+        el.style.setProperty("--seidr-collapsible-content-height", `${measuredHeight}px`);
       }
-      return measuredHeight;
     };
 
-    const unwatchForce = isObservable(isForceMounted)
-      ? isForceMounted.watch((forced) => {
-          if (forced) {
-            isPresent(true);
-          } else if (!unwrapValue(col.isOpen) && !isAnimating()) {
-            isPresent(false);
-          }
-        })
-      : undefined;
+    const watchRunningAnimations = (el: HTMLElement, gen: number) => {
+      const anims = typeof el.getAnimations === "function" ? el.getAnimations() : [];
+      if (anims.length === 0) {
+        isAnimating(false);
+        return;
+      }
+
+      Promise.allSettled(anims.map((a) => a.finished)).then(() => {
+        if (gen === animGen) {
+          isAnimating(false);
+        }
+      });
+    };
 
     const unwatchOpen = isObservable(col.isOpen)
       ? col.isOpen.watch((isOpen: boolean) => {
+          const el = contentRef();
+          const gen = ++animGen;
+          const wasAnimating = isAnimating();
+
+          if (suppressMountAnim()) {
+            suppressMountAnim(false);
+            if (mountRafId !== null) {
+              cancelAnimationFrame(mountRafId);
+              mountRafId = null;
+            }
+          }
+
+          if (!el) {
+            isAnimating(false);
+            return;
+          }
+
           if (isOpen) {
-            // --- OPENING ---
-            activeTween?.stop();
-            activeTween = null;
-
-            isPresent(true);
-
-            if (!isAnimationEnabled) {
-              isAnimating(false);
+            if (!wasAnimating) {
               measureFull();
-              return;
+              // Flush while hidden=true so display:none establishes before-change style for @starting-style.
+              void el.offsetHeight;
+              isAnimating(true);
+              el.hidden = false;
+              void el.offsetHeight;
+              watchRunningAnimations(el, gen);
+            } else {
+              void el.offsetHeight;
+              watchRunningAnimations(el, gen);
             }
-
-            const currentH = isAnimating() ? height() : 0;
-            const targetH = measureFull();
-
-            if (targetH <= 0) {
-              isAnimating(false);
-              return;
-            }
-
-            height(currentH);
-            isAnimating(true);
-
-            activeTween = tween(animTarget, "height", targetH, durationMs, easingFn);
-            activeTween.then(() => {
-              activeTween = null;
-              isAnimating(false);
-              height(targetH);
-            });
           } else {
-            // --- CLOSING ---
-            activeTween?.stop();
-            activeTween = null;
+            if (!wasAnimating) {
+              measureFull();
+              isAnimating(true);
 
-            if (!isAnimationEnabled) {
-              isAnimating(false);
-              if (!unwrapValue(isForceMounted)) {
-                isPresent(false);
-              }
-              return;
+              // Snap from `height: auto` to concrete pixel height before transitioning to 0.
+              const prevAnim = el.style.animationName;
+              const prevTrans = el.style.transitionDuration;
+              el.style.animationName = "none";
+              el.style.transitionDuration = "0s";
+              el.removeAttribute("data-closed");
+              el.setAttribute("data-expanded", "");
+              void el.offsetHeight;
+
+              el.style.animationName = prevAnim;
+              el.style.transitionDuration = prevTrans;
+              el.removeAttribute("data-expanded");
+              el.setAttribute("data-closed", "");
+
+              void el.offsetHeight;
+              watchRunningAnimations(el, gen);
+            } else {
+              void el.offsetHeight;
+              watchRunningAnimations(el, gen);
             }
-
-            const contentEl = contentRef();
-            const startH = contentEl ? contentEl.offsetHeight || height() : height();
-            if (startH <= 0) {
-              isAnimating(false);
-              if (!unwrapValue(isForceMounted)) {
-                isPresent(false);
-              }
-              return;
-            }
-
-            height(startH);
-            isAnimating(true);
-
-            activeTween = tween(animTarget, "height", 0, durationMs, easingFn);
-            activeTween.then(() => {
-              activeTween = null;
-              isAnimating(false);
-              height(0);
-              if (!unwrapValue(col.isOpen) && !unwrapValue(isForceMounted)) {
-                isPresent(false);
-              }
-            });
           }
         })
       : undefined;
 
+    onMounted(() => {
+      if (unwrapValue(col.isOpen)) {
+        measureFull();
+        mountRafId = requestAnimationFrame(() => {
+          mountRafId = null;
+          suppressMountAnim(false);
+        });
+      }
+    });
+
     onUnmounted(() => {
-      activeTween?.stop();
-      unwatchForce?.();
+      animGen++;
+      if (mountRafId !== null) {
+        cancelAnimationFrame(mountRafId);
+        mountRafId = null;
+      }
       unwatchOpen?.();
     });
   });
 
-  return Show(isPresent, () => {
-    const effectiveRef = isRef(userRef)
-      ? composeRefs<SeidrElementTagNameMap[T]>(contentRef, userRef as Ref<SeidrElementTagNameMap[T]>)
-      : contentRef;
-
-    inClient(() => {
-      onMounted(() => {
-        if (unwrapValue(col.isOpen) && !isAnimating()) {
-          measureFull();
-        }
-      });
-    });
-
-    return $(
-      as,
-      {
-        hidden: combineReactive([col.isOpen, isAnimating], () => !unwrapValue(col.isOpen) && !isAnimating()),
-        dataComponent: DATA_COMPONENT_COLLAPSIBLE,
-        dataPart: DATA_PART_CONTENT,
-        ...elementProps,
-        ref: effectiveRef,
-      } as SeidrElementProps<T>,
-      children,
-    );
-  }) as DerivedValue<SeidrElementTagNameMap[T] | null>;
+  return $(
+    as,
+    {
+      id: resolvedId,
+      hidden: combineReactive([col.isOpen, isAnimating], () => !unwrapValue(col.isOpen) && !isAnimating()),
+      dataComponent: DATA_COMPONENT_COLLAPSIBLE,
+      dataPart: DATA_PART_CONTENT,
+      dataAnimating: toDataAttr(isAnimating),
+      style: mergeStyleProps(dynamicStyles, style),
+      ...col.dataset,
+      ...rest,
+      ref: effectiveRef,
+    } as SeidrElementProps<T>,
+    children,
+  );
 }

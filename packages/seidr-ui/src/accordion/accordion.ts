@@ -32,7 +32,6 @@ export const Accordion = createComponent(
       collapsible,
       shouldFocusWrap,
       id,
-      animation,
       ...rest
     } = props;
 
@@ -44,7 +43,6 @@ export const Accordion = createComponent(
       collapsible,
       shouldFocusWrap,
       id,
-      animation,
     });
 
     const itemElements: SeidrChild = isValue<AccordionItemDescriptor[]>(items)
@@ -54,11 +52,9 @@ export const Accordion = createComponent(
           (itemVal) => {
             const initial = itemVal();
             const itemDisabled = itemVal.as((i) => Boolean(unwrapValue(i.disabled)));
-            const itemForceMount = itemVal.as((i) => Boolean(unwrapValue(i.forceMount)));
             const itemInst = accordion.createItem({
               value: initial.value,
               disabled: itemDisabled,
-              forceMount: itemForceMount,
               id: initial.id,
             });
 
@@ -70,19 +66,13 @@ export const Accordion = createComponent(
               itemInst.Trigger(initial.triggerProps, triggerChild),
             );
 
-            const contentEl = itemInst.Content(
-              {
-                animation: initial.animation ?? animation,
-                ...(initial.contentProps ?? {}),
-              },
-              contentChild,
-            );
+            const contentEl = itemInst.Content(initial.contentProps, contentChild);
 
             return itemInst.Root(initial.itemProps, [headerEl, contentEl]);
           },
         )
       : isArr(items)
-        ? items.map((item) => accordion.Item<"div">({ animation, ...item }))
+        ? items.map((item) => accordion.Item<"div">({ ...item }))
         : [];
 
     return accordion.Root(

@@ -93,52 +93,49 @@
   transform: rotate(180deg);
 }
 
-/* Accordion Content Panel with Flaedi JS tweens */
+/* Accordion Content Panel with CSS transition & @starting-style */
 [data-component="Accordion"][data-part="Content"] {
-  padding: 0 1rem 1rem 1rem;
+  overflow: hidden;
+  height: var(--seidr-accordion-content-height);
+  padding: 0.75rem 1rem 1rem 1rem;
   font-size: 0.9rem;
   line-height: 1.5;
   color: var(--fg-muted, #9ca3af);
   border-top: 1px solid var(--border, rgba(255, 255, 255, 0.06));
+  opacity: 1;
+  transition:
+    height 250ms cubic-bezier(0.16, 1, 0.3, 1),
+    padding-top 250ms cubic-bezier(0.16, 1, 0.3, 1),
+    padding-bottom 250ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 200ms ease;
+
+  @starting-style {
+    height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    opacity: 0;
+  }
 }
 
 [data-component="Accordion"][data-part="Content"] > *:last-child,
 [data-component="Accordion"][data-part="Content"] p {
   margin: 0;
-  padding-bottom: 1.25rem;
 }
 
-/* Optional CSS-only Keyframe Animations (when animation: false is passed) */
-[data-component="Accordion"][data-part="Content"][data-css-anim][data-expanded] {
-  animation: seidrAccordionSlideDown 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+[data-component="Accordion"][data-part="Content"][data-expanded]:not([data-animating]) {
+  height: auto;
 }
 
-[data-component="Accordion"][data-part="Content"][data-css-anim][data-closed] {
-  animation: seidrAccordionSlideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+[data-component="Accordion"][data-part="Content"][data-closed] {
+  height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  opacity: 0;
+  border-top-color: transparent;
 }
 
-@keyframes seidrAccordionSlideDown {
-  from {
-    height: 0;
-    padding-bottom: 0;
-    opacity: 0;
-  }
-  to {
-    height: var(--seidr-accordion-content-height);
-    padding-bottom: 1.25rem;
-    opacity: 1;
-  }
-}
-
-@keyframes seidrAccordionSlideUp {
-  from {
-    height: var(--seidr-accordion-content-height);
-    padding-bottom: 1.25rem;
-    opacity: 1;
-  }
-  to {
-    height: 0;
-    padding-bottom: 0;
-    opacity: 0;
-  }
+/* Custom CSS spring easing demo */
+[data-component="Accordion"][data-part="Root"].spring-accordion [data-part="Content"] {
+  transition-duration: 400ms;
+  transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
 }

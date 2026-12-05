@@ -24,7 +24,7 @@ describeDualMode("Collapsible", ({ getDocument, isSSR }) => {
     return target;
   };
 
-  it("should render collapsed by default with correct aria attributes", () => {
+  it("should render collapsed by default with always-mounted hidden content and correct aria attributes", () => {
     const root = setup(() =>
       Collapsible({
         trigger: TRIGGER_TEXT,
@@ -39,9 +39,13 @@ describeDualMode("Collapsible", ({ getDocument, isSSR }) => {
     expect(trigger.hasAttribute("data-closed")).toBe(true);
     expect(trigger.hasAttribute("data-expanded")).toBe(false);
 
-    // Content should not be in the DOM by default when closed
-    const content = root.querySelector("[data-expanded]");
-    expect(content).toBeNull();
+    const content = root.querySelector('[data-part="Content"]') as HTMLElement;
+    expect(content).not.toBeNull();
+    expect(content.textContent).toBe(CONTENT_TEXT);
+    expect(content.hasAttribute("hidden")).toBe(true);
+    expect(content.hasAttribute("data-closed")).toBe(true);
+    expect(content.hasAttribute("data-expanded")).toBe(false);
+    expect(trigger.getAttribute("aria-controls")).toBe(content.id);
   });
 
   it("should support defaultOpen: true", () => {
@@ -57,10 +61,12 @@ describeDualMode("Collapsible", ({ getDocument, isSSR }) => {
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
     expect(trigger.hasAttribute("data-expanded")).toBe(true);
 
-    const content = Array.from(root.querySelectorAll("div")).find((el) => el.textContent === CONTENT_TEXT);
-    expect(content).toBeDefined();
-    expect(content?.hasAttribute("data-expanded")).toBe(true);
-    expect(trigger.getAttribute("aria-controls")).toBe(content?.id);
+    const content = root.querySelector('[data-part="Content"]') as HTMLElement;
+    expect(content).not.toBeNull();
+    expect(content.textContent).toBe(CONTENT_TEXT);
+    expect(content.hasAttribute("hidden")).toBe(false);
+    expect(content.hasAttribute("data-expanded")).toBe(true);
+    expect(trigger.getAttribute("aria-controls")).toBe(content.id);
   });
 
   it("should support pre-bound instance factory createCollapsible", () => {
@@ -72,29 +78,15 @@ describeDualMode("Collapsible", ({ getDocument, isSSR }) => {
     const trigger = root.querySelector("button")!;
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
 
-    const content = Array.from(root.querySelectorAll("div")).find((el) => el.textContent === CONTENT_TEXT);
-    expect(content).toBeDefined();
-    expect(trigger.getAttribute("aria-controls")).toBe(content?.id);
-  });
-
-  it("should support forceMount keeping content in DOM with hidden attribute when closed", () => {
-    const root = setup(() =>
-      Collapsible({
-        forceMount: createValue(true),
-        defaultOpen: false,
-        trigger: TRIGGER_TEXT,
-        children: CONTENT_TEXT,
-      }),
-    );
-
-    const content = Array.from(root.querySelectorAll("div")).find((el) => el.textContent === CONTENT_TEXT);
-    expect(content).toBeDefined();
-    expect(content?.hasAttribute("hidden")).toBe(true);
-    expect(content?.hasAttribute("data-closed")).toBe(true);
+    const content = root.querySelector('[data-part="Content"]') as HTMLElement;
+    expect(content).not.toBeNull();
+    expect(content.textContent).toBe(CONTENT_TEXT);
+    expect(content.hasAttribute("hidden")).toBe(false);
+    expect(trigger.getAttribute("aria-controls")).toBe(content.id);
   });
 
   if (!isSSR) {
-    it("should toggle open and close when clicking the trigger", () => {
+    it("should toggle hidden attribute and datasets when clicking the trigger", () => {
       const onOpenChange = vi.fn();
       const root = setup(() =>
         Collapsible({
@@ -105,23 +97,26 @@ describeDualMode("Collapsible", ({ getDocument, isSSR }) => {
       );
 
       const trigger = root.querySelector("button")!;
+      const content = root.querySelector('[data-part="Content"]') as HTMLElement;
       expect(trigger.getAttribute("aria-expanded")).toBe("false");
-      expect(root.textContent).not.toContain(CONTENT_TEXT);
+      expect(content.hasAttribute("hidden")).toBe(true);
 
       // Open
       trigger.click();
       expect(trigger.getAttribute("aria-expanded")).toBe("true");
       expect(trigger.hasAttribute("data-expanded")).toBe(true);
       expect(trigger.hasAttribute("data-closed")).toBe(false);
-      expect(root.textContent).toContain(CONTENT_TEXT);
+      expect(content.hasAttribute("hidden")).toBe(false);
+      expect(content.hasAttribute("data-expanded")).toBe(true);
       expect(onOpenChange).toHaveBeenCalledWith(true);
 
-      // Close
+      // Close (instant when no CSS animations are running)
       trigger.click();
       expect(trigger.getAttribute("aria-expanded")).toBe("false");
       expect(trigger.hasAttribute("data-closed")).toBe(true);
       expect(trigger.hasAttribute("data-expanded")).toBe(false);
-      expect(root.textContent).not.toContain(CONTENT_TEXT);
+      expect(content.hasAttribute("hidden")).toBe(true);
+      expect(content.hasAttribute("data-closed")).toBe(true);
       expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 
@@ -137,12 +132,13 @@ describeDualMode("Collapsible", ({ getDocument, isSSR }) => {
       );
 
       const trigger = root.querySelector("button")!;
+      const content = root.querySelector('[data-part="Content"]') as HTMLElement;
       expect(trigger.hasAttribute("disabled")).toBe(true);
       expect(trigger.hasAttribute("data-disabled")).toBe(true);
 
       trigger.click();
       expect(trigger.getAttribute("aria-expanded")).toBe("false");
-      expect(root.textContent).not.toContain(CONTENT_TEXT);
+      expect(content.hasAttribute("hidden")).toBe(true);
       expect(onOpenChange).not.toHaveBeenCalled();
     });
 
@@ -159,16 +155,18 @@ describeDualMode("Collapsible", ({ getDocument, isSSR }) => {
       );
 
       const trigger = root.querySelector("button")!;
+      const content = root.querySelector('[data-part="Content"]') as HTMLElement;
       expect(trigger.getAttribute("aria-expanded")).toBe("false");
+      expect(content.hasAttribute("hidden")).toBe(true);
 
       trigger.click();
       expect(open()).toBe(true);
       expect(trigger.getAttribute("aria-expanded")).toBe("true");
-      expect(root.textContent).toContain(CONTENT_TEXT);
+      expect(content.hasAttribute("hidden")).toBe(false);
 
       open(false);
       expect(trigger.getAttribute("aria-expanded")).toBe("false");
-      expect(root.textContent).not.toContain(CONTENT_TEXT);
+      expect(content.hasAttribute("hidden")).toBe(true);
     });
 
     it("should not close content when clicking the trigger and collapsible is open controlled (literal)", () => {
@@ -183,61 +181,121 @@ describeDualMode("Collapsible", ({ getDocument, isSSR }) => {
       );
 
       const trigger = root.querySelector("button")!;
+      const content = root.querySelector('[data-part="Content"]') as HTMLElement;
       expect(trigger.getAttribute("aria-expanded")).toBe("true");
-      expect(root.textContent).toContain(CONTENT_TEXT);
+      expect(content.hasAttribute("hidden")).toBe(false);
 
       trigger.click();
       // In controlled static mode, content stays open, but onOpenChange was notified
       expect(trigger.getAttribute("aria-expanded")).toBe("true");
-      expect(root.textContent).toContain(CONTENT_TEXT);
+      expect(content.hasAttribute("hidden")).toBe(false);
       expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 
-    it("should toggle hidden attribute when forceMount is used", () => {
+    it("should measure offsetHeight and offsetWidth into CSS custom properties", () => {
       const root = setup(() =>
         Collapsible({
-          forceMount: createValue(true),
-          defaultOpen: false,
           trigger: TRIGGER_TEXT,
           children: CONTENT_TEXT,
         }),
       );
 
       const trigger = root.querySelector("button")!;
-      const content = Array.from(root.querySelectorAll("div")).find((el) => el.textContent === CONTENT_TEXT)!;
-      expect(content.hasAttribute("hidden")).toBe(true);
+      const content = root.querySelector('[data-part="Content"]') as HTMLElement;
+
+      Object.defineProperty(content, "offsetHeight", { value: 140, configurable: true });
+      Object.defineProperty(content, "offsetWidth", { value: 320, configurable: true });
 
       trigger.click();
-      expect(content.hasAttribute("hidden")).toBe(false);
-      expect(content.hasAttribute("data-expanded")).toBe(true);
 
-      trigger.click();
-      expect(content.hasAttribute("hidden")).toBe(true);
-      expect(content.hasAttribute("data-closed")).toBe(true);
+      expect(content.style.getPropertyValue("--seidr-collapsible-content-height")).toBe("140px");
+      expect(content.style.getPropertyValue("--seidr-collapsible-content-width")).toBe("320px");
     });
 
-    it("should accept custom animation options and animation: false", () => {
-      const root1 = setup(() =>
+    it("should defer hidden attribute until running Web Animations finish on close", async () => {
+      const root = setup(() =>
         Collapsible({
-          animation: false,
           defaultOpen: true,
           trigger: TRIGGER_TEXT,
           children: CONTENT_TEXT,
         }),
       );
-      const content1 = root1.querySelector("[data-expanded]")!;
-      expect(content1).not.toBeNull();
 
-      const root2 = setup(() =>
+      const trigger = root.querySelector("button")!;
+      const content = root.querySelector('[data-part="Content"]') as HTMLElement;
+
+      let resolveAnim!: () => void;
+      const finished = new Promise<void>((resolve) => {
+        resolveAnim = resolve;
+      });
+      content.getAnimations = vi.fn(() => [{ finished } as unknown as Animation]);
+
+      trigger.click();
+
+      expect(trigger.getAttribute("aria-expanded")).toBe("false");
+      expect(content.hasAttribute("data-closed")).toBe(true);
+      expect(content.hasAttribute("data-animating")).toBe(true);
+      expect(content.hasAttribute("hidden")).toBe(false);
+
+      resolveAnim();
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(content.hasAttribute("data-animating")).toBe(false);
+      expect(content.hasAttribute("hidden")).toBe(true);
+    });
+
+    it("should cancel stale close hide when reopened mid-animation", async () => {
+      const root = setup(() =>
         Collapsible({
-          animation: { duration: 400 },
           defaultOpen: true,
           trigger: TRIGGER_TEXT,
           children: CONTENT_TEXT,
         }),
       );
-      const content2 = root2.querySelector("[data-expanded]")!;
-      expect(content2).not.toBeNull();
+
+      const trigger = root.querySelector("button")!;
+      const content = root.querySelector('[data-part="Content"]') as HTMLElement;
+
+      let resolveClose!: () => void;
+      const closeFinished = new Promise<void>((resolve) => {
+        resolveClose = resolve;
+      });
+      let resolveOpen!: () => void;
+      const openFinished = new Promise<void>((resolve) => {
+        resolveOpen = resolve;
+      });
+
+      let callCount = 0;
+      content.getAnimations = vi.fn(() => {
+        callCount += 1;
+        return [{ finished: callCount === 1 ? closeFinished : openFinished } as unknown as Animation];
+      });
+
+      // Start closing
+      trigger.click();
+      expect(content.hasAttribute("data-animating")).toBe(true);
+      expect(content.hasAttribute("hidden")).toBe(false);
+
+      // Reopen mid-close
+      trigger.click();
+      expect(trigger.getAttribute("aria-expanded")).toBe("true");
+      expect(content.hasAttribute("data-expanded")).toBe(true);
+      expect(content.hasAttribute("hidden")).toBe(false);
+
+      // Resolving stale close animation must not clear data-animating or hide content
+      resolveClose();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(content.hasAttribute("data-animating")).toBe(true);
+      expect(content.hasAttribute("hidden")).toBe(false);
+
+      // Resolving current open animation clears data-animating and leaves content visible
+      resolveOpen();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(content.hasAttribute("data-animating")).toBe(false);
+      expect(content.hasAttribute("hidden")).toBe(false);
     });
 
     it("should pass axe accessibility checks", async () => {
@@ -252,21 +310,6 @@ describeDualMode("Collapsible", ({ getDocument, isSSR }) => {
 
       // @ts-expect-error vitest-axe types
       expect(await axe(root)).toHaveNoViolations();
-    });
-
-    it("should support static forceMount: true without allocating an observable", () => {
-      const root = setup(() =>
-        Collapsible({
-          forceMount: true,
-          defaultOpen: false,
-          trigger: TRIGGER_TEXT,
-          children: CONTENT_TEXT,
-        }),
-      );
-
-      const content = Array.from(root.querySelectorAll("div")).find((el) => el.textContent === CONTENT_TEXT);
-      expect(content).toBeDefined();
-      expect(content?.hasAttribute("hidden")).toBe(true);
     });
 
     it("should not crash with read-only DerivedValue open and should call onOpenChange", () => {

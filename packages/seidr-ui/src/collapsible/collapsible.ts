@@ -4,7 +4,7 @@ import type { CollapsibleContentProps } from "./collapsible-content.js";
 import type { CollapsibleRootProps } from "./collapsible-root.js";
 import type { CollapsibleTriggerProps } from "./collapsible-trigger.js";
 import { createCollapsible } from "./create-collapsible.js";
-import type { CollapsibleAnimationOptions, UseCollapsibleOptions } from "./types.js";
+import type { UseCollapsibleOptions } from "./types.js";
 
 export interface CollapsibleProps<
   TRoot extends keyof SeidrElementTagNameMap = "div",
@@ -21,8 +21,6 @@ export interface CollapsibleProps<
   triggerProps?: Omit<CollapsibleTriggerProps<TTrigger>, "instance">;
   /** Content for the collapsible panel. */
   children?: SeidrChild;
-  /** Animation configuration using Flaedi. */
-  animation?: boolean | CollapsibleAnimationOptions;
   /** Props for content panel. */
   contentProps?: Omit<CollapsibleContentProps<TContent>, "instance">;
 }
@@ -43,14 +41,12 @@ export const Collapsible = createComponent(
       defaultOpen,
       onOpenChange,
       disabled,
-      forceMount,
       id,
       as = "div" as TRoot,
       rootProps = {},
       trigger,
       triggerProps = {},
       children,
-      animation,
       contentProps = {},
     } = props;
 
@@ -59,13 +55,12 @@ export const Collapsible = createComponent(
       defaultOpen,
       onOpenChange,
       disabled,
-      forceMount,
       id,
     });
 
     return col.Root({ as, ...rootProps } as CollapsibleRootProps<TRoot>, [
       col.Trigger(triggerProps, trigger),
-      col.Content({ animation, ...contentProps }, children),
+      col.Content(contentProps, children),
     ]);
   },
   "Collapsible",
