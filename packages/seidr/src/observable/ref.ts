@@ -8,15 +8,13 @@ import type { Ref } from "./types.js";
 import { createValue } from "./value.js";
 
 /**
- * Creates a Ref handle.
- *
- * Ref is a convenience wrapper for a non-hydrated Value that holds a reference to a DOM element, object, array, or primitive.
- *
- * @template T - Type of value to reference.
- * @param {T | null} [initialValue=null] - Optional initial value.
- * @returns {Ref<T>} Ref handle.
+ * Builds a new Ref. Helper to abstract away common logic for createRef and composeRefs.
+ * @param initialValue - The initial value of the Ref.
+ * @param forwardedRefs - Other Refs to forward updates to.
+ * @returns A new Ref handle.
+ * @internal
  */
-export function createRef<T = any, R = T extends undefined | null ? never : Ref<T>>(initialValue: T | null = null): R {
+function buildRef<T = any>(initialValue: T | null, forwardedRefs: Ref<T>[] = []): Ref<T> {
   const value = createValue<T | null>(initialValue, { hydrate: false });
 
   // Access to arguments requires a standard function
@@ -26,6 +24,7 @@ export function createRef<T = any, R = T extends undefined | null ? never : Ref<
     }
     if (!isUndef(newValue)) {
       value(newValue);
+      forwardedRefs.forEach((r) => r(newValue));
       return newValue;
     } else {
       throw new SeidrError("Invalid value for Ref");
@@ -38,13 +37,26 @@ export function createRef<T = any, R = T extends undefined | null ? never : Ref<
   // Copy Value properties to Ref handle
   (["watch", "bind", "destroy"] as (keyof Ref)[]).forEach((prop) => defineValueProp(ref, prop, value[prop]));
 
-  return ref as R;
+  return ref;
+}
+
+/**
+ * Creates a Ref handle.
+ *
+ * Ref is a convenience wrapper for a non-hydrated Value that holds a reference to a DOM element, object, array, or primitive.
+ *
+ * @template T - Type of value to reference.
+ * @param {T | null} [initialValue=null] - Optional initial value.
+ * @returns {Ref<T>} Ref handle.
+ */
+export function createRef<T = any, R = T extends undefined | null ? never : Ref<T>>(initialValue: T | null = null): R {
+  return buildRef<T>(initialValue) as R;
 }
 
 /**
  * Composes multiple Refs into a single composite Ref handle.
  *
- * When the composite Ref's value is set, all constituent valid Refs are updated with that value.
+ * When the composite Ref's value is set, all constituent valid Refs are updated with that value synchronously.
  *
  * @template T - The element/value type being referenced.
  * @param {...(Ref<T> | null | undefined)[]} refs - Refs to compose together.
@@ -53,12 +65,11 @@ export function createRef<T = any, R = T extends undefined | null ? never : Ref<
 export function composeRefs<T = any>(...refs: (Ref<T> | null | undefined)[]): Ref<T> {
   const validRefs = refs.filter(isRef);
 
-  // If there is an initial non-null value among the refs, initialize with it
+  // If there is an initial non-null value among the refs, initialize and sync with it
   const initialValue = validRefs.find((r) => !isNullish(r()))?.() ?? null;
-  const composite = createRef<T>(initialValue);
+  if (!isNullish(initialValue)) {
+    validRefs.forEach((r) => r(initialValue));
+  }
 
-  // Propagate updates on the composite ref to all constituent refs
-  composite.bind((newValue) => validRefs.forEach((r) => r(newValue)));
-
-  return composite;
+  return buildRef<T>(initialValue, validRefs);
 }

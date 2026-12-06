@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createComponent } from "../component/create-component";
+import { Show } from "../components/show";
 import { mount } from "../dom";
 import { isElementNode } from "../dom/type-guards";
 import { $canvas } from "../elements/canvas";
@@ -7,6 +8,7 @@ import { describeDualMode, itHasParity } from "../test-setup/dual-mode";
 import { SeidrError } from "../types";
 import { composeRefs, createRef } from "./ref";
 import { isRef } from "./type-guards";
+import { createValue } from "./value";
 
 describeDualMode("Ref handler", ({ getDocument }) => {
   describe("createRef", () => {
@@ -218,6 +220,64 @@ describeDualMode("Ref handler", ({ getDocument }) => {
 
       expect(watchedValue).toBe(div);
       expect(refA()).toBe(div);
+    });
+
+    itHasParity("resets all constituent refs to null and notifies watchers on component unmount", () => {
+      const internalRef = createRef<HTMLCanvasElement>();
+      const userRef = createRef<HTMLCanvasElement>();
+      const internalObserved: (HTMLCanvasElement | null)[] = [];
+      const userObserved: (HTMLCanvasElement | null)[] = [];
+
+      internalRef.watch((el) => internalObserved.push(el));
+      userRef.watch((el) => userObserved.push(el));
+
+      const Comp = createComponent(() => {
+        const merged = composeRefs(internalRef, userRef);
+        return $canvas({ id: "composed-canvas", ref: merged });
+      }, "ComposedCanvas");
+
+      const unmount = mount(Comp, getDocument().body);
+
+      expect(isElementNode(internalRef())).toBe(true);
+      expect(userRef()).toBe(internalRef());
+      expect(internalObserved.length).toBe(1);
+      expect(userObserved.length).toBe(1);
+
+      unmount();
+
+      expect(internalRef()).toBeNull();
+      expect(userRef()).toBeNull();
+      expect(internalObserved).toEqual([expect.anything(), null]);
+      expect(userObserved).toEqual([expect.anything(), null]);
+    });
+
+    itHasParity("resets parent userRef cleanly across Show unmount and remount without throwing", () => {
+      const showCanvas = createValue(true);
+      const userRef = createRef<HTMLCanvasElement>();
+
+      const Child = createComponent(() => {
+        const internalRef = createRef<HTMLCanvasElement>();
+        const merged = composeRefs(internalRef, userRef);
+        return $canvas({ id: "show-composed-canvas", ref: merged });
+      }, "ShowComposedChild");
+
+      const Parent = createComponent(() => Show(showCanvas, () => Child()), "ShowComposedParent");
+
+      const unmount = mount(Parent, getDocument().body);
+
+      const firstEl = userRef();
+      expect(isElementNode(firstEl)).toBe(true);
+
+      showCanvas(false);
+      expect(userRef()).toBeNull();
+
+      // Re-opening must not throw SeidrError("Ref is already bound to an element")
+      expect(() => showCanvas(true)).not.toThrow();
+      const secondEl = userRef();
+      expect(isElementNode(secondEl)).toBe(true);
+
+      unmount();
+      expect(userRef()).toBeNull();
     });
   });
 });
