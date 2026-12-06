@@ -1,7 +1,7 @@
 import { createComponent, createValue } from "@fimbul-works/seidr";
 import { $button, $div, $h2, $p, $section, $span } from "@fimbul-works/seidr/html";
 import { Button } from "@fimbul-works/seidr-ui";
-import { CodeBlock } from "../components/code-block";
+import { CodeBlock } from "../components/code-block.js";
 import "./button.css";
 
 export const ButtonShowcase = createComponent(() => {

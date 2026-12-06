@@ -1,11 +1,11 @@
-import { createComponent, createRef, mount } from "@fimbul-works/seidr";
+import { createComponent, createRef } from "@fimbul-works/seidr";
 import { $button, $div, $h1, $header, $img, $link, $main, $p } from "@fimbul-works/seidr/html";
 import { type Route, Router } from "@fimbul-works/seidr-router";
 import { Link, useColorMode } from "@fimbul-works/seidr-ui";
 import { componentShowcases } from "./component-showcases/index.js";
 import { Navigation } from "./components/navigation.js";
 
-const App = createComponent(() => {
+export const App = createComponent(() => {
   const { mode, resolvedMode } = useColorMode({
     initialValue: "dark",
     attribute: "data-theme",
@@ -62,8 +62,3 @@ const App = createComponent(() => {
     }),
   ]);
 }, "SeidrUIShowcase");
-
-const rootEl = document.getElementById("app");
-if (rootEl) {
-  mount(App, rootEl);
-}

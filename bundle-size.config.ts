@@ -22,13 +22,8 @@ const config: BundleSizeOptions = {
     // },
     {
       name: "SSR Examples",
-      include: "examples/ssr/dist/**/*.js",
-      exclude: "examples/ssr/dist/particles.js",
-    },
-    {
-      name: "Seidr UI Showcase",
-      include: "examples/seidr-ui/dist/**/*.js",
-      exclude: "examples/seidr-ui/dist/particles.js",
+      include: ["examples/ssr/dist/**/*.js", "examples/seidr-ui/dist/client/**/*.js"],
+      exclude: "**/particles.js",
     },
   ],
   json: "bundle-sizes/@date-@time.json",

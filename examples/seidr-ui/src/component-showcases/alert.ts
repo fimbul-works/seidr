@@ -1,7 +1,7 @@
 import { createComponent, createValue, type Value } from "@fimbul-works/seidr";
 import { $button, $div, $h2, $p, $section, $span } from "@fimbul-works/seidr/html";
 import { Alert } from "@fimbul-works/seidr-ui";
-import { CodeBlock } from "../components/code-block";
+import { CodeBlock } from "../components/code-block.js";
 import "./alert.css";
 
 export const AlertShowcase = createComponent(() => {
