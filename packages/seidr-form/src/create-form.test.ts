@@ -4,6 +4,7 @@ import { renderToString } from "@fimbul-works/seidr/ssr";
 import { describeDualMode, enableClientMode, enableSSRMode } from "@fimbul-works/seidr/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createForm } from "./create-form.js";
+import type { FormInstance } from "./types.js";
 
 describeDualMode("createForm (dual mode)", ({ getDocument, isSSR }) => {
   let container: HTMLElement | null = null;
@@ -26,18 +27,19 @@ describeDualMode("createForm (dual mode)", ({ getDocument, isSSR }) => {
   };
 
   it("binds native input, textarea, select, checkbox, and radio props cleanly", async () => {
-    let form!: ReturnType<
-      typeof createForm<{
-        name: string;
-        bio: string;
-        role: string;
-        agree: boolean;
-        plan: string;
-      }>
-    >;
+    type FormFields = {
+      name: string;
+      bio: string;
+      role: string;
+      agree: boolean;
+      plan: string;
+    };
+    type FormType = FormInstance<FormFields>;
+
+    let form!: FormType;
 
     const root = renderFormComponent(() => {
-      form = createForm({
+      form = createForm<FormFields>({
         initialValues: {
           name: "Ada",
           bio: "Mathematician",
@@ -324,12 +326,10 @@ describe("createForm (unit & behavioral)", () => {
         },
       });
       // Kick off async SSR validation inside inServer loader/action pattern
-      return $div([
-        $input({ ...slug.inputProps() }),
-        inServer(async () => {
-          validSsr = await ssrForm.validate();
-        }),
-      ]);
+      inServer(async () => {
+        validSsr = await ssrForm.validate();
+      });
+      return $div([$input({ ...slug.inputProps() })]);
     });
 
     await renderToString(SsrApp);

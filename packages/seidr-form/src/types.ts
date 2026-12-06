@@ -5,6 +5,7 @@ import type {
   Ref,
   RefTarget,
   SeidrElementProps,
+  SeidrElementTagNameMap,
 } from "@fimbul-works/seidr";
 import type { StandardSchemaV1 } from "./standard-schema.js";
 
@@ -176,70 +177,70 @@ export interface FieldOptions<TValue = unknown, TValues extends Record<string, u
 }
 
 /** Shared DOM accessibility and validation attributes returned by native prop builders. */
-export interface BaseControlDomProps<E extends HTMLElement = HTMLElement> {
+export type BaseControlDomProps<K extends keyof SeidrElementTagNameMap = keyof SeidrElementTagNameMap> = {
   name: ReactiveValue<string>;
-  ariaInvalid: ObservableValue<"true" | undefined>;
-  dataInvalid: ObservableValue<"" | undefined>;
-  dataValid: ObservableValue<"" | undefined>;
-  ref: RefTarget<E>;
+  ariaInvalid: DerivedValue<"true" | undefined>;
+  dataInvalid: DerivedValue<"" | undefined>;
+  dataValid: DerivedValue<"" | undefined>;
+  ref: RefTarget<SeidrElementTagNameMap[K]>;
   onblur: (event: FocusEvent) => void;
-}
+};
 
 /** Props spreadable onto native `<input>` elements. */
-export interface NativeInputProps extends BaseControlDomProps<HTMLInputElement> {
-  value: ObservableValue<string>;
+export type NativeInputProps = BaseControlDomProps<"input"> & {
+  value: DerivedValue<string>;
   oninput: (event: Event) => void;
   onchange: (event: Event) => void;
-}
+};
 
 /** Props spreadable onto native `<textarea>` elements. */
-export interface NativeTextAreaProps extends BaseControlDomProps<HTMLTextAreaElement> {
-  value: ObservableValue<string>;
+export type NativeTextAreaProps = BaseControlDomProps<"textarea"> & {
+  value: DerivedValue<string>;
   oninput: (event: Event) => void;
   onchange: (event: Event) => void;
-}
+};
 
 /** Props spreadable onto native `<select>` elements. */
-export interface NativeSelectProps extends BaseControlDomProps<HTMLSelectElement> {
-  value: ObservableValue<string>;
+export type NativeSelectProps = BaseControlDomProps<"select"> & {
+  value: DerivedValue<string>;
   onchange: (event: Event) => void;
-}
+};
 
 /** Props spreadable onto native `<input type="checkbox">` elements. */
-export interface NativeCheckboxProps extends BaseControlDomProps<HTMLInputElement> {
+export type NativeCheckboxProps = BaseControlDomProps<"input"> & {
   type: "checkbox";
-  checked: ObservableValue<boolean>;
+  checked: DerivedValue<boolean>;
   onchange: (event: Event) => void;
-}
+};
 
 /** Props spreadable onto native `<input type="radio">` elements. */
-export interface NativeRadioProps extends BaseControlDomProps<HTMLInputElement> {
+export type NativeRadioProps = BaseControlDomProps<"input"> & {
   type: "radio";
   value: string;
-  checked: ObservableValue<boolean>;
+  checked: DerivedValue<boolean>;
   onchange: (event: Event) => void;
-}
+};
 
 /** Generic two-way prop bundle for custom controls supporting `value` and `onChange`. */
-export interface GenericBindProps<TValue, E extends HTMLElement = HTMLElement> {
+export type GenericBindProps<TValue, K extends keyof SeidrElementTagNameMap = keyof SeidrElementTagNameMap> = {
   name: ReactiveValue<string>;
-  value: ObservableValue<TValue>;
+  value: DerivedValue<TValue>;
   onChange: (nextValue: TValue) => void;
-  validationState: ObservableValue<ValidationState | undefined>;
-  errorMessage: ObservableValue<string | undefined>;
-  ariaInvalid: ObservableValue<"true" | undefined>;
-  dataInvalid: ObservableValue<"" | undefined>;
-  dataValid: ObservableValue<"" | undefined>;
-  ref: RefTarget<E>;
+  validationState: DerivedValue<ValidationState | undefined>;
+  errorMessage: DerivedValue<string | undefined>;
+  ariaInvalid: DerivedValue<"true" | undefined>;
+  dataInvalid: DerivedValue<"" | undefined>;
+  dataValid: DerivedValue<"" | undefined>;
+  ref: RefTarget<SeidrElementTagNameMap[K]>;
   onblur: (event: FocusEvent) => void;
-}
+};
 
 /** Props spreadable onto a native `<form>` element. */
-export interface FormElementProps {
+export type FormElementProps = {
   noValidate: true;
   onsubmit: (event: SubmitEvent) => void;
   onreset: (event: Event) => void;
-}
+};
 
 /** Reactive handle and imperative helpers for an individual form field. */
 export interface FieldHandle<TValue = unknown, _TInput extends Record<string, unknown> = Record<string, unknown>> {
@@ -276,8 +277,13 @@ export interface FieldHandle<TValue = unknown, _TInput extends Record<string, un
   readonly selectProps: () => NativeSelectProps;
   readonly checkboxProps: () => NativeCheckboxProps;
   readonly radioProps: (radioValue: string) => NativeRadioProps;
-  readonly bindProps: <E extends HTMLElement = HTMLElement>() => GenericBindProps<TValue, E>;
-  readonly createElementRef: <E extends HTMLElement = HTMLElement>() => Ref<E>;
+  readonly bindProps: <K extends keyof SeidrElementTagNameMap = keyof SeidrElementTagNameMap>() => GenericBindProps<
+    TValue,
+    K
+  >;
+  readonly createElementRef: <K extends keyof SeidrElementTagNameMap = keyof SeidrElementTagNameMap>() => Ref<
+    SeidrElementTagNameMap[K]
+  >;
 
   /** @internal Register DOM element for `focusOnError` tracking. */
   readonly registerElement: (el: HTMLElement | null) => void;

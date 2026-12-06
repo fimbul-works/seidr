@@ -58,11 +58,11 @@ export const getByPath = (obj: unknown, path: string): unknown => {
       current = current[Number(segment)];
       continue;
     }
-    if (isObj(current)) {
-      current = (current as Record<string, unknown>)[segment];
+    if (isObj<Record<string, unknown>>(current)) {
+      current = current[segment];
       continue;
     }
-    return undefined;
+    return;
   }
 
   return current;

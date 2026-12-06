@@ -64,7 +64,7 @@ describeDualMode("@fimbul-works/seidr-form/ui adapters", ({ getDocument, isSSR }
         schema: z.object({
           email: z.string().email("Invalid email"),
           age: z.number().min(18, "Adult required"),
-          agree: z.literal(true, { error: "Must accept terms" }),
+          agree: z.boolean().refine((v) => v === true, { error: "Must accept terms" }),
           alerts: z.boolean(),
           plan: z.string().min(1),
           country: z.string().min(1),
