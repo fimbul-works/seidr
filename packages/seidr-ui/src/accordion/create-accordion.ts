@@ -78,11 +78,11 @@ export function createAccordion(options: UseAccordionOptions = {}): AccordionIns
 
     const itemInst = createItem({ value, disabled, id: id as string | undefined });
 
-    const headerEl = itemInst.Header({ as: headerAs, ...(headerProps ?? {}) }, itemInst.Trigger(triggerProps, trigger));
+    const headerEl = itemInst.Header({ as: headerAs, ...headerProps }, itemInst.Trigger(triggerProps, trigger));
 
     const contentEl = itemInst.Content(contentProps, content);
 
-    return itemInst.Root({ ...(itemProps ?? {}), ...rootProps } as Omit<AccordionItemProps<T>, "instance">, [
+    return itemInst.Root({ ...itemProps, ...rootProps } as Omit<AccordionItemProps<T>, "instance">, [
       headerEl,
       contentEl,
     ]);

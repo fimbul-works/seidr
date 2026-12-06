@@ -44,14 +44,9 @@ export function SliderRoot<T extends keyof SeidrElementTagNameMap = "div">(
   onUnmounted(() => {
     unbind();
     slider.rootRef(null);
-    if (isRef(userRef)) {
-      userRef(null);
-    }
   });
 
-  const effectiveRef = isRef(userRef)
-    ? composeRefs<SeidrElementTagNameMap[T]>(rootRef, userRef as Ref<SeidrElementTagNameMap[T]>)
-    : rootRef;
+  const effectiveRef = isRef(userRef) ? composeRefs<SeidrElementTagNameMap[T]>(rootRef, userRef) : rootRef;
 
   return $(
     as,

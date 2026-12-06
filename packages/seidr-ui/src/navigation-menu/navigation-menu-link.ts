@@ -1,8 +1,8 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   composeRefs,
   createRef,
-  getComponentScope,
   isRef,
   onUnmounted,
   type ReactiveValue,
@@ -17,7 +17,6 @@ import { composeEventHandlers } from "../utils/events.js";
 import { combineReactive, mapReactive, orReactive, toARIABool, toDataAttr } from "../utils/reactive.js";
 import type { NavigationMenuLinkProps } from "./types.js";
 import { resolveNavigationMenuChildren } from "./util.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 const normalizeAriaBool = (val: boolean | "true" | "false" | null | undefined): boolean =>
   val === true || val === "true";
@@ -70,13 +69,8 @@ export function NavigationMenuLink<T extends keyof SeidrElementTagNameMap = "a">
     isDisabled: () => Boolean(unwrapValue(effectiveDisabled)),
   });
 
-  if (getComponentScope()) {
-    onUnmounted(() => {
-      unregister?.();
-      if (isRef(userRef)) {
-        userRef(null);
-      }
-    });
+  if (unregister) {
+    onUnmounted(unregister);
   }
 
   const composedClick = composeEventHandlers<PointerEvent>(userOnClick, () => {}, { checkDefaultPrevented: true });

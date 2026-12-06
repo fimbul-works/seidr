@@ -1,16 +1,8 @@
-import {
-  type CleanupFunction,
-  createValue,
-  isObservable,
-  type ObservableValue,
-  type ReactiveValue,
-  unwrapValue,
-  useId,
-} from "@fimbul-works/seidr";
+import { createValue, unwrapValue, useId } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_PROGRESS } from "../constants.js";
 import { combineReactive, mapReactive, toDataAttr } from "../utils/reactive.js";
+import { createSlotIdRegistrar } from "../utils/slot-id.js";
 import type { ProgressDataSet, UseProgressOptions, UseProgressResult } from "./types.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Headless state and logic coordinator for Progress bars.
@@ -21,7 +13,7 @@ export function useProgress(options: UseProgressOptions = {}): UseProgressResult
     value: rawValueProp,
     minValue = 0,
     maxValue = 100,
-    indeterminate: rawIndeterminateProp,
+    indeterminate: rawIndeterminateProp = false,
     getValueLabel,
     role = "progressbar",
     dataComponent = DATA_COMPONENT_PROGRESS,
@@ -29,7 +21,7 @@ export function useProgress(options: UseProgressOptions = {}): UseProgressResult
 
   const id = customId ?? useId(dataComponent);
   const rawValue = rawValueProp ?? 0;
-  const isIndeterminate = !isUndef(rawIndeterminateProp) ? mapReactive(rawIndeterminateProp, Boolean) : false;
+  const isIndeterminate = mapReactive(rawIndeterminateProp, Boolean);
 
   const safeMaxValue = Math.max(minValue, maxValue);
   const hasPositiveRange = safeMaxValue > minValue;
@@ -78,22 +70,7 @@ export function useProgress(options: UseProgressOptions = {}): UseProgressResult
   });
 
   const labelId = createValue<string | undefined>(undefined, { hydrate: false });
-
-  const registerLabel = (newId: ReactiveValue<string> | ObservableValue<string | undefined>): CleanupFunction => {
-    if (isObservable<string | undefined>(newId)) {
-      const unbind = newId.bind((val) => {
-        labelId(val);
-      });
-      return () => {
-        unbind();
-        labelId(undefined);
-      };
-    }
-    labelId(newId);
-    return () => {
-      labelId(undefined);
-    };
-  };
+  const registerLabel = createSlotIdRegistrar(labelId);
 
   const dataset: ProgressDataSet =
     role === "meter"

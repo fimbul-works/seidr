@@ -1,3 +1,4 @@
+import { isNull } from "@fimbul-works/hvat";
 import {
   $,
   onUnmounted,
@@ -10,7 +11,6 @@ import {
 import { DATA_COMPONENT_FORM_CONTROL, DATA_PART_LABEL } from "../constants.js";
 import { deriveId } from "../utils/reactive.js";
 import type { UseFormControlResult } from "./types.js";
-import { isNull, isUndef } from "@fimbul-works/hvat";
 
 export interface FormControlLabelOptions<T extends keyof SeidrElementTagNameMap = "label"> {
   /**
@@ -74,7 +74,7 @@ export function FormControlLabel<T extends keyof SeidrElementTagNameMap = "label
     as,
     {
       id,
-      ...(!isUndef(effectiveHtmlFor) ? { htmlFor: effectiveHtmlFor } : {}),
+      htmlFor: effectiveHtmlFor,
       dataComponent,
       dataPart,
       ...form.dataset,

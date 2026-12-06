@@ -1,4 +1,4 @@
-import { isArr, isNullish, isUndef } from "@fimbul-works/hvat";
+import { isArr, isNullish } from "@fimbul-works/hvat";
 import type { SeidrChild } from "@fimbul-works/seidr";
 
 /**

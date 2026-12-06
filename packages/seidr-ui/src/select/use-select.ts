@@ -1,15 +1,12 @@
 import { isArr, isFn, isNull, isNullish, isNum, isObj, isStr, isTruthy, isUndef } from "@fimbul-works/hvat";
 import {
-  type CleanupFunction,
   createRef,
   createValue,
   type DerivedValue,
-  getComponentScope,
   inClient,
   isObservable,
   mergeValues,
   type Observable,
-  type ObservableValue,
   onUnmounted,
   type ReactiveValue,
   type SeidrChild,
@@ -27,6 +24,7 @@ import { createControlledValue } from "../utils/controlled.js";
 import { createDisclosureDataSet } from "../utils/dataset.js";
 import { contains } from "../utils/dom.js";
 import { mapReactive } from "../utils/reactive.js";
+import { createSlotIdRegistrar } from "../utils/slot-id.js";
 import type {
   SelectItemData,
   SelectNode,
@@ -39,7 +37,7 @@ import type {
 } from "./types.js";
 
 function asRecord(value: object): Record<PropertyKey, unknown> {
-  return value as unknown as Record<PropertyKey, unknown>;
+  return value as Record<PropertyKey, unknown>;
 }
 
 function arraysEqual(a: readonly string[], b: readonly string[]): boolean {
@@ -209,21 +207,7 @@ export function useSelect<Option = unknown, OptGroup = unknown>(
   const listboxRef = createRef<HTMLElement>();
 
   const registeredValueId = createValue<string | undefined>(undefined, { hydrate: false });
-  const registerValueId = (newId: ReactiveValue<string> | ObservableValue<string | undefined>): CleanupFunction => {
-    if (isObservable<string | undefined>(newId)) {
-      const unbind = newId.bind((val) => {
-        registeredValueId(val);
-      });
-      return () => {
-        unbind();
-        registeredValueId(undefined);
-      };
-    }
-    registeredValueId(newId);
-    return () => {
-      registeredValueId(undefined);
-    };
-  };
+  const registerValueId = createSlotIdRegistrar(registeredValueId);
 
   const isBlocked = () => formControl.isDisabled() || formControl.isReadOnly();
 
@@ -471,9 +455,7 @@ export function useSelect<Option = unknown, OptGroup = unknown>(
     }
   };
 
-  if (getComponentScope()) {
-    onUnmounted(clearTypeaheadTimeout);
-  }
+  onUnmounted(clearTypeaheadTimeout);
 
   const handleTriggerKeyDown = (e: KeyboardEvent) => {
     if (isBlocked()) return;

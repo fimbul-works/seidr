@@ -1,6 +1,6 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
   type DerivedValue,
-  getComponentScope,
   onUnmounted,
   type ReactiveValue,
   type SeidrChild,
@@ -36,7 +36,6 @@ import type {
   UseNavigationMenuOptions,
 } from "./types.js";
 import { useNavigationMenu } from "./use-navigation-menu.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Creates a headless coordinator for a NavigationMenu system (Tier 2).
@@ -82,27 +81,25 @@ export function createNavigationMenu(options: UseNavigationMenuOptions = {}): Na
       },
     });
 
-    const unregisterMenu = navMenu.registerMenu({
-      value: menuValue,
-      getTriggerElement: () => underlyingMenu.triggerRef(),
-      getContentElement: () => underlyingMenu.contentRef(),
-      containsTarget: (target) => underlyingMenu.containsNode(target),
-      open: (autoFocusFirst) => {
-        if (autoFocusFirst) {
-          underlyingMenu.focusItem(autoFocusFirst === "last" ? "last" : "first");
-        }
-      },
-      close: () => {
-        // State transition is owned by navMenu.value; underlyingMenu watches isThisMenuOpen
-        // and automatically clears highlight + closes child submenus.
-      },
-      focusTrigger: () => underlyingMenu.triggerRef()?.focus(),
-      isDisabled: isMenuDisabled,
-    });
-
-    if (getComponentScope()) {
-      onUnmounted(unregisterMenu);
-    }
+    onUnmounted(
+      navMenu.registerMenu({
+        value: menuValue,
+        getTriggerElement: () => underlyingMenu.triggerRef(),
+        getContentElement: () => underlyingMenu.contentRef(),
+        containsTarget: (target) => underlyingMenu.containsNode(target),
+        open: (autoFocusFirst) => {
+          if (autoFocusFirst) {
+            underlyingMenu.focusItem(autoFocusFirst === "last" ? "last" : "first");
+          }
+        },
+        close: () => {
+          // State transition is owned by navMenu.value; underlyingMenu watches isThisMenuOpen
+          // and automatically clears highlight + closes child submenus.
+        },
+        focusTrigger: () => underlyingMenu.triggerRef()?.focus(),
+        isDisabled: isMenuDisabled,
+      }),
+    );
 
     const Trigger = <T extends keyof SeidrElementTagNameMap = "button">(
       props: Omit<NavigationMenuTriggerProps<T>, "instance" | "navigationMenuInstance" | "menuValue"> = {} as Omit<
@@ -116,13 +113,11 @@ export function createNavigationMenu(options: UseNavigationMenuOptions = {}): Na
       const localGetter = () => Boolean(unwrapValue(triggerDisabledProp));
       triggerDisabledGetter = localGetter;
 
-      if (getComponentScope()) {
-        onUnmounted(() => {
-          if (triggerDisabledGetter === localGetter) {
-            triggerDisabledGetter = () => false;
-          }
-        });
-      }
+      onUnmounted(() => {
+        if (triggerDisabledGetter === localGetter) {
+          triggerDisabledGetter = () => false;
+        }
+      });
 
       return NavigationMenuTrigger<T>(
         {

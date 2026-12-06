@@ -1,8 +1,8 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   composeRefs,
   createRef,
-  getComponentScope,
   isRef,
   onUnmounted,
   type SeidrChild,
@@ -17,7 +17,6 @@ import { composeEventHandlers } from "../utils/events.js";
 import { orReactive, toARIABool, toARIABoolStrict, toDataAttr } from "../utils/reactive.js";
 import { resolveMenuChildren } from "./menu-panel.js";
 import type { MenuRadioItemProps } from "./types.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Radio selection item within a Menu radio group (`role="menuitemradio"`).
@@ -71,25 +70,18 @@ export function MenuRadioItem<T extends keyof SeidrElementTagNameMap = "div">(
     }
   };
 
-  const unregisterItem = menu.registerItem({
-    value,
-    getElement: () => internalRef(),
-    isDisabled: () => Boolean(unwrapValue(isDisabled)),
-    getTextValue: () => {
-      const tv = unwrapValue(textValue);
-      return tv ?? internalRef()?.textContent ?? "";
-    },
-    select,
-  });
-
-  if (getComponentScope()) {
-    onUnmounted(() => {
-      unregisterItem();
-      if (isRef(userRef)) {
-        userRef(null);
-      }
-    });
-  }
+  onUnmounted(
+    menu.registerItem({
+      value,
+      getElement: () => internalRef(),
+      isDisabled: () => Boolean(unwrapValue(isDisabled)),
+      getTextValue: () => {
+        const tv = unwrapValue(textValue);
+        return tv ?? internalRef()?.textContent ?? "";
+      },
+      select,
+    }),
+  );
 
   const handleClick = composeEventHandlers<PointerEvent>(
     userOnClick,

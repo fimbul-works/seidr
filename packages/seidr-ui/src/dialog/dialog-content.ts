@@ -1,10 +1,8 @@
-import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   composeRefs,
   createRef,
   type DerivedValue,
-  getComponentScope,
   isRef,
   onUnmounted,
   type SeidrChild,
@@ -128,20 +126,15 @@ export function DialogContent<T extends keyof SeidrElementTagNameMap = "div">(
       isDisabled: mapReactive(dialog.preventScroll, (p) => !p),
     });
 
-    if (getComponentScope()) {
-      onUnmounted(() => {
-        unregisterContentId();
-        dialog.contentRef(null);
-        if (isRef(userRef)) {
-          userRef(null);
-        }
-      });
-    }
+    onUnmounted(() => {
+      unregisterContentId();
+      dialog.contentRef(null);
+    });
 
     const resolvedChildren = renderContentProp ? renderContentProp({ ...dialog, closeDialog: dialog.close }) : children;
 
-    const ariaLabelledBy = !isUndef(ariaProps.ariaLabelledBy) ? ariaProps.ariaLabelledBy : dialog.titleId;
-    const ariaDescribedBy = !isUndef(ariaProps.ariaDescribedBy) ? ariaProps.ariaDescribedBy : dialog.descriptionId;
+    const ariaLabelledBy = ariaProps.ariaLabelledBy ?? dialog.titleId;
+    const ariaDescribedBy = ariaProps.ariaDescribedBy ?? dialog.descriptionId;
 
     return $(
       as,
@@ -153,8 +146,8 @@ export function DialogContent<T extends keyof SeidrElementTagNameMap = "div">(
         ariaModal: toARIABool(dialog.isModal),
         ariaLabelledBy,
         ariaDescribedBy,
-        ...(!isUndef(ariaProps.ariaLabel) ? { ariaLabel: ariaProps.ariaLabel } : {}),
-        ...(!isUndef(ariaProps.ariaErrorMessage) ? { ariaErrorMessage: ariaProps.ariaErrorMessage } : {}),
+        ariaLabel: ariaProps.ariaLabel,
+        ariaErrorMessage: ariaProps.ariaErrorMessage,
         dataComponent,
         dataPart: DATA_PART_CONTENT,
         ...dialog.dataset,

@@ -62,7 +62,7 @@ export const Accordion = createComponent(
             const contentChild = isValue(initial.content) ? initial.content : itemVal.as((i) => unwrapValue(i.content));
 
             const headerEl = itemInst.Header(
-              { as: initial.headerAs ?? "h3", ...(initial.headerProps ?? {}) },
+              { as: initial.headerAs ?? "h3", ...initial.headerProps },
               itemInst.Trigger(initial.triggerProps, triggerChild),
             );
 

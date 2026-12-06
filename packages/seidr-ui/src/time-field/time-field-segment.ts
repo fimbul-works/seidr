@@ -1,3 +1,4 @@
+import { isNum, isUndef } from "@fimbul-works/hvat";
 import {
   $,
   composeRefs,
@@ -17,7 +18,6 @@ import { composeEventHandlers } from "../utils/events.js";
 import { combineReactive, deriveId, mapReactive, orReactive, toARIABool, toDataAttr } from "../utils/reactive.js";
 import type { TimeFieldSegmentProps } from "./types.js";
 import { PAGE_STEP, resolveChildren } from "./util.js";
-import { isNum, isUndef } from "@fimbul-works/hvat";
 
 /**
  * Interactive segment token (hours, minutes, seconds, AM/PM) adhering to the WAI-ARIA SpinButton pattern.
@@ -55,8 +55,6 @@ export function TimeFieldSegment<T extends keyof SeidrElementTagNameMap = "div">
   internalRef.bind((el) => {
     instance.registerSegmentRef(segment, el as HTMLElement | null);
   });
-
-  const handleClick = composeEventHandlers(userOnClick, () => {}, { checkDefaultPrevented: true });
 
   const handleKeyDown = composeEventHandlers(
     userOnKeyDown,
@@ -190,7 +188,7 @@ export function TimeFieldSegment<T extends keyof SeidrElementTagNameMap = "div">
       ariaLabel: ariaProps.ariaLabel ?? instance.translations[segment],
       ariaLabelledBy,
       ariaDescribedBy,
-      ...(!isUndef(ariaProps.ariaErrorMessage) ? { ariaErrorMessage: ariaProps.ariaErrorMessage } : {}),
+      ariaErrorMessage: ariaProps.ariaErrorMessage,
       dataType: segment,
       dataPlaceholder: toDataAttr(isPlaceholder),
       contentEditable: mapReactive(isNonEditable, (nonEditable) => (nonEditable ? undefined : "true")),
@@ -201,7 +199,7 @@ export function TimeFieldSegment<T extends keyof SeidrElementTagNameMap = "div">
       ...instance.formControl.dataset,
       dataComponent,
       dataPart: DATA_PART_SEGMENT,
-      ...(userOnClick ? { onclick: handleClick } : {}),
+      onclick: userOnClick,
       onkeydown: handleKeyDown,
       onbeforeinput: handleBeforeInput,
       ...rest,

@@ -2,7 +2,6 @@ import {
   $,
   composeRefs,
   createRef,
-  getComponentScope,
   isRef,
   onUnmounted,
   type SeidrChild,
@@ -47,14 +46,9 @@ export function SelectListbox<T extends keyof SeidrElementTagNameMap = "ul">(
     select.listboxRef(el);
   });
 
-  if (getComponentScope()) {
-    onUnmounted(() => {
-      select.listboxRef(null);
-      if (isRef(userRef)) {
-        userRef(null);
-      }
-    });
-  }
+  onUnmounted(() => {
+    select.listboxRef(null);
+  });
 
   const handleKeyDown = composeEventHandlers<KeyboardEvent>(
     userOnKeyDown,

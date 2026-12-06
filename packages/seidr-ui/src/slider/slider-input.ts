@@ -1,10 +1,10 @@
+import { isUndef } from "@fimbul-works/hvat";
 import { $, mergeStyleProps, onUnmounted, type SeidrElementProps, SeidrError } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_SLIDER, DATA_PART_INPUT, VISUALLY_HIDDEN_STYLES } from "../constants.js";
 import { combineARIADescribedBy, combineARIALabelledBy, extractARIAProps } from "../utils/aria.js";
 import { composeEventHandlers } from "../utils/events.js";
 import { combineReactive, mapReactive, toARIABool } from "../utils/reactive.js";
 import type { SliderInputProps } from "./types.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Visually hidden native HTML input for form integration and accessibility.
@@ -30,7 +30,7 @@ export function SliderInput(props: SliderInputProps = {}): HTMLInputElement {
 
   const inputId = customId ?? slider.generateInputId(index);
   if (index === 0 && !isUndef(customId)) {
-    onUnmounted(slider.formControl.registerField(inputId));
+    onUnmounted(slider.formControl.registerField(customId));
   }
 
   const name = customName ?? mapReactive(slider.name, (n) => (n ? (index === 0 ? n : `${n}[${index}]`) : undefined));
@@ -77,10 +77,10 @@ export function SliderInput(props: SliderInputProps = {}): HTMLInputElement {
     required: slider.isRequired,
     disabled: slider.isDisabled,
     readOnly: slider.isReadOnly,
-    ...(!isUndef(aria.ariaLabel) ? { ariaLabel: aria.ariaLabel } : {}),
+    ariaLabel: aria.ariaLabel,
     ariaLabelledBy,
     ariaDescribedBy,
-    ...(!isUndef(aria.ariaErrorMessage) ? { ariaErrorMessage: aria.ariaErrorMessage } : {}),
+    ariaErrorMessage: aria.ariaErrorMessage,
     ariaOrientation: slider.orientation,
     ariaValueText: slider.getThumbValueLabel(index),
     ariaInvalid: toARIABool(slider.isInvalid),

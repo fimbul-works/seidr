@@ -3,7 +3,6 @@ import {
   composeRefs,
   createRef,
   type DerivedValue,
-  getComponentScope,
   isRef,
   mergeStyleProps,
   onUnmounted,
@@ -52,14 +51,9 @@ export function SelectContent<T extends keyof SeidrElementTagNameMap = "div">(
       select.contentRef(el);
     });
 
-    if (getComponentScope()) {
-      onUnmounted(() => {
-        select.contentRef(null);
-        if (isRef(userRef)) {
-          userRef(null);
-        }
-      });
-    }
+    onUnmounted(() => {
+      select.contentRef(null);
+    });
 
     const contentEl = $(
       as,

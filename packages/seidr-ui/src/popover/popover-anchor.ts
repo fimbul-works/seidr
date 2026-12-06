@@ -2,7 +2,6 @@ import {
   $,
   composeRefs,
   createRef,
-  getComponentScope,
   isRef,
   onUnmounted,
   type SeidrChild,
@@ -33,14 +32,9 @@ export function PopoverAnchor<T extends keyof SeidrElementTagNameMap = "div">(
     popover.anchorRef(el);
   });
 
-  if (getComponentScope()) {
-    onUnmounted(() => {
-      popover.anchorRef(null);
-      if (isRef(userRef)) {
-        userRef(null);
-      }
-    });
-  }
+  onUnmounted(() => {
+    popover.anchorRef(null);
+  });
 
   return $(
     as,

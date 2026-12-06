@@ -1,3 +1,4 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   type SeidrChild,
@@ -8,7 +9,6 @@ import {
 import { DATA_COMPONENT_TIME_FIELD, DATA_PART_SEPARATOR } from "../constants.js";
 import type { TimeFieldSeparatorProps } from "./types.js";
 import { resolveChildren } from "./util.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Visual separator (e.g. ":") between time segments.

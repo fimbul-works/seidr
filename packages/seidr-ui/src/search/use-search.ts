@@ -1,7 +1,7 @@
+import { isFn, isNull, isUndef } from "@fimbul-works/hvat";
 import {
   createValue,
   type DerivedValue,
-  getComponentScope,
   inClient,
   mergeValues,
   onUnmounted,
@@ -10,7 +10,6 @@ import {
 } from "@fimbul-works/seidr";
 import { useCombobox } from "../combobox/use-combobox.js";
 import type { UseSearchOptions, UseSearchResult } from "./types.js";
-import { isFn, isNull, isUndef } from "@fimbul-works/hvat";
 
 /**
  * Headless state and logic coordinator for the Search component.
@@ -90,9 +89,7 @@ export function useSearch<Option = unknown, OptGroup = unknown>(
     }
   };
 
-  if (getComponentScope()) {
-    onUnmounted(cancelPendingSearch);
-  }
+  onUnmounted(cancelPendingSearch);
 
   const combobox = useCombobox<Option, OptGroup>(
     {

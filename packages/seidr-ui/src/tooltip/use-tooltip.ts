@@ -1,14 +1,11 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
-  type CleanupFunction,
   createRef,
   createValue,
   getAppState,
-  getComponentScope,
   getDocument,
   inClient,
-  isObservable,
   isServer,
-  type ObservableValue,
   onUnmounted,
   type ReactiveValue,
   unwrapValue,
@@ -20,8 +17,8 @@ import { usePopper } from "../popper/use-popper.js";
 import { createDisclosureState } from "../utils/disclosure.js";
 import { contains, getOwnerWindow } from "../utils/dom.js";
 import { mapReactive } from "../utils/reactive.js";
+import { createSlotIdRegistrar } from "../utils/slot-id.js";
 import type { UseTooltipOptions, UseTooltipResult } from "./types.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 interface TooltipAppState {
   activeTooltips: Map<string, (immediate?: boolean) => void>;
@@ -123,24 +120,7 @@ export function useTooltip(options: UseTooltipOptions = {}): UseTooltipResult {
   const tooltipInternalKey = `${++groupState.tooltipsCounter}`;
 
   const contentId = createValue<string | undefined>(undefined, { hydrate: false });
-
-  const registerContentId = (newId: ReactiveValue<string> | ObservableValue<string | undefined>): CleanupFunction => {
-    if (isObservable<string | undefined>(newId)) {
-      const unbind = newId.bind((val) => {
-        contentId(val);
-      });
-      return () => {
-        unbind();
-        contentId(undefined);
-      };
-    }
-    contentId(newId);
-    return () => {
-      if (contentId() === newId) {
-        contentId(undefined);
-      }
-    };
-  };
+  const registerContentId = createSlotIdRegistrar(contentId);
 
   const triggerRef = createRef<HTMLElement>();
   const contentRef = createRef<HTMLElement>();
@@ -364,32 +344,30 @@ export function useTooltip(options: UseTooltipOptions = {}): UseTooltipResult {
       };
     });
 
-    if (getComponentScope()) {
-      onUnmounted(() => {
-        unbindOpen();
-        cleanupOpenListeners?.();
-        cleanupOpenListeners = undefined;
-        cancelClosing();
-        groupState.activeTooltips.delete(tooltipInternalKey);
-        groupState.mountedTooltips.delete(tooltipInternalKey);
+    onUnmounted(() => {
+      unbindOpen();
+      cleanupOpenListeners?.();
+      cleanupOpenListeners = undefined;
+      cancelClosing();
+      groupState.activeTooltips.delete(tooltipInternalKey);
+      groupState.mountedTooltips.delete(tooltipInternalKey);
 
-        if (groupState.warmUpOwner === tooltipInternalKey || groupState.mountedTooltips.size === 0) {
-          clearWarmUpTimeout();
-        }
-        if (groupState.coolDownOwner === tooltipInternalKey || groupState.mountedTooltips.size === 0) {
-          clearCoolDownTimeout();
-          if (groupState.activeTooltips.size === 0) {
-            groupState.warmedUp = false;
-          }
-        }
-        if (groupState.skipDelayOwner === tooltipInternalKey || groupState.mountedTooltips.size === 0) {
-          clearSkipDelayTimeout();
-        }
-        if (groupState.mountedTooltips.size === 0) {
+      if (groupState.warmUpOwner === tooltipInternalKey || groupState.mountedTooltips.size === 0) {
+        clearWarmUpTimeout();
+      }
+      if (groupState.coolDownOwner === tooltipInternalKey || groupState.mountedTooltips.size === 0) {
+        clearCoolDownTimeout();
+        if (groupState.activeTooltips.size === 0) {
           groupState.warmedUp = false;
         }
-      });
-    }
+      }
+      if (groupState.skipDelayOwner === tooltipInternalKey || groupState.mountedTooltips.size === 0) {
+        clearSkipDelayTimeout();
+      }
+      if (groupState.mountedTooltips.size === 0) {
+        groupState.warmedUp = false;
+      }
+    });
   });
 
   return {

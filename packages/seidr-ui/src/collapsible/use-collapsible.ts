@@ -1,8 +1,9 @@
 import { isUndef } from "@fimbul-works/hvat";
-import { type CleanupFunction, createValue, type ReactiveValue, unwrapValue, useId } from "@fimbul-works/seidr";
+import { createValue, type ReactiveValue, unwrapValue, useId } from "@fimbul-works/seidr";
 import { createControlledValue } from "../utils/controlled.js";
 import { createDisclosureDataSet } from "../utils/dataset.js";
 import { mapReactive } from "../utils/reactive.js";
+import { createSlotIdRegistrar } from "../utils/slot-id.js";
 import type { UseCollapsibleOptions, UseCollapsibleResult } from "./types.js";
 
 /**
@@ -16,12 +17,7 @@ export function useCollapsible(options: UseCollapsibleOptions = {}): UseCollapsi
   const defaultContentId = `${id}-content`;
   const contentId = createValue<string>(defaultContentId, { hydrate: false });
 
-  const registerContentId = (newId: string): CleanupFunction => {
-    contentId(newId);
-    return () => {
-      contentId(defaultContentId);
-    };
-  };
+  const registerContentId = createSlotIdRegistrar(contentId, { fallback: defaultContentId });
 
   const isDisabled: ReactiveValue<boolean> = isUndef(disabled) ? false : mapReactive(disabled, Boolean);
   const isBlocked = () => Boolean(unwrapValue(isDisabled));

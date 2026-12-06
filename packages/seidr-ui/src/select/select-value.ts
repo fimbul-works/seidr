@@ -1,7 +1,6 @@
-import { isNullish, isUndef } from "@fimbul-works/hvat";
+import { isNullish } from "@fimbul-works/hvat";
 import {
   $,
-  getComponentScope,
   onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
@@ -36,10 +35,7 @@ export function SelectValue<T extends keyof SeidrElementTagNameMap = "span">(
   }
 
   const resolvedId = userId ?? select.valueId;
-  const unregisterValueId = select.registerValueId(resolvedId);
-  if (getComponentScope()) {
-    onUnmounted(unregisterValueId);
-  }
+  onUnmounted(select.registerValueId(resolvedId));
 
   let content: SeidrChild;
 

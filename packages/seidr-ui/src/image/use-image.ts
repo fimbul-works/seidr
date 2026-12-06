@@ -2,7 +2,6 @@ import { isStr, isUndef } from "@fimbul-works/hvat";
 import {
   createValue,
   type DerivedValue,
-  getComponentScope,
   inClient,
   isHydrating,
   isObservable,
@@ -11,7 +10,6 @@ import {
   onMounted,
   onUnmounted,
   type ReactiveValue,
-  SeidrError,
   unwrapValue,
 } from "@fimbul-works/seidr";
 import type { ImageLoadingStatus } from "./types.js";
@@ -90,10 +88,6 @@ export function useImage({
   referrerPolicy,
   onLoadingStatusChange,
 }: UseImageOptions = {}): UseImageResult {
-  if (!getComponentScope()) {
-    throw new SeidrError("useImage must be called inside a component scope");
-  }
-
   const status = createValue<ImageLoadingStatus>("idle");
   const hasDelay = !isUndef(fallbackDelay) && fallbackDelay > 0;
   const delayPassed = hasDelay ? createValue(false) : undefined;

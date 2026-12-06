@@ -2,7 +2,6 @@ import {
   $,
   composeRefs,
   createRef,
-  getComponentScope,
   isRef,
   mergeStyleProps,
   onUnmounted,
@@ -42,14 +41,9 @@ export function PopperPositioner<T extends keyof SeidrElementTagNameMap = "div">
     popper.positionerRef(el);
   });
 
-  if (getComponentScope()) {
-    onUnmounted(() => {
-      popper.positionerRef(null);
-      if (isRef(userRef)) {
-        userRef(null);
-      }
-    });
-  }
+  onUnmounted(() => {
+    popper.positionerRef(null);
+  });
 
   const baseStyle: ReactiveStyleDeclaration = {
     position: "absolute",

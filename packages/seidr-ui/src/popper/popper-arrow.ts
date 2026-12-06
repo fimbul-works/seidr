@@ -3,7 +3,6 @@ import {
   $,
   composeRefs,
   createRef,
-  getComponentScope,
   getDocument,
   isRef,
   mergeStyleProps,
@@ -73,14 +72,9 @@ export function PopperArrow<T extends keyof SeidrElementTagNameMap = "div">(
     popper.arrowRef(el);
   });
 
-  if (getComponentScope()) {
-    onUnmounted(() => {
-      popper.arrowRef(null);
-      if (isRef(userRef)) {
-        userRef(null);
-      }
-    });
-  }
+  onUnmounted(() => {
+    popper.arrowRef(null);
+  });
 
   const baseStyle: ReactiveStyleDeclaration = {
     position: "absolute",

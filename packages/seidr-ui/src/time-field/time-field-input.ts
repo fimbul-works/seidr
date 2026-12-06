@@ -1,3 +1,4 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   composeRefs,
@@ -15,7 +16,6 @@ import { getOwnerDocument } from "../utils/dom.js";
 import { composeEventHandlers } from "../utils/events.js";
 import type { SegmentType, TimeFieldInputProps } from "./types.js";
 import { resolveChildren } from "./util.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Presentation container wrapping all interactive time segments.

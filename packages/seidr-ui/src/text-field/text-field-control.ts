@@ -101,14 +101,7 @@ export function buildTextFieldControlProps<
   const effectiveValue: ReactiveValue<string> = value ?? tf.value;
 
   const internalRef = getRef(tf);
-  let composedRef: Ref<E> = internalRef;
-  if (isRef<E>(userRef)) {
-    composedRef = composeRefs<E>(internalRef, userRef);
-    onUnmounted(() => {
-      internalRef(null);
-      userRef(null);
-    });
-  }
+  const composedRef = isRef<E>(userRef) ? composeRefs<E>(internalRef, userRef) : internalRef;
   const effectiveRef = composedRef as unknown as Ref<SeidrElementTagNameMap[T]>;
 
   const handleInternalInput = (e: Event) => {
@@ -135,9 +128,9 @@ export function buildTextFieldControlProps<
   const elementProps = {
     ...rest,
     ...tf.dataset,
-    ...(!isUndef(required) ? { dataRequired: toDataAttr(effectiveRequired) } : {}),
-    ...(!isUndef(disabled) ? { dataDisabled: toDataAttr(effectiveDisabled) } : {}),
-    ...(!isUndef(localReadOnly) ? { dataReadonly: toDataAttr(effectiveReadOnly) } : {}),
+    dataRequired: toDataAttr(effectiveRequired),
+    dataDisabled: toDataAttr(effectiveDisabled),
+    dataReadonly: toDataAttr(effectiveReadOnly),
     id: effectiveId,
     name: name ?? tf.formControl.name,
     value: effectiveValue,
@@ -152,8 +145,8 @@ export function buildTextFieldControlProps<
     ariaReadOnly: toARIABool(effectiveReadOnly),
     ariaLabelledBy: effectiveARIALabelledBy,
     ariaDescribedBy: effectiveARIADescribedBy,
-    ...(!isUndef(aria.ariaLabel) ? { ariaLabel: aria.ariaLabel } : {}),
-    ...(!isUndef(aria.ariaErrorMessage) ? { ariaErrorMessage: aria.ariaErrorMessage } : {}),
+    ariaLabel: aria.ariaLabel,
+    ariaErrorMessage: aria.ariaErrorMessage,
     dataComponent,
     dataPart,
   } as SeidrElementProps<T>;

@@ -1,8 +1,8 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   composeRefs,
   createRef,
-  getComponentScope,
   isRef,
   onUnmounted,
   type ReactiveValue,
@@ -16,7 +16,6 @@ import { DATA_COMPONENT_POPOVER, DATA_PART_TRIGGER } from "../constants.js";
 import { composeEventHandlers } from "../utils/events.js";
 import { combineReactive, mapReactive, toARIABool, toARIABoolStrict, toDataAttr } from "../utils/reactive.js";
 import type { PopoverTriggerProps } from "./types.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Trigger element that opens/toggles the popover when clicked.
@@ -47,14 +46,9 @@ export function PopoverTrigger<T extends keyof SeidrElementTagNameMap = "button"
     popover.triggerRef(el);
   });
 
-  if (getComponentScope()) {
-    onUnmounted(() => {
-      popover.triggerRef(null);
-      if (isRef(userRef)) {
-        userRef(null);
-      }
-    });
-  }
+  onUnmounted(() => {
+    popover.triggerRef(null);
+  });
 
   const isDisabled: ReactiveValue<boolean> = isUndef(disabledProp) ? false : mapReactive(disabledProp, Boolean);
 
@@ -83,7 +77,8 @@ export function PopoverTrigger<T extends keyof SeidrElementTagNameMap = "button"
     {
       ref: mergedRef,
       type: as === "button" ? (type ?? "button") : type,
-      ...(as === "button" ? { disabled: isDisabled } : { ariaDisabled: toARIABool(isDisabled) }),
+      disabled: as === "button" ? isDisabled : undefined,
+      ariaDisabled: as === "button" ? undefined : toARIABool(isDisabled),
       ariaHasPopup: "dialog",
       ariaExpanded: toARIABoolStrict(popover.isOpen),
       ariaControls,

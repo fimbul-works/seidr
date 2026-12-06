@@ -1,3 +1,4 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   type SeidrChild,
@@ -10,7 +11,6 @@ import { combineARIADescribedBy, combineARIALabelledBy, extractARIAProps } from 
 import { toARIABool } from "../utils/reactive.js";
 import type { TimeFieldRootProps } from "./types.js";
 import { resolveChildren } from "./util.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Top-level container element for the TimeField component (role="group").

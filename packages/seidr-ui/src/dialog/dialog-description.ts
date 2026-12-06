@@ -1,6 +1,5 @@
 import {
   $,
-  getComponentScope,
   onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
@@ -25,10 +24,7 @@ export function DialogDescription<T extends keyof SeidrElementTagNameMap = "p">(
   }
 
   const id = customId ?? deriveId(dialog.id, "description");
-  const unregister = dialog.registerDescriptionId(id);
-  if (getComponentScope()) {
-    onUnmounted(unregister);
-  }
+  onUnmounted(dialog.registerDescriptionId(id));
 
   return $(
     as,

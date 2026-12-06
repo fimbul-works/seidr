@@ -139,35 +139,33 @@ export function createSegmentedControl(options: UseSegmentedControlOptions = {})
 
     if (!isUndef(children)) {
       return SegmentedControlItem<T>(
-        { instance: itemInstance, ...(itemProps ?? {}), ...rootProps } as SegmentedControlItemProps<T>,
+        { instance: itemInstance, ...itemProps, ...rootProps } as SegmentedControlItemProps<T>,
         [
-          SegmentedControlItemInput({ instance: itemInstance, ...(inputProps ?? {}) }),
+          SegmentedControlItemInput({ instance: itemInstance, ...inputProps }),
           ...(Array.isArray(children) ? children : [children]),
         ],
       );
     }
 
     const labelEl = !isUndef(label)
-      ? SegmentedControlItemLabel({ instance: itemInstance, ...(labelProps ?? {}) }, label)
+      ? SegmentedControlItemLabel({ instance: itemInstance, ...labelProps }, label)
       : null;
     const descEl = !isUndef(description)
-      ? SegmentedControlItemDescription({ instance: itemInstance, ...(descriptionProps ?? {}) }, description)
+      ? SegmentedControlItemDescription({ instance: itemInstance, ...descriptionProps }, description)
       : null;
 
     const textContent =
-      contentProps || (labelEl && descEl)
-        ? $("div", { ...(contentProps ?? {}) }, [labelEl, descEl])
-        : (labelEl ?? descEl);
+      contentProps || (labelEl && descEl) ? $("div", { ...contentProps }, [labelEl, descEl]) : (labelEl ?? descEl);
 
     const controlEl = control
-      ? SegmentedControlItemControl({ instance: itemInstance, ...(controlProps ?? {}) }, [
-          SegmentedControlItemIndicator({ instance: itemInstance, ...(indicatorProps ?? {}) }, indicator),
+      ? SegmentedControlItemControl({ instance: itemInstance, ...controlProps }, [
+          SegmentedControlItemIndicator({ instance: itemInstance, ...indicatorProps }, indicator),
         ])
       : null;
 
     return SegmentedControlItem<T>(
-      { instance: itemInstance, ...(itemProps ?? {}), ...rootProps } as SegmentedControlItemProps<T>,
-      [SegmentedControlItemInput({ instance: itemInstance, ...(inputProps ?? {}) }), controlEl, textContent],
+      { instance: itemInstance, ...itemProps, ...rootProps } as SegmentedControlItemProps<T>,
+      [SegmentedControlItemInput({ instance: itemInstance, ...inputProps }), controlEl, textContent],
     );
   };
 
@@ -180,17 +178,18 @@ export function createSegmentedControl(options: UseSegmentedControlOptions = {})
     if (!isObservable<SegmentedControlItemDescriptor[]>(itemsProp) && !renderItem) {
       return itemsProp.map((descriptor) =>
         Item({
-          ...(itemProps ?? {}),
+          ...itemProps,
           ...descriptor,
-          itemProps: { ...(itemProps?.itemProps ?? {}), ...(descriptor.itemProps ?? {}) },
-          inputProps: { ...(itemProps?.inputProps ?? {}), ...(descriptor.inputProps ?? {}) },
-          controlProps: { ...(itemProps?.controlProps ?? {}), ...(descriptor.controlProps ?? {}) },
-          indicatorProps: { ...(itemProps?.indicatorProps ?? {}), ...(descriptor.indicatorProps ?? {}) },
-          labelProps: { ...(itemProps?.labelProps ?? {}), ...(descriptor.labelProps ?? {}) },
-          descriptionProps: { ...(itemProps?.descriptionProps ?? {}), ...(descriptor.descriptionProps ?? {}) },
-          ...(itemProps?.contentProps || descriptor.contentProps
-            ? { contentProps: { ...(itemProps?.contentProps ?? {}), ...(descriptor.contentProps ?? {}) } }
-            : {}),
+          itemProps: { ...itemProps?.itemProps, ...descriptor.itemProps },
+          inputProps: { ...itemProps?.inputProps, ...descriptor.inputProps },
+          controlProps: { ...itemProps?.controlProps, ...descriptor.controlProps },
+          indicatorProps: { ...itemProps?.indicatorProps, ...descriptor.indicatorProps },
+          labelProps: { ...itemProps?.labelProps, ...descriptor.labelProps },
+          descriptionProps: { ...itemProps?.descriptionProps, ...descriptor.descriptionProps },
+          contentProps:
+            itemProps?.contentProps || descriptor.contentProps
+              ? { ...itemProps?.contentProps, ...descriptor.contentProps }
+              : undefined,
         }),
       );
     }
@@ -218,15 +217,15 @@ export function createSegmentedControl(options: UseSegmentedControlOptions = {})
           return renderItem(itemVal, itemKey, itemInst);
         }
 
-        const mergedItemProps = { ...(itemProps?.itemProps ?? {}), ...(initial.itemProps ?? {}) };
-        const mergedInputProps = { ...(itemProps?.inputProps ?? {}), ...(initial.inputProps ?? {}) };
-        const mergedControlProps = { ...(itemProps?.controlProps ?? {}), ...(initial.controlProps ?? {}) };
-        const mergedIndicatorProps = { ...(itemProps?.indicatorProps ?? {}), ...(initial.indicatorProps ?? {}) };
-        const mergedLabelProps = { ...(itemProps?.labelProps ?? {}), ...(initial.labelProps ?? {}) };
-        const mergedDescProps = { ...(itemProps?.descriptionProps ?? {}), ...(initial.descriptionProps ?? {}) };
+        const mergedItemProps = { ...itemProps?.itemProps, ...initial.itemProps };
+        const mergedInputProps = { ...itemProps?.inputProps, ...initial.inputProps };
+        const mergedControlProps = { ...itemProps?.controlProps, ...initial.controlProps };
+        const mergedIndicatorProps = { ...itemProps?.indicatorProps, ...initial.indicatorProps };
+        const mergedLabelProps = { ...itemProps?.labelProps, ...initial.labelProps };
+        const mergedDescProps = { ...itemProps?.descriptionProps, ...initial.descriptionProps };
         const mergedContentProps =
           itemProps?.contentProps || initial.contentProps
-            ? { ...(itemProps?.contentProps ?? {}), ...(initial.contentProps ?? {}) }
+            ? { ...itemProps?.contentProps, ...initial.contentProps }
             : undefined;
 
         const control = initial.control ?? itemProps?.control ?? true;
@@ -253,7 +252,7 @@ export function createSegmentedControl(options: UseSegmentedControlOptions = {})
           mergedContentProps || (!isUndef(initial.label) && !isUndef(initial.description)),
         );
         const textContent: SeidrChild = hasTextWrapper
-          ? $("div", { ...(mergedContentProps ?? {}) }, [labelEl, descEl])
+          ? $("div", { ...mergedContentProps }, [labelEl, descEl])
           : [labelEl, descEl];
 
         const controlEl = control

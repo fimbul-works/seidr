@@ -1,8 +1,8 @@
+import { isUndef } from "@fimbul-works/hvat";
 import { createValue, isObservable, type ObservableValue, type ReactiveValue, unwrapValue } from "@fimbul-works/seidr";
 import { createControlledValue } from "./controlled.js";
 import { createDisclosureDataSet, type DisclosureDataSet } from "./dataset.js";
 import type { ReactiveBoolean } from "./reactive.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Configuration options for {@link createDisclosureState}.

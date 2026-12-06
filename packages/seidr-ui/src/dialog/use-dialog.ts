@@ -1,37 +1,9 @@
 import { isUndef } from "@fimbul-works/hvat";
-import {
-  type CleanupFunction,
-  createRef,
-  createValue,
-  isObservable,
-  type ObservableValue,
-  type ReactiveValue,
-  useId,
-  type Value,
-} from "@fimbul-works/seidr";
+import { createRef, createValue, type ReactiveValue, useId } from "@fimbul-works/seidr";
 import { createDisclosureState } from "../utils/disclosure.js";
 import { mapReactive } from "../utils/reactive.js";
+import { createSlotIdRegistrar } from "../utils/slot-id.js";
 import type { UseDialogProps, UseDialogResult } from "./types.js";
-
-const createSlotIdRegistrar =
-  (target: Value<string | undefined>) =>
-  (newId: ReactiveValue<string> | ObservableValue<string | undefined>): CleanupFunction => {
-    if (isObservable<string | undefined>(newId)) {
-      const unbind = newId.bind((val) => {
-        target(val);
-      });
-      return () => {
-        unbind();
-        target(undefined);
-      };
-    }
-    target(newId);
-    return () => {
-      if (target() === newId) {
-        target(undefined);
-      }
-    };
-  };
 
 /**
  * Headless reactive coordinator for Dialog components.

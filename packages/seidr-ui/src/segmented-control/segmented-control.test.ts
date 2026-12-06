@@ -84,7 +84,6 @@ describeDualMode("SegmentedControl", ({ getDocument, isSSR }) => {
       ]);
     });
 
-    // @ts-expect-error vitest-axe types
     expect(await axe(root)).toHaveNoViolations();
   });
 
@@ -516,18 +515,6 @@ describeDualMode("SegmentedControl", ({ getDocument, isSSR }) => {
     expect(() => SegmentedControlItem({})).toThrow("SegmentedControlItem requires an instance coordinator");
     expect(() => SegmentedControlItemInput({})).toThrow("SegmentedControlItemInput requires an instance coordinator");
     expect(() => SegmentedControlIndicator({})).toThrow("SegmentedControlIndicator requires an instance coordinator");
-  });
-
-  it("should throw SeidrError when SegmentedControlIndicator is called outside a component scope", () => {
-    let sc!: ReturnType<typeof createSegmentedControl>;
-    setup(() => {
-      sc = createSegmentedControl({ defaultValue: "day" });
-      return sc.Root({}, [sc.Item({ value: "day", label: "Day" })]);
-    });
-
-    expect(() => SegmentedControlIndicator({ instance: sc })).toThrow(
-      "SegmentedControlIndicator must be called within a component scope",
-    );
   });
 
   it("should automatically reset selection to the first remaining non-disabled option when the selected option is dynamically removed", () => {

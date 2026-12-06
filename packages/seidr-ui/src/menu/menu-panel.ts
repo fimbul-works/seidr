@@ -4,7 +4,6 @@ import {
   composeRefs,
   createRef,
   type DerivedValue,
-  getComponentScope,
   isRef,
   mergeStyleProps,
   onUnmounted,
@@ -209,16 +208,11 @@ export function renderMenuPanel<T extends keyof SeidrElementTagNameMap = "div">(
       },
     });
 
-    if (getComponentScope()) {
-      onUnmounted(() => {
-        unregisterContentId();
-        menu.contentRef(null);
-        positionerTargetRef(null);
-        if (isRef(userRef)) {
-          userRef(null);
-        }
-      });
-    }
+    onUnmounted(() => {
+      unregisterContentId();
+      menu.contentRef(null);
+      positionerTargetRef(null);
+    });
 
     const handleKeyDown = composeEventHandlers<KeyboardEvent>(
       userOnKeyDown,
@@ -240,11 +234,8 @@ export function renderMenuPanel<T extends keyof SeidrElementTagNameMap = "div">(
       ? mapReactive(userStyle as ReactiveValue<string>, (s) => `position: relative; ${s}`)
       : mergeStyleProps(baseStyle, userStyle);
 
-    const ariaLabelledBy = !isUndef(ariaProps.ariaLabelledBy)
-      ? ariaProps.ariaLabelledBy
-      : isUndef(ariaProps.ariaLabel)
-        ? menu.registeredTriggerId
-        : undefined;
+    const ariaLabelledBy =
+      ariaProps.ariaLabelledBy ?? (isUndef(ariaProps.ariaLabel) ? menu.registeredTriggerId : undefined);
 
     const resolvedContentChildren = renderChildren ? renderChildren() : children;
 
@@ -256,9 +247,9 @@ export function renderMenuPanel<T extends keyof SeidrElementTagNameMap = "div">(
         role: "menu",
         tabIndex: -1,
         ariaLabelledBy,
-        ...(!isUndef(ariaProps.ariaLabel) ? { ariaLabel: ariaProps.ariaLabel } : {}),
-        ...(!isUndef(ariaProps.ariaDescribedBy) ? { ariaDescribedBy: ariaProps.ariaDescribedBy } : {}),
-        ...(!isUndef(ariaProps.ariaErrorMessage) ? { ariaErrorMessage: ariaProps.ariaErrorMessage } : {}),
+        ariaLabel: ariaProps.ariaLabel,
+        ariaDescribedBy: ariaProps.ariaDescribedBy,
+        ariaErrorMessage: ariaProps.ariaErrorMessage,
         dataComponent,
         dataPart,
         ...menu.dataset,

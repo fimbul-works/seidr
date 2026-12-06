@@ -1,11 +1,8 @@
-import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   composeRefs,
-  getComponentScope,
   isRef,
   onUnmounted,
-  type Ref,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -39,8 +36,7 @@ export function ComboboxListbox<T extends keyof SeidrElementTagNameMap = "ul">(
 
   const [ariaProps, rest] = extractARIAProps(rawRest);
 
-  const listboxRef = combobox.listboxRef as unknown as Ref<SeidrElementTagNameMap[T]>;
-  const mergedRef = isRef(userRef) ? composeRefs<SeidrElementTagNameMap[T]>(listboxRef, userRef) : listboxRef;
+  const mergedRef = isRef(userRef) ? composeRefs(combobox.listboxRef, userRef) : combobox.listboxRef;
 
   const handleFocusIn = composeEventHandlers<FocusEvent>(
     userOnFocusIn,
@@ -65,19 +61,13 @@ export function ComboboxListbox<T extends keyof SeidrElementTagNameMap = "ul">(
     }
   });
 
-  if (getComponentScope()) {
-    onUnmounted(() => {
-      unbind();
-      if (attachedEl) {
-        attachedEl.removeEventListener("focusin", handleFocusInEvent);
-        attachedEl = null;
-      }
-      if (isRef(userRef)) {
-        combobox.listboxRef(null);
-        userRef(null);
-      }
-    });
-  }
+  onUnmounted(() => {
+    unbind();
+    if (attachedEl) {
+      attachedEl.removeEventListener("focusin", handleFocusInEvent);
+      attachedEl = null;
+    }
+  });
 
   const ariaLabelledBy = combineARIALabelledBy({
     ariaLabelledBy: ariaProps.ariaLabelledBy,
@@ -97,9 +87,9 @@ export function ComboboxListbox<T extends keyof SeidrElementTagNameMap = "ul">(
       tabIndex: -1,
       ariaOrientation: combobox.listbox.orientation,
       ariaMultiSelectable: combobox.isMultiple ? "true" : undefined,
-      ...(!isUndef(ariaProps.ariaLabel) ? { ariaLabel: ariaProps.ariaLabel } : {}),
-      ...(!isUndef(ariaProps.ariaDescribedBy) ? { ariaDescribedBy: ariaProps.ariaDescribedBy } : {}),
-      ...(!isUndef(ariaProps.ariaErrorMessage) ? { ariaErrorMessage: ariaProps.ariaErrorMessage } : {}),
+      ariaLabel: ariaProps.ariaLabel,
+      ariaDescribedBy: ariaProps.ariaDescribedBy,
+      ariaErrorMessage: ariaProps.ariaErrorMessage,
       ariaLabelledBy,
     } as SeidrElementProps<T>,
     children,

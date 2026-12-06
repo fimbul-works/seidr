@@ -2,8 +2,6 @@ import {
   $,
   composeRefs,
   isRef,
-  onUnmounted,
-  type Ref,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -33,21 +31,14 @@ export function NumberFieldRoot<T extends keyof SeidrElementTagNameMap = "div">(
     throw new SeidrError("NumberFieldRoot requires an instance coordinator");
   }
 
-  let effectiveRef: Ref<HTMLElement> = nf.rootRef;
-  if (isRef<HTMLElement>(userRef)) {
-    effectiveRef = composeRefs<HTMLElement>(nf.rootRef, userRef);
-    onUnmounted(() => {
-      nf.rootRef(null);
-      userRef(null);
-    });
-  }
+  const effectiveRef = isRef(userRef) ? composeRefs(nf.rootRef, userRef) : nf.rootRef;
 
   return $(
     as,
     {
       role: "group",
       id: id ?? nf.formControl.id,
-      ref: effectiveRef as unknown as Ref<SeidrElementTagNameMap[T]>,
+      ref: effectiveRef,
       ...nf.dataset,
       dataComponent,
       dataPart,

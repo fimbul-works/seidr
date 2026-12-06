@@ -11,7 +11,6 @@ import {
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_BADGE } from "./constants.js";
 import { extractARIAProp } from "./utils/aria.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 export interface BadgeOptions<T extends keyof SeidrElementTagNameMap = "span"> {
   /**
@@ -58,8 +57,8 @@ export function Badge<T extends keyof SeidrElementTagNameMap = "span">(
   return $(
     as,
     {
-      ...(!isUndef(role) ? { role } : {}),
-      ...(!isUndef(resolvedARIALabel) ? { ariaLabel: resolvedARIALabel } : {}),
+      role,
+      ariaLabel: resolvedARIALabel,
       dataComponent: DATA_COMPONENT_BADGE,
       ...rest,
     } as SeidrElementProps<T>,

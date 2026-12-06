@@ -2,6 +2,7 @@ import { createComponent, createRef, createValue, mount, type SeidrChild, SeidrE
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import "vitest-axe/extend-expect";
 import { createNavigationMenu, NavigationMenu, type NavigationMenuItemDescriptor } from "./index.js";
 import { NavigationMenuMenu } from "./navigation-menu-menu.js";
 import { NavigationMenuViewport } from "./navigation-menu-viewport.js";
@@ -634,8 +635,7 @@ describeDualMode("NavigationMenu", ({ getDocument, isSSR }) => {
         expect(root.querySelector("[data-part='Link']")).toBeNull();
       });
 
-      it("throws SeidrError when createNavigationMenu is called outside a component scope or required instances are missing", () => {
-        expect(() => createNavigationMenu()).toThrow(SeidrError);
+      it("throws SeidrError when required instances are missing", () => {
         expect(() => NavigationMenuViewport({})).toThrow(SeidrError);
         expect(() => NavigationMenuMenu({ value: "x" })).toThrow(SeidrError);
       });
@@ -741,7 +741,7 @@ describeDualMode("NavigationMenu", ({ getDocument, isSSR }) => {
       });
 
       it("supports CheckboxItem and RadioGroup inside navigation dropdowns", () => {
-        const checkedVal = createValue<boolean>(false);
+        const checkedVal = createValue<boolean | "mixed">(false);
         const radioVal = createValue<string>("standard");
         let navInstance!: ReturnType<typeof createNavigationMenu>;
 

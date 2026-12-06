@@ -119,33 +119,26 @@ export function createRadioGroup(options: UseRadioGroupOptions = {}): RadioGroup
 
       if (!isUndef(children)) {
         return RadioGroupItem<T>(
-          { instance: itemInstance, ...(itemProps ?? {}), ...rootProps } as RadioGroupItemProps<T>,
+          { instance: itemInstance, ...itemProps, ...rootProps } as RadioGroupItemProps<T>,
           children,
         );
       }
 
-      const labelEl = !isUndef(label)
-        ? RadioGroupItemLabel({ instance: itemInstance, ...(labelProps ?? {}) }, label)
-        : null;
+      const labelEl = !isUndef(label) ? RadioGroupItemLabel({ instance: itemInstance, ...labelProps }, label) : null;
       const descEl = !isUndef(description)
-        ? RadioGroupItemDescription({ instance: itemInstance, ...(descriptionProps ?? {}) }, description)
+        ? RadioGroupItemDescription({ instance: itemInstance, ...descriptionProps }, description)
         : null;
 
       const textContent =
-        contentProps || (labelEl && descEl)
-          ? $("div", { ...(contentProps ?? {}) }, [labelEl, descEl])
-          : (labelEl ?? descEl);
+        contentProps || (labelEl && descEl) ? $("div", { ...contentProps }, [labelEl, descEl]) : (labelEl ?? descEl);
 
-      return RadioGroupItem<T>(
-        { instance: itemInstance, ...(itemProps ?? {}), ...rootProps } as RadioGroupItemProps<T>,
-        [
-          RadioGroupItemInput({ instance: itemInstance, ...(inputProps ?? {}) }),
-          RadioGroupItemControl({ instance: itemInstance, ...(controlProps ?? {}) }, [
-            RadioGroupItemIndicator({ instance: itemInstance, ...(indicatorProps ?? {}) }, indicator),
-          ]),
-          textContent,
-        ],
-      );
+      return RadioGroupItem<T>({ instance: itemInstance, ...itemProps, ...rootProps } as RadioGroupItemProps<T>, [
+        RadioGroupItemInput({ instance: itemInstance, ...inputProps }),
+        RadioGroupItemControl({ instance: itemInstance, ...controlProps }, [
+          RadioGroupItemIndicator({ instance: itemInstance, ...indicatorProps }, indicator),
+        ]),
+        textContent,
+      ]);
     },
   };
 }

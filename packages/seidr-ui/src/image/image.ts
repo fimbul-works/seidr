@@ -47,7 +47,7 @@ export interface ImageOptions<
   /**
    * Props to apply to the <img> element.
    */
-  imgProps?: Omit<ImageImgProps<I>, "instance" | "src"> & { src?: ReactiveValue<string | undefined | null> };
+  imgProps?: Omit<ImageImgProps<I>, "instance" | "src"> & { src: ReactiveValue<string | undefined | null> };
 }
 
 export type ImageComponentProps<T extends keyof SeidrElementTagNameMap = "span"> = ImageOptions<T> &

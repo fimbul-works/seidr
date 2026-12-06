@@ -23,8 +23,7 @@ export function ToastDescription<T extends keyof SeidrElementTagNameMap = "div">
   }
 
   const descriptionId = customId ?? toast.generateId("description");
-  const unregister = toast.registerDescriptionId(descriptionId);
-  onUnmounted(unregister);
+  onUnmounted(toast.registerDescriptionId(descriptionId));
 
   return $<T>(
     as,

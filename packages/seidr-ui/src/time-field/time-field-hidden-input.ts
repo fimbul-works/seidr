@@ -1,4 +1,4 @@
-import { $, isRef, mergeStyleProps, type SeidrElementProps, SeidrError } from "@fimbul-works/seidr";
+import { $, mergeStyleProps, type SeidrElementProps, SeidrError } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_TIME_FIELD, DATA_PART_HIDDEN_INPUT, VISUALLY_HIDDEN_STYLES } from "../constants.js";
 import { composeEventHandlers } from "../utils/events.js";
 import type { TimeFieldHiddenInputProps } from "./types.js";
@@ -36,7 +36,7 @@ export function TimeFieldHiddenInput(
   );
 
   return $("input", {
-    ...(isRef(userRef) ? { ref: userRef } : {}),
+    ref: userRef,
     type: "text",
     name: instance.formControl.name,
     value: instance.formattedValue,

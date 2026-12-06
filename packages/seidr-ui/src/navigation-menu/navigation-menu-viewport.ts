@@ -2,7 +2,6 @@ import {
   $,
   composeRefs,
   createRef,
-  getComponentScope,
   isRef,
   onUnmounted,
   type SeidrChild,
@@ -43,14 +42,9 @@ export function NavigationMenuViewport<T extends keyof SeidrElementTagNameMap = 
     instance.viewportRef(el);
   });
 
-  if (getComponentScope()) {
-    onUnmounted(() => {
-      instance.viewportRef(null);
-      if (isRef(userRef)) {
-        userRef(null);
-      }
-    });
-  }
+  onUnmounted(() => {
+    instance.viewportRef(null);
+  });
 
   return $(
     as,

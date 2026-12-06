@@ -1,11 +1,11 @@
-import { createRef, getComponentScope, getDocument, inClient, onUnmounted, useId } from "@fimbul-works/seidr";
+import { isUndef } from "@fimbul-works/hvat";
+import { createRef, getDocument, inClient, onUnmounted, useId } from "@fimbul-works/seidr";
 import { getEventPoint, getSafePolygon, isPointInPolygon } from "../popper/polygon.js";
 import type { Placement } from "../popper/types.js";
 import { usePopper } from "../popper/use-popper.js";
 import { createDisclosureState } from "../utils/disclosure.js";
 import { containsComposed, getEventTarget } from "../utils/dom.js";
 import type { UseHoverCardOptions, UseHoverCardResult } from "./types.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Headless reactive coordinator for a HoverCard component.
@@ -160,13 +160,11 @@ export function useHoverCard(options: UseHoverCardOptions = {}): UseHoverCardRes
       };
     });
 
-    if (getComponentScope()) {
-      onUnmounted(() => {
-        cleanupOpenListeners?.();
-        cancelOpening();
-        cancelClosing();
-      });
-    }
+    onUnmounted(() => {
+      cleanupOpenListeners?.();
+      cancelOpening();
+      cancelClosing();
+    });
   });
 
   return {

@@ -1,3 +1,4 @@
+import { isNull, isNullish } from "@fimbul-works/hvat";
 import {
   createRef,
   createValue,
@@ -14,7 +15,6 @@ import { useDirection } from "../hooks/use-direction.js";
 import { useFormResetListener } from "../hooks/use-form-reset-listener.js";
 import { createControlledValue } from "../utils/controlled.js";
 import type { RatingDataSet, RatingItemState, UseRatingOptions, UseRatingResult } from "./types.js";
-import { isNull, isNullish } from "@fimbul-works/hvat";
 
 /**
  * Headless coordinator hook managing rating score, hover preview, half-star calculations,

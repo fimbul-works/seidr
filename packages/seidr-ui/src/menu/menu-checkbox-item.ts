@@ -1,8 +1,8 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   composeRefs,
   createRef,
-  getComponentScope,
   isRef,
   onUnmounted,
   type ReactiveValue,
@@ -20,7 +20,6 @@ import { composeEventHandlers } from "../utils/events.js";
 import { mapReactive, toARIABool } from "../utils/reactive.js";
 import { resolveMenuChildren } from "./menu-panel.js";
 import type { MenuCheckboxItemProps } from "./types.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Checkbox toggle item within a Menu dropdown (`role="menuitemcheckbox"`).
@@ -83,25 +82,18 @@ export function MenuCheckboxItem<T extends keyof SeidrElementTagNameMap = "div">
     }
   };
 
-  const unregisterItem = menu.registerItem({
-    value,
-    getElement: () => internalRef(),
-    isDisabled: () => Boolean(unwrapValue(isDisabled)),
-    getTextValue: () => {
-      const tv = unwrapValue(textValue);
-      return tv ?? internalRef()?.textContent ?? "";
-    },
-    select,
-  });
-
-  if (getComponentScope()) {
-    onUnmounted(() => {
-      unregisterItem();
-      if (isRef(userRef)) {
-        userRef(null);
-      }
-    });
-  }
+  onUnmounted(
+    menu.registerItem({
+      value,
+      getElement: () => internalRef(),
+      isDisabled: () => Boolean(unwrapValue(isDisabled)),
+      getTextValue: () => {
+        const tv = unwrapValue(textValue);
+        return tv ?? internalRef()?.textContent ?? "";
+      },
+      select,
+    }),
+  );
 
   const handleClick = composeEventHandlers<PointerEvent>(
     userOnClick,

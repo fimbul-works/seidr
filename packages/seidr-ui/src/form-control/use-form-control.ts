@@ -1,6 +1,5 @@
 import { isTruthy } from "@fimbul-works/hvat";
 import {
-  type CleanupFunction,
   createValue,
   type DerivedValue,
   isObservable,
@@ -11,34 +10,13 @@ import {
   type SeidrElementProps,
   unwrapValue,
   useId,
-  type Value,
 } from "@fimbul-works/seidr";
 import { deriveId, toARIABool, toDataAttr } from "../utils/reactive.js";
+import { createSlotIdRegistrar } from "../utils/slot-id.js";
 import type { FormControlDataSet, UseFormControlOptions, UseFormControlResult, ValidationState } from "./types.js";
 
 const toObservableBool = (val: ReactiveValue<boolean> | undefined): ObservableValue<boolean> =>
   isValue<boolean>(val) ? val : createValue(Boolean(val), { hydrate: false, readOnly: true });
-
-const createSlotIdRegistrar =
-  (target: Value<string | undefined>, selfRef?: ObservableValue<string>) =>
-  (newId: ReactiveValue<string> | ObservableValue<string | undefined>): CleanupFunction => {
-    if (selfRef && newId === selfRef) {
-      return () => {};
-    }
-    if (isObservable<string | undefined>(newId)) {
-      const unbind = newId.bind((val) => {
-        target(val);
-      });
-      return () => {
-        unbind();
-        target(undefined);
-      };
-    }
-    target(newId);
-    return () => {
-      target(undefined);
-    };
-  };
 
 /**
  * Headless hook that provides state management, accessibility coordination,
@@ -87,7 +65,7 @@ export function useFormControl(options: UseFormControlOptions = {}): UseFormCont
   const errorMessageId = createValue<string | undefined>(undefined);
 
   const registerLabel = createSlotIdRegistrar(labelId);
-  const registerField = createSlotIdRegistrar(customFieldId, fieldId);
+  const registerField = createSlotIdRegistrar(customFieldId, { selfRef: fieldId });
   const registerDescription = createSlotIdRegistrar(descriptionId);
   const registerErrorMessage = createSlotIdRegistrar(errorMessageId);
 

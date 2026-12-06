@@ -14,7 +14,6 @@ import { combineARIADescribedBy, combineARIALabelledBy, extractARIAProps } from 
 import { composeEventHandlers } from "../utils/events.js";
 import { combineReactive, mapReactive, toARIABool, toDataAttr } from "../utils/reactive.js";
 import type { SliderThumbProps } from "./types.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Draggable handle element representing a value on the slider (role="slider").
@@ -133,10 +132,10 @@ export function SliderThumb<T extends keyof SeidrElementTagNameMap = "span">(
       id: thumbId,
       role: "slider",
       tabIndex: mapReactive(slider.isDisabled, (d) => (d ? undefined : 0)),
-      ...(!isUndef(aria.ariaLabel) ? { ariaLabel: aria.ariaLabel } : {}),
+      ariaLabel: aria.ariaLabel,
       ariaLabelledBy,
       ariaDescribedBy,
-      ...(!isUndef(aria.ariaErrorMessage) ? { ariaErrorMessage: aria.ariaErrorMessage } : {}),
+      ariaErrorMessage: aria.ariaErrorMessage,
       ariaValueMin,
       ariaValueMax,
       ariaValueNow,

@@ -84,9 +84,6 @@ export function ListboxItem<T extends keyof SeidrElementTagNameMap = "li">(
 
   onUnmounted(() => {
     unregister?.();
-    if (isRef(userRef)) {
-      userRef(null);
-    }
   });
 
   let isPointerDown = false;

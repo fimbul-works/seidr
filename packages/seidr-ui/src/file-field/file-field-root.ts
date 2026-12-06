@@ -10,7 +10,6 @@ import { combineARIADescribedBy, combineARIALabelledBy, extractARIAProps } from 
 import { toARIABool } from "../utils/reactive.js";
 import type { FileFieldRootProps } from "./types.js";
 import { resolveChildren } from "./util.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Top-level container element for the FileField component (role="group").
@@ -55,10 +54,10 @@ export function FileFieldRoot<T extends keyof SeidrElementTagNameMap = "div">(
       ariaRequired: toARIABool(instance.isRequired),
       ariaDisabled: toARIABool(instance.isDisabled),
       ariaReadOnly: toARIABool(instance.isReadOnly),
-      ...(!isUndef(ariaProps.ariaLabel) ? { ariaLabel: ariaProps.ariaLabel } : {}),
+      ariaLabel: ariaProps.ariaLabel,
       ariaLabelledBy,
       ariaDescribedBy,
-      ...(!isUndef(ariaProps.ariaErrorMessage) ? { ariaErrorMessage: ariaProps.ariaErrorMessage } : {}),
+      ariaErrorMessage: ariaProps.ariaErrorMessage,
       ...instance.formControl.dataset,
       dataComponent,
       dataPart: DATA_PART_ROOT,

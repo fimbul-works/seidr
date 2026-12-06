@@ -2,11 +2,8 @@ import { isFn, isUndef } from "@fimbul-works/hvat";
 import {
   $,
   createValue,
-  getComponentScope,
-  inClient,
   isObservable,
   mergeStyleProps,
-  onMounted,
   onUnmounted,
   type ReactiveStyleDeclaration,
   type ReactiveValue,
@@ -65,10 +62,6 @@ export function SegmentedControlIndicator<T extends keyof SeidrElementTagNameMap
 
   if (!sc) {
     throw new SeidrError("SegmentedControlIndicator requires an instance coordinator");
-  }
-
-  if (!getComponentScope()) {
-    throw new SeidrError("SegmentedControlIndicator must be called within a component scope");
   }
 
   const offset = createValue(0, { hydrate: false });
@@ -148,8 +141,6 @@ export function SegmentedControlIndicator<T extends keyof SeidrElementTagNameMap
       ro.disconnect();
     });
   }, []);
-
-  inClient(() => {});
 
   const transform = combineReactive([offset, sc.orientation], () =>
     unwrapValue(sc.orientation) === "horizontal" ? `translateX(${offset()}px)` : `translateY(${offset()}px)`,

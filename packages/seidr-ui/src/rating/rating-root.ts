@@ -53,14 +53,9 @@ export function RatingRoot<T extends keyof SeidrElementTagNameMap = "div">(
   onUnmounted(() => {
     unbind();
     instance.rootRef(null);
-    if (isRef(userRef)) {
-      userRef(null);
-    }
   });
 
-  const effectiveRef = isRef(userRef)
-    ? composeRefs<SeidrElementTagNameMap[T]>(internalRef, userRef as Ref<SeidrElementTagNameMap[T]>)
-    : internalRef;
+  const effectiveRef = isRef(userRef) ? composeRefs<SeidrElementTagNameMap[T]>(internalRef, userRef) : internalRef;
 
   const handleKeyDown = composeEventHandlers<KeyboardEvent>(
     userOnKeyDown,

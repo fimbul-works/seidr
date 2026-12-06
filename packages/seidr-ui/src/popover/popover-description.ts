@@ -1,6 +1,5 @@
 import {
   $,
-  getComponentScope,
   onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
@@ -25,10 +24,7 @@ export function PopoverDescription<T extends keyof SeidrElementTagNameMap = "p">
   }
 
   const id = customId ?? deriveId(popover.id, "description");
-  const unregister = popover.registerDescriptionId(id);
-  if (getComponentScope()) {
-    onUnmounted(unregister);
-  }
+  onUnmounted(popover.registerDescriptionId(id));
 
   return $(
     as,

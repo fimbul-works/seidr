@@ -1,3 +1,4 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   type SeidrChild,
@@ -9,7 +10,6 @@ import {
 import { DATA_COMPONENT_SEARCH, DATA_PART_INDICATOR } from "../constants.js";
 import { toDataAttr } from "../utils/reactive.js";
 import type { SearchIndicatorProps } from "./types.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Visual indicator element displayed inside the Search component.

@@ -1,10 +1,9 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   composeRefs,
   createRef,
   isRef,
-  onUnmounted,
-  type Ref,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -16,7 +15,6 @@ import { createSelectionDataSet } from "../utils/dataset.js";
 import { composeEventHandlers } from "../utils/events.js";
 import { orReactive, toARIABool, toARIABoolStrict, toDataAttr } from "../utils/reactive.js";
 import type { ToggleGroupItemProps } from "./types.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Toggle button item within a ToggleGroup (role="button" or native <button>).
@@ -53,15 +51,7 @@ export function ToggleGroupItem<T extends keyof SeidrElementTagNameMap = "button
   const effectiveDisabled = orReactive(toggleGroup.isDisabled, itemDisabledProp);
 
   const internalRef = createRef<HTMLElement>();
-  const itemRef = (isRef<HTMLElement>(userRef)
-    ? composeRefs<HTMLElement>(internalRef, userRef)
-    : internalRef) as unknown as Ref<SeidrElementTagNameMap[T]>;
-
-  if (isRef<HTMLElement>(userRef)) {
-    onUnmounted(() => {
-      userRef(null);
-    });
-  }
+  const itemRef = isRef(userRef) ? composeRefs(internalRef, userRef) : internalRef;
 
   internalRef.bind((el) => {
     if (el) {
@@ -105,17 +95,10 @@ export function ToggleGroupItem<T extends keyof SeidrElementTagNameMap = "button
       ariaPressed: toARIABoolStrict(isPressed),
       dataPressed: toDataAttr(isPressed),
       tabIndex,
-      ...(isNativeButton
-        ? {
-            type: userType ?? "button",
-            disabled: effectiveDisabled,
-            ...(!isUndef(userRole) ? { role: userRole } : {}),
-          }
-        : {
-            role: userRole ?? "button",
-            ariaDisabled: toARIABool(effectiveDisabled),
-            ...(!isUndef(userType) ? { type: userType } : {}),
-          }),
+      type: isNativeButton ? (userType ?? "button") : userType,
+      role: isNativeButton ? userRole : (userRole ?? "button"),
+      disabled: isNativeButton ? effectiveDisabled : undefined,
+      ariaDisabled: isNativeButton ? undefined : toARIABool(effectiveDisabled),
       onclick: handleClick,
       onkeydown: handleKeyDown,
       onfocus: handleFocus,

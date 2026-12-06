@@ -1,9 +1,7 @@
 import {
   $,
   composeRefs,
-  getComponentScope,
   isRef,
-  onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -69,12 +67,6 @@ export function RadioGroupRoot<T extends keyof SeidrElementTagNameMap = "div">(
   }
 
   const rootRef = isRef(userRef) ? composeRefs(rg.rootRef, userRef) : rg.rootRef;
-  if (isRef(userRef) && getComponentScope()) {
-    onUnmounted(() => {
-      rg.rootRef(null);
-      userRef(null);
-    });
-  }
 
   return $(
     as,

@@ -1,11 +1,7 @@
-import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   composeRefs,
-  getComponentScope,
   isRef,
-  onUnmounted,
-  type Ref,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -42,15 +38,7 @@ export function ComboboxTrigger<T extends keyof SeidrElementTagNameMap = "button
 
   const [ariaProps, rest] = extractARIAProps(rawRest);
 
-  const triggerRef = combobox.triggerRef as unknown as Ref<SeidrElementTagNameMap[T]>;
-  const mergedRef = isRef(userRef) ? composeRefs<SeidrElementTagNameMap[T]>(triggerRef, userRef) : triggerRef;
-
-  if (isRef(userRef) && getComponentScope()) {
-    onUnmounted(() => {
-      combobox.triggerRef(null);
-      userRef(null);
-    });
-  }
+  const mergedRef = isRef(userRef) ? composeRefs(combobox.triggerRef, userRef) : combobox.triggerRef;
 
   const handlePointerDown = composeEventHandlers<PointerEvent>(
     userOnPointerDown,
@@ -97,9 +85,9 @@ export function ComboboxTrigger<T extends keyof SeidrElementTagNameMap = "button
       id: triggerId,
       type: isButton ? "button" : undefined,
       tabIndex: -1,
-      ...(!isUndef(ariaProps.ariaLabel) ? { ariaLabel: ariaProps.ariaLabel } : {}),
-      ...(!isUndef(ariaProps.ariaDescribedBy) ? { ariaDescribedBy: ariaProps.ariaDescribedBy } : {}),
-      ...(!isUndef(ariaProps.ariaErrorMessage) ? { ariaErrorMessage: ariaProps.ariaErrorMessage } : {}),
+      ariaLabel: ariaProps.ariaLabel,
+      ariaDescribedBy: ariaProps.ariaDescribedBy,
+      ariaErrorMessage: ariaProps.ariaErrorMessage,
       ariaHasPopup: "listbox",
       ariaExpanded: toARIABoolStrict(combobox.isOpen),
       ariaControls: mapReactive(combobox.isOpen, (o) => (o ? combobox.listboxId : undefined)),

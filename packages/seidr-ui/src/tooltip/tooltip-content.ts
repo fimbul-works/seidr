@@ -1,10 +1,8 @@
-import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   composeRefs,
   createRef,
   type DerivedValue,
-  getComponentScope,
   isRef,
   mergeStyleProps,
   onUnmounted,
@@ -87,15 +85,10 @@ export function TooltipContent<T extends keyof SeidrElementTagNameMap = "div">(
       },
     });
 
-    if (getComponentScope()) {
-      onUnmounted(() => {
-        unregisterContentId();
-        tooltip.contentRef(null);
-        if (isRef(userRef)) {
-          userRef(null);
-        }
-      });
-    }
+    onUnmounted(() => {
+      unregisterContentId();
+      tooltip.contentRef(null);
+    });
 
     const baseStyle = {
       position: "relative",
@@ -109,10 +102,10 @@ export function TooltipContent<T extends keyof SeidrElementTagNameMap = "div">(
         id: resolvedId,
         ref: mergedRef,
         role: "tooltip",
-        ...(!isUndef(ariaProps.ariaLabel) ? { ariaLabel: ariaProps.ariaLabel } : {}),
-        ...(!isUndef(ariaProps.ariaLabelledBy) ? { ariaLabelledBy: ariaProps.ariaLabelledBy } : {}),
-        ...(!isUndef(ariaProps.ariaDescribedBy) ? { ariaDescribedBy: ariaProps.ariaDescribedBy } : {}),
-        ...(!isUndef(ariaProps.ariaErrorMessage) ? { ariaErrorMessage: ariaProps.ariaErrorMessage } : {}),
+        ariaLabel: ariaProps.ariaLabel,
+        ariaLabelledBy: ariaProps.ariaLabelledBy,
+        ariaDescribedBy: ariaProps.ariaDescribedBy,
+        ariaErrorMessage: ariaProps.ariaErrorMessage,
         dataComponent,
         dataPart: DATA_PART_CONTENT,
         ...tooltip.dataset,

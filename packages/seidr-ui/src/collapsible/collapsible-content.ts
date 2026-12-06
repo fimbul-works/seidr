@@ -4,7 +4,6 @@ import {
   composeRefs,
   createRef,
   createValue,
-  getComponentScope,
   inClient,
   isObservable,
   isRef,
@@ -53,10 +52,6 @@ export function CollapsibleContent<T extends keyof SeidrElementTagNameMap = "div
 
   if (!col) {
     throw new SeidrError("CollapsibleContent requires an instance coordinator");
-  }
-
-  if (!getComponentScope()) {
-    throw new SeidrError("CollapsibleContent must be used inside a component");
   }
 
   if (!isUndef(customId)) {

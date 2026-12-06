@@ -1,3 +1,4 @@
+import { isUndef } from "@fimbul-works/hvat";
 import { createRef, createValue, isObservable, type ObservableValue, unwrapValue, useId } from "@fimbul-works/seidr";
 import { useFormControl } from "../form-control/use-form-control.js";
 import { useFormResetListener } from "../hooks/use-form-reset-listener.js";
@@ -11,7 +12,6 @@ import type {
   UseFileFieldResult,
 } from "./types.js";
 import { DEFAULT_FILE_FIELD_INTL, getFiles, parseAcceptedTypes } from "./util.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Headless state and coordination hook for FileField.

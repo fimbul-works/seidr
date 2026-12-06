@@ -1,6 +1,5 @@
 import {
   $,
-  getComponentScope,
   onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
@@ -25,10 +24,7 @@ export function PopoverTitle<T extends keyof SeidrElementTagNameMap = "h2">(
   }
 
   const id = customId ?? deriveId(popover.id, "title");
-  const unregister = popover.registerTitleId(id);
-  if (getComponentScope()) {
-    onUnmounted(unregister);
-  }
+  onUnmounted(popover.registerTitleId(id));
 
   return $(
     as,

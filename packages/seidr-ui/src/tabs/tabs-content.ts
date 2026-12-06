@@ -1,9 +1,10 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   type DerivedValue,
-  getComponentScope,
   isObservable,
   type ObservableValue,
+  onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -14,7 +15,6 @@ import {
 import { DATA_COMPONENT_TABS, DATA_PART_CONTENT } from "../constants.js";
 import { combineReactive, orReactive, toDataAttr } from "../utils/reactive.js";
 import type { TabsContentProps } from "./types.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Contains the content associated with a tab trigger (role="tabpanel").
@@ -44,8 +44,7 @@ export function TabsContent<T extends keyof SeidrElementTagNameMap = "div">(
   }
 
   if (!isUndef(customId)) {
-    const cleanupContentId = tabs.registerContentId(value, customId);
-    getComponentScope()?.onUnmounted(cleanupContentId);
+    onUnmounted(tabs.registerContentId(value, customId));
   }
 
   const isSelected = tabs.isSelected(value);

@@ -3,7 +3,6 @@ import {
   $,
   composeRefs,
   createRef,
-  getComponentScope,
   inClient,
   isRef,
   mergeStyleProps,
@@ -75,16 +74,11 @@ export function ContextMenuTrigger<T extends keyof SeidrElementTagNameMap = "div
     });
   };
 
-  if (getComponentScope()) {
-    onUnmounted(() => {
-      clearLongPressTimeout();
-      unregisterTriggerId();
-      instance.triggerRef(null);
-      if (isRef(userRef)) {
-        userRef(null);
-      }
-    });
-  }
+  onUnmounted(() => {
+    clearLongPressTimeout();
+    unregisterTriggerId();
+    instance.triggerRef(null);
+  });
 
   const isTouchOrPen = (e: PointerEvent): boolean => e.pointerType === "touch" || e.pointerType === "pen";
 
@@ -168,10 +162,10 @@ export function ContextMenuTrigger<T extends keyof SeidrElementTagNameMap = "div
       id: resolvedId,
       ref: mergedRef,
       ariaDisabled: toARIABool(isDisabled),
-      ...(!isUndef(ariaProps.ariaLabel) ? { ariaLabel: ariaProps.ariaLabel } : {}),
-      ...(!isUndef(ariaProps.ariaLabelledBy) ? { ariaLabelledBy: ariaProps.ariaLabelledBy } : {}),
-      ...(!isUndef(ariaProps.ariaDescribedBy) ? { ariaDescribedBy: ariaProps.ariaDescribedBy } : {}),
-      ...(!isUndef(ariaProps.ariaErrorMessage) ? { ariaErrorMessage: ariaProps.ariaErrorMessage } : {}),
+      ariaLabel: ariaProps.ariaLabel,
+      ariaLabelledBy: ariaProps.ariaLabelledBy,
+      ariaDescribedBy: ariaProps.ariaDescribedBy,
+      ariaErrorMessage: ariaProps.ariaErrorMessage,
       dataComponent,
       dataPart: DATA_PART_TRIGGER,
       ...dataset,

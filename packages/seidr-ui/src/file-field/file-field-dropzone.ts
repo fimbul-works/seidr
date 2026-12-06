@@ -13,10 +13,9 @@ import {
 import { DATA_COMPONENT_FILE_FIELD, DATA_PART_DROPZONE } from "../constants.js";
 import { combineARIADescribedBy, combineARIALabelledBy, extractARIAProps } from "../utils/aria.js";
 import { composeEventHandlers } from "../utils/events.js";
-import { mapReactive, toARIABool } from "../utils/reactive.js";
+import { mapReactive, toARIABool, toDataAttr } from "../utils/reactive.js";
 import type { FileFieldDropzoneProps } from "./types.js";
 import { isDragEventWithFiles, resolveChildren } from "./util.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Interactive dropzone container that accepts dragged files and opens the file dialog on click or Enter/Space.
@@ -132,11 +131,8 @@ export function FileFieldDropzone<T extends keyof SeidrElementTagNameMap = "div"
     { checkDefaultPrevented: true },
   );
 
-  const resolvedTabIndex = !isUndef(userTabIndex)
-    ? userTabIndex
-    : role === "button"
-      ? mapReactive(instance.isDisabled, (d) => (d ? -1 : 0))
-      : undefined;
+  const resolvedTabIndex =
+    userTabIndex ?? (role === "button" ? mapReactive(instance.isDisabled, (d) => (d ? -1 : 0)) : undefined);
 
   const effectiveAriaLabel = ariaProps.ariaLabel ?? "dropzone";
 
@@ -157,13 +153,13 @@ export function FileFieldDropzone<T extends keyof SeidrElementTagNameMap = "div"
     {
       ref: dropzoneRef,
       role,
-      ...(!isUndef(resolvedTabIndex) ? { tabIndex: resolvedTabIndex } : {}),
+      tabIndex: resolvedTabIndex,
       ariaLabel: effectiveAriaLabel,
       ariaLabelledBy,
       ariaDescribedBy,
-      ...(!isUndef(ariaProps.ariaErrorMessage) ? { ariaErrorMessage: ariaProps.ariaErrorMessage } : {}),
+      ariaErrorMessage: ariaProps.ariaErrorMessage,
       ariaDisabled: toARIABool(instance.isDisabled),
-      dataDragging: mapReactive(instance.isDragging, (d) => (d ? "true" : "false")),
+      dataDragging: toDataAttr(instance.isDragging),
       ...instance.formControl.dataset,
       dataComponent,
       dataPart: DATA_PART_DROPZONE,

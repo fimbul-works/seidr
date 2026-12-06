@@ -4,7 +4,6 @@ import {
   createRef,
   createValue,
   type DerivedValue,
-  getComponentScope,
   inClient,
   isObservable,
   type ObservableValue,
@@ -305,11 +304,7 @@ export function useMenubar(options: UseMenubarOptions = {}): UseMenubarResult {
     };
 
     window.addEventListener("keydown", handleAltKeyDown);
-    if (getComponentScope()) {
-      onUnmounted(() => {
-        window.removeEventListener("keydown", handleAltKeyDown);
-      });
-    }
+    onUnmounted(() => window.removeEventListener("keydown", handleAltKeyDown));
   });
 
   return {

@@ -1,3 +1,4 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   type DerivedValue,
@@ -11,7 +12,6 @@ import {
 import { DATA_COMPONENT_MENU, DATA_PART_ITEM_INDICATOR } from "../constants.js";
 import { mapReactive, orReactive } from "../utils/reactive.js";
 import type { MenuItemIndicatorProps } from "./types.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Visual indicator element (checkmark, dot, bullet) displayed when a checkbox

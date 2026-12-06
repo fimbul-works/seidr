@@ -1,10 +1,11 @@
+import { isUndef } from "@fimbul-works/hvat";
 import { createValue, inClient, isObservable, onUnmounted, unwrapValue, useId } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_TOAST } from "../constants.js";
 import { combineReactive, mapReactive } from "../utils/reactive.js";
+import { createSlotIdRegistrar } from "../utils/slot-id.js";
 import { TOAST_INTL_TRANSLATIONS } from "./toast.intl.js";
 import { toastStore } from "./toast-store.js";
 import type { UseToastOptions, UseToastResult } from "./types.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Headless state and logic coordinator for an individual Toast item.
@@ -165,15 +166,8 @@ export function useToast(options: UseToastOptions): UseToastResult {
 
   const generateId = (part: string) => `${id}-${part}`;
 
-  const registerTitleId = (newTitleId: string) => {
-    titleIdState(newTitleId);
-    return () => titleIdState(undefined);
-  };
-
-  const registerDescriptionId = (newDescId: string) => {
-    descriptionIdState(newDescId);
-    return () => descriptionIdState(undefined);
-  };
+  const registerTitleId = createSlotIdRegistrar(titleIdState);
+  const registerDescriptionId = createSlotIdRegistrar(descriptionIdState);
 
   return {
     id,

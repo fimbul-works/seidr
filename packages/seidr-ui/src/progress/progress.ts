@@ -1,4 +1,4 @@
-import { isBool, isNullish, isUndef } from "@fimbul-works/hvat";
+import { isBool, isNullish } from "@fimbul-works/hvat";
 import { createComponent } from "@fimbul-works/seidr";
 import { createProgress } from "./create-progress.js";
 import type { ProgressProps, ProgressRootProps } from "./types.js";

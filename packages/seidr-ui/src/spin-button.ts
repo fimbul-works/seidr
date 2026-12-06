@@ -163,13 +163,11 @@ export function SpinButton<T extends keyof SeidrElementTagNameMap = "div">(
   const state = createControlledValue<number | undefined>({
     value: controlledValue as ReactiveValue<number | undefined>,
     defaultValue,
-    ...(onChange
-      ? {
-          onChange: (next: number | undefined) => {
-            if (!isUndef(next)) onChange(next);
-          },
+    onChange: onChange
+      ? (next: number | undefined) => {
+          if (!isUndef(next)) onChange(next);
         }
-      : {}),
+      : undefined,
     isBlocked,
   });
 
@@ -290,9 +288,8 @@ export function SpinButton<T extends keyof SeidrElementTagNameMap = "div">(
   );
 
   // Replace Unicode hyphen-minus (U+002D) with minus sign (U+2212)
-  const effectiveTextValue = !isNullish(valueText)
-    ? valueText
-    : mapReactive(state.value, (v) => (!isNullish(v) ? String(v).replace("-", "\u2212") : "Empty"));
+  const effectiveTextValue =
+    valueText ?? mapReactive(state.value, (v) => (!isNullish(v) ? String(v).replace("-", "\u2212") : "Empty"));
 
   const effectiveChildren = content ?? effectiveTextValue;
   // Disabled spin buttons are not focusable: omit tabindex entirely instead of forcing -1.
@@ -313,16 +310,16 @@ export function SpinButton<T extends keyof SeidrElementTagNameMap = "div">(
     {
       dataComponent: DATA_COMPONENT_SPIN_BUTTON,
       ...rest,
-      ...(!isUndef(aria.ariaLabel) ? { ariaLabel: aria.ariaLabel } : {}),
-      ...(!isUndef(aria.ariaLabelledBy) ? { ariaLabelledBy: aria.ariaLabelledBy } : {}),
-      ...(!isUndef(aria.ariaDescribedBy) ? { ariaDescribedBy: aria.ariaDescribedBy } : {}),
-      ...(!isUndef(aria.ariaErrorMessage) ? { ariaErrorMessage: aria.ariaErrorMessage } : {}),
+      ariaLabel: aria.ariaLabel,
+      ariaLabelledBy: aria.ariaLabelledBy,
+      ariaDescribedBy: aria.ariaDescribedBy,
+      ariaErrorMessage: aria.ariaErrorMessage,
       role: "spinbutton",
       tabIndex: effectiveTabIndex,
       ariaValueNow,
       ariaValueText: effectiveTextValue,
-      ...(!isUndef(ariaValueMin) ? { ariaValueMin } : {}),
-      ...(!isUndef(ariaValueMax) ? { ariaValueMax } : {}),
+      ariaValueMin,
+      ariaValueMax,
       ariaRequired: toARIABool(required),
       ariaDisabled: toARIABool(disabled),
       ariaReadOnly: toARIABool(readOnly),

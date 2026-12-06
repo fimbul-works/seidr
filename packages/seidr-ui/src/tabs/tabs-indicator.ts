@@ -1,12 +1,8 @@
 import {
   $,
   createValue,
-  getComponentScope,
-  inClient,
-  isClient,
   isObservable,
   mergeStyleProps,
-  onMounted,
   onUnmounted,
   type ReactiveStyleDeclaration,
   type ReactiveValue,
@@ -39,10 +35,6 @@ export function TabsIndicator<T extends keyof SeidrElementTagNameMap = "div">(
 
   if (!tabs) {
     throw new SeidrError("TabsIndicator requires an instance coordinator");
-  }
-
-  if (!getComponentScope()) {
-    throw new SeidrError("TabsIndicator must be called within a component scope");
   }
 
   const offset = createValue(0, { hydrate: false });
@@ -97,22 +89,28 @@ export function TabsIndicator<T extends keyof SeidrElementTagNameMap = "div">(
   );
   const sizePx = size.as((s) => `${s}px`);
 
+  const isHorizontal = unwrapValue(tabs.orientation) === "horizontal";
+  const width = isObservable(tabs.orientation)
+    ? combineReactive([size, tabs.orientation], () =>
+        unwrapValue(tabs.orientation) === "horizontal" ? `${size()}px` : undefined,
+      )
+    : isHorizontal
+      ? sizePx
+      : undefined;
+  const height = isObservable(tabs.orientation)
+    ? combineReactive([size, tabs.orientation], () =>
+        unwrapValue(tabs.orientation) === "vertical" ? `${size()}px` : undefined,
+      )
+    : !isHorizontal
+      ? sizePx
+      : undefined;
+
   const baseStyle: ReactiveStyleDeclaration & Record<`--${string}`, ReactiveValue<string | undefined>> = {
     "--seidr-tabs-indicator-transform": transform,
     "--seidr-tabs-indicator-size": sizePx,
     transform,
-    ...(isObservable(tabs.orientation)
-      ? {
-          width: combineReactive([size, tabs.orientation], () =>
-            unwrapValue(tabs.orientation) === "horizontal" ? `${size()}px` : undefined,
-          ),
-          height: combineReactive([size, tabs.orientation], () =>
-            unwrapValue(tabs.orientation) === "vertical" ? `${size()}px` : undefined,
-          ),
-        }
-      : unwrapValue(tabs.orientation) === "horizontal"
-        ? { width: sizePx }
-        : { height: sizePx }),
+    width,
+    height,
   };
 
   return $(

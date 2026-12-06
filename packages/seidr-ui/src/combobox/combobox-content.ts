@@ -1,12 +1,10 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   composeRefs,
   type DerivedValue,
-  getComponentScope,
   isRef,
   mergeStyleProps,
-  onUnmounted,
-  type Ref,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -18,7 +16,6 @@ import { DATA_COMPONENT_COMBOBOX, DATA_PART_CONTENT } from "../constants.js";
 import { PopperPositioner } from "../popper/popper-positioner.js";
 import { orReactive } from "../utils/reactive.js";
 import type { ComboboxContentProps } from "./types.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Dropdown overlay container for Combobox listbox content.
@@ -43,15 +40,7 @@ export function ComboboxContent<T extends keyof SeidrElementTagNameMap = "div">(
   }
 
   const renderContent = (): SeidrElementTagNameMap[T] => {
-    const contentRef = combobox.contentRef as unknown as Ref<SeidrElementTagNameMap[T]>;
-    const mergedRef = isRef(userRef) ? composeRefs<SeidrElementTagNameMap[T]>(contentRef, userRef) : contentRef;
-
-    if (isRef(userRef) && getComponentScope()) {
-      onUnmounted(() => {
-        combobox.contentRef(null);
-        userRef(null);
-      });
-    }
+    const mergedRef = isRef(userRef) ? composeRefs(combobox.contentRef, userRef) : combobox.contentRef;
 
     const contentEl = $(
       as,

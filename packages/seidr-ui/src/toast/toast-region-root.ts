@@ -1,4 +1,3 @@
-import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   mergeStyleProps,
@@ -51,9 +50,9 @@ export function ToastRegionRoot<T extends keyof SeidrElementTagNameMap = "div">(
       role,
       tabIndex,
       ariaLabel: ariaProps.ariaLabel ?? region.ariaLabel,
-      ...(!isUndef(ariaProps.ariaLabelledBy) ? { ariaLabelledBy: ariaProps.ariaLabelledBy } : {}),
-      ...(!isUndef(ariaProps.ariaDescribedBy) ? { ariaDescribedBy: ariaProps.ariaDescribedBy } : {}),
-      ...(!isUndef(ariaProps.ariaErrorMessage) ? { ariaErrorMessage: ariaProps.ariaErrorMessage } : {}),
+      ariaLabelledBy: ariaProps.ariaLabelledBy,
+      ariaDescribedBy: ariaProps.ariaDescribedBy,
+      ariaErrorMessage: ariaProps.ariaErrorMessage,
       dataTopLayer: topLayerAttr,
       dataSeidrTopLayer: topLayerAttr,
       dataComponent: dataComponent ?? region.dataComponent,

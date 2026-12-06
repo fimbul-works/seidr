@@ -105,7 +105,7 @@ export const RadioGroup = createComponent((props: RadioGroupProps = {}) => {
             initial.contentProps || (!isUndef(initial.label) && !isUndef(initial.description)),
           );
           const textContent: SeidrChild = hasTextWrapper
-            ? $("div", { ...(initial.contentProps ?? {}) }, [labelEl, descEl])
+            ? $("div", { ...initial.contentProps }, [labelEl, descEl])
             : [labelEl, descEl];
 
           return itemInst.Root(initial.itemProps, [

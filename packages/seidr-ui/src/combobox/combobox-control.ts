@@ -1,10 +1,7 @@
 import {
   $,
   composeRefs,
-  getComponentScope,
   isRef,
-  onUnmounted,
-  type Ref,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -33,15 +30,7 @@ export function ComboboxControl<T extends keyof SeidrElementTagNameMap = "div">(
     throw new SeidrError("ComboboxControl requires an instance coordinator");
   }
 
-  const controlRef = combobox.controlRef as unknown as Ref<SeidrElementTagNameMap[T]>;
-  const mergedRef = isRef(userRef) ? composeRefs<SeidrElementTagNameMap[T]>(controlRef, userRef) : controlRef;
-
-  if (isRef(userRef) && getComponentScope()) {
-    onUnmounted(() => {
-      combobox.controlRef(null);
-      userRef(null);
-    });
-  }
+  const mergedRef = isRef(userRef) ? composeRefs(combobox.controlRef, userRef) : combobox.controlRef;
 
   return $(
     as,

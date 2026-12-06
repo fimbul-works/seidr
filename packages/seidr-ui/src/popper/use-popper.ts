@@ -2,7 +2,6 @@ import { isFn, isStr, isUndef } from "@fimbul-works/hvat";
 import {
   createRef,
   createValue,
-  getComponentScope,
   inClient,
   isObservable,
   isRef,
@@ -318,9 +317,7 @@ export function usePopper(options: UsePopperOptions = {}): UsePopperResult {
       }
     });
 
-    if (getComponentScope()) {
-      onUnmounted(stopAutoUpdate);
-    }
+    onUnmounted(stopAutoUpdate);
   });
 
   return {

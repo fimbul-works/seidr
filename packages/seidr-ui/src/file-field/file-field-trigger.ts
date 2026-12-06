@@ -49,9 +49,10 @@ export function FileFieldTrigger<T extends keyof SeidrElementTagNameMap = "butto
   return $(
     as,
     {
-      ...(isButton
-        ? { type: "button", disabled: instance.isDisabled }
-        : { role: "button", ariaDisabled: toARIABool(instance.isDisabled) }),
+      type: isButton ? "button" : undefined,
+      role: isButton ? undefined : "button",
+      disabled: isButton ? instance.isDisabled : undefined,
+      ariaDisabled: isButton ? undefined : toARIABool(instance.isDisabled),
       ...instance.formControl.dataset,
       dataComponent,
       dataPart: DATA_PART_TRIGGER,

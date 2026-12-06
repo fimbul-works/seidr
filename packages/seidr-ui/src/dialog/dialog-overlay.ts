@@ -3,7 +3,6 @@ import {
   composeRefs,
   createRef,
   type DerivedValue,
-  getComponentScope,
   isRef,
   onUnmounted,
   type SeidrChild,
@@ -51,14 +50,9 @@ export function DialogOverlay<T extends keyof SeidrElementTagNameMap = "div">(
       dialog.overlayRef(el);
     });
 
-    if (getComponentScope()) {
-      onUnmounted(() => {
-        dialog.overlayRef(null);
-        if (isRef(userRef)) {
-          userRef(null);
-        }
-      });
-    }
+    onUnmounted(() => {
+      dialog.overlayRef(null);
+    });
 
     return $(
       as,

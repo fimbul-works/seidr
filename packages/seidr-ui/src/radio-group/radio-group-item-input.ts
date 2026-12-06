@@ -2,10 +2,8 @@ import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   composeRefs,
-  getComponentScope,
   isRef,
   mergeStyleProps,
-  onUnmounted,
   type SeidrElementProps,
   SeidrError,
   unwrapValue,
@@ -71,12 +69,6 @@ export function RadioGroupItemInput(props: RadioGroupItemInputProps = {}): HTMLI
   });
 
   const inputRef = isRef(userRef) ? composeRefs(item.inputRef, userRef) : item.inputRef;
-  if (isRef(userRef) && getComponentScope()) {
-    onUnmounted(() => {
-      item.inputRef(null);
-      userRef(null);
-    });
-  }
 
   const mergedStyle = mergeStyleProps(VISUALLY_HIDDEN_STYLES, style);
 
@@ -176,8 +168,8 @@ export function RadioGroupItemInput(props: RadioGroupItemInputProps = {}): HTMLI
     dataComponent,
     dataPart,
     ...rest,
-    ...(!isUndef(ariaProps.ariaLabel) ? { ariaLabel: ariaProps.ariaLabel } : {}),
-    ...(!isUndef(ariaProps.ariaErrorMessage) ? { ariaErrorMessage: ariaProps.ariaErrorMessage } : {}),
+    ariaLabel: ariaProps.ariaLabel,
+    ariaErrorMessage: ariaProps.ariaErrorMessage,
     ariaLabelledBy,
     ariaDescribedBy,
     ref: inputRef,

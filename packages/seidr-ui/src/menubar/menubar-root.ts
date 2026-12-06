@@ -2,7 +2,6 @@ import {
   $,
   composeRefs,
   createRef,
-  getComponentScope,
   isRef,
   onUnmounted,
   type SeidrChild,
@@ -44,14 +43,9 @@ export function MenubarRoot<T extends keyof SeidrElementTagNameMap = "div">(
     instance.rootRef(el);
   });
 
-  if (getComponentScope()) {
-    onUnmounted(() => {
-      instance.rootRef(null);
-      if (isRef(userRef)) {
-        userRef(null);
-      }
-    });
-  }
+  onUnmounted(() => {
+    instance.rootRef(null);
+  });
 
   const handleKeyDown = composeEventHandlers<KeyboardEvent>(
     userOnKeyDown,

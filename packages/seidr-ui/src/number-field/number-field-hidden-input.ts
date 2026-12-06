@@ -1,13 +1,4 @@
-import {
-  $,
-  composeRefs,
-  isRef,
-  mergeStyleProps,
-  onUnmounted,
-  type Ref,
-  type SeidrElementProps,
-  SeidrError,
-} from "@fimbul-works/seidr";
+import { $, composeRefs, isRef, mergeStyleProps, type SeidrElementProps, SeidrError } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_NUMBER_FIELD, DATA_PART_HIDDEN_INPUT, VISUALLY_HIDDEN_STYLES } from "../constants.js";
 import { mapReactive } from "../utils/reactive.js";
 import type { NumberFieldHiddenInputProps } from "./types.js";
@@ -31,14 +22,7 @@ export function NumberFieldHiddenInput(props: NumberFieldHiddenInputProps = {}):
   }
 
   const mergedStyle = mergeStyleProps(VISUALLY_HIDDEN_STYLES, style);
-  let effectiveRef: Ref<HTMLInputElement> = nf.hiddenInputRef;
-  if (isRef<HTMLInputElement>(userRef)) {
-    effectiveRef = composeRefs<HTMLInputElement>(nf.hiddenInputRef, userRef);
-    onUnmounted(() => {
-      nf.hiddenInputRef(null);
-      userRef(null);
-    });
-  }
+  const effectiveRef = isRef(userRef) ? composeRefs(nf.hiddenInputRef, userRef) : nf.hiddenInputRef;
 
   return $("input", {
     ...rest,

@@ -1,3 +1,4 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   createComponent,
@@ -9,7 +10,6 @@ import {
 import { mapReactive } from "../utils/reactive.js";
 import { createFileField } from "./create-file-field.js";
 import type { FileFieldProps, FileFieldRootProps } from "./types.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * All-in-One Tier 1 FileField component.

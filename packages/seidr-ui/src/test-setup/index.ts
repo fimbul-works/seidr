@@ -1,16 +1,17 @@
+import "vitest-axe/extend-expect";
 import { expect } from "vitest";
 import * as axeMatchers from "vitest-axe/matchers";
 
 expect.extend(axeMatchers);
 
 global.ResizeObserver = class ResizeObserver {
-  cb: any;
-  constructor(cb: any) {
+  private cb: ResizeObserverCallback | null;
+  constructor(cb: ResizeObserverCallback) {
     this.cb = cb;
   }
   observe() {
     queueMicrotask(() => {
-      this.cb?.([{ borderBoxSize: { inlineSize: 0, blockSize: 0 } }]);
+      this.cb?.([], this);
     });
   }
   unobserve() {}

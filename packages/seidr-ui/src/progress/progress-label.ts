@@ -1,6 +1,5 @@
 import {
   $,
-  getComponentScope,
   onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
@@ -25,10 +24,7 @@ export function ProgressLabel<T extends keyof SeidrElementTagNameMap = "span">(
   }
 
   const id = customId ?? deriveId(progress.id, "label");
-  const unregister = progress.registerLabel(id);
-  if (getComponentScope()) {
-    onUnmounted(unregister);
-  }
+  onUnmounted(progress.registerLabel(id));
 
   return $(
     as,

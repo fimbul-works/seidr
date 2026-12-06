@@ -4,13 +4,11 @@ import {
   createRef,
   createValue,
   type DerivedValue,
-  getComponentScope,
   inClient,
   isObservable,
   type ObservableValue,
   onUnmounted,
   type ReactiveValue,
-  SeidrError,
   unwrapValue,
   useId,
 } from "@fimbul-works/seidr";
@@ -29,10 +27,6 @@ import type {
  * Headless coordinator hook for a NavigationMenu system.
  */
 export function useNavigationMenu(options: UseNavigationMenuOptions = {}): UseNavigationMenuResult {
-  if (!getComponentScope()) {
-    throw new SeidrError("useNavigationMenu must be called inside a component scope");
-  }
-
   const id: ReactiveValue<string> = options.id ?? useId("NavMenu");
   const dataComponent = options.dataComponent ?? DATA_COMPONENT_NAVIGATION_MENU;
   const delayDuration = options.delayDuration ?? 200;

@@ -1,7 +1,7 @@
+import { isArr, isUndef } from "@fimbul-works/hvat";
 import { createComponent, type SeidrChild, type SeidrElementTagNameMap } from "@fimbul-works/seidr";
 import { createPopper } from "./create-popper.js";
 import type { PopperProps, PopperRootProps } from "./types.js";
-import { isArr, isUndef } from "@fimbul-works/hvat";
 
 /**
  * All-in-One Popper component factory (Tier 1).

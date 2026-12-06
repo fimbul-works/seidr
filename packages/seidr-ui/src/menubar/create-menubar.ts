@@ -1,6 +1,6 @@
+import { isNullish, isUndef } from "@fimbul-works/hvat";
 import {
   type DerivedValue,
-  getComponentScope,
   isObservable,
   onUnmounted,
   type ReactiveValue,
@@ -31,7 +31,6 @@ import type {
   UseMenubarOptions,
 } from "./types.js";
 import { useMenubar } from "./use-menubar.js";
-import { isNullish, isUndef } from "@fimbul-works/hvat";
 
 /**
  * Checks whether the current target, active element, or highlighted item inside
@@ -193,12 +192,10 @@ export function createMenubar(options: UseMenubarOptions = {}): MenubarInstance 
         }
       }
 
-      if (getComponentScope() && (unbindTriggerDisabled || !isUndef(triggerDisabledProp))) {
-        onUnmounted(() => {
-          unbindTriggerDisabled?.();
-          isTriggerDisabled = false;
-        });
-      }
+      onUnmounted(() => {
+        unbindTriggerDisabled?.();
+        isTriggerDisabled = false;
+      });
 
       const effectiveDisabled: ReactiveValue<boolean> | undefined = isUndef(menuDisabledOption)
         ? triggerDisabledProp
@@ -282,14 +279,12 @@ export function createMenubar(options: UseMenubarOptions = {}): MenubarInstance 
 
     createdMenus.set(menuValue, menuInstance);
 
-    if (getComponentScope()) {
-      onUnmounted(() => {
-        unregisterMenu();
-        if (createdMenus.get(menuValue) === menuInstance) {
-          createdMenus.delete(menuValue);
-        }
-      });
-    }
+    onUnmounted(() => {
+      unregisterMenu();
+      if (createdMenus.get(menuValue) === menuInstance) {
+        createdMenus.delete(menuValue);
+      }
+    });
 
     return menuInstance;
   };

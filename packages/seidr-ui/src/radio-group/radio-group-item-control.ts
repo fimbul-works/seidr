@@ -1,10 +1,8 @@
 import {
   $,
   composeRefs,
-  getComponentScope,
   inClient,
   isRef,
-  onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -65,12 +63,6 @@ export function RadioGroupItemControl<T extends keyof SeidrElementTagNameMap = "
   }
 
   const controlRef = isRef(userRef) ? composeRefs(item.controlRef, userRef) : item.controlRef;
-  if (isRef(userRef) && getComponentScope()) {
-    onUnmounted(() => {
-      item.controlRef(null);
-      userRef(null);
-    });
-  }
 
   const handleClick = composeEventHandlers<PointerEvent>(
     onclick,

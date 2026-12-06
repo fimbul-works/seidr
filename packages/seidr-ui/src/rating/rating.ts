@@ -57,7 +57,7 @@ export const Rating = createComponent(
 
     const renderItem = (itemVal: number) =>
       rating.Item(
-        { value: itemVal, ...(itemProps ?? {}) },
+        { value: itemVal, ...itemProps },
         rating.ItemIndicator({
           itemValue: itemVal,
           fullIcon,

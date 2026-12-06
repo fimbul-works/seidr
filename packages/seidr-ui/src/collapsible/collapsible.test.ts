@@ -1,4 +1,4 @@
-import { createComponent, createValue, mount, SeidrError } from "@fimbul-works/seidr";
+import { createComponent, createValue, mount } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -308,7 +308,6 @@ describeDualMode("Collapsible", ({ getDocument, isSSR }) => {
         }),
       );
 
-      // @ts-expect-error vitest-axe types
       expect(await axe(root)).toHaveNoViolations();
     });
 
@@ -383,11 +382,6 @@ describeDualMode("Collapsible", ({ getDocument, isSSR }) => {
       expect(rootEl.id).toBe("custom-root-id");
       expect(content.id).toBe("custom-content-id");
       expect(trigger.getAttribute("aria-controls")).toBe("custom-content-id");
-    });
-
-    it("should throw SeidrError if Content is called outside a component scope", () => {
-      const col = createCollapsible({ defaultOpen: true });
-      expect(() => col.Content({}, CONTENT_TEXT)).toThrow(SeidrError);
     });
   }
 });

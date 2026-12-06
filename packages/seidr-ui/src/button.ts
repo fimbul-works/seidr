@@ -1,4 +1,3 @@
-import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   type ARIARole,
@@ -111,8 +110,8 @@ export function Button<T extends keyof SeidrElementTagNameMap = "button">(
         ? {
             type,
             disabled,
-            ...(!isUndef(role) ? { role } : {}),
-            ...(!isUndef(tabIndex) ? { tabIndex } : {}),
+            role,
+            tabIndex,
             dataDisabled: toDataAttr(disabled),
             onkeydown: userOnKeyDown,
             onkeyup: userOnKeyUp,

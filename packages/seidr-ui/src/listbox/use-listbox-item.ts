@@ -1,6 +1,7 @@
 import { createValue, type Value } from "@fimbul-works/seidr";
 import { createSelectionDataSet } from "../utils/dataset.js";
 import { orReactive } from "../utils/reactive.js";
+import { createSlotIdRegistrar } from "../utils/slot-id.js";
 import type { UseListboxItemOptions, UseListboxItemResult, UseListboxResult } from "./types.js";
 
 /**
@@ -19,23 +20,8 @@ export function useListboxItem(listbox: UseListboxResult, options: UseListboxIte
   const tabIndex = listbox.getItemTabIndex(value, isDisabled);
   const dataset = createSelectionDataSet({ isSelected, isHighlighted, isDisabled });
 
-  const registerLabelId = (newId: string) => {
-    labelId(newId);
-    return () => {
-      if (labelId() === newId) {
-        labelId(undefined);
-      }
-    };
-  };
-
-  const registerDescriptionId = (newId: string) => {
-    descriptionId(newId);
-    return () => {
-      if (descriptionId() === newId) {
-        descriptionId(undefined);
-      }
-    };
-  };
+  const registerLabelId = createSlotIdRegistrar(labelId);
+  const registerDescriptionId = createSlotIdRegistrar(descriptionId);
 
   return {
     id,

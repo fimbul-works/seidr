@@ -69,8 +69,10 @@ export function renderNumberFieldTrigger<T extends keyof SeidrElementTagNameMap 
   return $<T>(
     as,
     {
+      type: as === "button" ? "button" : undefined,
       ...rest,
-      ...(as === "button" ? { type: "button", disabled: isDisabled } : { ariaDisabled: toARIABool(isDisabled) }),
+      disabled: as === "button" ? isDisabled : undefined,
+      ariaDisabled: as === "button" ? undefined : toARIABool(isDisabled),
       tabIndex,
       ariaControls: nf.formControl.fieldId,
       dataDisabled: toDataAttr(isDisabled),

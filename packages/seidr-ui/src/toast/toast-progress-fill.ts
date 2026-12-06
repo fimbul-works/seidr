@@ -1,3 +1,4 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   createValue,
@@ -13,7 +14,6 @@ import {
 } from "@fimbul-works/seidr";
 import { DATA_PART_PROGRESS_FILL } from "../constants.js";
 import type { ToastProgressFillProps } from "./types.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 const CSS_VAR_PROGRESS_FILL_WIDTH = "--seidr-toast-progress-fill-width";
 

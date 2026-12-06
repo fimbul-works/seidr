@@ -1,4 +1,3 @@
-import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   type DerivedValue,
@@ -75,10 +74,10 @@ export function ImageImg<T extends keyof SeidrElementTagNameMap = "img">(
     dataComponent: DATA_COMPONENT_IMAGE,
     dataPart: DATA_PART_IMAGE,
     ...rest,
-    ...(!isUndef(effectiveSrc) ? { src: mapReactive(effectiveSrc, (s) => s ?? undefined) } : {}),
-    ...(!isUndef(alt) ? { alt } : {}),
-    ...(!isUndef(effectiveCrossOrigin) ? { crossOrigin: effectiveCrossOrigin } : {}),
-    ...(!isUndef(effectiveReferrerPolicy) ? { referrerPolicy: effectiveReferrerPolicy } : {}),
+    src: mapReactive(effectiveSrc, (s) => s ?? undefined),
+    alt,
+    crossOrigin: effectiveCrossOrigin,
+    referrerPolicy: effectiveReferrerPolicy,
   } as SeidrElementProps<T>;
 
   const renderEl = () => $(as, elementProps);

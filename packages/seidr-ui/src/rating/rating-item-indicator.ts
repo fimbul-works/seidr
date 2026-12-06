@@ -1,3 +1,4 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   type DerivedValue,
@@ -9,7 +10,6 @@ import {
 import { DATA_PART_ITEM_INDICATOR } from "../constants.js";
 import type { RatingItemIndicatorProps, RatingItemState } from "./types.js";
 import { resolveChildren } from "./util.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Visual indicator element inside a RatingItem displaying full, half, or empty states.

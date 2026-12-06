@@ -62,7 +62,7 @@ export const Tabs = createComponent(
             {
               value: initial.value,
               disabled: itemDisabled,
-              ...(initial.triggerProps ?? {}),
+              ...initial.triggerProps,
             },
             itemTrigger,
           );
@@ -80,7 +80,7 @@ export const Tabs = createComponent(
           return tabs.Content(
             {
               value: initial.value,
-              ...(initial.contentProps ?? {}),
+              ...initial.contentProps,
             },
             itemContent,
           );
@@ -101,7 +101,7 @@ export const Tabs = createComponent(
           {
             value: item.value,
             disabled: item.disabled,
-            ...(item.triggerProps ?? {}),
+            ...item.triggerProps,
           },
           item.trigger,
         ),
@@ -111,7 +111,7 @@ export const Tabs = createComponent(
         tabs.Content(
           {
             value: item.value,
-            ...(item.contentProps ?? {}),
+            ...item.contentProps,
           },
           item.content,
         ),

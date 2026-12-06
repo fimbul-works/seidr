@@ -3,7 +3,6 @@ import {
   composeRefs,
   createRef,
   type DerivedValue,
-  getComponentScope,
   isRef,
   mergeStyleProps,
   onUnmounted,
@@ -128,19 +127,14 @@ export function HoverCardContent<T extends keyof SeidrElementTagNameMap = "div">
       hoverCard.contentRef(el);
     });
 
-    if (getComponentScope()) {
-      onUnmounted(() => {
-        if (attachedEl) {
-          attachedEl.removeEventListener("focusin", handleFocusInEvent);
-          attachedEl.removeEventListener("focusout", handleFocusOutEvent);
-          attachedEl = null;
-        }
-        hoverCard.contentRef(null);
-        if (isRef(userRef)) {
-          userRef(null);
-        }
-      });
-    }
+    onUnmounted(() => {
+      if (attachedEl) {
+        attachedEl.removeEventListener("focusin", handleFocusInEvent);
+        attachedEl.removeEventListener("focusout", handleFocusOutEvent);
+        attachedEl = null;
+      }
+      hoverCard.contentRef(null);
+    });
 
     const baseStyle: ReactiveStyleDeclaration & Record<`--${string}`, ReactiveValue<string | undefined>> = {
       position: "relative",

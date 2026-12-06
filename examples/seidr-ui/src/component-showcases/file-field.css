@@ -79,7 +79,7 @@
   background-color: #0c4a6e25;
 }
 
-[data-component="FileField"][data-part="Dropzone"][data-dragging="true"] {
+[data-component="FileField"][data-part="Dropzone"][data-dragging] {
   border-color: #0284c7;
   background-color: #e0f2fe;
   transform: scale(1.01);

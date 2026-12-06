@@ -2,7 +2,6 @@ import { isArr, isIter, isNullish, isStr, isUndef } from "@fimbul-works/hvat";
 import {
   createValue,
   type DerivedValue,
-  getComponentScope,
   inClient,
   isObservable,
   onUnmounted,
@@ -219,9 +218,7 @@ export function useListbox(options: UseListboxOptions = {}): UseListboxResult {
     }
   };
 
-  if (getComponentScope()) {
-    onUnmounted(clearTypeaheadTimer);
-  }
+  onUnmounted(clearTypeaheadTimer);
 
   const handleTypeahead = (char: string) => {
     if (disallowTypeAhead) return;

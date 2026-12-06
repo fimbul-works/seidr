@@ -1,4 +1,3 @@
-import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   handleLinkProps,
@@ -53,12 +52,12 @@ export function BreadcrumbsLink<T extends keyof SeidrElementTagNameMap = "a">(
     dataComponent,
     dataPart,
     ...rest,
-    ...(!isUndef(href) ? { href } : {}),
-    ...(isEffectivelyDisabled !== false ? { disabled: isEffectivelyDisabled } : {}),
-    ...(!isUndef(customRole) ? { role: customRole } : {}),
-    ...(!isUndef(customTabIndex) ? { tabIndex: customTabIndex } : {}),
-    ...(!isUndef(resolvedARIACurrent) ? { ariaCurrent: resolvedARIACurrent } : {}),
-    ...(!isUndef(dataCurrent) ? { dataCurrent } : {}),
+    href,
+    disabled: isEffectivelyDisabled === false ? undefined : isEffectivelyDisabled,
+    role: customRole,
+    tabIndex: customTabIndex,
+    ariaCurrent: resolvedARIACurrent,
+    dataCurrent,
   } as LinkElementProps<T>);
 
   return $(as, processedProps, content);

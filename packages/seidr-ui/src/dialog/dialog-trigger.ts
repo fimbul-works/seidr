@@ -3,7 +3,6 @@ import {
   $,
   composeRefs,
   createRef,
-  getComponentScope,
   isRef,
   onUnmounted,
   type ReactiveValue,
@@ -47,14 +46,9 @@ export function DialogTrigger<T extends keyof SeidrElementTagNameMap = "button">
     dialog.triggerRef(el);
   });
 
-  if (getComponentScope()) {
-    onUnmounted(() => {
-      dialog.triggerRef(null);
-      if (isRef(userRef)) {
-        userRef(null);
-      }
-    });
-  }
+  onUnmounted(() => {
+    dialog.triggerRef(null);
+  });
 
   const isDisabled: ReactiveValue<boolean> = isUndef(disabledProp) ? false : mapReactive(disabledProp, Boolean);
 
@@ -83,7 +77,8 @@ export function DialogTrigger<T extends keyof SeidrElementTagNameMap = "button">
     {
       ref: mergedRef,
       type: as === "button" ? (type ?? "button") : type,
-      ...(as === "button" ? { disabled: isDisabled } : { ariaDisabled: toARIABool(isDisabled) }),
+      disabled: as === "button" ? isDisabled : undefined,
+      ariaDisabled: as === "button" ? undefined : toARIABool(isDisabled),
       ariaHasPopup: "dialog",
       ariaExpanded: toARIABoolStrict(dialog.isOpen),
       ariaControls,

@@ -1,3 +1,4 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
   createRef,
   createValue,
@@ -15,7 +16,6 @@ import { createControlledValue } from "../utils/controlled.js";
 import { combineReactive, mapReactive } from "../utils/reactive.js";
 import type { NumberFieldDataSet, UseNumberFieldOptions, UseNumberFieldResult } from "./types.js";
 import { handleDecimalOperation, isValidPartialNumber, parseNumberString, snapValueToStep } from "./utils.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Headless hook managing state, accessibility, decimal precision, formatting,

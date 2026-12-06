@@ -1,3 +1,4 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
   createValue,
   isObservable,
@@ -20,7 +21,6 @@ import type {
   UseToggleGroupOptions,
 } from "./types.js";
 import { useToggleGroup } from "./use-toggle-group.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Creates a headless coordinator for a ToggleGroup (Tier 2).
@@ -80,8 +80,8 @@ export function createToggleGroup(options: UseToggleGroupOptions = {}): ToggleGr
 
           return Item(
             {
-              ...(itemProps ?? {}),
-              ...(initial.props ?? {}),
+              ...itemProps,
+              ...initial.props,
               value: itemKey,
               disabled: itemDisabled,
               ariaLabel: itemAriaLabel,
@@ -103,11 +103,11 @@ export function createToggleGroup(options: UseToggleGroupOptions = {}): ToggleGr
 
       return Item(
         {
-          ...(itemProps ?? {}),
-          ...(descriptor.props ?? {}),
+          ...itemProps,
+          ...descriptor.props,
           value: descriptor.value,
-          ...(!isUndef(mergedDisabled) ? { disabled: mergedDisabled } : {}),
-          ...(!isUndef(mergedAriaLabel) ? { ariaLabel: mergedAriaLabel } : {}),
+          disabled: mergedDisabled,
+          ariaLabel: mergedAriaLabel,
         },
         descriptor.label ?? descriptor.value,
       );

@@ -46,14 +46,9 @@ export function SliderTrack<T extends keyof SeidrElementTagNameMap = "div">(
   onUnmounted(() => {
     unbind();
     slider.registerTrack(null);
-    if (isRef(userRef)) {
-      userRef(null);
-    }
   });
 
-  const effectiveRef = isRef(userRef)
-    ? composeRefs<SeidrElementTagNameMap[T]>(trackRef, userRef as Ref<SeidrElementTagNameMap[T]>)
-    : trackRef;
+  const effectiveRef = isRef(userRef) ? composeRefs<SeidrElementTagNameMap[T]>(trackRef, userRef) : trackRef;
 
   const handlePointerDown = composeEventHandlers(
     userOnPointerDown,

@@ -2,7 +2,6 @@ import {
   $,
   composeRefs,
   isRef,
-  type Ref,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -36,9 +35,7 @@ export function PaginationRoot<T extends keyof SeidrElementTagNameMap = "nav">(
 
   const [kebabAriaLabel, cleanRest] = extractARIAProp(rest, ["aria-label"]);
   const resolvedAriaLabel = ariaLabel ?? kebabAriaLabel ?? "Pagination";
-  const ref = (isRef<HTMLElement>(userRef)
-    ? composeRefs<HTMLElement>(pg.rootRef, userRef)
-    : pg.rootRef) as unknown as Ref<SeidrElementTagNameMap[T]>;
+  const ref = isRef<HTMLElement>(userRef) ? composeRefs<HTMLElement>(pg.rootRef, userRef) : pg.rootRef;
 
   return $(
     as,

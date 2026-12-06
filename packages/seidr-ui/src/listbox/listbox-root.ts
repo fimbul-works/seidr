@@ -77,9 +77,6 @@ export function ListboxRoot<T extends keyof SeidrElementTagNameMap = "ul">(
       attachedEl.removeEventListener("focusin", handleFocusInEvent);
       attachedEl = null;
     }
-    if (isRef(userRef)) {
-      userRef(null);
-    }
   });
 
   return $(

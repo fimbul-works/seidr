@@ -3,7 +3,6 @@ import {
   $,
   composeRefs,
   createRef,
-  getComponentScope,
   isRef,
   onUnmounted,
   type ReactiveValue,
@@ -55,15 +54,10 @@ export function MenuTrigger<T extends keyof SeidrElementTagNameMap = "button">(
     menu.triggerRef(el);
   });
 
-  if (getComponentScope()) {
-    onUnmounted(() => {
-      unregisterTriggerId();
-      menu.triggerRef(null);
-      if (isRef(userRef)) {
-        userRef(null);
-      }
-    });
-  }
+  onUnmounted(() => {
+    unregisterTriggerId();
+    menu.triggerRef(null);
+  });
 
   const isDisabled: ReactiveValue<boolean> = isUndef(disabledProp) ? false : mapReactive(disabledProp, Boolean);
 
@@ -109,14 +103,17 @@ export function MenuTrigger<T extends keyof SeidrElementTagNameMap = "button">(
       id: resolvedId,
       ref: mergedRef,
       type: isButton ? (userType ?? "button") : userType,
-      ...(isButton ? { disabled: isDisabled } : { role: "button", tabIndex: 0, ariaDisabled: toARIABool(isDisabled) }),
+      disabled: isButton ? isDisabled : undefined,
+      role: isButton ? undefined : "button",
+      tabIndex: isButton ? undefined : 0,
+      ariaDisabled: isButton ? undefined : toARIABool(isDisabled),
       ariaHasPopup: "menu",
       ariaExpanded: toARIABoolStrict(menu.isOpen),
       ariaControls,
-      ...(!isUndef(ariaProps.ariaLabel) ? { ariaLabel: ariaProps.ariaLabel } : {}),
-      ...(!isUndef(ariaProps.ariaLabelledBy) ? { ariaLabelledBy: ariaProps.ariaLabelledBy } : {}),
-      ...(!isUndef(ariaProps.ariaDescribedBy) ? { ariaDescribedBy: ariaProps.ariaDescribedBy } : {}),
-      ...(!isUndef(ariaProps.ariaErrorMessage) ? { ariaErrorMessage: ariaProps.ariaErrorMessage } : {}),
+      ariaLabel: ariaProps.ariaLabel,
+      ariaLabelledBy: ariaProps.ariaLabelledBy,
+      ariaDescribedBy: ariaProps.ariaDescribedBy,
+      ariaErrorMessage: ariaProps.ariaErrorMessage,
       dataComponent,
       dataPart: DATA_PART_TRIGGER,
       ...menu.dataset,

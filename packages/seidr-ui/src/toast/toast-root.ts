@@ -1,4 +1,4 @@
-import { isFn, isUndef } from "@fimbul-works/hvat";
+import { isFn } from "@fimbul-works/hvat";
 import {
   $,
   composeRefs,
@@ -95,12 +95,6 @@ export function ToastRoot<T extends keyof SeidrElementTagNameMap = "li">(
     ? composeRefs<SeidrElementTagNameMap[T]>(rootRef, userRef)
     : rootRef;
 
-  if (isRef(userRef)) {
-    onUnmounted(() => {
-      userRef(null);
-    });
-  }
-
   let pointerStart: { x: number; y: number } | null = null;
   let swipeDelta: { x: number; y: number } | null = null;
   let pendingClickSuppressor: {
@@ -129,9 +123,7 @@ export function ToastRoot<T extends keyof SeidrElementTagNameMap = "li">(
   };
 
   inClient(() => {
-    onUnmounted(() => {
-      clearClickSuppressor();
-    });
+    onUnmounted(clearClickSuppressor);
   });
 
   const handleKeyDown = composeEventHandlers<KeyboardEvent>(
@@ -269,8 +261,8 @@ export function ToastRoot<T extends keyof SeidrElementTagNameMap = "li">(
       style: mergeStyleProps(baseStyle, userStyle),
       ariaLive: mapReactive(toast.priority, (p) => (p === "high" ? "assertive" : "polite")),
       ariaAtomic: "true",
-      ...(!isUndef(ariaProps.ariaLabel) ? { ariaLabel: ariaProps.ariaLabel } : {}),
-      ...(!isUndef(ariaProps.ariaErrorMessage) ? { ariaErrorMessage: ariaProps.ariaErrorMessage } : {}),
+      ariaLabel: ariaProps.ariaLabel,
+      ariaErrorMessage: ariaProps.ariaErrorMessage,
       ariaLabelledBy: ariaProps.ariaLabelledBy ?? toast.titleId,
       ariaDescribedBy: ariaProps.ariaDescribedBy ?? toast.descriptionId,
       dataOpened: toDataAttr(toast.isOpen),

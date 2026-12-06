@@ -1,7 +1,6 @@
 import {
   type CleanupFunction,
   createValue,
-  getComponentScope,
   isObservable,
   onUnmounted,
   type ReactiveValue,
@@ -31,11 +30,9 @@ export function useSegmentedControl(options: UseSegmentedControlOptions = {}): U
   const items = new Map<string, RegisteredSegmentItem>();
 
   let isUnmounted = false;
-  if (getComponentScope()) {
-    onUnmounted(() => {
-      isUnmounted = true;
-    });
-  }
+  onUnmounted(() => {
+    isUnmounted = true;
+  });
 
   const findFirstAvailableItem = (): [string, RegisteredSegmentItem] | undefined => {
     const available: [string, RegisteredSegmentItem][] = [];

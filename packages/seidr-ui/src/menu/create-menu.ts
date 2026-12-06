@@ -562,7 +562,7 @@ export function createMenu(options: UseMenuOptions = {}): MenuInstance {
             }
           },
           textValue: itemTextValue,
-          ...(itemProps ?? {}),
+          ...itemProps,
           ...descProps,
         },
         [

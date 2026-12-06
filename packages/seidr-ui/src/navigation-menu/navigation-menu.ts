@@ -105,7 +105,7 @@ export const NavigationMenu = createComponent(
             return navMenu.Menu(
               {
                 value: itemKey,
-                ...(initialDesc.menuProps ?? {}),
+                ...initialDesc.menuProps,
               },
               [
                 navMenu.Link(
@@ -115,7 +115,7 @@ export const NavigationMenu = createComponent(
                     target: reactiveTarget,
                     rel: reactiveRel,
                     disabled: reactiveDisabled,
-                    ...(initialDesc.linkProps ?? {}),
+                    ...initialDesc.linkProps,
                   },
                   reactiveTrigger,
                 ),
@@ -143,13 +143,13 @@ export const NavigationMenu = createComponent(
           return navMenu.Menu(
             {
               value: itemKey,
-              ...(initialDesc.menuProps ?? {}),
+              ...initialDesc.menuProps,
             },
             [
               menuInst.Trigger(
                 {
                   disabled: reactiveDisabled,
-                  ...(initialDesc.triggerProps ?? {}),
+                  ...initialDesc.triggerProps,
                 },
                 reactiveTrigger,
               ),

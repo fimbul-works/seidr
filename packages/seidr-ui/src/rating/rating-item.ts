@@ -1,3 +1,4 @@
+import { isNum } from "@fimbul-works/hvat";
 import {
   $,
   composeRefs,
@@ -19,7 +20,6 @@ import { composeEventHandlers } from "../utils/events.js";
 import { combineReactive, mapReactive, toARIABool, toARIABoolStrict, toDataAttr } from "../utils/reactive.js";
 import type { RatingItemProps, RatingItemState } from "./types.js";
 import { resolveChildren } from "./util.js";
-import { isNum } from "@fimbul-works/hvat";
 
 /**
  * Individual score item within a Rating group (role="radio").
@@ -63,14 +63,9 @@ export function RatingItem<T extends keyof SeidrElementTagNameMap = "span">(
   onUnmounted(() => {
     unbind();
     instance.registerItem(value, null);
-    if (isRef(userRef)) {
-      userRef(null);
-    }
   });
 
-  const effectiveRef = isRef(userRef)
-    ? composeRefs<SeidrElementTagNameMap[T]>(internalRef, userRef as Ref<SeidrElementTagNameMap[T]>)
-    : internalRef;
+  const effectiveRef = isRef(userRef) ? composeRefs<SeidrElementTagNameMap[T]>(internalRef, userRef) : internalRef;
 
   const state: DerivedValue<RatingItemState> = instance.getItemState(value);
 

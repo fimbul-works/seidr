@@ -54,7 +54,7 @@ describeDualMode("FileField", ({ getDocument, isSSR }) => {
     expect(dropzone).not.toBeNull();
     expect(dropzone.getAttribute("role")).toBe("region");
     expect(dropzone.getAttribute("aria-label")).toBe("dropzone");
-    expect(dropzone.getAttribute("data-dragging")).toBe("false");
+    expect(dropzone.getAttribute("data-dragging")).toBeNull();
 
     const trigger = root.querySelector("[data-part='Trigger']") as HTMLElement;
     expect(trigger).not.toBeNull();
@@ -162,7 +162,7 @@ describeDualMode("FileField", ({ getDocument, isSSR }) => {
         });
 
         dropzone.dispatchEvent(dragOverEvent);
-        expect(dropzone.getAttribute("data-dragging")).toBe("true");
+        expect(dropzone.getAttribute("data-dragging")).toBe("");
         expect(ffInst.isDragging()).toBe(true);
 
         const dragLeaveEvent = new Event("dragleave", {
@@ -170,7 +170,7 @@ describeDualMode("FileField", ({ getDocument, isSSR }) => {
           cancelable: true,
         });
         dropzone.dispatchEvent(dragLeaveEvent);
-        expect(dropzone.getAttribute("data-dragging")).toBe("false");
+        expect(dropzone.getAttribute("data-dragging")).toBeNull();
         expect(ffInst.isDragging()).toBe(false);
 
         const dropFile = new File(["dropped content"], "sample.png", {
@@ -188,7 +188,7 @@ describeDualMode("FileField", ({ getDocument, isSSR }) => {
         });
 
         dropzone.dispatchEvent(dropEvent);
-        expect(dropzone.getAttribute("data-dragging")).toBe("false");
+        expect(dropzone.getAttribute("data-dragging")).toBeNull();
         expect(ffInst.files().length).toBe(1);
         expect(ffInst.files()[0].name).toBe("sample.png");
       });

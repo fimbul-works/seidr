@@ -2,10 +2,8 @@ import {
   $,
   composeRefs,
   createRef,
-  getComponentScope,
   inClient,
   isRef,
-  onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -71,12 +69,6 @@ export function SegmentedControlItem<T extends keyof SeidrElementTagNameMap = "d
 
   const itemRef = createRef<SeidrElementTagNameMap[T]>();
   const mergedRef = isRef(userRef) ? composeRefs(itemRef, userRef) : itemRef;
-  if (isRef(userRef) && getComponentScope()) {
-    onUnmounted(() => {
-      itemRef(null);
-      userRef(null);
-    });
-  }
 
   inClient(() => {
     itemRef.bind((el) => {

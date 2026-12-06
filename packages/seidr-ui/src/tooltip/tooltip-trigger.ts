@@ -1,9 +1,7 @@
-import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   composeRefs,
   createRef,
-  getComponentScope,
   inClient,
   isRef,
   onUnmounted,
@@ -148,16 +146,11 @@ export function TooltipTrigger<T extends keyof SeidrElementTagNameMap = "button"
   });
 
   inClient(() => {
-    if (getComponentScope()) {
-      onUnmounted(() => {
-        const doc = getOwnerDocument(internalRef());
-        doc.removeEventListener("pointerup", handlePointerUp);
-        tooltip.triggerRef(null);
-        if (isRef(userRef)) {
-          userRef(null);
-        }
-      });
-    }
+    onUnmounted(() => {
+      const doc = getOwnerDocument(internalRef());
+      doc.removeEventListener("pointerup", handlePointerUp);
+      tooltip.triggerRef(null);
+    });
   });
 
   const activeContentId = combineReactive([tooltip.isOpen, tooltip.contentId], () =>
@@ -170,9 +163,7 @@ export function TooltipTrigger<T extends keyof SeidrElementTagNameMap = "button"
   });
 
   const isButton = as === "button";
-  const resolvedAriaDisabled = !isButton
-    ? (userAriaDisabled ?? (!isUndef(localDisabled) ? toARIABool(localDisabled) : undefined))
-    : userAriaDisabled;
+  const resolvedAriaDisabled = !isButton ? (userAriaDisabled ?? toARIABool(localDisabled)) : userAriaDisabled;
 
   return $(
     as,
@@ -180,16 +171,16 @@ export function TooltipTrigger<T extends keyof SeidrElementTagNameMap = "button"
       ...rest,
       ref: mergedRef,
       type: isButton ? (type ?? "button") : type,
-      ...(isButton && !isUndef(localDisabled) ? { disabled: localDisabled } : {}),
-      ...(!isUndef(resolvedAriaDisabled) ? { ariaDisabled: resolvedAriaDisabled } : {}),
-      ...(!isUndef(ariaProps.ariaLabel) ? { ariaLabel: ariaProps.ariaLabel } : {}),
-      ...(!isUndef(ariaProps.ariaLabelledBy) ? { ariaLabelledBy: ariaProps.ariaLabelledBy } : {}),
-      ...(!isUndef(ariaProps.ariaErrorMessage) ? { ariaErrorMessage: ariaProps.ariaErrorMessage } : {}),
+      disabled: isButton ? localDisabled : undefined,
+      ariaDisabled: resolvedAriaDisabled,
+      ariaLabel: ariaProps.ariaLabel,
+      ariaLabelledBy: ariaProps.ariaLabelledBy,
+      ariaErrorMessage: ariaProps.ariaErrorMessage,
       ariaDescribedBy: computedDescribedBy,
       dataComponent,
       dataPart: DATA_PART_TRIGGER,
       ...tooltip.dataset,
-      ...(!isUndef(localDisabled) ? { dataDisabled: toDataAttr(localDisabled) } : {}),
+      dataDisabled: toDataAttr(localDisabled),
       onpointerenter: handlePointerEnter,
       onpointerleave: handlePointerLeave,
       onpointerdown: handlePointerDown,

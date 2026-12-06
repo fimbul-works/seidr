@@ -1,8 +1,9 @@
 import { isUndef } from "@fimbul-works/hvat";
-import { type CleanupFunction, createValue, type ReactiveValue } from "@fimbul-works/seidr";
+import { createValue, type ReactiveValue } from "@fimbul-works/seidr";
 import { useCollapsible } from "../collapsible/use-collapsible.js";
 import { createDisclosureDataSet } from "../utils/dataset.js";
 import { mapReactive } from "../utils/reactive.js";
+import { createSlotIdRegistrar } from "../utils/slot-id.js";
 import type { AccordionItemInstance, AccordionItemOptions, UseAccordionResult } from "./types.js";
 
 /**
@@ -15,12 +16,7 @@ export function useAccordionItem(accordion: UseAccordionResult, options: Accordi
   const defaultTriggerId = `${id}-trigger`;
   const triggerId = createValue<string>(defaultTriggerId, { hydrate: false });
 
-  const registerTriggerId = (newId: string): CleanupFunction => {
-    triggerId(newId);
-    return () => {
-      triggerId(defaultTriggerId);
-    };
-  };
+  const registerTriggerId = createSlotIdRegistrar(triggerId, { fallback: defaultTriggerId });
 
   const isOpen = accordion.isOpen(value);
   const isDisabled: ReactiveValue<boolean> = isUndef(disabled) ? false : mapReactive(disabled, Boolean);

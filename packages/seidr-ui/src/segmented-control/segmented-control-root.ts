@@ -1,9 +1,7 @@
 import {
   $,
   composeRefs,
-  getComponentScope,
   isRef,
-  onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -70,12 +68,6 @@ export function SegmentedControlRoot<T extends keyof SeidrElementTagNameMap = "d
   }
 
   const rootRef = isRef(userRef) ? composeRefs(sc.rootRef, userRef) : sc.rootRef;
-  if (isRef(userRef) && getComponentScope()) {
-    onUnmounted(() => {
-      sc.rootRef(null);
-      userRef(null);
-    });
-  }
 
   return $(
     as,

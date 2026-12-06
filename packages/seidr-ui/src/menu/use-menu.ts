@@ -4,7 +4,6 @@ import {
   createRef,
   createValue,
   type DerivedValue,
-  getComponentScope,
   inClient,
   isObservable,
   type ObservableValue,
@@ -21,6 +20,7 @@ import { createDisclosureState } from "../utils/disclosure.js";
 import { containsComposed, getEventTarget } from "../utils/dom.js";
 import { focusWithoutScrolling } from "../utils/focus-without-scrolling.js";
 import { combineReactive, deriveId, mapReactive } from "../utils/reactive.js";
+import { createSlotIdRegistrar } from "../utils/slot-id.js";
 import type {
   MenuItemRegistration,
   UseMenuOptions,
@@ -28,29 +28,6 @@ import type {
   UseMenuRadioGroupResult,
   UseMenuResult,
 } from "./types.js";
-
-const createSlotIdRegistrar =
-  (target: Value<string | undefined>) =>
-  (newId: ReactiveValue<string>): CleanupFunction => {
-    if (newId === target) {
-      return () => {};
-    }
-    if (isObservable<string>(newId)) {
-      const unbind = newId.bind((val) => {
-        target(val);
-      });
-      return () => {
-        unbind();
-        target(undefined);
-      };
-    }
-    target(newId);
-    return () => {
-      if (target() === newId) {
-        target(undefined);
-      }
-    };
-  };
 
 /**
  * Headless hook managing state, accessibility attributes, keyboard navigation,
@@ -474,17 +451,13 @@ export function useMenu(options: UseMenuOptions = {}): UseMenuResult {
     },
   };
 
-  if (getComponentScope()) {
-    onUnmounted(() => {
-      clearTypeaheadTimer();
-      clearOpenHighlightTimer();
-    });
+  onUnmounted(() => {
+    clearTypeaheadTimer();
+    clearOpenHighlightTimer();
+  });
 
-    if (parentMenu) {
-      onUnmounted(parentMenu.registerSubmenu(result));
-    }
-  } else if (parentMenu) {
-    parentMenu.registerSubmenu(result);
+  if (parentMenu) {
+    onUnmounted(parentMenu.registerSubmenu(result));
   }
 
   return result;

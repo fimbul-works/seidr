@@ -1,6 +1,5 @@
 import {
   $,
-  getComponentScope,
   onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
@@ -57,10 +56,7 @@ export function RadioGroupItemDescription<T extends keyof SeidrElementTagNameMap
   }
 
   const effectiveId = id ?? item.descriptionId;
-  const unregister = item.registerDescription(effectiveId);
-  if (getComponentScope()) {
-    onUnmounted(unregister);
-  }
+  onUnmounted(item.registerDescription(effectiveId));
 
   return $(
     as,

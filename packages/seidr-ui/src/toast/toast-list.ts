@@ -68,12 +68,6 @@ export function ToastList<T extends keyof SeidrElementTagNameMap = "ol">(
     ? composeRefs<SeidrElementTagNameMap[T]>(listRef, userRef)
     : listRef;
 
-  if (isRef(userRef)) {
-    onUnmounted(() => {
-      userRef(null);
-    });
-  }
-
   const handleFocusIn = composeEventHandlers<FocusEvent>(userOnFocusIn, () => {
     if (unwrapValue(region.pauseOnInteraction) && !region.isPaused()) {
       region.pauseAllTimer();

@@ -1,8 +1,8 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   composeRefs,
   createRef,
-  getComponentScope,
   inClient,
   isRef,
   onUnmounted,
@@ -20,7 +20,6 @@ import { composeEventHandlers } from "../utils/events.js";
 import { combineReactive, deriveId, mapReactive, toARIABool, toARIABoolStrict } from "../utils/reactive.js";
 import { resolveMenuChildren } from "./menu-panel.js";
 import type { MenuSubTriggerProps } from "./types.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 const SUBMENU_HOVER_OPEN_DELAY = 100;
 
@@ -98,17 +97,12 @@ export function MenuSubTrigger<T extends keyof SeidrElementTagNameMap = "div">(
     openSubmenu,
   });
 
-  if (getComponentScope()) {
-    onUnmounted(() => {
-      clearHoverTimer();
-      unregisterItem();
-      unregisterTriggerId();
-      subInstance.triggerRef(null);
-      if (isRef(userRef)) {
-        userRef(null);
-      }
-    });
-  }
+  onUnmounted(() => {
+    clearHoverTimer();
+    unregisterItem();
+    unregisterTriggerId();
+    subInstance.triggerRef(null);
+  });
 
   const handleClick = composeEventHandlers<PointerEvent>(
     userOnClick,

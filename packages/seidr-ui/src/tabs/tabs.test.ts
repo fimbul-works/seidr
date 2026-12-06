@@ -304,7 +304,6 @@ describeDualMode("Tabs", ({ getDocument, isSSR }) => {
       }),
     );
 
-    // @ts-expect-error vitest-axe types
     expect(await axe(root)).toHaveNoViolations();
   });
 
@@ -383,10 +382,5 @@ describeDualMode("Tabs", ({ getDocument, isSSR }) => {
 
     trigger1.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
     expect(trigger1.getAttribute("aria-selected")).toBe("true");
-  });
-
-  it("throws SeidrError when TabsIndicator is called outside component scope", () => {
-    const tabs = createTabs({ id: "outside-ind-tabs" });
-    expect(() => tabs.Indicator()).toThrowError("TabsIndicator must be called within a component scope");
   });
 });

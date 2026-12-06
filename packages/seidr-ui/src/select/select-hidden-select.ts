@@ -3,13 +3,11 @@ import {
   composeRefs,
   createRef,
   createValue,
-  getComponentScope,
   inClient,
   isObservable,
   isRef,
   List,
   mergeStyleProps,
-  onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -40,14 +38,6 @@ export function SelectHiddenSelect(props: SelectHiddenSelectProps = {}): SeidrEl
 
   const selectRef = createRef<HTMLSelectElement>();
   const mergedRef = isRef(userRef) ? composeRefs(selectRef, userRef) : selectRef;
-
-  if (getComponentScope()) {
-    onUnmounted(() => {
-      if (isRef(userRef)) {
-        userRef(null);
-      }
-    });
-  }
 
   let isSyncingFromState = false;
 

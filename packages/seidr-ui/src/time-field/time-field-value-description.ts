@@ -1,3 +1,4 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   type CleanupFunction,
@@ -12,7 +13,6 @@ import { DATA_COMPONENT_TIME_FIELD, DATA_PART_VALUE_DESCRIPTION } from "../const
 import { deriveId, mapReactive } from "../utils/reactive.js";
 import type { TimeFieldValueDescriptionProps } from "./types.js";
 import { resolveChildren } from "./util.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Screen-reader value description element announcing the full selected time.

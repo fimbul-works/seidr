@@ -11,7 +11,7 @@ export default defineConfig(({ isSsrBuild }) => {
     publicDir: ssrBuild ? false : resolve(import.meta.dirname, "../../public"),
     plugins: [seidrVitePlugin({ baseURL: "https://fimbul.works" })],
     ssr: {
-      noExternal: ["@fimbul-works/seidr", "@fimbul-works/seidr-router", "@fimbul-works/seidr-ui"],
+      external: ["@fimbul-works/seidr", "@fimbul-works/seidr-router", "@fimbul-works/seidr-ui"],
     },
     build: {
       outDir: ssrBuild ? "dist/server" : "dist/client",

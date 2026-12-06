@@ -1,3 +1,4 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   type SeidrChild,
@@ -9,7 +10,6 @@ import { DATA_COMPONENT_FILE_FIELD, DATA_PART_ITEM_NAME } from "../constants.js"
 import { mapReactive } from "../utils/reactive.js";
 import type { FileFieldItemNameProps } from "./types.js";
 import { resolveChildren } from "./util.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * File name display element.

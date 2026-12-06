@@ -3,7 +3,6 @@ import {
   $,
   composeRefs,
   createRef,
-  getComponentScope,
   isRef,
   onUnmounted,
   type SeidrChild,
@@ -29,7 +28,7 @@ export function SelectTrigger<T extends keyof SeidrElementTagNameMap = "button">
     as = "button" as T,
     instance: select,
     dataComponent = DATA_COMPONENT_SELECT,
-    id: userId,
+    id: customId,
     ref: userRef,
     onkeydown: userOnKeyDown,
     onpointerdown: userOnPointerDown,
@@ -43,12 +42,9 @@ export function SelectTrigger<T extends keyof SeidrElementTagNameMap = "button">
 
   const [ariaProps, rest] = extractARIAProps(rawRest);
 
-  const resolvedId = userId ?? select.triggerId;
-  if (!isUndef(userId)) {
-    const unregisterField = select.formControl.registerField(resolvedId);
-    if (getComponentScope()) {
-      onUnmounted(unregisterField);
-    }
+  const resolvedId = customId ?? select.triggerId;
+  if (!isUndef(customId)) {
+    onUnmounted(select.formControl.registerField(customId));
   }
 
   const internalRef = createRef<SeidrElementTagNameMap[T]>();
@@ -58,14 +54,9 @@ export function SelectTrigger<T extends keyof SeidrElementTagNameMap = "button">
     select.triggerRef(el);
   });
 
-  if (getComponentScope()) {
-    onUnmounted(() => {
-      select.triggerRef(null);
-      if (isRef(userRef)) {
-        userRef(null);
-      }
-    });
-  }
+  onUnmounted(() => {
+    select.triggerRef(null);
+  });
 
   const handleKeyDown = composeEventHandlers<KeyboardEvent>(
     userOnKeyDown,

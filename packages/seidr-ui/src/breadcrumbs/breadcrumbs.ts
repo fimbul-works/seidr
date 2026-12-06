@@ -88,7 +88,7 @@ export const Breadcrumbs = createComponent((props: BreadcrumbsProps = {}) => {
           disabled: disabledVal,
           ariaCurrent: ariaCurrentVal,
           onclick: (e: MouseEvent) => itemVal().onclick?.(e),
-          ...(initialItem.linkProps ?? {}),
+          ...initialItem.linkProps,
         } as BreadcrumbsLinkProps,
         labelVal,
       );
@@ -113,7 +113,7 @@ export const Breadcrumbs = createComponent((props: BreadcrumbsProps = {}) => {
           disabled,
           ariaCurrent,
           onclick,
-          ...(linkProps ?? {}),
+          ...linkProps,
         } as BreadcrumbsLinkProps,
         label,
       );

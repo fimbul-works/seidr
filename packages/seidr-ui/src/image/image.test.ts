@@ -1,4 +1,4 @@
-import { createComponent, createValue, hydrate, mount, type SeidrChild, SeidrError } from "@fimbul-works/seidr";
+import { createComponent, createValue, hydrate, mount, type SeidrChild, type Value } from "@fimbul-works/seidr";
 import { renderToString } from "@fimbul-works/seidr/ssr";
 import { describeDualMode, enableClientMode, enableSSRMode } from "@fimbul-works/seidr/testing";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -59,10 +59,6 @@ describeDualMode("Image", ({ getDocument, isSSR }) => {
     const root = component.nodes.at(0) as HTMLElement;
     expect(root.textContent).toContain(FALLBACK_TEXT);
     expect(root.querySelector("img")).toBeNull();
-  });
-
-  it("should throw SeidrError when createImage is called outside a component scope", () => {
-    expect(() => createImage({ src: "/test.jpg" })).toThrow(SeidrError);
   });
 
   it("should work with createImage instance factory inside a component scope", () => {
@@ -346,7 +342,7 @@ describeDualMode("Image", ({ getDocument, isSSR }) => {
           },
         );
 
-        const src = createValue("/first.jpg");
+        const src = createValue("/first.jpg") as Value<string | undefined | null>;
         const container = setup(() =>
           Image({
             src,
@@ -382,7 +378,6 @@ describeDualMode("Image", ({ getDocument, isSSR }) => {
         const unmount = mount(() => component, doc.body);
         const root = component.nodes.at(0) as HTMLElement;
 
-        // @ts-expect-error vitest-axe types
         expect(await axe(root)).toHaveNoViolations();
 
         unmount();

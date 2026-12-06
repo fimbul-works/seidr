@@ -2,7 +2,6 @@ import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   composeRefs,
-  getComponentScope,
   isRef,
   onUnmounted,
   type Ref,
@@ -26,7 +25,7 @@ export function ComboboxInput<T extends keyof SeidrElementTagNameMap = "input">(
     as = "input" as T,
     instance: combobox,
     dataComponent = DATA_COMPONENT_COMBOBOX,
-    id: userId,
+    id: customId,
     ref: userRef,
     oninput: userOnInput,
     onkeydown: userOnKeyDown,
@@ -40,24 +39,14 @@ export function ComboboxInput<T extends keyof SeidrElementTagNameMap = "input">(
     throw new SeidrError("ComboboxInput requires an instance coordinator");
   }
 
-  if (!isUndef(userId)) {
-    const unregisterField = combobox.formControl.registerField(userId);
-    if (getComponentScope()) {
-      onUnmounted(unregisterField);
-    }
+  if (!isUndef(customId)) {
+    onUnmounted(combobox.formControl.registerField(customId));
   }
 
   const [ariaProps, rest] = extractARIAProps(rawRest);
 
   const inputRef = combobox.inputRef as unknown as Ref<SeidrElementTagNameMap[T]>;
   const mergedRef = isRef(userRef) ? composeRefs<SeidrElementTagNameMap[T]>(inputRef, userRef) : inputRef;
-
-  if (isRef(userRef) && getComponentScope()) {
-    onUnmounted(() => {
-      combobox.inputRef(null);
-      userRef(null);
-    });
-  }
 
   const handleInput = composeEventHandlers<InputEvent>(
     userOnInput,
@@ -112,7 +101,7 @@ export function ComboboxInput<T extends keyof SeidrElementTagNameMap = "input">(
   });
 
   return $(as, {
-    ...(!isUndef(combobox.placeholder) ? { placeholder: combobox.placeholder } : {}),
+    placeholder: combobox.placeholder,
     ...rest,
     ref: mergedRef,
     id: combobox.formControl.fieldId,
@@ -133,8 +122,8 @@ export function ComboboxInput<T extends keyof SeidrElementTagNameMap = "input">(
     ariaExpanded: toARIABoolStrict(combobox.isOpen),
     ariaControls: mapReactive(combobox.isOpen, (o) => (o ? combobox.listboxId : undefined)),
     ariaActiveDescendant: combobox.activeDescendantId,
-    ...(!isUndef(ariaProps.ariaLabel) ? { ariaLabel: ariaProps.ariaLabel } : {}),
-    ...(!isUndef(ariaProps.ariaErrorMessage) ? { ariaErrorMessage: ariaProps.ariaErrorMessage } : {}),
+    ariaLabel: ariaProps.ariaLabel,
+    ariaErrorMessage: ariaProps.ariaErrorMessage,
     ariaLabelledBy,
     ariaDescribedBy,
     ariaInvalid: toARIABool(combobox.formControl.isInvalid),

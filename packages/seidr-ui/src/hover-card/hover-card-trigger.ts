@@ -2,7 +2,6 @@ import {
   $,
   composeRefs,
   createRef,
-  getComponentScope,
   isRef,
   onUnmounted,
   type SeidrChild,
@@ -103,15 +102,10 @@ export function HoverCardTrigger<T extends keyof SeidrElementTagNameMap = "a">(
     hoverCard.closeWithDelay();
   });
 
-  if (getComponentScope()) {
-    onUnmounted(() => {
-      hoverCard.cancelOpening();
-      hoverCard.triggerRef(null);
-      if (isRef(userRef)) {
-        userRef(null);
-      }
-    });
-  }
+  onUnmounted(() => {
+    hoverCard.cancelOpening();
+    hoverCard.triggerRef(null);
+  });
 
   const resolvedRole = mapReactive(disabledProp, (d) => (as !== "a" || d ? "link" : undefined));
   const resolvedTabIndex = mapReactive(disabledProp, (d) => (as !== "a" && !d ? 0 : undefined));

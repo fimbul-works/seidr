@@ -3,7 +3,6 @@ import {
   composeRefs,
   createRef,
   isRef,
-  type Ref,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -51,9 +50,7 @@ export function TabsTrigger<T extends keyof SeidrElementTagNameMap = "button">(
   const effectiveDisabled = orReactive(tabs.isDisabled, disabled);
 
   const internalRef = createRef<HTMLElement>();
-  const triggerRef = (isRef<HTMLElement>(userRef)
-    ? composeRefs<HTMLElement>(internalRef, userRef)
-    : internalRef) as unknown as Ref<SeidrElementTagNameMap[T]>;
+  const triggerRef = isRef<HTMLElement>(userRef) ? composeRefs<HTMLElement>(internalRef, userRef) : internalRef;
 
   internalRef.bind((el) => {
     if (el) {

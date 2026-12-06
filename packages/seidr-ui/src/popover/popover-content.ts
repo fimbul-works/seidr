@@ -1,10 +1,9 @@
-import { isStr, isUndef } from "@fimbul-works/hvat";
+import { isStr } from "@fimbul-works/hvat";
 import {
   $,
   composeRefs,
   createRef,
   type DerivedValue,
-  getComponentScope,
   isRef,
   mergeStyleProps,
   onUnmounted,
@@ -175,15 +174,10 @@ export function PopoverContent<T extends keyof SeidrElementTagNameMap = "div">(
       isDisabled: isPreventScrollDisabled,
     });
 
-    if (getComponentScope()) {
-      onUnmounted(() => {
-        unregisterContentId();
-        popover.contentRef(null);
-        if (isRef(userRef)) {
-          userRef(null);
-        }
-      });
-    }
+    onUnmounted(() => {
+      unregisterContentId();
+      popover.contentRef(null);
+    });
 
     const baseStyle = {
       position: "relative",
@@ -198,8 +192,8 @@ export function PopoverContent<T extends keyof SeidrElementTagNameMap = "div">(
         )
       : mergeStyleProps(baseStyle, userStyle);
 
-    const ariaLabelledBy = !isUndef(ariaProps.ariaLabelledBy) ? ariaProps.ariaLabelledBy : popover.titleId;
-    const ariaDescribedBy = !isUndef(ariaProps.ariaDescribedBy) ? ariaProps.ariaDescribedBy : popover.descriptionId;
+    const ariaLabelledBy = ariaProps.ariaLabelledBy ?? popover.titleId;
+    const ariaDescribedBy = ariaProps.ariaDescribedBy ?? popover.descriptionId;
 
     const contentEl = $(
       as,
@@ -211,8 +205,8 @@ export function PopoverContent<T extends keyof SeidrElementTagNameMap = "div">(
         ariaModal: toARIABool(popover.isModal),
         ariaLabelledBy,
         ariaDescribedBy,
-        ...(!isUndef(ariaProps.ariaLabel) ? { ariaLabel: ariaProps.ariaLabel } : {}),
-        ...(!isUndef(ariaProps.ariaErrorMessage) ? { ariaErrorMessage: ariaProps.ariaErrorMessage } : {}),
+        ariaLabel: ariaProps.ariaLabel,
+        ariaErrorMessage: ariaProps.ariaErrorMessage,
         dataComponent,
         dataPart: DATA_PART_CONTENT,
         ...popover.dataset,

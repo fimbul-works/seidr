@@ -1,3 +1,4 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   composeRefs,
@@ -13,7 +14,6 @@ import { combineARIADescribedBy, combineARIALabelledBy, extractARIAProps } from 
 import { composeEventHandlers } from "../utils/events.js";
 import { mapReactive, toARIABool } from "../utils/reactive.js";
 import type { NumberFieldInputProps } from "./types.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * NumberFieldInput is the interactive text input with WAI-ARIA spinbutton attributes.
@@ -63,14 +63,9 @@ export function NumberFieldInput<T extends keyof SeidrElementTagNameMap = "input
     internalDescribedBy: nf.formControl.ariaDescribedBy,
   });
 
-  let composedRef: Ref<HTMLInputElement> = nf.inputRef;
-  if (isRef<HTMLInputElement>(userRef)) {
-    composedRef = composeRefs<HTMLInputElement>(nf.inputRef, userRef);
-    onUnmounted(() => {
-      nf.inputRef(null);
-      userRef(null);
-    });
-  }
+  const composedRef = isRef<HTMLInputElement>(userRef)
+    ? composeRefs<HTMLInputElement>(nf.inputRef, userRef)
+    : nf.inputRef;
   const effectiveRef = composedRef as unknown as Ref<SeidrElementTagNameMap[T]>;
 
   const handleInput = composeEventHandlers<InputEvent>(oninput, nf.handleInput, { checkDefaultPrevented: true });
@@ -100,8 +95,8 @@ export function NumberFieldInput<T extends keyof SeidrElementTagNameMap = "input
     ref: effectiveRef,
     value: nf.value,
     ariaValueNow,
-    ...(!isUndef(ariaValueMin) ? { ariaValueMin } : {}),
-    ...(!isUndef(ariaValueMax) ? { ariaValueMax } : {}),
+    ariaValueMin,
+    ariaValueMax,
     ariaValueText,
     ariaRequired: toARIABool(nf.formControl.isRequired),
     ariaDisabled: toARIABool(nf.formControl.isDisabled),
@@ -109,8 +104,8 @@ export function NumberFieldInput<T extends keyof SeidrElementTagNameMap = "input
     ariaInvalid: toARIABool(nf.formControl.isInvalid),
     ariaLabelledBy: effectiveARIALabelledBy,
     ariaDescribedBy: effectiveARIADescribedBy,
-    ...(!isUndef(aria.ariaLabel) ? { ariaLabel: aria.ariaLabel } : {}),
-    ...(!isUndef(aria.ariaErrorMessage) ? { ariaErrorMessage: aria.ariaErrorMessage } : {}),
+    ariaLabel: aria.ariaLabel,
+    ariaErrorMessage: aria.ariaErrorMessage,
     disabled: nf.formControl.isDisabled,
     readOnly: nf.formControl.isReadOnly,
     required: nf.formControl.isRequired,

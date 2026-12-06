@@ -1,6 +1,5 @@
 import {
   $,
-  getComponentScope,
   onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
@@ -25,10 +24,7 @@ export function DialogTitle<T extends keyof SeidrElementTagNameMap = "h2">(
   }
 
   const id = customId ?? deriveId(dialog.id, "title");
-  const unregister = dialog.registerTitleId(id);
-  if (getComponentScope()) {
-    onUnmounted(unregister);
-  }
+  onUnmounted(dialog.registerTitleId(id));
 
   return $(
     as,
