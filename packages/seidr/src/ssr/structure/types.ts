@@ -1,7 +1,12 @@
 /**
+ * Child reference inside a StructureMapTuple: local creation index or `"@<ownerBase62>:<ownerIndex>"`.
+ */
+export type StructureMapChildRef = number | string;
+
+/**
  * Tuple of a component child tag and its children in the parent component
  */
-export type StructureMapTuple = [string, ...number[]];
+export type StructureMapTuple = [string, ...StructureMapChildRef[]];
 
 /**
  * Node in a component DOM tree.
@@ -19,6 +24,10 @@ export interface ComponentTreeNode {
    * Child component ID.
    */
   id?: string;
+  /**
+   * Component ID whose `createdIndex` (and claimMap) owns this node/component.
+   */
+  ownerComponentId?: string;
   /**
    * The physical DOM node associated with this virtual node (for elements and text).
    */

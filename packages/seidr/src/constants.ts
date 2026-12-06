@@ -37,6 +37,12 @@ export const TAG_TEXT = "#text";
 /** Component tag prefix. */
 export const TAG_COMPONENT_PREFIX = "$";
 
+/** Prefix for structure map references to children owned by another component. */
+export const TAG_EXTERNAL_REF_PREFIX = "@";
+
+/** Prefix for structure map tuples whose node/component was detached during SSR. */
+export const TAG_DETACHED_PREFIX = "~";
+
 /** Hydration data key. */
 export const DATA_KEY_HYDRATION_DATA = "seidr.hydration.data";
 

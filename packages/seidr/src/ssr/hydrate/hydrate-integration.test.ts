@@ -41,7 +41,7 @@ describe("Hydration Integration", () => {
         id: "increment",
         onclick: () => count(count() + 1),
       }),
-      $("ul", null, [
+      $("ul", [
         List(
           items,
           (item) => String(item),
@@ -863,6 +863,144 @@ describe("Hydration Integration", () => {
         clientCond!(true);
         expect(Array.from(originalParent?.children ?? []).map((el) => el.id)).toEqual(["extra-box", "footer-box"]);
       }
+    });
+  });
+
+  describe("Projected & Detached Children Across Components", () => {
+    it("should hydrate DOM elements and reactive children passed via props into a child component without warnings", async () => {
+      const Panel = createComponent(
+        (props: { header: any; body: any }) =>
+          $("div", { className: "panel" }, [
+            $("button", { className: "panel-trigger" }, props.header),
+            $("div", { className: "panel-body" }, props.body),
+          ]),
+        "Panel",
+      );
+
+      let clientLabel!: Value<string>;
+      let triggerClicks = 0;
+
+      const makeApp = () =>
+        createComponent(() => {
+          const label = createValue("Section One");
+          clientLabel = label;
+
+          return $("section", { className: "showcase" }, [
+            $("h2", "Docs"),
+            Panel({
+              header: [
+                $(
+                  "span",
+                  {
+                    className: "trigger-label",
+                    onclick: () => {
+                      triggerClicks++;
+                    },
+                  },
+                  label,
+                ),
+                $("span", { className: "chevron" }, "▼"),
+              ],
+              body: $("p", { className: "panel-text" }, "Detailed answer"),
+            }),
+            $("footer", "Done"),
+          ]);
+        }, "Showcase");
+
+      const { html, hydrationData } = await renderToString(makeApp());
+
+      cleanupMode();
+      cleanupMode = enableClientMode();
+
+      container.innerHTML = html;
+      const ssrSection = container.querySelector(".showcase")!;
+      const ssrLabel = container.querySelector(".trigger-label")!;
+      const ssrBodyText = container.querySelector(".panel-text")!;
+      const ssrFooter = container.querySelector("footer")!;
+
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      try {
+        unmount = hydrate(makeApp(), container, hydrationData);
+        expect(warnSpy).not.toHaveBeenCalled();
+        expect(errorSpy).not.toHaveBeenCalled();
+      } finally {
+        warnSpy.mockRestore();
+        errorSpy.mockRestore();
+      }
+
+      // Physical DOM nodes are claimed and reused in-place
+      expect(container.querySelector(".showcase")).toBe(ssrSection);
+      expect(container.querySelector(".trigger-label")).toBe(ssrLabel);
+      expect(container.querySelector(".panel-text")).toBe(ssrBodyText);
+      expect(container.querySelector("footer")).toBe(ssrFooter);
+
+      // Reactive bindings and click handlers inside projected elements stay wired
+      expect(ssrLabel.textContent).toBe("Section One");
+      clientLabel!("Updated Section");
+      expect(ssrLabel.textContent).toBe("Updated Section");
+      (ssrLabel as HTMLElement).click();
+      expect(triggerClicks).toBe(1);
+    });
+
+    it("should hydrate projected child components, pass-through wrappers, and detached fallback nodes cleanly", async () => {
+      const Badge = createComponent(
+        (props: { text: string }) => $("span", { className: "badge" }, props.text),
+        "Badge",
+      );
+
+      const PassThrough = createComponent((props: { children: any }) => props.children, "PassThrough");
+
+      const SlotCard = createComponent(
+        (props: { renderFallback?: boolean; slot: any; fallback: any }) =>
+          $("article", { className: "slot-card" }, [
+            $("div", { className: "slot-main" }, props.slot),
+            props.renderFallback ? $("div", { className: "slot-fallback" }, props.fallback) : null,
+          ]),
+        "SlotCard",
+      );
+
+      const makeApp = () =>
+        createComponent(() => {
+          const detachedFallback = $("span", { className: "detached" }, "Not in SSR DOM");
+          const projectedBadge = Badge({ text: "SSR Badge" });
+
+          return $("main", { id: "wrapper-app" }, [
+            SlotCard({
+              renderFallback: false,
+              slot: PassThrough({ children: projectedBadge }),
+              fallback: detachedFallback,
+            }),
+            $("p", { id: "after-card" }, "Trailing text"),
+          ]);
+        }, "WrapperApp");
+
+      const { html, hydrationData } = await renderToString(makeApp());
+      expect(html).not.toContain("Not in SSR DOM");
+      expect(html).toContain("SSR Badge");
+
+      cleanupMode();
+      cleanupMode = enableClientMode();
+
+      container.innerHTML = html;
+      const ssrBadge = container.querySelector(".badge")!;
+      const ssrAfter = container.querySelector("#after-card")!;
+
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      try {
+        unmount = hydrate(makeApp(), container, hydrationData);
+        expect(warnSpy).not.toHaveBeenCalled();
+        expect(errorSpy).not.toHaveBeenCalled();
+      } finally {
+        warnSpy.mockRestore();
+        errorSpy.mockRestore();
+      }
+
+      expect(container.querySelector(".badge")).toBe(ssrBadge);
+      expect(container.querySelector("#after-card")).toBe(ssrAfter);
+      expect(ssrBadge.textContent).toBe("SSR Badge");
+      expect(ssrAfter.textContent).toBe("Trailing text");
     });
   });
 });

@@ -93,6 +93,9 @@ export function createComponent<P = void>(
         return children;
       },
       addChild: (child: SeidrComponent) => {
+        if (child.parent && child.parent !== currentComponent) {
+          child.parent.removeChild(child);
+        }
         children.add(child);
         child.parent = currentComponent;
         if (isMounted && (child.nodes.length === 0 || child.nodes.some((n) => n.isConnected))) {

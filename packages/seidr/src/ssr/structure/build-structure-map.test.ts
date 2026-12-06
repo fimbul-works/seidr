@@ -4,8 +4,8 @@ import { createComponent } from "../../component/index.js";
 import { Suspense, Switch } from "../../components/index.js";
 import { List } from "../../components/list.js";
 import { TAG_COMPONENT_PREFIX, TAG_TEXT } from "../../constants.js";
-import { $a, $div, $footer, $h1, $h2, $li, $nav, $span, $ul } from "../../elements/index.js";
-import type { Value } from "../../observable/value.js";
+import { $a, $button, $div, $footer, $h1, $h2, $li, $nav, $section, $span, $ul } from "../../elements/index.js";
+import type { Value } from "../../observable/types.js";
 import { enableSSRMode, getAppState } from "../../test-setup/index.js";
 import type { CleanupFunction } from "../../types.js";
 import { renderToString } from "../render-to-string.js";
@@ -22,7 +22,7 @@ describe("buildStructureMap", () => {
 
   it("builds a simple structure map", async () => {
     const TestComponent = createComponent(() => {
-      return $div(null, "hello");
+      return $div("hello");
     }, "TestComponent");
 
     const { hydrationData } = await renderToString(() => TestComponent());
@@ -56,7 +56,7 @@ describe("buildStructureMap", () => {
     const PostCard = createComponent(
       (post: Value<BlogPost>) =>
         $li({ className: "post-card" }, [
-          $h2(null, [$a({ href: `/post/${post().slug}` }, post().title)]),
+          $h2([$a({ href: `/post/${post().slug}` }, post().title)]),
           $div({ className: "meta" }, new Date(post().date).toLocaleDateString()),
           $div({ className: "excerpt", innerHTML: post().excerpt }),
           $a({ href: `/post/${post().slug}`, className: "read-more" }, "Read more →"),
@@ -90,15 +90,12 @@ describe("buildStructureMap", () => {
         postsPromise,
         createComponent(({ state, value, error }: any) => {
           return Switch(state, {
-            pending: createComponent(() => $div(null, "Loading posts..."), "Pending"),
+            pending: createComponent(() => $div("Loading posts..."), "Pending"),
             resolved: createComponent(() => {
               const list = List(value as Value<BlogPost[]>, (p) => p.slug, PostCard);
-              return $div({ className: "home-page" }, [
-                $h1(null, "Latest Posts"),
-                $ul({ className: "post-list" }, [list]),
-              ]);
+              return $div({ className: "home-page" }, [$h1("Latest Posts"), $ul({ className: "post-list" }, [list])]);
             }, "Resolved"),
-            error: createComponent(() => $div(null, error()?.message || "Error"), "Error"),
+            error: createComponent(() => $div(error()?.message || "Error"), "Error"),
           });
         }, "Posts"),
       );
@@ -108,7 +105,7 @@ describe("buildStructureMap", () => {
       return $div({ className: "app-container" }, [
         Header(),
         $div({ className: "main-content" }, HomePage()),
-        $footer(null, `© ${new Date().getFullYear()} Seidr Blog Example`),
+        $footer(`© ${new Date().getFullYear()} Seidr Blog Example`),
       ]);
     }, "BlogApp");
 
@@ -169,7 +166,7 @@ describe("buildStructureMap", () => {
 
     it("should correctly index multiple children in a nested element", async () => {
       const TestComponent = createComponent(() => {
-        return $div(null, [$span({ textContent: "1" }), $span({ textContent: "2" })]);
+        return $div([$span({ textContent: "1" }), $span({ textContent: "2" })]);
       }, "Nested");
 
       const { hydrationData } = await renderToString(TestComponent);
@@ -200,6 +197,35 @@ describe("buildStructureMap", () => {
       // In DOM: h1 has childNodes [ text "FIMBUL" (3), span (0) ]
       const h1Tuple = structure.find((t) => t[0] === "h1");
       expect(h1Tuple).toEqual(["h1", 3, 0]);
+    });
+
+    it("should emit cross-component external refs for projected children and detached prefix for unused nodes", async () => {
+      const Card = createComponent(
+        (props: { trigger: any; unused?: any }) => $button({ className: "card-trigger" }, props.trigger),
+        "Card",
+      );
+
+      const App = createComponent(() => {
+        const triggerEl = $span("Projected Label");
+        const unusedEl = $span("Detached Fallback");
+        return $section([Card({ trigger: triggerEl, unused: unusedEl })]);
+      }, "App");
+
+      const { hydrationData } = await renderToString(App);
+      const comps = hydrationData.components!;
+      const keys = Object.keys(comps);
+      const kApp = keys.find((k) => k.includes("App-"))!;
+      const kCard = keys.find((k) => k.includes("Card-"))!;
+
+      expect(comps[kCard]).toEqual([["button", "@0:0"]]);
+      expect(comps[kApp]).toEqual([
+        ["span", 1],
+        ["#text"],
+        ["~span", 3],
+        ["~#text"],
+        [`${TAG_COMPONENT_PREFIX}${kCard.split(":")[1]}`],
+        ["section", 4],
+      ]);
     });
   });
 });

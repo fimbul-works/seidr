@@ -10,6 +10,8 @@ import {
   SEIDR_ROOT_MARKER_PREFIX,
   TAG_COMMENT,
   TAG_COMPONENT_PREFIX,
+  TAG_DETACHED_PREFIX,
+  TAG_EXTERNAL_REF_PREFIX,
   TAG_TEXT,
 } from "../../constants.js";
 import { isCommentNode, isElementNode, isTextNode } from "../../dom/type-guards.js";
@@ -138,20 +140,23 @@ export function initHydrationContext(container: Element): HydrationContext {
   };
 
   for (const componentId of Object.keys(components)) {
+    claimMap.set(componentId, new Array(components[componentId].length));
+  }
+
+  for (const componentId of Object.keys(components)) {
     const node = componentNodeMap.get(componentId);
     if (!node) {
       console.warn(`[seidr:hydration] Component ${componentId} not found in tree!`);
       continue;
     }
 
-    const tuples = components[componentId];
-    const claimNodes: ChildNode[] = new Array(tuples.length);
-
     const visit = (nodes: ComponentTreeNode[]) => {
       nodes.forEach((n) => {
-        if (n.creationIndex >= 0 && n.creationIndex < claimNodes.length) {
+        const targetCompId = n.ownerComponentId ?? componentId;
+        const targetClaims = claimMap.get(targetCompId);
+        if (targetClaims && n.creationIndex >= 0 && n.creationIndex < targetClaims.length) {
           const physicalNode = n.domNode || getFirstPhysicalNode(n);
-          claimNodes[n.creationIndex] = physicalNode!;
+          targetClaims[n.creationIndex] = physicalNode!;
         }
 
         // Recurse into element children, but stop at sub-components
@@ -164,8 +169,6 @@ export function initHydrationContext(container: Element): HydrationContext {
     if (node.children) {
       visit(node.children);
     }
-
-    claimMap.set(componentId, claimNodes);
   }
 
   const treeStack: ComponentTreeNode[] = [];
@@ -204,14 +207,16 @@ export function initHydrationContext(container: Element): HydrationContext {
         };
       }
 
-      // Increment parent's cursor only when the pushed child actually exists in the SSR structure map
+      // Increment parent's cursor only when this component slot belongs to parent's SSR structure map
       if (currentComponentNode && isMatchedInSSR) {
         const parentId = currentComponentNode.id!;
-        const parentTuples = components[parentId];
-        if (node.creationIndex >= 0 && parentTuples?.[node.creationIndex]?.[0] === node.tag) {
-          cursors.set(parentId, node.creationIndex + 1);
-        } else {
-          this.next();
+        if (node.ownerComponentId === parentId) {
+          const parentTuples = components[parentId];
+          if (node.creationIndex >= 0 && parentTuples?.[node.creationIndex]?.[0] === node.tag) {
+            cursors.set(parentId, node.creationIndex + 1);
+          } else {
+            this.next();
+          }
         }
       }
 
@@ -263,8 +268,19 @@ export function initHydrationContext(container: Element): HydrationContext {
       const nodes = claimMap.get(componentId) || [];
       let cursor = cursors.get(componentId) || 0;
 
-      while (cursor < tuples.length && tuples[cursor]?.[0]?.startsWith(TAG_COMPONENT_PREFIX)) {
+      while (
+        cursor < tuples.length &&
+        (tuples[cursor]?.[0]?.startsWith(TAG_COMPONENT_PREFIX) ||
+          tuples[cursor]?.[0]?.startsWith(TAG_EXTERNAL_REF_PREFIX) ||
+          tuples[cursor]?.[0]?.startsWith(`${TAG_DETACHED_PREFIX}${TAG_COMPONENT_PREFIX}`))
+      ) {
         cursor++;
+      }
+
+      const tupleTag = tuples[cursor]?.[0];
+      if (tupleTag?.startsWith(TAG_DETACHED_PREFIX)) {
+        cursors.set(componentId, cursor + 1);
+        return null as unknown as T;
       }
 
       const node = nodes[cursor];

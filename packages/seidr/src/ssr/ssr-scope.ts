@@ -1,4 +1,5 @@
 import { encodeBase62 } from "@fimbul-works/futhark";
+import { isUndef } from "@fimbul-works/hvat";
 import type { AppState } from "../app-state/class-app-state.js";
 import { getAppState } from "../app-state/get-app-state.js";
 import type { SeidrComponent } from "../component/types.js";
@@ -8,10 +9,13 @@ import { DATA_KEY_STATE } from "../observable/constants.js";
 import type { Value } from "../observable/types.js";
 import { isServer } from "../util/environment/is-server.js";
 import { registerStateStrategy } from "./register-state-strategy.js";
-import { buildStructureMap } from "./structure/build-structure-map.js";
+import {
+  buildComponentIndexMap,
+  buildStructureMap,
+  type StructureMapContext,
+} from "./structure/build-structure-map.js";
 import type { StructureMapTuple } from "./structure/types.js";
 import type { HydrationData } from "./types.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Gets the SSR scope for the current render context.
@@ -151,12 +155,38 @@ export class SSRScope {
     const mountedComps = Array.from(this.components.values()).filter((c) => c.isMounted);
 
     const compIndices = new Map<string, number>();
+    const context: StructureMapContext = {
+      nodeOwner: new Map(),
+      rootNodeToComponents: new Map(),
+      indexMaps: new Map(),
+    };
 
-    let index = 0;
-    for (const comp of mountedComps) {
+    mountedComps.forEach((comp, index) => {
       const compIdStr = getMarkerText(comp);
+      const compBase62 = encodeBase62(index);
       compIndices.set(compIdStr, index);
 
+      const idxMap = buildComponentIndexMap(comp);
+      context.indexMaps.set(comp, idxMap);
+
+      for (const [item, itemIndex] of idxMap) {
+        context.nodeOwner.set(item, { compBase62, comp, index: itemIndex });
+      }
+
+      if (comp.nodes) {
+        for (const rootNode of comp.nodes) {
+          let owners = context.rootNodeToComponents.get(rootNode);
+          if (!owners) {
+            owners = [];
+            context.rootNodeToComponents.set(rootNode, owners);
+          }
+          owners.push(comp);
+        }
+      }
+    });
+
+    for (const comp of mountedComps) {
+      const compIdStr = getMarkerText(comp);
       const parentIdStr = comp.parent ? getMarkerText(comp.parent) : null;
 
       const prefix =
@@ -165,10 +195,7 @@ export class SSRScope {
           : encodeBase62(compIndices.get(parentIdStr)!);
 
       const key = `${prefix}:${compIdStr}`;
-
-      const map = buildStructureMap(comp);
-      components[key] = map;
-      index++;
+      components[key] = buildStructureMap(comp, context);
     }
 
     this.clear();
