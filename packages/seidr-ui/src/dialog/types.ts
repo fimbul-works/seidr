@@ -119,11 +119,27 @@ export interface DialogOverlayOptions<T extends keyof SeidrElementTagNameMap = "
 export type DialogOverlayProps<T extends keyof SeidrElementTagNameMap = "div"> = DialogOverlayOptions<T> &
   Omit<SeidrElementProps<T>, keyof DialogOverlayOptions<T>>;
 
+export interface DialogContentRenderProps extends UseDialogResult {
+  /** Closes/dismisses the dialog (alias for `close`). */
+  closeDialog: () => void;
+}
+
+export type DialogContentRenderFn = (props: DialogContentRenderProps) => SeidrChild;
+
+export interface DialogRenderContentProps extends DialogInstance {
+  /** Closes/dismisses the dialog (alias for `close`). */
+  closeDialog: () => void;
+}
+
+export type DialogRenderContent = (props: DialogRenderContentProps) => SeidrChild;
+
 export interface DialogContentOptions<T extends keyof SeidrElementTagNameMap = "div"> {
   as?: T;
   instance?: UseDialogResult;
   dataComponent?: string;
   role?: "dialog" | "alertdialog";
+  /** Optional lazy factory evaluated when the dialog opens, receiving the coordinator and `closeDialog`. */
+  renderContent?: DialogContentRenderFn;
   onOpenAutoFocus?: (event: Event) => void;
   onCloseAutoFocus?: (event: Event) => void;
   onEscapeKeyDown?: (event: KeyboardEvent) => void;
@@ -224,10 +240,10 @@ export interface DialogOwnProps<
   description?: SeidrChild;
   /** Props forwarded to the dialog description element. */
   descriptionProps?: Omit<DialogDescriptionProps<"p">, "instance">;
-  /** Dialog content body. */
-  content: SeidrChild;
+  /** Lazy factory rendering the dialog content body when open, receiving `{ ...dialog, closeDialog }`. */
+  renderContent?: DialogRenderContent;
   /** Props forwarded to the dialog content container. */
-  contentProps?: Omit<DialogContentProps<TContent>, "instance">;
+  contentProps?: Omit<DialogContentProps<TContent>, "instance" | "renderContent">;
   /** Whether to render a backdrop overlay. Defaults to true. */
   overlay?: boolean;
   /** Props forwarded to the dialog overlay backdrop element. */

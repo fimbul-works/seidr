@@ -41,6 +41,7 @@ export function DialogContent<T extends keyof SeidrElementTagNameMap = "div">(
     dataComponent = DATA_COMPONENT_DIALOG,
     role = "dialog",
     id: customId,
+    renderContent: renderContentProp,
     onOpenAutoFocus,
     onCloseAutoFocus,
     onEscapeKeyDown,
@@ -137,6 +138,8 @@ export function DialogContent<T extends keyof SeidrElementTagNameMap = "div">(
       });
     }
 
+    const resolvedChildren = renderContentProp ? renderContentProp({ ...dialog, closeDialog: dialog.close }) : children;
+
     const ariaLabelledBy = !isUndef(ariaProps.ariaLabelledBy) ? ariaProps.ariaLabelledBy : dialog.titleId;
     const ariaDescribedBy = !isUndef(ariaProps.ariaDescribedBy) ? ariaProps.ariaDescribedBy : dialog.descriptionId;
 
@@ -157,7 +160,7 @@ export function DialogContent<T extends keyof SeidrElementTagNameMap = "div">(
         ...dialog.dataset,
         ...rest,
       } as SeidrElementProps<T>,
-      children,
+      resolvedChildren,
     );
   };
 

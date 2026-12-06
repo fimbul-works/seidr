@@ -38,10 +38,11 @@ export const DialogShowcase = createComponent(() => {
               trigger: "Open Profile Dialog",
               title: "User Profile Overview",
               description: "Review and inspect your account configuration settings.",
-              content: $div({ style: "display: flex; flex-direction: column; gap: 0.75rem;" }, [
-                $p({ style: "margin: 0; color: #cbd5e1;" }, "Account tier: Pro Developer"),
-                $p({ style: "margin: 0; color: #cbd5e1;" }, "Active sessions: 2 devices connected"),
-              ]),
+              renderContent: () =>
+                $div({ style: "display: flex; flex-direction: column; gap: 0.75rem;" }, [
+                  $p({ style: "margin: 0; color: #cbd5e1;" }, "Account tier: Pro Developer"),
+                  $p({ style: "margin: 0; color: #cbd5e1;" }, "Active sessions: 2 devices connected"),
+                ]),
             }),
           ]),
         ]),
@@ -59,50 +60,54 @@ export const DialogShowcase = createComponent(() => {
               trigger: "Edit Profile Settings ✏️",
               title: "Edit Profile",
               description: "Make changes to your user account information here.",
-              content: $form(
-                {
-                  style: "display: flex; flex-direction: column; gap: 1rem; margin-top: 0.5rem;",
-                  onsubmit: (e) => e.preventDefault(),
-                },
-                [
-                  $div({ style: "display: flex; flex-direction: column; gap: 0.25rem;" }, [
-                    $label(
-                      { htmlFor: "dlg-username", style: "font-size: 0.8125rem; font-weight: 500; color: #94a3b8;" },
-                      "Username",
+              renderContent: ({ closeDialog }) =>
+                $form(
+                  {
+                    style: "display: flex; flex-direction: column; gap: 1rem; margin-top: 0.5rem;",
+                    onsubmit: (e) => e.preventDefault(),
+                  },
+                  [
+                    $div({ style: "display: flex; flex-direction: column; gap: 0.25rem;" }, [
+                      $label(
+                        { htmlFor: "dlg-username", style: "font-size: 0.8125rem; font-weight: 500; color: #94a3b8;" },
+                        "Username",
+                      ),
+                      $input({
+                        id: "dlg-username",
+                        value: usernameVal,
+                        style:
+                          "background: #18181b; border: 1px solid #3f3f46; border-radius: 6px; padding: 0.5rem; color: #f4f4f5;",
+                        oninput: (e) => usernameVal((e.target as HTMLInputElement).value),
+                      }),
+                    ]),
+                    $div({ style: "display: flex; flex-direction: column; gap: 0.25rem;" }, [
+                      $label(
+                        { htmlFor: "dlg-email", style: "font-size: 0.8125rem; font-weight: 500; color: #94a3b8;" },
+                        "Email Address",
+                      ),
+                      $input({
+                        id: "dlg-email",
+                        type: "email",
+                        value: emailVal,
+                        style:
+                          "background: #18181b; border: 1px solid #3f3f46; border-radius: 6px; padding: 0.5rem; color: #f4f4f5;",
+                        oninput: (e) => emailVal((e.target as HTMLInputElement).value),
+                      }),
+                    ]),
+                    $button(
+                      {
+                        type: "button",
+                        style:
+                          "margin-top: 0.5rem; padding: 0.625rem; background: var(--accent); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 500;",
+                        onclick: () => {
+                          alert(`Saved: ${usernameVal()} (${emailVal()})`);
+                          closeDialog();
+                        },
+                      },
+                      "Save Changes",
                     ),
-                    $input({
-                      id: "dlg-username",
-                      value: usernameVal,
-                      style:
-                        "background: #18181b; border: 1px solid #3f3f46; border-radius: 6px; padding: 0.5rem; color: #f4f4f5;",
-                      oninput: (e) => usernameVal((e.target as HTMLInputElement).value),
-                    }),
-                  ]),
-                  $div({ style: "display: flex; flex-direction: column; gap: 0.25rem;" }, [
-                    $label(
-                      { htmlFor: "dlg-email", style: "font-size: 0.8125rem; font-weight: 500; color: #94a3b8;" },
-                      "Email Address",
-                    ),
-                    $input({
-                      id: "dlg-email",
-                      type: "email",
-                      value: emailVal,
-                      style:
-                        "background: #18181b; border: 1px solid #3f3f46; border-radius: 6px; padding: 0.5rem; color: #f4f4f5;",
-                      oninput: (e) => emailVal((e.target as HTMLInputElement).value),
-                    }),
-                  ]),
-                  $button(
-                    {
-                      type: "button",
-                      style:
-                        "margin-top: 0.5rem; padding: 0.625rem; background: var(--accent); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 500;",
-                      onclick: () => alert(`Saved: ${usernameVal()} (${emailVal()})`),
-                    },
-                    "Save Changes",
-                  ),
-                ],
-              ),
+                  ],
+                ),
             }),
           ]),
         ]),
@@ -142,7 +147,10 @@ Dialog({
   trigger: "Open Dialog",
   title: "Profile Overview",
   description: "Account configuration settings.",
-  content: "Dimensions, permissions, and session status...",
+  renderContent: ({ closeDialog }) => [
+    $p("Dimensions, permissions, and session status..."),
+    $button({ type: "button", onclick: closeDialog }, "Close"),
+  ],
 });
 
 // Tier 2: Fine-Grained Composition

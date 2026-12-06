@@ -1,3 +1,4 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
   type CleanupFunction,
   createRef,
@@ -11,7 +12,6 @@ import {
 import { createDisclosureState } from "../utils/disclosure.js";
 import { mapReactive } from "../utils/reactive.js";
 import type { UseDialogProps, UseDialogResult } from "./types.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 const createSlotIdRegistrar =
   (target: Value<string | undefined>) =>

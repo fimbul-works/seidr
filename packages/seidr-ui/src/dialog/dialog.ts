@@ -30,7 +30,7 @@ function DialogFactory<
     titleProps,
     description,
     descriptionProps,
-    content,
+    renderContent,
     contentProps,
     overlay = true,
     overlayProps,
@@ -52,36 +52,44 @@ function DialogFactory<
     portalTarget,
   });
 
-  const contentChildren: SeidrChild[] = [];
+  const renderDialogBody = (): SeidrChild => {
+    const contentChildren: SeidrChild[] = [];
 
-  if (closeButton !== false) {
-    contentChildren.push(
-      dialog.CloseButton(
-        { dataComponent, ...closeButtonProps },
-        closeButton === true ? "✕" : (closeButton as SeidrChild),
-      ),
-    );
-  }
+    if (closeButton !== false) {
+      contentChildren.push(
+        dialog.CloseButton(
+          { dataComponent, ...closeButtonProps },
+          closeButton === true ? "✕" : (closeButton as SeidrChild),
+        ),
+      );
+    }
 
-  if (!isUndef(title)) {
-    contentChildren.push(dialog.Title({ dataComponent, ...titleProps }, title));
-  }
+    if (!isUndef(title)) {
+      contentChildren.push(dialog.Title({ dataComponent, ...titleProps }, title));
+    }
 
-  if (!isUndef(description)) {
-    contentChildren.push(dialog.Description({ dataComponent, ...descriptionProps }, description));
-  }
+    if (!isUndef(description)) {
+      contentChildren.push(dialog.Description({ dataComponent, ...descriptionProps }, description));
+    }
 
-  if (isArr(content)) {
-    contentChildren.push(...content);
-  } else if (!isUndef(content)) {
-    contentChildren.push(content);
-  }
+    if (renderContent) {
+      const rendered = renderContent({ ...dialog, closeDialog: dialog.close });
+      if (isArr(rendered)) {
+        contentChildren.push(...rendered);
+      } else if (!isUndef(rendered)) {
+        contentChildren.push(rendered);
+      }
+    }
+
+    return contentChildren;
+  };
 
   const overlayEl = overlay ? dialog.Overlay({ dataComponent, ...overlayProps }) : null;
-  const contentEl = dialog.Content<TContent>(
-    { dataComponent, ...contentProps } as Omit<DialogContentProps<TContent>, "instance">,
-    contentChildren,
-  );
+  const contentEl = dialog.Content<TContent>({
+    dataComponent,
+    ...contentProps,
+    renderContent: renderDialogBody,
+  } as Omit<DialogContentProps<TContent>, "instance">);
 
   const rootChildren: SeidrChild[] = [];
 

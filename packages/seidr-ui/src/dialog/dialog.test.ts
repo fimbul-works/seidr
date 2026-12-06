@@ -1,4 +1,5 @@
 import { createComponent, createRef, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
+import { $button } from "@fimbul-works/seidr/html";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -38,7 +39,7 @@ describeDualMode("Dialog", ({ getDocument, isSSR }) => {
         trigger: "Open Dialog",
         title: "Test Dialog Title",
         description: "Test Dialog Description",
-        content: "Dialog Content Body",
+        renderContent: () => "Dialog Content Body",
       }),
     );
 
@@ -98,7 +99,7 @@ describeDualMode("Dialog", ({ getDocument, isSSR }) => {
         trigger: "Open Inline",
         title: "Inline Title",
         description: "Inline Description",
-        content: "Inline Body",
+        renderContent: () => "Inline Body",
       }),
     );
 
@@ -122,7 +123,7 @@ describeDualMode("Dialog", ({ getDocument, isSSR }) => {
         dataTestId: "dialog-root-test",
         rootProps: { dir: "rtl" },
         trigger: "Open",
-        content: "Body",
+        renderContent: () => "Body",
       }),
     );
 
@@ -175,7 +176,7 @@ describeDualMode("Dialog", ({ getDocument, isSSR }) => {
             defaultOpen: false,
             trigger: "Open",
             title: "Interactive Title",
-            content: "Interactive Body",
+            renderContent: () => "Interactive Body",
           }),
         );
 
@@ -201,7 +202,7 @@ describeDualMode("Dialog", ({ getDocument, isSSR }) => {
             id: "no-title-dialog",
             defaultOpen: true,
             trigger: "Open",
-            content: "Body only",
+            renderContent: () => "Body only",
             contentProps: { ariaLabel: "Labelled directly" },
           }),
         );
@@ -223,7 +224,7 @@ describeDualMode("Dialog", ({ getDocument, isSSR }) => {
             defaultOpen: true,
             closeOnEscapeKeyDown: closeOnEscape,
             trigger: "Trigger",
-            content: "Content",
+            renderContent: () => "Content",
             contentProps: { onEscapeKeyDown: onEscapeSpy },
           }),
         );
@@ -252,7 +253,7 @@ describeDualMode("Dialog", ({ getDocument, isSSR }) => {
             id: "close-dialog",
             defaultOpen: true,
             trigger: "Trigger",
-            content: "Content",
+            renderContent: () => "Content",
           }),
         );
 
@@ -276,7 +277,7 @@ describeDualMode("Dialog", ({ getDocument, isSSR }) => {
               id: "outside-dialog",
               defaultOpen: true,
               trigger: "Trigger",
-              content: "Click Outside to Close",
+              renderContent: () => "Click Outside to Close",
             }),
           );
 
@@ -303,7 +304,7 @@ describeDualMode("Dialog", ({ getDocument, isSSR }) => {
               defaultOpen: true,
               portalTarget: portalHost,
               trigger: "Open",
-              content: "Portaled Body",
+              renderContent: () => "Portaled Body",
             }),
           );
 
@@ -325,7 +326,7 @@ describeDualMode("Dialog", ({ getDocument, isSSR }) => {
             open: writableOpen,
             onOpenChange: onChangeWritable,
             trigger: "Open Writable",
-            content: "Writable Body",
+            renderContent: () => "Writable Body",
           }),
         );
 
@@ -350,7 +351,7 @@ describeDualMode("Dialog", ({ getDocument, isSSR }) => {
             open: derivedOpen,
             onOpenChange: onChangeDerived,
             trigger: "Open Derived",
-            content: "Derived Body",
+            renderContent: () => "Derived Body",
           }),
         );
 
@@ -374,7 +375,7 @@ describeDualMode("Dialog", ({ getDocument, isSSR }) => {
             open: false,
             onOpenChange: onChangeStatic,
             trigger: "Open Static",
-            content: "Static Body",
+            renderContent: () => "Static Body",
           }),
         );
 
@@ -394,7 +395,7 @@ describeDualMode("Dialog", ({ getDocument, isSSR }) => {
             defaultOpen: false,
             trigger: "Open Focus Dialog",
             triggerProps: { ref: triggerRef },
-            content: "Focus Body",
+            renderContent: () => "Focus Body",
             contentProps: { ref: contentRef },
           }),
         );
@@ -494,12 +495,90 @@ describeDualMode("Dialog", ({ getDocument, isSSR }) => {
             trigger: "Open Accessible Dialog",
             title: "Accessible Dialog Title",
             description: "Accessible Dialog Description",
-            content: "Body content with good contrast.",
+            renderContent: () => "Body content with good contrast.",
           }),
         );
 
         const results = await axe(root);
         expect(results).toHaveNoViolations();
+      });
+
+      it("evaluates renderContent lazily on open and exposes closeDialog even with closeButton: false", () => {
+        const renderSpy = vi.fn(({ closeDialog }) =>
+          $button({ id: "inner-close-btn", type: "button", onclick: closeDialog }, "Done"),
+        );
+
+        const root = setup(() =>
+          Dialog({
+            id: "lazy-dialog",
+            defaultOpen: false,
+            closeButton: false,
+            trigger: "Open Lazy",
+            title: "Lazy Title",
+            renderContent: renderSpy,
+          }),
+        );
+
+        const trigger = root.querySelector("[data-part='Trigger']") as HTMLButtonElement;
+        expect(renderSpy).not.toHaveBeenCalled();
+
+        // First open
+        trigger.click();
+        expect(renderSpy).toHaveBeenCalledTimes(1);
+        expect(typeof renderSpy.mock.calls[0][0].closeDialog).toBe("function");
+        expect(renderSpy.mock.calls[0][0].closeDialog).toBe(renderSpy.mock.calls[0][0].close);
+
+        const innerBtn = getDocument().querySelector("#inner-close-btn") as HTMLButtonElement;
+        expect(innerBtn).not.toBeNull();
+        innerBtn.click();
+        expect(getDocument().querySelector("#lazy-dialog-content")).toBeNull();
+
+        // Reopen runs factory again cleanly
+        trigger.click();
+        expect(renderSpy).toHaveBeenCalledTimes(2);
+        expect(getDocument().querySelector("#lazy-dialog-content")).not.toBeNull();
+      });
+
+      it("renders cleanly when renderContent is omitted (title and description only)", () => {
+        setup(() =>
+          Dialog({
+            id: "title-only-dialog",
+            defaultOpen: true,
+            trigger: "Open",
+            title: "Notice",
+            description: "Session expired.",
+          }),
+        );
+
+        const contentEl = getDocument().querySelector("#title-only-dialog-content") as HTMLElement;
+        expect(contentEl).not.toBeNull();
+        expect(contentEl.querySelector("[data-part='Title']")?.textContent).toBe("Notice");
+        expect(contentEl.querySelector("[data-part='Description']")?.textContent).toBe("Session expired.");
+      });
+
+      it("supports lazy renderContent with closeDialog on Tier 2 DialogContent", () => {
+        const renderSpy = vi.fn(({ closeDialog }) =>
+          $button({ id: "tier2-inner-close", type: "button", onclick: closeDialog }, "Dismiss"),
+        );
+
+        const root = setup(() => {
+          const dlg = createDialog({ id: "tier2-lazy-dialog", defaultOpen: false });
+          return dlg.Root({}, [
+            dlg.Trigger({}, "Open Tier 2"),
+            dlg.Portal({}, [dlg.Overlay({}), dlg.Content({ renderContent: renderSpy })]),
+          ]);
+        });
+
+        const trigger = root.querySelector("[data-part='Trigger']") as HTMLButtonElement;
+        expect(renderSpy).not.toHaveBeenCalled();
+
+        trigger.click();
+        expect(renderSpy).toHaveBeenCalledTimes(1);
+        const btn = getDocument().querySelector("#tier2-inner-close") as HTMLButtonElement;
+        expect(btn).not.toBeNull();
+
+        btn.click();
+        expect(getDocument().querySelector("[data-component='Dialog'][data-part='Content']")).toBeNull();
       });
     });
   }

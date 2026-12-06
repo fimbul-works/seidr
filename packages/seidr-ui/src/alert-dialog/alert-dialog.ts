@@ -44,7 +44,7 @@ export const AlertDialog = createComponent(
       titleProps,
       description,
       descriptionProps,
-      content,
+      renderContent,
       contentProps,
       overlay = true,
       overlayProps,
@@ -66,33 +66,41 @@ export const AlertDialog = createComponent(
       portalTarget,
     });
 
-    const contentChildren: SeidrChild[] = [];
+    const renderAlertDialogBody = (): SeidrChild => {
+      const contentChildren: SeidrChild[] = [];
 
-    if (closeButton !== false) {
-      contentChildren.push(
-        alertDialog.CloseButton({ dataComponent, ...closeButtonProps }, closeButton === true ? "✕" : closeButton),
-      );
-    }
+      if (closeButton !== false) {
+        contentChildren.push(
+          alertDialog.CloseButton({ dataComponent, ...closeButtonProps }, closeButton === true ? "✕" : closeButton),
+        );
+      }
 
-    if (!isUndef(title)) {
-      contentChildren.push(alertDialog.Title({ dataComponent, ...titleProps }, title));
-    }
+      if (!isUndef(title)) {
+        contentChildren.push(alertDialog.Title({ dataComponent, ...titleProps }, title));
+      }
 
-    if (!isUndef(description)) {
-      contentChildren.push(alertDialog.Description({ dataComponent, ...descriptionProps }, description));
-    }
+      if (!isUndef(description)) {
+        contentChildren.push(alertDialog.Description({ dataComponent, ...descriptionProps }, description));
+      }
 
-    if (isArr(content)) {
-      contentChildren.push(...content);
-    } else if (!isUndef(content)) {
-      contentChildren.push(content);
-    }
+      if (renderContent) {
+        const rendered = renderContent({ ...alertDialog, closeDialog: alertDialog.close });
+        if (isArr(rendered)) {
+          contentChildren.push(...rendered);
+        } else if (!isUndef(rendered)) {
+          contentChildren.push(rendered);
+        }
+      }
+
+      return contentChildren;
+    };
 
     const overlayEl = overlay ? alertDialog.Overlay({ dataComponent, ...overlayProps }) : null;
-    const contentEl = alertDialog.Content<TContent>(
-      { dataComponent, ...contentProps } as Omit<AlertDialogContentProps<TContent>, "instance">,
-      contentChildren,
-    );
+    const contentEl = alertDialog.Content<TContent>({
+      dataComponent,
+      ...contentProps,
+      renderContent: renderAlertDialogBody,
+    } as Omit<AlertDialogContentProps<TContent>, "instance">);
 
     const rootChildren: SeidrChild[] = [];
 

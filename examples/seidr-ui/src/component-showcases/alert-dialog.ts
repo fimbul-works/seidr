@@ -36,36 +36,28 @@ export const AlertDialogShowcase = createComponent(() => {
               title: "Delete Repository?",
               description:
                 "This will permanently remove the repository 'fimbul-works/seidr' and all associated branches, issues, and pull requests.",
-              content: $div({ className: "alert-dialog-actions" }, [
-                $button(
-                  {
-                    type: "button",
-                    className: "alert-dialog-btn-cancel",
-                    onclick: () => {
-                      // Close using closest or data attribute
-                      const closeBtn = document.querySelector(
-                        "#delete-repo-alert-content [data-part='CloseButton']",
-                      ) as HTMLButtonElement;
-                      closeBtn?.click();
+              renderContent: ({ closeDialog }) =>
+                $div({ className: "alert-dialog-actions" }, [
+                  $button(
+                    {
+                      type: "button",
+                      className: "alert-dialog-btn-cancel",
+                      onclick: closeDialog,
                     },
-                  },
-                  "Cancel",
-                ),
-                $button(
-                  {
-                    type: "button",
-                    className: "alert-dialog-btn-confirm",
-                    onclick: () => {
-                      alert("Repository deletion confirmed!");
-                      const closeBtn = document.querySelector(
-                        "#delete-repo-alert-content [data-part='CloseButton']",
-                      ) as HTMLButtonElement;
-                      closeBtn?.click();
+                    "Cancel",
+                  ),
+                  $button(
+                    {
+                      type: "button",
+                      className: "alert-dialog-btn-confirm",
+                      onclick: () => {
+                        alert("Repository deletion confirmed!");
+                        closeDialog();
+                      },
                     },
-                  },
-                  "Permanently Delete",
-                ),
-              ]),
+                    "Permanently Delete",
+                  ),
+                ]),
             }),
           ]),
         ]),
@@ -126,9 +118,9 @@ AlertDialog({
   trigger: "Delete Repository",
   title: "Delete Repository?",
   description: "This action cannot be undone.",
-  content: [
-    Button({ variant: "subtle", onclick: cancel }, "Cancel"),
-    Button({ variant: "danger", onclick: confirm }, "Delete"),
+  renderContent: ({ closeDialog }) => [
+    Button({ variant: "subtle", onclick: closeDialog }, "Cancel"),
+    Button({ variant: "danger", onclick: () => { confirmDelete(); closeDialog(); } }, "Delete"),
   ],
 });
 

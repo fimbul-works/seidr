@@ -112,6 +112,13 @@ export interface AlertDialogInstance extends UseAlertDialogResult {
 // Tier 1 All-in-One AlertDialog Props
 // ---------------------------------------------------------------------------
 
+export interface AlertDialogRenderContentProps extends AlertDialogInstance {
+  /** Closes/dismisses the alert dialog (alias for `close`). */
+  closeDialog: () => void;
+}
+
+export type AlertDialogRenderContent = (props: AlertDialogRenderContentProps) => SeidrChild;
+
 export interface AlertDialogOwnProps<
   TRoot extends keyof SeidrElementTagNameMap = "div",
   TTrigger extends keyof SeidrElementTagNameMap = "button",
@@ -135,10 +142,10 @@ export interface AlertDialogOwnProps<
   description?: SeidrChild;
   /** Props forwarded to the alert dialog description element. */
   descriptionProps?: Omit<AlertDialogDescriptionProps<"p">, "instance">;
-  /** Dialog content body. */
-  content: SeidrChild;
+  /** Lazy factory rendering the alert dialog content body when open, receiving `{ ...alertDialog, closeDialog }`. */
+  renderContent?: AlertDialogRenderContent;
   /** Props forwarded to the alert dialog content container. */
-  contentProps?: Omit<AlertDialogContentProps<TContent>, "instance">;
+  contentProps?: Omit<AlertDialogContentProps<TContent>, "instance" | "renderContent">;
   /** Whether to render a backdrop overlay. Defaults to true. */
   overlay?: boolean;
   /** Props forwarded to the alert dialog overlay backdrop element. */

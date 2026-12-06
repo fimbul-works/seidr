@@ -1,4 +1,5 @@
 import { createComponent, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
+import { $button } from "@fimbul-works/seidr/html";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -38,7 +39,7 @@ describeDualMode("AlertDialog", ({ getDocument, isSSR }) => {
         trigger: "Delete Item",
         title: "Confirm Deletion",
         description: "Are you sure you want to permanently delete this item?",
-        content: "This action cannot be undone.",
+        renderContent: () => "This action cannot be undone.",
       }),
     );
 
@@ -97,7 +98,7 @@ describeDualMode("AlertDialog", ({ getDocument, isSSR }) => {
         portal: false,
         trigger: "Delete",
         title: "Confirm",
-        content: "Inline alert body",
+        renderContent: () => "Inline alert body",
       }),
     );
 
@@ -115,7 +116,7 @@ describeDualMode("AlertDialog", ({ getDocument, isSSR }) => {
         dataTestId: "alert-root-test",
         rootProps: { dir: "rtl" },
         trigger: "Open",
-        content: "Body",
+        renderContent: () => "Body",
       }),
     );
 
@@ -165,7 +166,7 @@ describeDualMode("AlertDialog", ({ getDocument, isSSR }) => {
             defaultOpen: false,
             trigger: "Delete",
             title: "Prompt",
-            content: "Body",
+            renderContent: () => "Body",
           }),
         );
 
@@ -193,7 +194,7 @@ describeDualMode("AlertDialog", ({ getDocument, isSSR }) => {
             defaultOpen: true,
             closeOnEscapeKeyDown: closeOnEscape,
             trigger: "Trigger",
-            content: "Content",
+            renderContent: () => "Content",
           }),
         );
 
@@ -213,7 +214,7 @@ describeDualMode("AlertDialog", ({ getDocument, isSSR }) => {
             id: "close-alert",
             defaultOpen: true,
             trigger: "Trigger",
-            content: "Content",
+            renderContent: () => "Content",
           }),
         );
 
@@ -237,7 +238,7 @@ describeDualMode("AlertDialog", ({ getDocument, isSSR }) => {
               id: "outside-alert",
               defaultOpen: true,
               trigger: "Trigger",
-              content: "Critical Alert Body",
+              renderContent: () => "Critical Alert Body",
             }),
           );
 
@@ -265,7 +266,7 @@ describeDualMode("AlertDialog", ({ getDocument, isSSR }) => {
               defaultOpen: true,
               portalTarget: portalHost,
               trigger: "Open",
-              content: "Portaled Alert",
+              renderContent: () => "Portaled Alert",
             }),
           );
 
@@ -288,7 +289,7 @@ describeDualMode("AlertDialog", ({ getDocument, isSSR }) => {
             open: derivedOpen,
             onOpenChange,
             trigger: "Open",
-            content: "Alert body only",
+            renderContent: () => "Alert body only",
             contentProps: { ariaLabel: "Critical action" },
           }),
         );
@@ -332,12 +333,46 @@ describeDualMode("AlertDialog", ({ getDocument, isSSR }) => {
             trigger: "Trigger Delete",
             title: "Confirm Deletion",
             description: "Confirming this action is permanent.",
-            content: "Please confirm your action below.",
+            renderContent: () => "Please confirm your action below.",
           }),
         );
 
         const results = await axe(root);
         expect(results).toHaveNoViolations();
+      });
+
+      it("evaluates renderContent lazily on open and exposes closeDialog even with closeButton: false", () => {
+        const renderSpy = vi.fn(({ closeDialog }) => [
+          $button({ id: "alert-cancel-btn", type: "button", onclick: closeDialog }, "Cancel"),
+        ]);
+
+        const root = setup(() =>
+          AlertDialog({
+            id: "lazy-alert",
+            defaultOpen: false,
+            closeButton: false,
+            trigger: "Delete Account",
+            title: "Delete Account?",
+            description: "This cannot be undone.",
+            renderContent: renderSpy,
+          }),
+        );
+
+        const trigger = root.querySelector("[data-part='Trigger']") as HTMLButtonElement;
+        expect(renderSpy).not.toHaveBeenCalled();
+
+        trigger.click();
+        expect(renderSpy).toHaveBeenCalledTimes(1);
+        expect(typeof renderSpy.mock.calls[0][0].closeDialog).toBe("function");
+
+        const cancelBtn = getDocument().querySelector("#alert-cancel-btn") as HTMLButtonElement;
+        expect(cancelBtn).not.toBeNull();
+        cancelBtn.click();
+        expect(getDocument().querySelector("#lazy-alert-content")).toBeNull();
+
+        trigger.click();
+        expect(renderSpy).toHaveBeenCalledTimes(2);
+        expect(getDocument().querySelector("#lazy-alert-content")).not.toBeNull();
       });
     });
   }
