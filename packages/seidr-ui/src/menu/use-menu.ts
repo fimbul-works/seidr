@@ -1,3 +1,4 @@
+import { isUndef } from "@fimbul-works/hvat";
 import {
   type CleanupFunction,
   createRef,
@@ -27,7 +28,6 @@ import type {
   UseMenuRadioGroupResult,
   UseMenuResult,
 } from "./types.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 const createSlotIdRegistrar =
   (target: Value<string | undefined>) =>
@@ -185,8 +185,8 @@ export function useMenu(options: UseMenuOptions = {}): UseMenuResult {
       const elB = b.getElement();
       if (!elA || !elB || elA === elB) return 0;
       const pos = elA.compareDocumentPosition(elB);
-      if (pos & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
-      if (pos & Node.DOCUMENT_POSITION_PRECEDING) return 1;
+      if (pos & elA.DOCUMENT_POSITION_FOLLOWING) return -1;
+      if (pos & elA.DOCUMENT_POSITION_PRECEDING) return 1;
       return 0;
     });
     return list;

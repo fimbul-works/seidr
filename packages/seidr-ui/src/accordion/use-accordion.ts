@@ -134,7 +134,7 @@ export function useAccordion(options: UseAccordionOptions = {}): UseAccordionRes
         .filter((t) => t.el.isConnected && !t.isDisabled())
         .sort((a, b) => {
           if (a.el === b.el) return 0;
-          return a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_PRECEDING ? 1 : -1;
+          return a.el.compareDocumentPosition(b.el) & a.el.DOCUMENT_POSITION_PRECEDING ? 1 : -1;
         });
 
       if (validTriggers.length === 0) return;

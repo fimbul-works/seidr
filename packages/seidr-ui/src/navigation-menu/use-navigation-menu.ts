@@ -1,3 +1,4 @@
+import { isNullish, isUndef } from "@fimbul-works/hvat";
 import {
   type CleanupFunction,
   createRef,
@@ -23,7 +24,6 @@ import type {
   UseNavigationMenuOptions,
   UseNavigationMenuResult,
 } from "./types.js";
-import { isNullish, isUndef } from "@fimbul-works/hvat";
 
 /**
  * Headless coordinator hook for a NavigationMenu system.
@@ -90,8 +90,8 @@ export function useNavigationMenu(options: UseNavigationMenuOptions = {}): UseNa
       const elB = b.getTriggerElement();
       if (!elA || !elB || elA === elB) return 0;
       const pos = elA.compareDocumentPosition(elB);
-      if (pos & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
-      if (pos & Node.DOCUMENT_POSITION_PRECEDING) return 1;
+      if (pos & elA.DOCUMENT_POSITION_FOLLOWING) return -1;
+      if (pos & elA.DOCUMENT_POSITION_PRECEDING) return 1;
       return 0;
     });
     return entries;

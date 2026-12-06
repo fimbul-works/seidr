@@ -49,7 +49,7 @@ export function useSegmentedControl(options: UseSegmentedControlOptions = {}): U
     }
     available.sort((a, b) => {
       if (a[1].el === b[1].el) return 0;
-      return a[1].el.compareDocumentPosition(b[1].el) & Node.DOCUMENT_POSITION_PRECEDING ? 1 : -1;
+      return a[1].el.compareDocumentPosition(b[1].el) & a[1].el.DOCUMENT_POSITION_PRECEDING ? 1 : -1;
     });
     return available[0];
   };

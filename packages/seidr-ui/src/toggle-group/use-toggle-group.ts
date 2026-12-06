@@ -213,7 +213,7 @@ export function useToggleGroup(options: UseToggleGroupOptions = {}): UseToggleGr
         .filter((item) => item.el.isConnected && !item.isItemDisabled())
         .sort((a, b) => {
           if (a.el === b.el) return 0;
-          return a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_PRECEDING ? 1 : -1;
+          return a.el.compareDocumentPosition(b.el) & a.el.DOCUMENT_POSITION_PRECEDING ? 1 : -1;
         });
 
       if (validItems.length === 0) return;
