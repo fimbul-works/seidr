@@ -59,6 +59,11 @@ export interface HydrationContext {
   removeComponent(component: SeidrComponent): void;
 
   /**
+   * Returns true if the current component or any parent is an expected SSR-detached subtree.
+   */
+  isDetached(): boolean;
+
+  /**
    * Returns true if the current component or any parent is mismatched.
    */
   isMismatched(): boolean;

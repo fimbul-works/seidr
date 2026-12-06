@@ -196,13 +196,19 @@ export function initHydrationContext(container: Element): HydrationContext {
 
       const isMatchedInSSR = Boolean(node);
 
-      // If component is not in SSR map, create a virtual mismatched node to keep stack balance
+      // If component is not in SSR map, determine whether it is an expected detached subtree or a real mismatch
       if (!node) {
+        const expectedDetachedTag = `${TAG_DETACHED_PREFIX}${TAG_COMPONENT_PREFIX}${compIdStr}`;
+        const parentTuples = currentComponentNode?.id ? components[currentComponentNode.id] : undefined;
+        const isExpectedDetached =
+          Boolean(currentComponentNode?.isDetached) || Boolean(parentTuples?.some((t) => t[0] === expectedDetachedTag));
+
         node = {
           tag: `${TAG_COMPONENT_PREFIX}${compIdStr}`,
           id: compIdStr,
           creationIndex: -1,
-          isMismatched: true,
+          isDetached: isExpectedDetached,
+          isMismatched: !isExpectedDetached,
           children: [],
         };
       }
@@ -254,6 +260,9 @@ export function initHydrationContext(container: Element): HydrationContext {
         const current = cursors.get(currentComponentNode.id) || 0;
         cursors.set(currentComponentNode.id, current + 1);
       }
+    },
+    isDetached() {
+      return currentComponentNode?.isDetached ?? false;
     },
     isMismatched() {
       return currentComponentNode?.isMismatched ?? false;

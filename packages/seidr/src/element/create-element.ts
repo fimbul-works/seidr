@@ -81,6 +81,10 @@ export function $<K extends keyof SeidrElementTagNameMap>(
   if (isHydrating() && hydrationContext) {
     let element: SeidrElementTagNameMap[K];
 
+    if (hydrationContext.isDetached()) {
+      return decorateElement(doc.createElement(tagName) as SeidrElementTagNameMap[K]);
+    }
+
     if (hydrationContext.isMismatched()) {
       console.warn(`[seidr:hydration] Mismatched element found: ${tagName}`);
       element = doc.createElement(tagName) as SeidrElementTagNameMap[K];

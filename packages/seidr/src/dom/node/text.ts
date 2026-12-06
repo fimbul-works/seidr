@@ -21,7 +21,7 @@ export const $text = (text: unknown): Text => {
   if (isHydrating()) {
     const ctx = getHydrationContext();
     if (ctx) {
-      if (ctx.isMismatched()) {
+      if (ctx.isDetached() || ctx.isMismatched()) {
         return doc.createTextNode(String(text));
       }
 

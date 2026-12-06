@@ -21,7 +21,7 @@ export const $comment = (text: string): Comment => {
   if (isHydrating()) {
     const ctx = getHydrationContext();
     if (ctx) {
-      if (ctx.isMismatched()) {
+      if (ctx.isDetached() || ctx.isMismatched()) {
         return doc.createComment(text);
       }
 

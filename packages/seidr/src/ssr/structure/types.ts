@@ -43,6 +43,11 @@ export interface ComponentTreeNode {
   claimNodes?: ChildNode[];
 
   /**
+   * Whether this component or node is an expected SSR-detached subtree.
+   */
+  isDetached?: boolean;
+
+  /**
    * Whether this component or node has a hydration mismatch.
    */
   isMismatched: boolean;

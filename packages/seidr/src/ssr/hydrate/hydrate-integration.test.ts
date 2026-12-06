@@ -1002,5 +1002,91 @@ describe("Hydration Integration", () => {
       expect(ssrBadge.textContent).toBe("SSR Badge");
       expect(ssrAfter.textContent).toBe("Trailing text");
     });
+
+    it("should silently skip SSR-detached Show and List components created inside closed overlay containers", async () => {
+      let clientOpen!: Value<boolean>;
+
+      const DropdownOverlay = createComponent((props: { items: Value<Array<{ id: string; selected: boolean }>> }) => {
+        const isOpen = createValue(false);
+        clientOpen = isOpen;
+
+        const menuList = List(
+          props.items,
+          (item) => item.id,
+          createComponent(
+            (itemVal: Value<{ id: string; selected: boolean }>) =>
+              $("li", { className: "menu-item" }, [
+                $(
+                  "span",
+                  null,
+                  itemVal.as((i) => i.id),
+                ),
+                Show(
+                  itemVal.as((i) => i.selected),
+                  () => $("span", { className: "check" }, "✓"),
+                ),
+              ]),
+            "MenuItem",
+          ),
+          "MenuList",
+        );
+
+        // Eagerly construct the popup DOM node even while `isOpen` is false (closed overlay pattern)
+        const popupEl = $("ul", { className: "dropdown-popup" }, [menuList]);
+
+        return $("div", { className: "dropdown-root" }, [
+          $("button", { className: "dropdown-trigger", onclick: () => isOpen(true) }, "Open"),
+          Show(isOpen, () => popupEl),
+        ]);
+      }, "DropdownOverlay");
+
+      const makeApp = () =>
+        createComponent(() => {
+          const items = createValue([
+            { id: "copy", selected: true },
+            { id: "paste", selected: false },
+          ]);
+          return $("div", { id: "overlay-app" }, [
+            DropdownOverlay({ items }),
+            $("p", { id: "overlay-sibling" }, "Sibling"),
+          ]);
+        }, "OverlayApp");
+
+      const { html, hydrationData } = await renderToString(makeApp());
+      expect(html).not.toContain("dropdown-popup");
+
+      // Detached MenuList / MenuItem / Show entries should not leak as orphan components
+      const compKeys = Object.keys(hydrationData.components!);
+      expect(compKeys.some((k) => k.includes("MenuList-") || k.includes("MenuItem-"))).toBe(false);
+
+      cleanupMode();
+      cleanupMode = enableClientMode();
+
+      container.innerHTML = html;
+      const ssrTrigger = container.querySelector(".dropdown-trigger")!;
+      const ssrSibling = container.querySelector("#overlay-sibling")!;
+
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      try {
+        unmount = hydrate(makeApp(), container, hydrationData);
+        expect(warnSpy).not.toHaveBeenCalled();
+        expect(errorSpy).not.toHaveBeenCalled();
+      } finally {
+        warnSpy.mockRestore();
+        errorSpy.mockRestore();
+      }
+
+      expect(container.querySelector(".dropdown-trigger")).toBe(ssrTrigger);
+      expect(container.querySelector("#overlay-sibling")).toBe(ssrSibling);
+      expect(container.querySelector(".dropdown-popup")).toBeNull();
+
+      // Opening the overlay on the client mounts the eagerly created detached List & Show subtree cleanly
+      clientOpen!(true);
+      const popup = container.querySelector(".dropdown-popup");
+      expect(popup).not.toBeNull();
+      expect(popup!.querySelectorAll(".menu-item")).toHaveLength(2);
+      expect(popup!.querySelectorAll(".check")).toHaveLength(1);
+    });
   });
 });

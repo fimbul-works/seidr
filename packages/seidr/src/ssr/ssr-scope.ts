@@ -151,8 +151,22 @@ export class SSRScope {
       }
     }
 
+    const isComponentConnected = (comp: SeidrComponent): boolean => {
+      let current: SeidrComponent | null = comp;
+      while (current) {
+        if (!current.isMounted) {
+          return false;
+        }
+        if (current.nodes.length > 0 && !current.nodes.some((n) => n.isConnected)) {
+          return false;
+        }
+        current = current.parent;
+      }
+      return true;
+    };
+
     const components: Record<string, StructureMapTuple[]> = {};
-    const mountedComps = Array.from(this.components.values()).filter((c) => c.isMounted);
+    const mountedComps = Array.from(this.components.values()).filter(isComponentConnected);
 
     const compIndices = new Map<string, number>();
     const context: StructureMapContext = {

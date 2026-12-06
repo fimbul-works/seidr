@@ -141,7 +141,8 @@ export function buildStructureMap(component: SeidrComponent, context?: Structure
       continue;
     }
 
-    const detached = Boolean(context) && (isComponent(child) ? !child.isMounted : !(child as Node).isConnected);
+    const detached =
+      Boolean(context) && (isComponent(child) ? !context!.indexMaps.has(child) : !(child as Node).isConnected);
 
     if (isComponent(child)) {
       tuples.push([prefixDetached(`${TAG_COMPONENT_PREFIX}${getMarkerText(child)}`, detached)]);
