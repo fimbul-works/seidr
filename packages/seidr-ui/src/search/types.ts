@@ -97,7 +97,7 @@ export type SearchItemLabelProps<T extends keyof SeidrElementTagNameMap = "div">
 export type SearchItemDescriptionProps<T extends keyof SeidrElementTagNameMap = "div"> =
   ComboboxItemDescriptionProps<T>;
 export type SearchItemIndicatorProps<T extends keyof SeidrElementTagNameMap = "div"> = ComboboxItemIndicatorProps<T>;
-export type SearchSectionProps<T extends keyof SeidrElementTagNameMap = "li"> = ComboboxSectionProps<T>;
+export type SearchSectionProps<T extends keyof SeidrElementTagNameMap = "div"> = ComboboxSectionProps<T>;
 export type SearchSectionLabelProps<T extends keyof SeidrElementTagNameMap = "span"> = ComboboxSectionLabelProps<T>;
 export type SearchHiddenSelectProps = ComboboxHiddenSelectProps;
 export type SearchDescriptionProps<T extends keyof SeidrElementTagNameMap = "div"> = ComboboxDescriptionProps<T>;
@@ -168,7 +168,7 @@ export interface SearchInstance<Option = unknown> extends UseSearchResult<Option
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
-  Section: <T extends keyof SeidrElementTagNameMap = "li">(
+  Section: <T extends keyof SeidrElementTagNameMap = "div">(
     props?: SearchSectionProps<T>,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];

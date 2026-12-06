@@ -377,7 +377,7 @@ export type ComboboxItemLabelProps<T extends keyof SeidrElementTagNameMap = "div
 export type ComboboxItemDescriptionProps<T extends keyof SeidrElementTagNameMap = "div"> =
   ListboxItemDescriptionProps<T>;
 export type ComboboxItemIndicatorProps<T extends keyof SeidrElementTagNameMap = "div"> = ListboxItemIndicatorProps<T>;
-export type ComboboxSectionProps<T extends keyof SeidrElementTagNameMap = "li"> = ListboxSectionProps<T>;
+export type ComboboxSectionProps<T extends keyof SeidrElementTagNameMap = "div"> = ListboxSectionProps<T>;
 export type ComboboxSectionLabelProps<T extends keyof SeidrElementTagNameMap = "span"> = ListboxSectionLabelProps<T>;
 
 export interface ComboboxHiddenSelectOptions {
@@ -457,7 +457,7 @@ export interface ComboboxInstance<Option = unknown> extends UseComboboxResult<Op
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
-  Section: <T extends keyof SeidrElementTagNameMap = "li">(
+  Section: <T extends keyof SeidrElementTagNameMap = "div">(
     props?: ComboboxSectionProps<T>,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];

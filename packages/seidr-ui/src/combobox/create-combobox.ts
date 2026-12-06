@@ -221,7 +221,7 @@ export function createCombobox<Option = unknown, OptGroup = unknown>(
     );
   };
 
-  const Section = <T extends keyof SeidrElementTagNameMap = "li">(
+  const Section = <T extends keyof SeidrElementTagNameMap = "div">(
     props: ComboboxSectionProps<T> = {} as ComboboxSectionProps<T>,
     children?: SeidrChild,
   ): SeidrElementTagNameMap[T] =>

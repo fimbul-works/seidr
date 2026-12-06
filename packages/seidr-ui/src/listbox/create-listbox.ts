@@ -86,7 +86,7 @@ export function createListbox(options: UseListboxOptions = {}): ListboxInstance 
     return ListboxItem({ instance: itemInstance, ...props } as ListboxItemProps<T>, children);
   };
 
-  const Section = <T extends keyof SeidrElementTagNameMap = "li">(
+  const Section = <T extends keyof SeidrElementTagNameMap = "div">(
     props: ListboxSectionProps<T> = {} as ListboxSectionProps<T>,
     children?: SeidrChild,
   ) => ListboxSection(props, children);

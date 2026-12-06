@@ -341,7 +341,7 @@ export type SelectItemProps<T extends keyof SeidrElementTagNameMap = "li"> = Lis
 export type SelectItemLabelProps<T extends keyof SeidrElementTagNameMap = "div"> = ListboxItemLabelProps<T>;
 export type SelectItemDescriptionProps<T extends keyof SeidrElementTagNameMap = "div"> = ListboxItemDescriptionProps<T>;
 export type SelectItemIndicatorProps<T extends keyof SeidrElementTagNameMap = "div"> = ListboxItemIndicatorProps<T>;
-export type SelectSectionProps<T extends keyof SeidrElementTagNameMap = "li"> = ListboxSectionProps<T>;
+export type SelectSectionProps<T extends keyof SeidrElementTagNameMap = "div"> = ListboxSectionProps<T>;
 export type SelectSectionLabelProps<T extends keyof SeidrElementTagNameMap = "span"> = ListboxSectionLabelProps<T>;
 
 export interface SelectHiddenSelectOptions {
@@ -418,7 +418,7 @@ export interface SelectInstance<Option = unknown> extends UseSelectResult<Option
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
-  Section: <T extends keyof SeidrElementTagNameMap = "li">(
+  Section: <T extends keyof SeidrElementTagNameMap = "div">(
     props?: SelectSectionProps<T>,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];

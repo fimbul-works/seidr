@@ -272,13 +272,13 @@ export interface ListboxItemIndicatorOptions<T extends keyof SeidrElementTagName
 export type ListboxItemIndicatorProps<T extends keyof SeidrElementTagNameMap = "div"> = ListboxItemIndicatorOptions<T> &
   Omit<SeidrElementProps<T>, keyof ListboxItemIndicatorOptions<T>>;
 
-export interface ListboxSectionOptions<T extends keyof SeidrElementTagNameMap = "li"> {
+export interface ListboxSectionOptions<T extends keyof SeidrElementTagNameMap = "div"> {
   as?: T;
   dataComponent?: string;
   role?: ReactiveARIAValue<ARIARole>;
 }
 
-export type ListboxSectionProps<T extends keyof SeidrElementTagNameMap = "li"> = ListboxSectionOptions<T> &
+export type ListboxSectionProps<T extends keyof SeidrElementTagNameMap = "div"> = ListboxSectionOptions<T> &
   Omit<SeidrElementProps<T>, keyof ListboxSectionOptions<T>>;
 
 export interface ListboxSectionLabelOptions<T extends keyof SeidrElementTagNameMap = "span"> {
@@ -352,7 +352,7 @@ export interface ListboxInstance extends UseListboxResult {
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];
 
-  Section: <T extends keyof SeidrElementTagNameMap = "li">(
+  Section: <T extends keyof SeidrElementTagNameMap = "div">(
     props?: ListboxSectionProps<T>,
     children?: SeidrChild,
   ) => SeidrElementTagNameMap[T];

@@ -1,6 +1,7 @@
-import { createComponent, createValue, mount, type SeidrChild, SeidrError } from "@fimbul-works/seidr";
-import { describeDualMode } from "@fimbul-works/seidr/testing";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { createComponent, createValue, hydrate, mount, type SeidrChild, SeidrError } from "@fimbul-works/seidr";
+import { renderToString } from "@fimbul-works/seidr/ssr";
+import { describeDualMode, enableClientMode, enableSSRMode } from "@fimbul-works/seidr/testing";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { createImage, Image } from "./index.js";
 
@@ -388,4 +389,63 @@ describeDualMode("Image", ({ getDocument, isSSR }) => {
       });
     });
   }
+});
+
+describe("Image SSR Hydration", () => {
+  const originalGlobalImage = window.Image;
+  let cleanupMode: (() => void) | undefined;
+  let container: HTMLElement | undefined;
+  let unmountHydrated: (() => void) | undefined;
+
+  afterEach(() => {
+    window.Image = originalGlobalImage;
+    unmountHydrated?.();
+    unmountHydrated = undefined;
+    container?.remove();
+    container = undefined;
+    cleanupMode?.();
+    cleanupMode = undefined;
+  });
+
+  it("should hydrate cleanly without mismatch warnings when image is synchronously cached on client", async () => {
+    cleanupMode = enableSSRMode();
+    const App = () =>
+      Image({
+        src: "/cached-ssr.jpg",
+        alt: IMAGE_ALT_TEXT,
+        fallback: FALLBACK_TEXT,
+      });
+
+    const { html, hydrationData } = await renderToString(App);
+
+    cleanupMode();
+    cleanupMode = enableClientMode();
+
+    window.Image = class CachedMockImage {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      complete = true;
+      naturalWidth = 100;
+      src = "";
+    } as unknown as typeof window.Image;
+
+    container = document.createElement("div");
+    container.innerHTML = html;
+    document.body.appendChild(container);
+
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      unmountHydrated = hydrate(App, container, hydrationData);
+      expect(warnSpy).not.toHaveBeenCalled();
+      expect(errorSpy).not.toHaveBeenCalled();
+    } finally {
+      warnSpy.mockRestore();
+      errorSpy.mockRestore();
+    }
+
+    const root = container.querySelector("[data-part='Root']") as HTMLElement;
+    expect(root.getAttribute("data-status")).toBe("loaded");
+    expect(root.querySelector("img")).not.toBeNull();
+  });
 });

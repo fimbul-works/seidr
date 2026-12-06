@@ -4,9 +4,11 @@ import {
   type DerivedValue,
   getComponentScope,
   inClient,
+  isHydrating,
   isObservable,
   mergeValues,
   type ObservableValue,
+  onMounted,
   onUnmounted,
   type ReactiveValue,
   SeidrError,
@@ -102,6 +104,8 @@ export function useImage({
     onLoadingStatusChange?.(next);
   };
 
+  const hydrating = isHydrating();
+
   inClient(() => {
     let active = true;
     let current: HTMLImageElement | null = null;
@@ -181,18 +185,29 @@ export function useImage({
       }
     };
 
-    if (isObservable<string | undefined | null>(src)) {
-      src.bind((next) => {
-        if (active) {
-          loadImage(next);
-        }
-      });
+    let unbindSrc: (() => void) | undefined;
+    const startLoading = () => {
+      if (!active) return;
+      if (isObservable<string | undefined | null>(src)) {
+        unbindSrc = src.bind((next) => {
+          if (active) {
+            loadImage(next);
+          }
+        });
+      } else {
+        loadImage(src);
+      }
+    };
+
+    if (hydrating) {
+      onMounted(startLoading);
     } else {
-      loadImage(src);
+      startLoading();
     }
 
     onUnmounted(() => {
       active = false;
+      unbindSrc?.();
       cleanupImage();
       clearDelayTimer();
     });

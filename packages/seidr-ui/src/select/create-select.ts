@@ -181,7 +181,7 @@ export function createSelect<Option = unknown, OptGroup = unknown>(
     );
   };
 
-  const Section = <T extends keyof SeidrElementTagNameMap = "li">(
+  const Section = <T extends keyof SeidrElementTagNameMap = "div">(
     props: SelectSectionProps<T> = {} as SelectSectionProps<T>,
     children?: SeidrChild,
   ): SeidrElementTagNameMap[T] =>

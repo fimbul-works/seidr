@@ -5,11 +5,11 @@ import type { ListboxSectionProps } from "./types.js";
 /**
  * Grouping section element within a listbox.
  */
-export function ListboxSection<T extends keyof SeidrElementTagNameMap = "li">(
+export function ListboxSection<T extends keyof SeidrElementTagNameMap = "div">(
   props: ListboxSectionProps<T> = {} as ListboxSectionProps<T>,
   children?: SeidrChild,
 ): SeidrElementTagNameMap[T] {
-  const { as = "li" as T, role = "presentation", dataComponent = DATA_COMPONENT_LISTBOX, ...rest } = props;
+  const { as = "div" as T, role = "presentation", dataComponent = DATA_COMPONENT_LISTBOX, ...rest } = props;
 
   return $(
     as,
