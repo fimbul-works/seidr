@@ -141,10 +141,11 @@ export const initRouter = (
   // Eagerly initialize the browser router singleton
   browserRouter();
 
-  // If client-side URL does not match SSR, replace client-side addreess
+  // If client-side URL does not match SSR, replace client-side address (same-origin only)
   if (isClient()) {
-    if (url().href !== window.location.href) {
-      window.history.replaceState({}, "", url().href);
+    const targetUrl = url();
+    if (targetUrl.origin === window.location.origin && targetUrl.href !== window.location.href) {
+      window.history.replaceState({}, "", targetUrl.href);
     }
   }
 };
