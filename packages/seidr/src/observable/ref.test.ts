@@ -3,6 +3,7 @@ import { createComponent } from "../component/create-component";
 import { Show } from "../components/show";
 import { mount } from "../dom";
 import { isElementNode } from "../dom/type-guards";
+import { $button } from "../elements/button";
 import { $canvas } from "../elements/canvas";
 import { describeDualMode, itHasParity } from "../test-setup/dual-mode";
 import { SeidrError } from "../types";
@@ -278,6 +279,29 @@ describeDualMode("Ref handler", ({ getDocument }) => {
 
       unmount();
       expect(userRef()).toBeNull();
+    });
+
+    itHasParity("accepts wider HTMLElement refs on specific element tags and composeRefs", () => {
+      const wideRef = createRef<HTMLElement>();
+      const narrowRef = createRef<HTMLButtonElement>();
+
+      const DirectComp = createComponent(() => $button({ id: "direct-wide", ref: wideRef }), "DirectWideRefComp");
+      const unmountDirect = mount(DirectComp, getDocument().body);
+      expect(isElementNode(wideRef())).toBe(true);
+      expect(wideRef()?.tagName).toBe("BUTTON");
+      unmountDirect();
+      expect(wideRef()).toBeNull();
+
+      const ComposedComp = createComponent(
+        () => $button({ id: "composed-wide", ref: composeRefs<HTMLButtonElement>(wideRef, narrowRef) }),
+        "ComposedWideRefComp",
+      );
+      const unmountComposed = mount(ComposedComp, getDocument().body);
+      expect(isElementNode(wideRef())).toBe(true);
+      expect(narrowRef()).toBe(wideRef());
+      unmountComposed();
+      expect(wideRef()).toBeNull();
+      expect(narrowRef()).toBeNull();
     });
   });
 });

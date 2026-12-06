@@ -4,7 +4,7 @@ import { SeidrError } from "../types.js";
 import { defineValueProp } from "../util/define-prop.js";
 import { TYPE_REF } from "./constants.js";
 import { isRef } from "./type-guards.js";
-import type { Ref } from "./types.js";
+import type { Ref, RefTarget } from "./types.js";
 import { createValue } from "./value.js";
 
 /**
@@ -62,7 +62,7 @@ export function createRef<T = any, R = T extends undefined | null ? never : Ref<
  * @param {...(Ref<T> | null | undefined)[]} refs - Refs to compose together.
  * @returns {Ref<T>} A new composite Ref handle.
  */
-export function composeRefs<T = any>(...refs: (Ref<T> | null | undefined)[]): Ref<T> {
+export function composeRefs<T = any>(...refs: (RefTarget<T> | null | undefined)[]): Ref<T> {
   const validRefs = refs.filter(isRef);
 
   // If there is an initial non-null value among the refs, initialize and sync with it

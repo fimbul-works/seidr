@@ -1,6 +1,6 @@
 import type * as CSS from "csstype";
 import type { SeidrComponent } from "../component/types.js";
-import type { ObservableValue, Ref, Value } from "../observable/types.js";
+import type { ObservableValue, RefTarget, Value } from "../observable/types.js";
 import type { ARIAProps } from "./types.aria.js";
 
 // import type { SVGAttributes } from "./types.svg.js";
@@ -99,7 +99,7 @@ export type SeidrElementProps<K extends keyof SeidrElementTagNameMap = keyof Sei
     /**
      * Ref handle.
      */
-    ref?: Ref<SeidrElementTagNameMap[K]>;
+    ref?: RefTarget<SeidrElementTagNameMap[K]>;
 
     /**
      * Used to force mounting when more control is needed (e.g. for CSS transitions).

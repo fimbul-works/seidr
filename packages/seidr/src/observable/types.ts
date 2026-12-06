@@ -310,6 +310,16 @@ export type DerivedValueOptions = Omit<ValueOptions, "id" | "hydrate">;
 export type ObservableValue<T = any> = Value<T> | DerivedValue<T>;
 
 /**
+ * Contravariant Ref target accepting values of type `T | null`.
+ * Allows passing wider refs (e.g. `Ref<HTMLElement>` or `Ref<Element>`) wherever
+ * a narrower element ref is expected.
+ */
+export interface RefTarget<T = any> {
+  readonly [TYPE_PROP]: typeof TYPE_REF;
+  (newValue: T | null): void;
+}
+
+/**
  * Ref object.
  */
 export interface Ref<T = any> extends Observable<T> {

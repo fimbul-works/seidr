@@ -28,6 +28,10 @@ export const assignProp = <K extends keyof SeidrElementTagNameMap, P extends Sei
 
   // Handle ref
   if (prop === "ref") {
+    if (isNullish(value)) {
+      return;
+    }
+
     if (!isRef(value)) {
       throw new SeidrError("Invalid ref");
     }

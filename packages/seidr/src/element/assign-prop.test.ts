@@ -33,7 +33,13 @@ describeDualMode("assignProp", ({ getDocument }) => {
       expect(() => assignProp(el, "ref", {})).toThrow(SeidrError);
       expect(() => assignProp(el, "ref", () => {})).toThrow(SeidrError);
       expect(() => assignProp(el, "ref", 123)).toThrow(SeidrError);
-      expect(() => assignProp(el, "ref", null)).toThrow(SeidrError);
+    });
+
+    it("should safely ignore null or undefined ref values", () => {
+      const el = getDocument().createElement("div");
+
+      expect(() => assignProp(el, "ref", null)).not.toThrow();
+      expect(() => assignProp(el, "ref", undefined)).not.toThrow();
     });
 
     it("should bind element to ref Value on mount and set to null on unmount", () => {

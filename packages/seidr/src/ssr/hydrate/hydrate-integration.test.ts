@@ -1018,7 +1018,6 @@ describe("Hydration Integration", () => {
               $("li", { className: "menu-item" }, [
                 $(
                   "span",
-                  null,
                   itemVal.as((i) => i.id),
                 ),
                 Show(
