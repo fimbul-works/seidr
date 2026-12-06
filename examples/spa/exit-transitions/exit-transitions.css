@@ -1,0 +1,363 @@
+.exit-demo {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  text-align: left;
+  color: rgba(240, 244, 255, 0.92);
+  margin-top: 1rem;
+}
+
+.exit-lead {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: rgba(226, 232, 240, 0.84);
+  text-align: center;
+  max-width: 44rem;
+  margin: 0 auto;
+}
+
+.exit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 1.25rem;
+}
+
+.exit-card {
+  background: rgba(15, 23, 42, 0.56);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 14px;
+  padding: 1.25rem;
+  backdrop-filter: blur(10px);
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.exit-card h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #f8fafc;
+}
+
+.exit-card-desc {
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: rgba(203, 213, 225, 0.8);
+}
+
+.exit-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.exit-btn {
+  appearance: none;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(51, 65, 85, 0.7);
+  color: #f8fafc;
+  border-radius: 8px;
+  padding: 0.48rem 0.85rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.12s ease;
+}
+
+.exit-btn:hover:not(:disabled) {
+  background: rgba(71, 85, 105, 0.9);
+  border-color: rgba(147, 197, 253, 0.55);
+}
+
+.exit-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.exit-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.exit-btn-primary {
+  background: rgba(79, 70, 229, 0.85);
+  border-color: rgba(129, 140, 248, 0.6);
+}
+
+.exit-btn-primary:hover:not(:disabled) {
+  background: rgba(99, 102, 241, 0.95);
+}
+
+.exit-btn-danger {
+  background: rgba(185, 28, 28, 0.72);
+  border-color: rgba(248, 113, 113, 0.5);
+}
+
+.exit-btn-danger:hover:not(:disabled) {
+  background: rgba(220, 38, 38, 0.88);
+}
+
+.exit-btn-active {
+  background: rgba(79, 70, 229, 0.9);
+  border-color: rgba(165, 180, 252, 0.85);
+}
+
+/* 1. Show Modal Dialog */
+.exit-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(6, 10, 24, 0.72);
+  backdrop-filter: blur(4px);
+  animation: exitFadeIn 220ms ease forwards;
+}
+
+.exit-modal-backdrop[data-exiting] {
+  pointer-events: none;
+  animation: exitFadeOut 280ms ease forwards;
+}
+
+.exit-modal-card {
+  width: min(440px, 100%);
+  background: linear-gradient(165deg, rgba(30, 41, 59, 0.98), rgba(15, 23, 42, 0.98));
+  border: 1px solid rgba(129, 140, 248, 0.35);
+  border-radius: 16px;
+  padding: 1.5rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  animation: exitModalIn 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.exit-modal-backdrop[data-exiting] .exit-modal-card {
+  animation: exitModalOut 280ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.exit-modal-card h3 {
+  font-size: 1.15rem;
+  color: #f8fafc;
+}
+
+.exit-modal-card p {
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: rgba(203, 213, 225, 0.85);
+}
+
+@keyframes exitFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes exitFadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes exitModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes exitModalOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.92);
+  }
+}
+
+/* 2. List Animated Notifications */
+.exit-toast-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-height: 140px;
+}
+
+.exit-toast-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.68rem 0.9rem;
+  border-radius: 10px;
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  font-size: 0.9rem;
+  opacity: 1;
+  transform: translateX(0) scale(1);
+  transition:
+    opacity 260ms ease,
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  @starting-style {
+    opacity: 0;
+    transform: translateX(-16px) scale(0.96);
+  }
+}
+
+.exit-toast-item[data-exiting] {
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(28px) scale(0.95);
+}
+
+/* 3. Switch View Transitions */
+.exit-switch-stage {
+  min-height: 118px;
+  position: relative;
+}
+
+.exit-switch-panel {
+  padding: 0.95rem 1rem;
+  border-radius: 10px;
+  background: rgba(30, 41, 59, 0.72);
+  border: 1px solid rgba(129, 140, 248, 0.28);
+  animation: switchEnter 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.exit-switch-panel[data-exiting] {
+  pointer-events: none;
+  animation: switchExit 200ms ease forwards;
+}
+
+.exit-switch-panel h3 {
+  font-size: 1rem;
+  color: #e0e7ff;
+  margin-bottom: 0.35rem;
+}
+
+.exit-switch-panel p {
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: rgba(203, 213, 225, 0.82);
+}
+
+@keyframes switchEnter {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes switchExit {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}
+
+/* 4. Nested Parent/Child & WAAPI */
+.exit-nested-stage {
+  min-height: 120px;
+}
+
+.exit-nested-parent {
+  padding: 0.9rem;
+  border-radius: 10px;
+  border: 1px dashed rgba(148, 163, 184, 0.4);
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.exit-nested-parent[data-exiting] {
+  border-color: rgba(251, 191, 36, 0.6);
+}
+
+.exit-nested-child {
+  padding: 0.7rem 0.85rem;
+  border-radius: 8px;
+  background: rgba(79, 70, 229, 0.28);
+  border: 1px solid rgba(129, 140, 248, 0.45);
+  font-size: 0.88rem;
+}
+
+/* Lifecycle Log */
+.exit-log-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.exit-log-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  max-height: 220px;
+  overflow-y: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.8rem;
+}
+
+.exit-log-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.32rem 0.55rem;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.exit-log-tag {
+  font-size: 0.72rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.exit-log-tag-mounted {
+  background: rgba(16, 185, 129, 0.2);
+  color: #6ee7b7;
+}
+
+.exit-log-tag-before {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+}
+
+.exit-log-tag-aborted {
+  background: rgba(239, 68, 68, 0.22);
+  color: #fca5a5;
+}
+
+.exit-log-tag-unmounted {
+  background: rgba(148, 163, 184, 0.22);
+  color: #cbd5e1;
+}

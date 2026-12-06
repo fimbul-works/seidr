@@ -1,6 +1,7 @@
-import { isArr, isBool, isNullish, isNum, isStr } from "@fimbul-works/hvat";
+import { isArr, isBool, isNullish, isNum, isPromLike, isStr } from "@fimbul-works/hvat";
 import { getNodeIndex } from "../component/component-registry.js";
 import { isComponent } from "../component/type-guards.js";
+import type { SeidrComponent } from "../component/types.js";
 import { getMarkerComments } from "../component/util/get-marker-comments.js";
 import type { SeidrChild } from "../element/types.js";
 import { onUnmounted } from "../hooks/on-unmounted.js";
@@ -55,6 +56,22 @@ export const createReactiveValueNodes = (
 ): ChildNode[] => {
   const [startMarker, endMarker] = getMarkerComments(value.id)!;
 
+  let pendingReplacement: SeidrComponent | null = null;
+  let updateGen = 0;
+
+  const insertNewValue = (val: unknown, targetParent: ParentNode) => {
+    normalizeChildNodes(val).forEach((node) => {
+      targetParent.insertBefore(node, endMarker);
+      if (targetParent.isConnected) {
+        mountConnectedComponents(node);
+      }
+    });
+
+    if (isComponent(val) && targetParent.isConnected) {
+      val.mount();
+    }
+  };
+
   const unbind = value.watch((newVal) => {
     const parentNode = startMarker.parentNode;
     if (!parentNode) {
@@ -73,47 +90,120 @@ export const createReactiveValueNodes = (
       return () => firstChild.remove();
     }
 
-    // Remove old nodes between startMarker and endMarker
-    let current = startMarker.nextSibling;
+    const gen = ++updateGen;
 
-    while (isDOMNode(current) && current !== endMarker) {
-      const next = current.nextSibling;
-      const component = getNodeIndex().get(current);
-      if (component && !component.nodes.includes(startMarker) && !component.nodes.includes(endMarker)) {
-        component.unmount();
-      } else {
-        current.remove();
-      }
-      current = next;
+    // Clean up any pre-built replacement component from a superseded async exit
+    if (pendingReplacement) {
+      pendingReplacement.unmount({ force: true });
+      pendingReplacement = null;
     }
 
-    // Insert new nodes before endMarker
-    normalizeChildNodes(newVal).forEach((node) => {
-      parentNode.insertBefore(node, endMarker);
-      if (parentNode.isConnected) {
-        mountConnectedComponents(node);
+    // Snapshot nodes currently between startMarker and endMarker before mutating
+    const existingNodes: ChildNode[] = [];
+    let current = startMarker.nextSibling;
+    while (isDOMNode(current) && current !== endMarker) {
+      existingNodes.push(current);
+      current = current.nextSibling;
+    }
+
+    const seenComponents = new Set<SeidrComponent>();
+    const targetComponents: { component: SeidrComponent; wasAlreadyUnmounting: boolean }[] = [];
+    const plainNodes: ChildNode[] = [];
+
+    for (const node of existingNodes) {
+      const component = getNodeIndex().get(node);
+      if (component && !component.nodes.includes(startMarker) && !component.nodes.includes(endMarker)) {
+        if (seenComponents.has(component)) {
+          continue;
+        }
+        seenComponents.add(component);
+        targetComponents.push({ component, wasAlreadyUnmounting: component.isUnmounting });
+      } else {
+        plainNodes.push(node);
+      }
+    }
+
+    plainNodes.forEach((node) => node.remove());
+
+    const exitPromises: PromiseLike<unknown>[] = [];
+
+    for (const { component, wasAlreadyUnmounting } of targetComponents) {
+      // Skip descendants whose ancestor is already being unmounted in this same update pass
+      let ancestor = component.parent;
+      let hasAncestorInTargets = false;
+
+      while (ancestor) {
+        if (seenComponents.has(ancestor)) {
+          hasAncestorInTargets = true;
+          break;
+        }
+        ancestor = ancestor.parent;
+      }
+
+      if (hasAncestorInTargets) {
+        continue;
+      }
+
+      if (wasAlreadyUnmounting) {
+        // Rapid re-toggle mid-exit: force-abort the in-flight exit immediately
+        component.unmount({ force: true });
+      } else {
+        const res = component.unmount();
+        if (isPromLike(res)) {
+          exitPromises.push(res);
+        }
+      }
+    }
+
+    if (exitPromises.length === 0) {
+      insertNewValue(newVal, parentNode);
+      return;
+    }
+
+    if (isComponent(newVal)) {
+      pendingReplacement = newVal;
+    }
+
+    Promise.allSettled(exitPromises).then(() => {
+      if (gen !== updateGen) {
+        return;
+      }
+      pendingReplacement = null;
+      const activeParent = startMarker.parentNode;
+      if (activeParent) {
+        insertNewValue(newVal, activeParent);
       }
     });
-
-    if (isComponent(newVal) && parentNode.isConnected) {
-      newVal.mount();
-    }
   });
 
   const fullCleanup = () => {
+    updateGen++;
     unbind();
 
+    if (pendingReplacement) {
+      pendingReplacement.unmount({ force: true });
+      pendingReplacement = null;
+    }
+
+    const existingNodes: ChildNode[] = [];
     let current = startMarker.nextSibling;
     while (isDOMNode(current) && current !== endMarker) {
-      const next = current.nextSibling;
-      const comp = getNodeIndex().get(current);
-      if (comp && !comp.nodes.includes(startMarker) && !comp.nodes.includes(endMarker)) {
-        comp.unmount();
-      } else {
-        current.remove();
-      }
-      current = next;
+      existingNodes.push(current);
+      current = current.nextSibling;
     }
+
+    const seenComponents = new Set<SeidrComponent>();
+    existingNodes.forEach((node) => {
+      const comp = getNodeIndex().get(node);
+      if (comp && !comp.nodes.includes(startMarker) && !comp.nodes.includes(endMarker)) {
+        if (!seenComponents.has(comp)) {
+          seenComponents.add(comp);
+          comp.unmount({ force: true });
+        }
+      } else {
+        node.remove();
+      }
+    });
   };
 
   onCleanupRegister(fullCleanup);
@@ -126,6 +216,7 @@ export const createReactiveValueNodes = (
       // Sweep stale SSR nodes between startMarker and endMarker (e.g. SSR Show=true -> Client Show=false)
       const ownedNodes = new Set<ChildNode>(initialNodes);
       let current = startMarker.nextSibling;
+
       while (current && current !== endMarker) {
         const next = current.nextSibling;
         if (!ownedNodes.has(current)) {

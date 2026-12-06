@@ -1,5 +1,5 @@
 import { fastMix } from "@fimbul-works/hash";
-import { isArray, isBool, isNullish, isNum, isStr } from "@fimbul-works/hvat";
+import { isArray, isBool, isNullish, isNum, isPromLike, isStr } from "@fimbul-works/hvat";
 import { TYPE_COMPONENT, TYPE_COMPONENT_FACTORY, TYPE_PROP } from "../constants.js";
 import { createReactiveValueNodes } from "../dom/append-child.js";
 import { $text } from "../dom/node/text.js";
@@ -16,10 +16,12 @@ import { getComponentRegitry } from "./component-registry.js";
 import { getComponentScope, setComponentScope } from "./component-scope.js";
 import { isComponent } from "./type-guards.js";
 import type {
+  BeforeUnmountFunction,
   OnMountedFunction,
   SeidrComponent,
   SeidrComponentFactory,
   SeidrComponentFactoryPureFunction,
+  UnmountOptions,
 } from "./types.js";
 import { setComponentNodes } from "./util/set-component-nodes.js";
 import { unsetComponentNodes } from "./util/unset-component-nodes.js";
@@ -50,14 +52,19 @@ export function createComponent<P = void>(
       id = fastMix(++idCounter, id) >>> 0;
     }
 
-    // Component mounted status
+    // Component mounted and exit teardown status
     let isMounted: boolean = false;
+    let isUnmounting: boolean = false;
+    let isFinalized: boolean = false;
+    let unmountPromise: Promise<void> | null = null;
+    let abortController: AbortController | null = null;
 
     // Child components
     const children = new Set<SeidrComponent>();
 
     // Lifecycle callbacks
     const componentMountedFns: OnMountedFunction[] = [];
+    const componentBeforeUnmountFns: BeforeUnmountFunction[] = [];
     const componentUnmountedFns: CleanupFunction[] = [];
 
     // Running counters for Value and child component IDs
@@ -77,6 +84,9 @@ export function createComponent<P = void>(
       },
       get isMounted() {
         return isMounted;
+      },
+      get isUnmounting() {
+        return isUnmounting;
       },
       nodes: [],
       get children() {
@@ -101,7 +111,9 @@ export function createComponent<P = void>(
       },
       parent: parentComponent,
       mount() {
-        if (isMounted) return;
+        if (isMounted) {
+          return;
+        }
         isMounted = true;
         registry.add(currentComponent);
 
@@ -118,8 +130,60 @@ export function createComponent<P = void>(
         children.forEach((child) => child.mount());
       },
       onMounted: (fn: OnMountedFunction) => componentMountedFns.push(fn),
+      onBeforeUnmount: (fn: BeforeUnmountFunction) => !isServer() && componentBeforeUnmountFns.push(fn),
       onUnmounted: (fn: CleanupFunction) => componentUnmountedFns.push(fn),
-      unmount(): void {
+      startExit(promises: PromiseLike<unknown>[]): void {
+        if (isFinalized) {
+          return;
+        }
+
+        if (isUnmounting) {
+          if (unmountPromise) {
+            promises.push(unmountPromise);
+          }
+          return;
+        }
+
+        isUnmounting = true;
+
+        if (!isServer() && componentBeforeUnmountFns.length > 0) {
+          abortController = new AbortController();
+          const prev = getComponentScope();
+          setComponentScope(currentComponent);
+          try {
+            componentBeforeUnmountFns.forEach((fn) => {
+              try {
+                const res = fn(abortController!.signal);
+                if (isPromLike(res)) {
+                  promises.push(res);
+                }
+              } catch (err) {
+                if (process.env.NODE_ENV !== "production") {
+                  console.error("[seidr] Error in onBeforeUnmount callback:", err);
+                }
+              }
+            });
+          } finally {
+            setComponentScope(prev);
+          }
+        }
+
+        children.forEach((child) => child.startExit(promises));
+      },
+      finalizeUnmount(abort: boolean = false): void {
+        if (isFinalized) {
+          return;
+        }
+
+        if (abort && abortController) {
+          abortController.abort();
+          abortController = null;
+        }
+
+        isFinalized = true;
+        isUnmounting = false;
+        unmountPromise = null;
+
         if (isServer()) {
           getSSRScope()?.unregisterComponent(currentComponent);
           if (isArray(currentComponent.createdIndex)) {
@@ -138,13 +202,41 @@ export function createComponent<P = void>(
         // Set current component as active
         const prev = getComponentScope();
         setComponentScope(currentComponent);
-        componentUnmountedFns.forEach((fn) => fn());
-        setComponentScope(prev);
+        try {
+          componentUnmountedFns.forEach((fn) => fn());
+        } finally {
+          setComponentScope(prev);
+        }
 
-        children.forEach((c) => c.unmount());
+        children.forEach((child) => child.finalizeUnmount(abort));
 
         unsetComponentNodes(currentComponent);
         isMounted = false;
+      },
+      unmount(options?: UnmountOptions): void | Promise<void> {
+        if (isFinalized) {
+          return;
+        }
+
+        if (options?.force || isServer()) {
+          currentComponent.finalizeUnmount(true);
+          return;
+        }
+
+        if (isUnmounting) {
+          return unmountPromise ?? undefined;
+        }
+
+        const promises: PromiseLike<unknown>[] = [];
+        currentComponent.startExit(promises);
+
+        if (promises.length === 0) {
+          currentComponent.finalizeUnmount(false);
+          return;
+        }
+
+        unmountPromise = Promise.allSettled(promises).then(() => currentComponent.finalizeUnmount(false));
+        return unmountPromise;
       },
       get nextValueId() {
         return valueIdCounter++;

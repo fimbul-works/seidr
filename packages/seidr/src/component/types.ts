@@ -13,6 +13,8 @@ export interface SeidrComponent {
   readonly name: string;
   /** Flag to indicate if component is mounted */
   readonly isMounted: boolean;
+  /** Flag to indicate if component is currently awaiting exit transitions before final unmount */
+  readonly isUnmounting: boolean;
   /** DOM nodes */
   nodes: ChildNode[];
   /** Parent component for cleanup propagation */
@@ -39,14 +41,29 @@ export interface SeidrComponent {
    */
   onMounted(fn: OnMountedFunction): void;
   /**
+   * Lifecycle callback called before component begins unmounting.
+   * May return a Promise to defer DOM removal and `onUnmounted` until exit transitions complete.
+   */
+  onBeforeUnmount(fn: BeforeUnmountFunction): void;
+  /**
    * Lifecycle callback called when component is removed from DOM.
    */
   onUnmounted(fn: CleanupFunction): void;
   /**
-   * Destroys the component, cleaning up resources and removing its elements from the DOM.
+   * Phase 1 of teardown: collects any async exit Promises from `onBeforeUnmount` hooks across self and children.
    * @internal
    */
-  unmount(): void;
+  startExit(promises: PromiseLike<unknown>[]): void;
+  /**
+   * Phase 3 of teardown: removes DOM nodes, runs `onUnmounted`, and cleans up children.
+   * @internal
+   */
+  finalizeUnmount(abort?: boolean): void;
+  /**
+   * Destroys the component, awaiting any `onBeforeUnmount` promises unless `{ force: true }`.
+   * @internal
+   */
+  unmount(options?: UnmountOptions): void | Promise<void>;
   /**
    * The next available Value ID for this component.
    * @internal
@@ -122,3 +139,16 @@ export type SeidrComponentFactoryOrFunction<P = void> = SeidrComponentFactory<P>
  * Function to execute when a component is mounted.
  */
 export type OnMountedFunction = () => void;
+
+/**
+ * Function to execute before a component unmounts. May return a Promise-like value to delay removal.
+ */
+export type BeforeUnmountFunction = (signal: AbortSignal) => void | PromiseLike<unknown>;
+
+/**
+ * Options for unmounting a component.
+ * @property force - Skip awaiting `onBeforeUnmount` promises, abort in-flight signals, and finalize synchronously.
+ */
+export interface UnmountOptions {
+  force?: boolean;
+}

@@ -1,5 +1,4 @@
-import { isArr } from "@fimbul-works/hvat";
-import { getNodeIndex } from "../component/component-registry.js";
+import { isArr, isPromLike } from "@fimbul-works/hvat";
 import { getComponentScope, setComponentScope } from "../component/component-scope.js";
 import { createComponent } from "../component/create-component.js";
 import type { SeidrComponent, SeidrComponentFactoryOrFunction } from "../component/types.js";
@@ -34,6 +33,7 @@ export const List = <T, K extends string | number>(
 
     const listComponent = getComponentScope()!;
     const itemMap = new Map<K, ItemEntry>();
+    const exitingNodes = new Set<ChildNode>();
     const itemComponent = wrapComponent(factory, `${name}Item`);
 
     const renderItem = (item: T, key: K): ItemEntry => {
@@ -88,15 +88,23 @@ export const List = <T, K extends string | number>(
       // 1. Remove deleted items
       for (const [key, entry] of Array.from(itemMap.entries())) {
         if (!newKeys.has(key)) {
-          entry.nodes.forEach((n) => {
-            const comp = getNodeIndex().get(n);
-            if (comp && comp !== listComponent && !comp.nodes.includes(endMarker)) {
-              comp.unmount();
-            }
-            n.remove();
-          });
-          entry.itemValue.destroy();
           itemMap.delete(key);
+          const unmountRes = entry.component.unmount();
+          if (isPromLike(unmountRes)) {
+            for (const n of entry.nodes) {
+              exitingNodes.add(n);
+            }
+            const finishExit = () => {
+              for (const n of entry.nodes) {
+                exitingNodes.delete(n);
+              }
+              entry.itemValue.destroy();
+            };
+            unmountRes.then(finishExit, finishExit);
+          } else {
+            entry.nodes.forEach((n) => n.remove());
+            entry.itemValue.destroy();
+          }
         }
       }
 
@@ -114,8 +122,13 @@ export const List = <T, K extends string | number>(
           entry.itemValue(item);
         }
 
+        let prev: ChildNode | null = currentAnchor.previousSibling;
+        while (prev && exitingNodes.has(prev)) {
+          prev = prev.previousSibling;
+        }
+
         const lastNode = entry.nodes[entry.nodes.length - 1];
-        if (lastNode && lastNode !== currentAnchor.previousSibling) {
+        if (lastNode && lastNode !== prev) {
           for (const node of entry.nodes) {
             parent.insertBefore(node, currentAnchor);
           }
@@ -135,6 +148,7 @@ export const List = <T, K extends string | number>(
       cleanup();
       itemMap.forEach((entry) => entry.itemValue.destroy());
       itemMap.clear();
+      exitingNodes.clear();
     });
 
     return [startMarker, ...initialNodes, endMarker];
