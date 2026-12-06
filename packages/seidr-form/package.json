@@ -1,0 +1,76 @@
+{
+  "name": "@fimbul-works/seidr-form",
+  "description": "Reactive form state, Standard Schema validation, and Seidr UI adapters for Seidr",
+  "version": "1.0.0",
+  "type": "module",
+  "private": false,
+  "license": "MIT",
+  "author": "FimbulWorks <contact@fimbul.works>",
+  "homepage": "https://github.com/fimbul-works/seidr#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fimbul-works/seidr.git"
+  },
+  "bugs": {
+    "url": "https://github.com/fimbul-works/seidr/issues"
+  },
+  "keywords": [
+    "seidr",
+    "form",
+    "validation",
+    "standard-schema",
+    "reactive",
+    "typescript"
+  ],
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./ui": {
+      "types": "./dist/ui/index.d.ts",
+      "import": "./dist/ui/index.js",
+      "default": "./dist/ui/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "pnpm build:clean && pnpm build:lib && pnpm build:bundles",
+    "build:clean": "rimraf dist/ bundles/",
+    "build:lib": "tsc",
+    "build:bundles": "NODE_ENV=production tsdown --config-loader unrun",
+    "test": "vitest run",
+    "prepublishOnly": "pnpm build:clean && pnpm build"
+  },
+  "dependencies": {
+    "@fimbul-works/hvat": "^1.4.0"
+  },
+  "peerDependencies": {
+    "@fimbul-works/seidr": "^1.0.0",
+    "@fimbul-works/seidr-ui": "^1.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@fimbul-works/seidr-ui": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@fimbul-works/seidr": "workspace:*",
+    "@fimbul-works/seidr-build-tools": "workspace:*",
+    "@fimbul-works/seidr-ui": "workspace:*",
+    "@repo/biome-config": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@repo/vitest-config": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}
