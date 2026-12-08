@@ -4,11 +4,14 @@ import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { Checkbox, FormControl, NumberField, RadioGroup, Select, Switch, TextField } from "@fimbul-works/seidr-ui";
 import { afterEach, expect, it, vi } from "vitest";
 import { z } from "zod";
+import { createField } from "../create-field.js";
 import { createForm } from "../create-form.js";
+import { formProps, getValue, setValue } from "../methods.js";
 import type { FieldHandle, FormInstance } from "../types.js";
-import { bindChecked, bindField, bindFormControl, bindNumberField } from "./index.js";
+import { validate } from "../validate.js";
+import { bindFormControl } from "./index.js";
 
-describeDualMode("@fimbul-works/seidr-form/ui adapters", ({ getDocument, isSSR }) => {
+describeDualMode("@fimbul-works/seidr-form/ui bindFormControl", ({ getDocument, isSSR }) => {
   let target: HTMLElement | null = null;
   let unmount: (() => void) | null = null;
 
@@ -29,29 +32,31 @@ describeDualMode("@fimbul-works/seidr-form/ui adapters", ({ getDocument, isSSR }
   };
 
   it("integrates with TextField, NumberField, Checkbox, Switch, RadioGroup, Select, and FormControl", async () => {
-    type Values = {
-      email: string;
-      age: number;
-      agree: boolean;
-      alerts: boolean;
-      plan: string;
-      country: string;
-      custom: string;
-    };
+    const schema = z.object({
+      email: z.string().email("Invalid email"),
+      age: z.number().min(18, "Adult required"),
+      agree: z.literal(true, { error: "Must accept terms" }),
+      alerts: z.boolean(),
+      plan: z.string().min(1),
+      country: z.string().min(1),
+      custom: z.string().min(1, "Custom required"),
+    });
+    type Values = z.infer<typeof schema>;
 
-    const onSubmit = vi.fn();
+    const onValid = vi.fn();
     const customFocusoutSpy = vi.fn();
     let form!: FormInstance<Values>;
-    let emailField!: FieldHandle<string, Values>;
-    let ageField!: FieldHandle<number, Values>;
-    let agreeField!: FieldHandle<boolean, Values>;
-    let alertsField!: FieldHandle<boolean, Values>;
-    let planField!: FieldHandle<string, Values>;
-    let countryField!: FieldHandle<string, Values>;
-    let customField!: FieldHandle<string, Values>;
+    let emailField!: FieldHandle<string>;
+    let ageField!: FieldHandle<number>;
+    let agreeField!: FieldHandle<boolean>;
+    let alertsField!: FieldHandle<boolean>;
+    let planField!: FieldHandle<string>;
+    let countryField!: FieldHandle<string>;
+    let customField!: FieldHandle<string>;
 
     const root = setup(() => {
       form = createForm({
+        schema,
         initialValues: {
           email: "",
           age: 20,
@@ -61,45 +66,35 @@ describeDualMode("@fimbul-works/seidr-form/ui adapters", ({ getDocument, isSSR }
           country: "fi",
           custom: "",
         },
-        schema: z.object({
-          email: z.string().email("Invalid email"),
-          age: z.number().min(18, "Adult required"),
-          agree: z.boolean().refine((v) => v === true, { error: "Must accept terms" }),
-          alerts: z.boolean(),
-          plan: z.string().min(1),
-          country: z.string().min(1),
-          custom: z.string().min(1, "Custom required"),
-        }),
         validateOn: "blur",
-        onSubmit,
       });
 
-      emailField = form.field("email");
-      ageField = form.field("age");
-      agreeField = form.field("agree");
-      alertsField = form.field("alerts");
-      planField = form.field("plan");
-      countryField = form.field("country");
-      customField = form.field("custom");
+      emailField = createField(form, ["email"]);
+      ageField = createField(form, ["age"]);
+      agreeField = createField(form, ["agree"]);
+      alertsField = createField(form, ["alerts"]);
+      planField = createField(form, ["plan"]);
+      countryField = createField(form, ["country"]);
+      customField = createField(form, ["custom"]);
 
-      return $form(form.formProps(), [
+      return $form(formProps(form, onValid), [
         TextField({
           label: "Email",
-          ...bindField(emailField, {
+          ...bindFormControl(emailField, {
             rootProps: { onfocusout: customFocusoutSpy },
           }),
         }),
         NumberField({
           label: "Age",
-          ...bindNumberField(ageField),
+          ...bindFormControl(ageField, { mode: "number" }),
         }),
         Checkbox({
           label: "Agree",
-          ...bindChecked(agreeField),
+          ...bindFormControl(agreeField, { mode: "checked" }),
         }),
         Switch({
           label: "Alerts",
-          ...bindChecked(alertsField),
+          ...bindFormControl(alertsField, { mode: "checked" }),
         }),
         RadioGroup({
           label: "Plan",
@@ -107,7 +102,7 @@ describeDualMode("@fimbul-works/seidr-form/ui adapters", ({ getDocument, isSSR }
             { value: "starter", label: "Starter" },
             { value: "pro", label: "Pro" },
           ],
-          ...bindField(planField),
+          ...bindFormControl(planField),
         }),
         Select({
           label: "Country",
@@ -115,10 +110,10 @@ describeDualMode("@fimbul-works/seidr-form/ui adapters", ({ getDocument, isSSR }
             { value: "fi", label: "Finland" },
             { value: "se", label: "Sweden" },
           ],
-          ...bindField(countryField),
+          ...bindFormControl(countryField),
         }),
         FormControl({
-          ...bindFormControl(customField),
+          ...bindFormControl(customField, { mode: "control" }),
           children: "Custom control",
         }),
       ]);
@@ -129,7 +124,6 @@ describeDualMode("@fimbul-works/seidr-form/ui adapters", ({ getDocument, isSSR }
     const textLabel = textRoot.querySelector("label") as HTMLElement;
     const numRoot = root.querySelector('[data-component="NumberField"][data-part="Root"]') as HTMLElement;
     const numInput = numRoot.querySelector("input") as HTMLInputElement;
-    const numIncrement = numRoot.querySelector('[data-part="IncrementTrigger"]') as HTMLButtonElement;
     const cbInput = root.querySelector('[data-component="Checkbox"]')?.querySelector("input") as HTMLInputElement;
     const swInput = root.querySelector('[data-component="Switch"]')?.querySelector("input") as HTMLInputElement;
 
@@ -140,95 +134,90 @@ describeDualMode("@fimbul-works/seidr-form/ui adapters", ({ getDocument, isSSR }
     if (!isSSR) {
       // Composite focusout: focus moving inside TextField root MUST NOT trigger blur validation
       textRoot.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: textLabel }));
-      expect(emailField.isTouched()).toBe(false);
-      expect(emailField.error()).toBeUndefined();
+      expect(emailField.state().isTouched).toBe(false);
+      expect(emailField.state().errors).toEqual([]);
       expect(customFocusoutSpy).toHaveBeenCalledTimes(1);
 
-      // Composite focusout: focus leaving NumberField root to outside DOES trigger blur
+      // Composite focusout: leaving NumberField root DOES trigger blur & sets valid
       numInput.focus();
       numRoot.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: textInput }));
-      expect(ageField.isTouched()).toBe(true);
-      expect(ageField.validationState()).toBe("valid");
-
-      // Internal focus movement between NumberField input and IncrementTrigger does NOT blur
-      emailField.setTouched(false);
-      numRoot.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: numIncrement }));
+      expect(ageField.state().isTouched).toBe(true);
+      expect(numRoot.getAttribute("data-valid")).toBe("");
 
       // Blur TextField outside -> marks touched and validates invalid email
       textRoot.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: document.body }));
-      expect(emailField.isTouched()).toBe(true);
-      expect(emailField.error()).toBe("Invalid email");
+      expect(emailField.state().isTouched).toBe(true);
+      expect(emailField.state().errors).toEqual(["Invalid email"]);
       expect(textRoot.getAttribute("data-invalid")).toBe("");
       expect(textInput.getAttribute("aria-invalid")).toBe("true");
 
-      // Typing into TextField updates form state and clears error (revalidateOn: "change")
+      // Typing into TextField updates form state and clears error
       textInput.value = "ada@example.com";
       textInput.dispatchEvent(new Event("input", { bubbles: true }));
-      expect(form.getValue("email")).toBe("ada@example.com");
-      expect(emailField.error()).toBeUndefined();
-      expect(emailField.validationState()).toBe("valid");
+      expect(getValue(form, ["email"])).toBe("ada@example.com");
+      expect(emailField.state().errors).toEqual([]);
       expect(textRoot.getAttribute("data-valid")).toBe("");
 
-      // Toggling Checkbox updates form state
+      // Toggle Checkbox & Switch
       cbInput.click();
-      expect(form.getValue("agree")).toBe(true);
-
-      // Clicking Switch updates alerts
+      expect(getValue(form, ["agree"])).toBe(true);
       swInput.click();
-      expect(form.getValue("alerts")).toBe(false);
+      expect(getValue(form, ["alerts"])).toBe(false);
 
-      // Submit fails due to missing custom -> error populated
-      await form.submit();
-      expect(customField.error()).toBe("Custom required");
+      // Submit fails with custom error
+      const formEl = root.querySelector("form") as HTMLFormElement;
+      formEl.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      await Promise.resolve();
+      expect(customField.state().errors).toEqual(["Custom required"]);
 
       // Make age invalid and submit -> should focus NumberField's inner <input>
-      ageField.setValue(10);
-      customField.setValue("ok");
-      await form.submit();
+      setValue(form, ["age"], 10);
+      setValue(form, ["custom"], "ok");
+      formEl.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      await Promise.resolve();
       expect(document.activeElement).toBe(numInput);
 
       // Fix age -> valid submit
-      ageField.setValue(25);
-      const submitted = await form.submit();
-      expect(submitted).toEqual({
-        email: "ada@example.com",
-        age: 25,
-        agree: true,
-        alerts: false,
-        plan: "starter",
-        country: "fi",
-        custom: "ok",
-      });
-      expect(onSubmit).toHaveBeenCalledTimes(1);
+      setValue(form, ["age"], 25);
+      formEl.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(onValid).toHaveBeenCalledWith(
+        {
+          email: "ada@example.com",
+          age: 25,
+          agree: true,
+          alerts: false,
+          plan: "starter",
+          country: "fi",
+          custom: "ok",
+        },
+        expect.anything(),
+      );
     }
-
-    form.destroy();
   });
 
   it("respects showValidState=false on Seidr UI controls", async () => {
     let form!: FormInstance<{ username: string }>;
-    let username!: FieldHandle<string, { username: string }>;
+    let username!: FieldHandle<string>;
 
     const root = setup(() => {
       form = createForm({
+        schema: z.object({ username: z.string().min(1) }),
         initialValues: { username: "ada" },
-        showValidState: false,
       });
-      username = form.field("username");
+      username = createField(form, ["username"]);
       return TextField({
         label: "Username",
-        ...bindField(username),
+        ...bindFormControl(username, { showValidState: false }),
       });
     });
 
     const textRoot = root.querySelector('[data-component="TextField"][data-part="Root"]') as HTMLElement;
-    await form.validate();
+    await validate(form);
 
-    expect(username.isValid()).toBe(true);
-    expect(username.validationState()).toBeUndefined();
+    expect(username.state().errors).toEqual([]);
     expect(textRoot.hasAttribute("data-valid")).toBe(false);
     expect(textRoot.hasAttribute("data-invalid")).toBe(false);
-
-    form.destroy();
   });
 });

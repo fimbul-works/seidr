@@ -1,5 +1,14 @@
 import { isArr, isFn, isObj, isUndef } from "@fimbul-works/hvat";
-import { createComponent, isValue, List, mergeValues, type SeidrChild, Show, unwrapValue } from "@fimbul-works/seidr";
+import {
+  createComponent,
+  getAppState,
+  isValue,
+  List,
+  mergeValues,
+  type SeidrChild,
+  Show,
+  unwrapValue,
+} from "@fimbul-works/seidr";
 import { combineReactive } from "../utils/reactive.js";
 import { createBreadcrumbs } from "./create-breadcrumbs.js";
 import type {
@@ -9,13 +18,16 @@ import type {
   BreadcrumbsRootProps,
 } from "./types.js";
 
-const objectKeys = new WeakMap<object, number>();
-let objectKeySeq = 0;
+const DATA_KEY_BREADCRUMB_OBJECT_KEYS = "seidr-ui.breadcrumbs.object-keys";
+const DATA_KEY_BREADCRUMB_OBJECT_KEY_SEQ = "seidr-ui.breadcrumbs.object-key-seq";
 
 function getObjectKey(obj: object): string {
+  const appState = getAppState();
+  const objectKeys = appState.getData(DATA_KEY_BREADCRUMB_OBJECT_KEYS, new WeakMap<object, number>());
   let key = objectKeys.get(obj);
   if (isUndef(key)) {
-    key = ++objectKeySeq;
+    key = appState.getData(DATA_KEY_BREADCRUMB_OBJECT_KEY_SEQ, 0) + 1;
+    appState.setData(DATA_KEY_BREADCRUMB_OBJECT_KEY_SEQ, key);
     objectKeys.set(obj, key);
   }
   return `obj:${key}`;

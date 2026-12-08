@@ -53,7 +53,7 @@ export function createContextMenu(options: UseContextMenuOptions = {}): ContextM
     anchorRectState(rect);
     if (menu.isOpen()) {
       inClient(() => {
-        void menu.popper.updatePosition();
+        menu.popper.updatePosition();
       });
     }
   };

@@ -1,3 +1,4 @@
+import { isNull } from "@fimbul-works/hvat";
 import { AXES } from "./constants.js";
 import type { Point, SortOptions, SortProjection } from "./types.js";
 import { containsPoint } from "./util.js";
@@ -71,8 +72,8 @@ export const createSort = (
     items.forEach((item, index) => {
       let offset = 0;
       if (index === from) offset = sourceOffset;
-      else if (to !== null && index > from && index <= to) offset = -extent;
-      else if (to !== null && index < from && index >= to) offset = extent;
+      else if (!isNull(to) && index > from && index <= to) offset = -extent;
+      else if (!isNull(to) && index < from && index >= to) offset = extent;
       item.style.translate = offset === 0 ? translations[index] : translate(offset);
     });
   };

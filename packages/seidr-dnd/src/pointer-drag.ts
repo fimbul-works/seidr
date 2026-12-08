@@ -1,3 +1,4 @@
+import { isNull } from "@fimbul-works/hvat";
 import { createOverlay } from "./create-overrlay.js";
 import type { Point, PointerDrag, PointerDragOptions, PointerDragOutcome, PointerDragResult } from "./types.js";
 
@@ -69,7 +70,7 @@ export const createPointerDrag = (): PointerDrag => {
         return;
       }
       const target = options.target(point);
-      finish(target === null ? { status: "missed", target: null } : { status: "dropped", target });
+      finish(isNull(target) ? { status: "missed", target: null } : { status: "dropped", target });
     };
     /**
      * Cancel on a native cancellation or capture loss for the tracked pointer.

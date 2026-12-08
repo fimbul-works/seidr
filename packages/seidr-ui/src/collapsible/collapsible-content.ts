@@ -1,4 +1,4 @@
-import { isUndef } from "@fimbul-works/hvat";
+import { isFn, isNull, isUndef } from "@fimbul-works/hvat";
 import {
   $,
   composeRefs,
@@ -144,7 +144,7 @@ export function CollapsibleContent<T extends keyof SeidrElementTagNameMap = "div
     };
 
     const watchRunningAnimations = (el: HTMLElement, gen: number) => {
-      const anims = typeof el.getAnimations === "function" ? el.getAnimations() : [];
+      const anims = isFn(el.getAnimations) ? el.getAnimations() : [];
       if (anims.length === 0) {
         isAnimating(false);
         return;
@@ -165,7 +165,7 @@ export function CollapsibleContent<T extends keyof SeidrElementTagNameMap = "div
 
           if (suppressMountAnim()) {
             suppressMountAnim(false);
-            if (mountRafId !== null) {
+            if (!isNull(mountRafId)) {
               cancelAnimationFrame(mountRafId);
               mountRafId = null;
             }
@@ -180,13 +180,13 @@ export function CollapsibleContent<T extends keyof SeidrElementTagNameMap = "div
             if (!wasAnimating) {
               measureFull();
               // Flush while hidden=true so display:none establishes before-change style for @starting-style.
-              void el.offsetHeight;
+              // void el.offsetHeight;
               isAnimating(true);
               el.hidden = false;
-              void el.offsetHeight;
+              // void el.offsetHeight;
               watchRunningAnimations(el, gen);
             } else {
-              void el.offsetHeight;
+              // void el.offsetHeight;
               watchRunningAnimations(el, gen);
             }
           } else {
@@ -201,17 +201,17 @@ export function CollapsibleContent<T extends keyof SeidrElementTagNameMap = "div
               el.style.transitionDuration = "0s";
               el.removeAttribute("data-closed");
               el.setAttribute("data-expanded", "");
-              void el.offsetHeight;
+              // void el.offsetHeight;
 
               el.style.animationName = prevAnim;
               el.style.transitionDuration = prevTrans;
               el.removeAttribute("data-expanded");
               el.setAttribute("data-closed", "");
 
-              void el.offsetHeight;
+              // void el.offsetHeight;
               watchRunningAnimations(el, gen);
             } else {
-              void el.offsetHeight;
+              // void el.offsetHeight;
               watchRunningAnimations(el, gen);
             }
           }
@@ -230,7 +230,7 @@ export function CollapsibleContent<T extends keyof SeidrElementTagNameMap = "div
 
     onUnmounted(() => {
       animGen++;
-      if (mountRafId !== null) {
+      if (!isNull(mountRafId)) {
         cancelAnimationFrame(mountRafId);
         mountRafId = null;
       }

@@ -1,4 +1,4 @@
-import { isUndef } from "@fimbul-works/hvat";
+import { isArr, isUndef } from "@fimbul-works/hvat";
 import {
   $,
   createComponent,
@@ -117,7 +117,7 @@ export const RadioGroup = createComponent((props: RadioGroupProps = {}) => {
       )
     : (items?.map((item) => rg.Item({ ...item })) ?? []);
 
-  const renderedItems = Array.isArray(itemElements) ? itemElements : [itemElements];
+  const renderedItems = isArr(itemElements) ? itemElements : [itemElements];
 
   return rg.Root({ className, ...rootProps }, [
     !isUndef(label) ? rg.Label(labelProps, label) : null,

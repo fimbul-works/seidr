@@ -1,12 +1,20 @@
 import { createComponent, inClient, inServer, isServer, List, mount } from "@fimbul-works/seidr";
 import { $button, $div, $form, $input, $option, $select, $span, $textarea } from "@fimbul-works/seidr/html";
 import { renderToString } from "@fimbul-works/seidr/ssr";
-import { describeDualMode, enableClientMode, enableSSRMode } from "@fimbul-works/seidr/testing";
+import { describeDualMode, enableClientMode } from "@fimbul-works/seidr/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
+import { append, createFieldArray, insert, move, prepend, remove, replace, swap } from "./array.js";
+import { createField } from "./create-field.js";
 import { createForm } from "./create-form.js";
+import { handleSubmit } from "./handle-submit.js";
+import { focus, formProps, getValue, getValues, reset, setErrors, setValue } from "./methods.js";
+import { customSchema, extractFieldSchema } from "./standard-schema.js";
 import type { FormInstance } from "./types.js";
+import { debounce } from "./utils/debounce.js";
+import { validate } from "./validate.js";
 
-describeDualMode("createForm (dual mode)", ({ getDocument, isSSR }) => {
+describeDualMode("createForm & createField (dual mode)", ({ getDocument, isSSR }) => {
   let container: HTMLElement | null = null;
   let cleanupUnmount: (() => void) | null = null;
 
@@ -26,20 +34,21 @@ describeDualMode("createForm (dual mode)", ({ getDocument, isSSR }) => {
     return container;
   };
 
-  it("binds native input, textarea, select, checkbox, and radio props cleanly", async () => {
-    type FormFields = {
-      name: string;
-      bio: string;
-      role: string;
-      agree: boolean;
-      plan: string;
-    };
-    type FormType = FormInstance<FormFields>;
+  it("binds native input, textarea, select, checkbox, and radio through single field.props", async () => {
+    const schema = z.object({
+      name: z.string().min(1),
+      bio: z.string(),
+      role: z.string(),
+      agree: z.boolean(),
+      plan: z.string(),
+    });
+    type Values = z.infer<typeof schema>;
 
-    let form!: FormType;
+    let form!: FormInstance<Values>;
 
     const root = renderFormComponent(() => {
-      form = createForm<FormFields>({
+      form = createForm({
+        schema,
         initialValues: {
           name: "Ada",
           bio: "Mathematician",
@@ -49,27 +58,29 @@ describeDualMode("createForm (dual mode)", ({ getDocument, isSSR }) => {
         },
       });
 
-      const nameField = form.field("name");
-      const bioField = form.field("bio");
-      const roleField = form.field("role");
-      const agreeField = form.field("agree");
-      const planField = form.field("plan");
+      const nameField = createField(form, ["name"]);
+      const bioField = createField(form, ["bio"]);
+      const roleField = createField(form, ["role"]);
+      const agreeField = createField(form, ["agree"]);
+      const planField = createField(form, ["plan"]);
 
-      return $form(form.formProps(), [
-        $input({ id: "name-in", ...nameField.inputProps() }),
-        $textarea({ id: "bio-in", ...bioField.textareaProps() }),
-        $select({ id: "role-in", ...roleField.selectProps() }, [
-          $option({ value: "viewer" }, "Viewer"),
-          $option({ value: "admin" }, "Admin"),
-        ]),
-        $input({ id: "agree-in", ...agreeField.checkboxProps() }),
-        $input({ id: "plan-free", ...planField.radioProps("free") }),
-        $input({ id: "plan-pro", ...planField.radioProps("pro") }),
-      ]);
+      return $form(
+        formProps(form, () => {}),
+        [
+          $input({ id: "name-in", value: nameField.state.as((s) => String(s.value ?? "")), ...nameField.props }),
+          $textarea({ id: "bio-in", value: bioField.state.as((s) => String(s.value ?? "")), ...bioField.props }),
+          $select({ id: "role-in", ...roleField.props }, [
+            $option({ value: "viewer" }, "Viewer"),
+            $option({ value: "admin" }, "Admin"),
+          ]),
+          $input({ id: "agree-in", type: "checkbox", ...agreeField.props }),
+          $input({ id: "plan-free", type: "radio", value: "free", ...planField.props }),
+          $input({ id: "plan-pro", type: "radio", value: "pro", ...planField.props }),
+        ],
+      );
     });
 
     const nameEl = root.querySelector("#name-in") as HTMLInputElement;
-    const bioEl = root.querySelector("#bio-in") as HTMLTextAreaElement;
     const roleEl = root.querySelector("#role-in") as HTMLSelectElement;
     const agreeEl = root.querySelector("#agree-in") as HTMLInputElement;
     const freeEl = root.querySelector("#plan-free") as HTMLInputElement;
@@ -77,328 +88,287 @@ describeDualMode("createForm (dual mode)", ({ getDocument, isSSR }) => {
 
     expect(nameEl.getAttribute("name")).toBe("name");
     expect(nameEl.getAttribute("value")).toBe("Ada");
-    expect(bioEl.getAttribute("value")).toBe("Mathematician");
-    expect(agreeEl.checked || agreeEl.hasAttribute("checked")).toBe(true);
-    expect(proEl.checked || proEl.hasAttribute("checked")).toBe(true);
-    expect(freeEl.checked).toBe(false);
 
     if (!isSSR) {
       await Promise.resolve();
       expect(roleEl.value).toBe("admin");
+      expect(agreeEl.checked).toBe(true);
+      expect(proEl.checked).toBe(true);
+      expect(freeEl.checked).toBe(false);
+
+      const nameField = createField(form, ["name"]);
+      expect(nameField.state().value !== nameField.state().initialValue).toBe(false);
 
       nameEl.value = "Grace";
       nameEl.dispatchEvent(new Event("input", { bubbles: true }));
-      expect(form.getValue("name")).toBe("Grace");
-      expect(form.isDirty()).toBe(true);
+      expect(getValue(form, ["name"])).toBe("Grace");
+      expect(nameField.state().isTouched).toBe(true);
+      expect(nameField.state().value !== nameField.state().initialValue).toBe(true);
 
       agreeEl.checked = false;
       agreeEl.dispatchEvent(new Event("change", { bubbles: true }));
-      expect(form.getValue("agree")).toBe(false);
+      expect(getValue(form, ["agree"])).toBe(false);
 
       freeEl.checked = true;
       freeEl.dispatchEvent(new Event("change", { bubbles: true }));
-      expect(form.getValue("plan")).toBe("free");
+      expect(getValue(form, ["plan"])).toBe("free");
 
-      // Programmatic update and reset synchronize live DOM element state
-      form.reset();
-      expect(form.getValue("name")).toBe("Ada");
+      reset(form);
+      expect(getValue(form, ["name"])).toBe("Ada");
       expect(nameEl.value).toBe("Ada");
       expect(agreeEl.checked).toBe(true);
       expect(proEl.checked).toBe(true);
+      expect(nameField.state().isTouched).toBe(false);
     }
-
-    form.destroy();
   });
 });
 
-describe("createForm (unit & behavioral)", () => {
+describe("seidr-form core", () => {
   afterEach(() => {
     vi.useRealTimers();
     enableClientMode();
   });
 
-  it("renders valid SSR HTML with validation state via renderToString", async () => {
-    enableSSRMode();
-    try {
-      const App = createComponent(() => {
-        const form = createForm({
-          initialValues: { email: "" },
-        });
-        const email = form.field("email", {
-          validate: (v) => (!v ? "Email required" : undefined),
-          validateOn: "mount",
-        });
-
-        return $form(form.formProps(), [$input({ ...email.inputProps() }), $span([email.error])]);
+  it("renders valid SSR HTML with pending errors via renderToString", async () => {
+    const App = createComponent(() => {
+      const form = createForm({
+        schema: z.object({ email: z.string().email("Invalid email") }),
+        initialValues: { email: "" },
       });
+      setErrors(form, ["email"], ["Invalid email"]);
+      const email = createField(form, ["email"]);
 
-      const { html } = await renderToString(App);
-      expect(html).toContain('name="email"');
-      expect(html).toContain('aria-invalid="true"');
-      expect(html).toContain('data-invalid=""');
-      expect(html).toContain("Email required");
-    } finally {
-      enableClientMode();
-    }
+      return $form(
+        formProps(form, () => {}),
+        [$input({ ...email.props }), $span([email.state.as((s) => s.errors[0] ?? "")])],
+      );
+    });
+
+    const { html } = await renderToString(App);
+    expect(html).toContain('name="email"');
+    expect(html).toContain("autofocus");
+    expect(html).toContain("Invalid email");
   });
 
-  it("uses default validateOn='submit' and revalidateOn='change'", async () => {
+  it("tracks single Value<FieldState> with initialValue/value/isTouched/errors and defaults validateOn='submit', revalidateOn='input'", async () => {
+    const onValid = vi.fn();
+    const onInvalid = vi.fn();
+
     const form = createForm({
+      schema: z.object({ email: z.string().email("Invalid email") }),
       initialValues: { email: "" },
     });
+    const email = createField(form, ["email"]);
 
-    const email = form.field("email", {
-      validate: (val) => (val.includes("@") ? undefined : "Invalid email"),
-    });
+    // Before submit: blur & value change mark isTouched + dirty, without prematurely validating
+    setValue(form, ["email"], "bad");
+    expect(email.state().isTouched).toBe(true);
+    expect(email.state().initialValue).toBe("");
+    expect(email.state().value).toBe("bad");
+    expect(email.state().errors).toEqual([]);
 
-    // Blur and change before submit should NOT validate under default settings
-    email.setValue("bad");
-    expect(email.error()).toBeUndefined();
-    expect(email.validationState()).toBeUndefined();
+    email.props.onblur(new FocusEvent("blur"));
+    expect(email.state().errors).toEqual([]);
 
-    email.handleBlur();
-    expect(email.isTouched()).toBe(true);
-    expect(email.error()).toBeUndefined();
+    // Submit triggers validation and surfaces errors
+    await handleSubmit(form, onValid, onInvalid)();
+    expect(form.state().isSubmitted).toBe(true);
+    expect(email.state().errors).toEqual(["Invalid email"]);
+    expect(onValid).not.toHaveBeenCalled();
+    expect(onInvalid).toHaveBeenCalledTimes(1);
 
-    // Submit runs validation
-    const result1 = await form.submit();
-    expect(result1).toBeUndefined();
-    expect(form.submitCount()).toBe(1);
-    expect(email.error()).toBe("Invalid email");
-    expect(email.validationState()).toBe("invalid");
-    expect(form.isValid()).toBe(false);
+    // Input after submit revalidates immediately under default revalidateOn='input'
+    const inputEl = document.createElement("input");
+    inputEl.value = "ada@example.com";
+    email.props.oninput({ target: inputEl, currentTarget: inputEl } as unknown as Event);
 
-    // Change after submit immediately revalidates
-    email.setValue("user@example.com");
-    expect(email.error()).toBeUndefined();
-    expect(email.validationState()).toBe("valid");
-    expect(form.isValid()).toBe(true);
+    await Promise.resolve();
+    expect(email.state().errors).toEqual([]);
+    expect(email.state().value).toBe("ada@example.com");
 
-    const result2 = await form.submit();
-    expect(result2).toEqual({ email: "user@example.com" });
+    await handleSubmit(form, onValid, onInvalid)();
+    expect(onValid).toHaveBeenCalledWith({ email: "ada@example.com" }, undefined);
   });
 
-  it("respects showValidState default (true), form-level override, and per-field override", async () => {
+  it("supports per-field validateOn keyword override mapped to on<trigger> and isolated sub-schema", async () => {
+    const schema = z.object({
+      username: z.string().min(3, "Too short"),
+      bio: z.string().min(5, "Bio too short"),
+    });
+
     const form = createForm({
-      initialValues: { a: "ok", b: "ok" },
-      showValidState: true,
+      schema,
+      initialValues: { username: "ab", bio: "hi" },
+      validateOn: "submit",
     });
 
-    const fieldA = form.field("a");
-    const fieldB = form.field("b", { showValidState: false });
+    const usernameSchema = extractFieldSchema(schema, ["username"]);
+    expect(usernameSchema).toBeDefined();
 
-    expect(fieldA.showValidState()).toBe(true);
-    expect(fieldB.showValidState()).toBe(false);
+    // Per-field override validateOn: "blur" with isolated sub-schema -> only validates username on blur
+    const username = createField(form, ["username"], {
+      schema: usernameSchema,
+      validateOn: "blur",
+    });
+    const bio = createField(form, ["bio"]);
 
-    await form.validate();
+    username.props.onblur(new FocusEvent("blur"));
+    await Promise.resolve();
 
-    expect(fieldA.validationState()).toBe("valid");
-    expect(fieldB.validationState()).toBeUndefined();
-    expect(fieldB.isValid()).toBe(true);
-
-    form.setShowValidState(false);
-    expect(fieldA.validationState()).toBeUndefined();
-    expect(fieldB.validationState()).toBeUndefined();
-
-    const fieldC = form.field("c" as never, { showValidState: true });
-    await fieldC.validate();
-    expect(fieldC.validationState()).toBe("valid");
-    form.destroy();
+    expect(username.state().errors).toEqual(["Too short"]);
+    expect(bio.state().errors).toEqual([]);
   });
 
-  it("supports non-blocking warnings without invalidating the field or blocking submit", async () => {
-    const onSubmit = vi.fn();
-    const form = createForm({
-      initialValues: { password: "" },
-      onSubmit,
-    });
-
-    const password = form.field("password", {
-      validate: (val) => (val.length < 4 ? "Minimum 4 characters" : undefined),
-      warn: (val) => (val.length >= 4 && val.length < 10 ? "Weak password" : undefined),
-    });
-
-    // Live warnings update as user edits even with validateOn: "submit"
-    password.setValue("12345");
-    expect(password.warning()).toBe("Weak password");
-    expect(password.error()).toBeUndefined();
-    expect(form.isValid()).toBe(true);
-
-    const submitted = await form.submit();
-    expect(submitted).toEqual({ password: "12345" });
-    expect(onSubmit).toHaveBeenCalledTimes(1);
-    expect(password.validationState()).toBe("valid");
-    expect(password.warning()).toBe("Weak password");
-
-    password.setValue("very-strong-password-123");
-    expect(password.warning()).toBeUndefined();
-  });
-
-  it("debounces input validation and cancels stale async validations via AbortSignal", async () => {
+  it("drops stale async validation results via validationId and supports customSchema + debounce + inClient/inServer", async () => {
     vi.useFakeTimers();
 
-    const abortedSignals: boolean[] = [];
-    const resolvers = new Map<string, (err?: string) => void>();
+    const resolvers = new Map<
+      string,
+      (res: { value: { slug: string } } | { issues: Array<{ message: string; path: string[] }> }) => void
+    >();
+    const asyncSchema = customSchema<{ slug: string }, { slug: string }>(
+      (val) =>
+        new Promise((resolve) => {
+          resolvers.set(val.slug, resolve);
+        }),
+    );
 
     const form = createForm({
-      initialValues: { username: "" },
+      schema: asyncSchema,
+      initialValues: { slug: "a" },
       validateOn: "input",
       revalidateOn: "input",
-      debounceMs: 150,
     });
+    const slug = createField(form, ["slug"]);
 
-    const username = form.field("username", {
-      validate: (val, ctx) =>
-        new Promise<string | undefined>((resolve) => {
-          ctx.signal.addEventListener("abort", () => {
-            abortedSignals.push(true);
-          });
-          resolvers.set(val, resolve);
-        }),
-    });
+    const fieldErrorsView = form.state.as((s) =>
+      !s.isValidating
+        ? Array.from(form.fields.values())
+            .filter((f) => f.state().errors.length > 0)
+            .map((f) => [f.path, f.state().errors] as const)
+        : [],
+    );
 
-    const el = document.createElement("input");
-    const props = username.inputProps();
-
-    el.value = "ab";
-    props.oninput({ target: el } as unknown as Event);
+    const debouncedSet = debounce((v: string) => setValue(form, ["slug"], v), 100);
+    debouncedSet("first");
     vi.advanceTimersByTime(100);
-    expect(resolvers.size).toBe(0); // debounced
+    expect(resolvers.has("first")).toBe(true);
+    expect(form.state().isValidating).toBe(true);
 
-    el.value = "abc";
-    props.oninput({ target: el } as unknown as Event);
-    vi.advanceTimersByTime(150);
-    expect(resolvers.has("abc")).toBe(true);
-    expect(username.isValidating()).toBe(true);
+    debouncedSet("second");
+    vi.advanceTimersByTime(100);
+    expect(resolvers.has("second")).toBe(true);
 
-    // Trigger newer async check while "abc" is still pending -> aborts "abc"
-    el.value = "abcd";
-    props.oninput({ target: el } as unknown as Event);
-    vi.advanceTimersByTime(150);
-    expect(abortedSignals.length).toBe(1);
-    expect(resolvers.has("abcd")).toBe(true);
-
-    // Latest finishes cleanly first, then stale resolves with an error that MUST be ignored
-    resolvers.get("abcd")?.(undefined);
+    // Latest ("second") resolves valid before stale ("first") resolves with an error
+    resolvers.get("second")?.({ value: { slug: "second" } });
     await vi.advanceTimersByTimeAsync(0);
-    expect(username.error()).toBeUndefined();
-    expect(username.validationState()).toBe("valid");
+    expect(form.state().isValidating).toBe(false);
+    expect(slug.state().errors).toEqual([]);
+    expect(fieldErrorsView()).toEqual([]);
 
-    resolvers.get("abc")?.("Taken (stale)");
+    resolvers.get("first")?.({ issues: [{ message: "Stale taken error", path: ["slug"] }] });
     await vi.advanceTimersByTimeAsync(0);
-    expect(username.error()).toBeUndefined();
-    expect(username.validationState()).toBe("valid");
-  });
+    expect(slug.state().errors).toEqual([]);
 
-  it("works with isomorphic inClient()/inServer() async validators", async () => {
-    const serverCheck = vi.fn(async () => "Exists in DB");
-    const clientCheck = vi.fn(async () => undefined);
+    // Isomorphic inClient / inServer schema validation
+    const serverCheck = vi.fn(async () => ({ issues: [{ message: "Server rule", path: ["slug"] }] }));
+    const clientCheck = vi.fn(async () => ({ value: { slug: "ok" } }));
 
-    const form = createForm({
-      initialValues: { slug: "test" },
-    });
-
-    const server = isServer();
-    form.field("slug", {
-      validate: async (_val) => {
-        if (!server) {
-          return await inClient(async () => clientCheck());
-        }
-        return await inServer(async () => serverCheck());
-      },
-    });
-
-    const validClient = await form.validate();
-    expect(validClient).toBe(true);
-    expect(clientCheck).toHaveBeenCalledTimes(1);
-    expect(serverCheck).not.toHaveBeenCalled();
-
-    let validSsr = true;
-    const SsrApp = createComponent(() => {
-      const ssrForm = createForm({ initialValues: { slug: "test" } });
-      const ssrMode = isServer();
-      const slug = ssrForm.field("slug", {
-        validate: async () => {
-          if (!ssrMode) {
+    const ssrMode = isServer();
+    const App = createComponent(() => {
+      const appServer = isServer();
+      const isoForm = createForm({
+        schema: customSchema<{ slug: string }, { slug: string }>(async () => {
+          if (!appServer) {
             return await inClient(async () => clientCheck());
           }
           return await inServer(async () => serverCheck());
-        },
+        }),
+        initialValues: { slug: "ok" },
       });
-      // Kick off async SSR validation inside inServer loader/action pattern
-      inServer(async () => {
-        validSsr = await ssrForm.validate();
-      });
-      return $div([$input({ ...slug.inputProps() })]);
+      createField(isoForm, ["slug"]);
+      return $div([
+        inServer(async () => {
+          await validate(isoForm);
+          expect(isoForm.fields.get("slug")?.state().errors).toEqual(["Server rule"]);
+        }),
+      ]);
     });
 
-    await renderToString(SsrApp);
-    expect(validSsr).toBe(false);
+    expect(ssrMode).toBe(false);
+    await renderToString(App);
     expect(serverCheck).toHaveBeenCalledTimes(1);
+    expect(clientCheck).not.toHaveBeenCalled();
   });
 
-  it("focuses the first invalid control on failed submit and resets isSubmitting on error", async () => {
+  it("focuses the first invalid control on failed submit, supports focus() helper, and resets isSubmitting on error", async () => {
     const root = document.createElement("div");
     document.body.appendChild(root);
 
     const form = createForm({
+      schema: z.object({
+        first: z.string().min(1, "First required"),
+        second: z.string().min(1, "Second required"),
+      }),
       initialValues: { first: "ok", second: "" },
     });
 
-    const first = form.field("first", { validate: (v) => (!v ? "Required" : undefined) });
-    const second = form.field("second", { validate: (v) => (!v ? "Required second" : undefined) });
+    const first = createField(form, ["first"]);
+    const second = createField(form, ["second"]);
 
     const App = createComponent(() =>
-      $form(form.formProps(), [
-        $input({ id: "first", ...first.inputProps() }),
-        $input({ id: "second", ...second.inputProps() }),
-        $button({ type: "submit" }, "Save"),
-      ]),
+      $form(
+        formProps(form, () => {}),
+        [
+          $input({ id: "first", ...first.props }),
+          $input({ id: "second", ...second.props }),
+          $button({ type: "submit" }, "Save"),
+        ],
+      ),
     );
 
     const unmount = mount(App, root);
     try {
-      await form.submit();
-      const secondEl = root.querySelector("#second") as HTMLInputElement;
-      expect(document.activeElement).toBe(secondEl);
+      await handleSubmit(form, () => {})();
+      expect(document.activeElement).toBe(root.querySelector("#second"));
 
-      // Rejection inside onSubmit must reset isSubmitting back to false
-      const failingForm = createForm({
-        initialValues: { ok: "yes" },
-        onSubmit: async () => {
-          throw new Error("Network failure");
-        },
+      expect(focus(form, ["first"])).toBe(true);
+      expect(document.activeElement).toBe(root.querySelector("#first"));
+
+      const throwingSubmit = handleSubmit(form, async () => {
+        throw new Error("Boom");
       });
-      await expect(failingForm.submit()).rejects.toThrow("Network failure");
-      expect(failingForm.isSubmitting()).toBe(false);
+      setValue(form, ["second"], "filled");
+      await expect(throwingSubmit()).rejects.toThrow("Boom");
+      expect(form.state().isSubmitting).toBe(false);
     } finally {
       unmount();
       root.remove();
     }
   });
 
-  it("handles dynamic arrays, nested error shifting, and Seidr List rendering", async () => {
+  it("supports tree-shakeable field arrays (append, prepend, insert, remove, swap, move, replace) and Seidr List", async () => {
     const container = document.createElement("div");
     document.body.appendChild(container);
 
     const form = createForm({
+      schema: z.object({
+        items: z.array(z.object({ title: z.string().min(1, "Title required") })),
+      }),
       initialValues: {
         items: [{ title: "Alpha" }, { title: "" }, { title: "Gamma" }],
       },
     });
-    const items = form.array("items");
+    const itemsArray = createFieldArray(form, ["items"]);
 
     const App = createComponent(() =>
       $div(
         List(
-          items.entries,
+          itemsArray.items,
           (entry) => entry.key,
           (entryVal) => {
-            const idx = entryVal.as((e) => e.index);
-            const titleField = items.field(idx, "title", {
-              validate: (v) => (!v ? "Title required" : undefined),
-            });
-            return $div({ dataKey: entryVal().key }, [$input({ ...titleField.inputProps() })]);
+            const titleField = createField(form, ["items", entryVal().index, "title"]);
+            return $div([$input({ ...titleField.props })]);
           },
         ),
       ),
@@ -406,76 +376,43 @@ describe("createForm (unit & behavioral)", () => {
 
     const unmount = mount(App, container);
     try {
-      // Validate all rows: row 1 ("") fails
-      expect(await form.validate()).toBe(false);
-      expect(form.errors()["items.1.title"]).toEqual(["Title required"]);
+      await validate(form);
+      expect(createField(form, ["items", 1, "title"]).state().errors).toEqual(["Title required"]);
 
       const inputsBefore = Array.from(container.querySelectorAll("input"));
       expect(inputsBefore).toHaveLength(3);
-      const secondInputRef = inputsBefore[1];
+      const secondEl = inputsBefore[1];
 
-      // Remove row 0 ("Alpha") -> old row 1 moves to index 0, keeping its DOM node & shifting error to items.0.title
-      items.remove(0);
-      expect(form.getValue("items")).toEqual([{ title: "" }, { title: "Gamma" }]);
-      expect(form.errors()["items.0.title"]).toEqual(["Title required"]);
-      expect(form.errors()["items.1.title"]).toBeUndefined();
+      // Remove row 0 -> old row 1 moves to index 0 keeping its mounted input & error
+      remove(form, ["items"], 0);
+      expect(getValues(form).items).toEqual([{ title: "" }, { title: "Gamma" }]);
+      expect(createField(form, ["items", 0, "title"]).state().errors).toEqual(["Title required"]);
 
       const inputsAfter = Array.from(container.querySelectorAll("input"));
       expect(inputsAfter).toHaveLength(2);
-      expect(inputsAfter[0]).toBe(secondInputRef);
+      expect(inputsAfter[0]).toBe(secondEl);
       expect(inputsAfter[0]?.getAttribute("name")).toBe("items.0.title");
-      expect(inputsAfter[0]?.getAttribute("aria-invalid")).toBe("true");
 
-      // Append, prepend, swap, move, replace, clear
-      items.append({ title: "Delta" });
-      expect(items.length()).toBe(3);
+      append(form, ["items"], { title: "Delta" });
+      expect(itemsArray.items()).toHaveLength(3);
 
-      items.swap(0, 2);
-      expect(form.getValue("items")).toEqual([{ title: "Delta" }, { title: "Gamma" }, { title: "" }]);
-      expect(form.errors()["items.2.title"]).toEqual(["Title required"]);
+      swap(form, ["items"], 0, 2);
+      expect(createField(form, ["items", 2, "title"]).state().errors).toEqual(["Title required"]);
 
-      items.prepend({ title: "First" });
-      expect(items.length()).toBe(4);
-      expect(form.errors()["items.3.title"]).toEqual(["Title required"]);
+      prepend(form, ["items"], { title: "First" });
+      expect(createField(form, ["items", 3, "title"]).state().errors).toEqual(["Title required"]);
 
-      items.move(3, 1);
-      expect(form.errors()["items.1.title"]).toEqual(["Title required"]);
+      move(form, ["items"], 3, 1);
+      expect(createField(form, ["items", 1, "title"]).state().errors).toEqual(["Title required"]);
 
-      items.replace([{ title: "ResetOne" }]);
-      expect(form.getValue("items")).toEqual([{ title: "ResetOne" }]);
-      expect(form.errors()["items.1.title"]).toBeUndefined();
+      insert(form, ["items"], { title: "Inserted" }, 0);
+      expect(createField(form, ["items", 2, "title"]).state().errors).toEqual(["Title required"]);
 
-      items.clear();
-      expect(items.length()).toBe(0);
+      replace(form, ["items"], [{ title: "Only" }]);
+      expect(getValues(form).items).toEqual([{ title: "Only" }]);
     } finally {
       unmount();
       container.remove();
     }
-  });
-
-  it("cleans up pending debounced validators when parent component unmounts", () => {
-    vi.useFakeTimers();
-    const container = document.createElement("div");
-    const validator = vi.fn(() => "Error");
-
-    const App = createComponent(() => {
-      const form = createForm({
-        initialValues: { code: "" },
-        validateOn: "input",
-        debounceMs: 200,
-      });
-      const code = form.field("code", { validate: validator });
-      return $input({ ...code.inputProps() });
-    });
-
-    const unmount = mount(App, container);
-    const input = container.querySelector("input") as HTMLInputElement;
-    input.value = "12";
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-
-    // Unmount before debounce elapses
-    unmount();
-    vi.advanceTimersByTime(500);
-    expect(validator).not.toHaveBeenCalled();
   });
 });

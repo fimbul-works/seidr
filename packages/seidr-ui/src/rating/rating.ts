@@ -1,4 +1,4 @@
-import { isUndef } from "@fimbul-works/hvat";
+import { isArr, isUndef } from "@fimbul-works/hvat";
 import {
   $,
   createComponent,
@@ -73,7 +73,7 @@ export const Rating = createComponent(
     }
 
     if (!isUndef(children)) {
-      if (Array.isArray(children)) renderedChildren.push(...children);
+      if (isArr(children)) renderedChildren.push(...children);
       else renderedChildren.push(children);
     } else {
       let itemsContent: SeidrChild;

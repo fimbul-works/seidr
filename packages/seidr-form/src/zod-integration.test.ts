@@ -1,9 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import { createField } from "./create-field.js";
 import { createForm } from "./create-form.js";
+import { handleSubmit } from "./handle-submit.js";
+import { setValue } from "./methods.js";
+import { extractFieldSchema } from "./standard-schema.js";
+import { validate } from "./validate.js";
 
 describe("Zod v4 Standard Schema integration", () => {
-  it("validates nested objects and arrays and routes issues by path", async () => {
+  it("validates nested objects and arrays and populates field states", async () => {
     const schema = z.object({
       profile: z.object({
         name: z.string().min(2, "Name must have at least 2 characters"),
@@ -17,36 +22,28 @@ describe("Zod v4 Standard Schema integration", () => {
     });
 
     const form = createForm({
+      schema,
       initialValues: {
         profile: { name: "A", email: "not-an-email" },
         tags: [{ label: "ok" }, { label: "" }],
       },
-      schema,
     });
 
-    const valid = await form.validate();
-    expect(valid).toBe(false);
-    expect(form.errors()).toEqual({
-      "profile.name": ["Name must have at least 2 characters"],
-      "profile.email": ["Invalid email address"],
-      "tags.1.label": ["Tag label is required"],
-    });
+    const profileName = createField(form, ["profile", "name"]);
+    const profileEmail = createField(form, ["profile", "email"]);
+    const tag0 = createField(form, ["tags", 0, "label"]);
+    const tag1 = createField(form, ["tags", 1, "label"]);
 
-    expect(form.field("profile.name").validationState()).toBe("invalid");
-    expect(form.field("profile.email").error()).toBe("Invalid email address");
-    expect(form.field("tags.0.label").validationState()).toBe("valid");
-    expect(form.field("tags.1.label").error()).toBe("Tag label is required");
+    const res = await validate(form);
+    expect(res.issues?.length).toBeGreaterThan(0);
 
-    // Fixing field value revalidates via default revalidateOn: "change"
-    form.setValue("profile.name", "Ada");
-    form.setValue("profile.email", "ada@example.com");
-    form.setValue("tags.1.label", "math");
-
-    expect(form.isValid()).toBe(true);
-    expect(form.field("profile.name").validationState()).toBe("valid");
+    expect(profileName.state().errors).toEqual(["Name must have at least 2 characters"]);
+    expect(profileEmail.state().errors).toEqual(["Invalid email address"]);
+    expect(tag0.state().errors).toEqual([]);
+    expect(tag1.state().errors).toEqual(["Tag label is required"]);
   });
 
-  it("handles Zod cross-field refinements, root errors, and z.coerce output", async () => {
+  it("handles Zod refinements, root errors, and z.coerce output", async () => {
     const schema = z
       .object({
         password: z.string().min(6, "Password must be at least 6 chars"),
@@ -57,71 +54,65 @@ describe("Zod v4 Standard Schema integration", () => {
         message: "Passwords do not match",
         path: ["confirm"],
       })
-      .refine((data) => !(data.password === "forbidden"), {
+      .refine((data) => data.password !== "forbidden", {
         message: "Password policy violation",
       });
 
-    const onSubmit = vi.fn();
+    const onValid = vi.fn();
     const form = createForm({
+      schema,
       initialValues: {
         password: "secret",
         confirm: "mismatch",
         age: "25" as unknown as number,
       },
-      schema,
-      onSubmit,
     });
+    const confirm = createField(form, ["confirm"]);
 
-    expect(await form.submit()).toBeUndefined();
-    expect(form.field("confirm").error()).toBe("Passwords do not match");
-    expect(onSubmit).not.toHaveBeenCalled();
+    await handleSubmit(form, onValid)();
+    expect(confirm.state().errors).toEqual(["Passwords do not match"]);
+    expect(onValid).not.toHaveBeenCalled();
 
-    // Fix confirm, trigger root error
-    form.setValue("password", "forbidden");
-    form.setValue("confirm", "forbidden");
-    expect(await form.submit()).toBeUndefined();
-    expect(form.rootError()).toBe("Password policy violation");
+    setValue(form, ["password"], "forbidden");
+    setValue(form, ["confirm"], "forbidden");
+    await handleSubmit(form, onValid)();
+    expect(form.state().errors).toEqual(["Password policy violation"]);
 
-    // Valid values pass coerced numeric age (25) to onSubmit
-    form.setValue("password", "super-secret");
-    form.setValue("confirm", "super-secret");
-
-    const submitted = await form.submit();
-    expect(submitted).toEqual({
-      password: "super-secret",
-      confirm: "super-secret",
-      age: 25,
-    });
-    expect(onSubmit).toHaveBeenCalledWith({ password: "super-secret", confirm: "super-secret", age: 25 }, form);
+    setValue(form, ["password"], "super-secret");
+    setValue(form, ["confirm"], "super-secret");
+    await handleSubmit(form, onValid)();
+    expect(onValid).toHaveBeenCalledWith({ password: "super-secret", confirm: "super-secret", age: 25 }, undefined);
   });
 
-  it("supports per-field Standard Schema and async Zod refine checks", async () => {
+  it("extracts sub-schemas with extractFieldSchema and handles async Zod refinements", async () => {
+    const schema = z.object({
+      username: z
+        .string()
+        .min(3)
+        .refine(async (val) => val !== "taken", { message: "Username is already taken" }),
+      nickname: z.string().min(2, "Nickname too short"),
+    });
+
     const form = createForm({
-      initialValues: { username: "taken", nickname: "" },
+      schema,
+      initialValues: { username: "taken", nickname: "A" },
     });
 
-    const usernameSchema = z
-      .string()
-      .min(3)
-      .refine(async (val) => val !== "taken", {
-        message: "Username is already taken",
-      });
-
-    const username = form.field("username", { validate: usernameSchema });
-    const nickname = form.field("nickname", {
-      validate: z.string().min(2, "Nickname too short"),
+    const username = createField(form, ["username"], {
+      schema: extractFieldSchema(schema, ["username"]),
       validateOn: "blur",
+      revalidateOn: "input",
     });
+    const nickname = createField(form, ["nickname"]);
 
-    expect(await username.validate()).toBe(false);
-    expect(username.error()).toBe("Username is already taken");
-
-    username.setValue("available");
+    username.props.onblur(new FocusEvent("blur"));
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(username.error()).toBeUndefined();
-    expect(username.validationState()).toBe("valid");
 
-    nickname.handleBlur();
-    expect(nickname.error()).toBe("Nickname too short");
+    expect(username.state().errors).toEqual(["Username is already taken"]);
+    expect(nickname.state().errors).toEqual([]);
+
+    setValue(form, ["username"], "available");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(username.state().errors).toEqual([]);
   });
 });

@@ -1,3 +1,4 @@
+import { isNull, isNullish } from "@fimbul-works/hvat";
 import type { Point, VerticalInsertion, VerticalInsertionOptions } from "./types.js";
 import { containsPoint } from "./util.js";
 
@@ -42,9 +43,9 @@ export const createVerticalInsertion = (options: VerticalInsertionOptions): Vert
   const preview = (index: number | null) => {
     if (index === current) return;
     current = index;
-    list.style.paddingBottom = index === null ? previousPadding : `${padding + space}px`;
+    list.style.paddingBottom = isNull(index) ? previousPadding : `${padding + space}px`;
     rows.forEach((row, position) => {
-      row.style.translate = index !== null && position >= index ? `0 ${space}px` : previousTranslations[position];
+      row.style.translate = !isNull(index) && position >= index ? `0 ${space}px` : previousTranslations[position];
     });
   };
 

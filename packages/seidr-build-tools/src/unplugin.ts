@@ -1,4 +1,4 @@
-import { isObj, isStr, isUndef } from "@fimbul-works/hvat";
+import { isArr, isObj, isStr, isUndef } from "@fimbul-works/hvat";
 import { createUnplugin, type UnpluginInstance } from "unplugin";
 import { isSvgComponent, loadSvgFile } from "./svg.js";
 import { transformSource } from "./transform.js";
@@ -24,7 +24,7 @@ function createFilter(
 
   const matches = (patterns: string | RegExp | Array<string | RegExp> | undefined, id: string): boolean => {
     if (!patterns) return false;
-    if (Array.isArray(patterns)) {
+    if (isArr(patterns)) {
       return patterns.some((p) => matchPattern(p, id));
     }
     return matchPattern(patterns, id);

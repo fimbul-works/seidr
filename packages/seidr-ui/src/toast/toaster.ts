@@ -1,15 +1,18 @@
 import { isFn, isUndef } from "@fimbul-works/hvat";
+import { getAppState } from "@fimbul-works/seidr";
 import { toastStore } from "./toast-store.js";
 import type { ShowToastOptions, ToastComponent, ToastPromiseComponent } from "./types.js";
 
-let toastsCounter = 1;
+const DATA_KEY_TOASTS_COUNTER = "seidr-ui.toasts.counter";
 
 /**
  * Adds a new toast to the visible toasts or queue depending on current state and limit,
  * and returns the id of the created toast.
  */
 function show(toastComponent: ToastComponent, options?: ShowToastOptions): number {
-  const id = toastsCounter++;
+  const appState = getAppState();
+  const id = appState.getData(DATA_KEY_TOASTS_COUNTER, 0) + 1;
+  appState.setData(DATA_KEY_TOASTS_COUNTER, id);
   toastStore.add({
     id,
     toastComponent,

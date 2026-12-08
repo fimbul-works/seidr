@@ -1,4 +1,4 @@
-import { isUndef } from "@fimbul-works/hvat";
+import { isArr, isUndef } from "@fimbul-works/hvat";
 import {
   $,
   isObservable,
@@ -142,7 +142,7 @@ export function createSegmentedControl(options: UseSegmentedControlOptions = {})
         { instance: itemInstance, ...itemProps, ...rootProps } as SegmentedControlItemProps<T>,
         [
           SegmentedControlItemInput({ instance: itemInstance, ...inputProps }),
-          ...(Array.isArray(children) ? children : [children]),
+          ...(isArr(children) ? children : [children]),
         ],
       );
     }

@@ -258,33 +258,22 @@ export function usePopper(options: UsePopperOptions = {}): UsePopperResult {
       return;
     }
 
-    cleanupAutoUpdate = autoUpdate(
-      referenceEl,
-      floatingEl,
-      () => {
-        void updatePosition();
-      },
-      {
-        elementResize: isFn(ResizeObserver),
-      },
-    );
+    cleanupAutoUpdate = autoUpdate(referenceEl, floatingEl, updatePosition, {
+      elementResize: isFn(ResizeObserver),
+    });
   };
 
   inClient(() => {
     if (isObservable<Placement>(preferredPlacement)) {
-      preferredPlacement.watch(() => {
-        void updatePosition();
-      });
+      preferredPlacement.watch(updatePosition);
     }
 
-    direction.watch(() => {
-      void updatePosition();
-    });
+    direction.watch(updatePosition);
 
     positionerRef.bind((el) => {
       if (el) {
         startAutoUpdate();
-        void updatePosition();
+        updatePosition();
       } else {
         stopAutoUpdate();
       }
@@ -297,7 +286,7 @@ export function usePopper(options: UsePopperOptions = {}): UsePopperResult {
     anchorSource.watch(() => {
       if (positionerRef()) {
         startAutoUpdate();
-        void updatePosition();
+        updatePosition();
       }
     });
 
@@ -307,13 +296,13 @@ export function usePopper(options: UsePopperOptions = {}): UsePopperResult {
 
     contentSource.watch((el) => {
       if (el && positionerRef()) {
-        void updatePosition();
+        updatePosition();
       }
     });
 
     arrowRef.watch(() => {
       if (positionerRef()) {
-        void updatePosition();
+        updatePosition();
       }
     });
 
