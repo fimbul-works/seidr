@@ -1,6 +1,7 @@
 import {
   createValue,
   inClient,
+  isClient,
   isServer,
   isValue,
   type Observable,
@@ -158,9 +159,9 @@ export function useTransition(
   let postTimeoutId = 0;
 
   const clearTimers = () => {
-    if (typeof window !== "undefined") {
-      window.clearTimeout(preTimeoutId);
-      window.clearTimeout(postTimeoutId);
+    if (isClient()) {
+      clearTimeout(preTimeoutId);
+      clearTimeout(postTimeoutId);
     }
   };
 
@@ -170,9 +171,7 @@ export function useTransition(
     clearTimers();
 
     const prefersReducedMotion =
-      typeof window !== "undefined" && window.matchMedia
-        ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        : false;
+      isClient() && window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)").matches : false;
 
     const dur = prefersReducedMotion
       ? 0
@@ -220,9 +219,7 @@ export function useTransition(
 
   inClient(() => {
     if (isValue(shouldMount)) {
-      shouldMount.watch((next) => {
-        handleStateChange(!!next);
-      });
+      shouldMount.watch((next) => handleStateChange(!!next));
     }
   });
 

@@ -1,4 +1,5 @@
-import { isFn, isObj } from "@fimbul-works/hvat";
+import { isArr, isFn, isNum, isObj, isSym } from "@fimbul-works/hvat";
+import type { FormPath } from "./types.js";
 
 /** Path segment object defined by Standard Schema v1. */
 export interface StandardSchemaV1PathSegment {
@@ -58,35 +59,106 @@ export type InferSchemaInput<TSchema extends StandardSchemaV1> = NonNullable<TSc
 /** Infers the output type of a Standard Schema v1 validator. */
 export type InferSchemaOutput<TSchema extends StandardSchemaV1> = NonNullable<TSchema["~standard"]["types"]>["output"];
 
-/**
- * Runtime type guard checking whether a value implements Standard Schema v1.
- *
- * @param {unknown} value - Candidate validator value
- * @returns {boolean} True when the value exposes a Standard Schema v1 `validate` function
- */
-export const isStandardSchema = (value: unknown): value is StandardSchemaV1 => {
-  if (!isObj(value) || !("~standard" in value)) {
-    return false;
-  }
-  const std = value["~standard"];
-  return isObj(std) && "version" in std && std.version === 1 && "validate" in std && isFn(std.validate);
-};
+const isStandardSchemaObject = (value: unknown): value is StandardSchemaV1 =>
+  isObj(value) &&
+  "~standard" in value &&
+  isObj(value["~standard"]) &&
+  "validate" in value["~standard"] &&
+  isFn(value["~standard"].validate);
 
 /**
- * Converts a Standard Schema issue path into a normalized dot-separated field path.
+ * Converts a Standard Schema issue path into a dot-joined lookup key (`""` for root issues).
  *
  * @param {ReadonlyArray<PropertyKey | StandardSchemaV1PathSegment> | undefined} path - Issue path segments
- * @returns {string} Dot-separated path (`""` for root-level issues)
+ * @returns {string} Dot-joined path key
  */
-export const issuePathToDotPath = (path?: ReadonlyArray<PropertyKey | StandardSchemaV1PathSegment>): string => {
+export const issuePathToKey = (path?: ReadonlyArray<PropertyKey | StandardSchemaV1PathSegment>): string => {
   if (!path || path.length === 0) {
     return "";
   }
-  return path
-    .map((segment) => {
-      const key = isObj(segment) && "key" in segment ? segment.key : segment;
-      return typeof key === "symbol" ? (key.description ?? String(key)) : String(key);
-    })
-    .filter((part) => part.length > 0)
-    .join(".");
+  const parts: string[] = [];
+  for (const segment of path) {
+    const key = isObj(segment) && "key" in segment ? segment.key : segment;
+    parts.push(isSym(key) ? (key.description ?? String(key)) : String(key));
+  }
+  return parts.join(".");
 };
+
+const unwrapContainerSchema = (schema: unknown): Record<string, unknown> | undefined => {
+  let current = schema;
+  for (let i = 0; i < 8 && isObj(current); i++) {
+    const rec = current as Record<string, unknown>;
+    if ("wrapped" in rec && rec.wrapped) {
+      current = rec.wrapped;
+      continue;
+    }
+    if (isFn(rec.unwrap)) {
+      current = (rec.unwrap as () => unknown)();
+      continue;
+    }
+    return rec;
+  }
+  return isObj(current) ? (current as Record<string, unknown>) : undefined;
+};
+
+/**
+ * Optional tree-shakeable utility that extracts a child Standard Schema from Zod or Valibot
+ * object/array containers along `path` for isolated single-field validation.
+ *
+ * @param {unknown} schema - Root or nested schema
+ * @param {FormPath} path - Segment tuple path to extract
+ * @returns {StandardSchemaV1 | undefined} Extracted field schema if supported and present
+ */
+export const extractFieldSchema = (schema: unknown, path: FormPath): StandardSchemaV1 | undefined => {
+  let current: unknown = schema;
+  for (const segment of path) {
+    const container = unwrapContainerSchema(current);
+    if (!container) {
+      return undefined;
+    }
+    if (isNum(segment)) {
+      if ("element" in container) {
+        current = container.element;
+        continue;
+      }
+      if ("item" in container) {
+        current = container.item;
+        continue;
+      }
+      if (isArr(container.items)) {
+        current = container.items[segment];
+        continue;
+      }
+      return undefined;
+    }
+    const shape = isObj(container.shape)
+      ? (container.shape as Record<string, unknown>)
+      : isObj(container.entries)
+        ? (container.entries as Record<string, unknown>)
+        : undefined;
+    if (!shape) {
+      return undefined;
+    }
+    current = shape[segment];
+  }
+  return isStandardSchemaObject(current) ? current : undefined;
+};
+
+/**
+ * Optional tree-shakeable utility wrapping a plain JS sync/async validation function
+ * in a Standard Schema v1 object.
+ *
+ * @template TInput - Input value type
+ * @template [TOutput=TInput] - Output value type
+ * @param {(value: TInput) => StandardSchemaV1Result<TOutput> | Promise<StandardSchemaV1Result<TOutput>>} validate - Validator callback
+ * @returns {StandardSchemaV1<TInput, TOutput>} Standard Schema v1 wrapper
+ */
+export const customSchema = <TInput, TOutput = TInput>(
+  validate: (value: TInput) => StandardSchemaV1Result<TOutput> | Promise<StandardSchemaV1Result<TOutput>>,
+): StandardSchemaV1<TInput, TOutput> => ({
+  "~standard": {
+    version: 1,
+    vendor: "seidr-form",
+    validate: (value) => validate(value as TInput),
+  },
+});

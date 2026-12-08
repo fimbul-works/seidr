@@ -1,4 +1,4 @@
-import { isUndef } from "@fimbul-works/hvat";
+import { isArr, isUndef } from "@fimbul-works/hvat";
 import { createComponent, type ReactiveValue, type SeidrChild } from "@fimbul-works/seidr";
 import { createSegmentedControl } from "./create-segmented-control.js";
 import type { SegmentedControlDescriptionProps } from "./segmented-control-description.js";
@@ -64,7 +64,7 @@ export const SegmentedControl = createComponent((props: SegmentedControlProps = 
   const sc = createSegmentedControl(segmentedControlOptions);
 
   const itemElements: SeidrChild = !isUndef(items) ? sc.List(items) : [];
-  const renderedItems = Array.isArray(itemElements) ? itemElements : [itemElements];
+  const renderedItems = isArr(itemElements) ? itemElements : [itemElements];
 
   return sc.Root({ className, ...rootProps }, [
     !isUndef(label) ? sc.Label(labelProps, label) : null,

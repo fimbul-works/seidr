@@ -10,10 +10,10 @@ export function resolveChildren(children?: SeidrChild, propsChildren?: SeidrChil
   if (isUndef(propsChildren)) return children;
 
   const list: SeidrChild[] = [];
-  if (Array.isArray(children)) list.push(...children);
+  if (isArr(children)) list.push(...children);
   else list.push(children);
 
-  if (Array.isArray(propsChildren)) list.push(...propsChildren);
+  if (isArr(propsChildren)) list.push(...propsChildren);
   else list.push(propsChildren);
 
   return list;

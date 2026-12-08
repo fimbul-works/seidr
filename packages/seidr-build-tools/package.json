@@ -102,6 +102,7 @@
     }
   },
   "dependencies": {
+    "@fimbul-works/hvat": "^1.4.0",
     "magic-string": "^1.4.5",
     "oxc-parser": "^0.153.0",
     "unplugin": "^3.7.0"

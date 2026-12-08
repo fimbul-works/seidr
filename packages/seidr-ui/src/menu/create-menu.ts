@@ -4,12 +4,12 @@ import {
   type DerivedValue,
   isObservable,
   List,
-  type ObservableValue,
   type ReactiveValue,
   type SeidrChild,
   type SeidrElementTagNameMap,
   Show,
   unwrapValue,
+  wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_MENU, DATA_PART_CONTENT, DATA_PART_SUB_CONTENT } from "../constants.js";
 import { createOverlayPortal } from "../utils/portal.js";
@@ -66,9 +66,6 @@ import type {
 } from "./types.js";
 import { useMenu, useMenuRadioGroup } from "./use-menu.js";
 
-const toArrayObservable = <T>(items: ReactiveValue<T[]>): ObservableValue<T[]> =>
-  isObservable<T[]>(items) ? items : createValue<T[]>(items, { hydrate: false, readOnly: true });
-
 /**
  * Creates a headless coordinator for a Menu (Tier 2).
  * Returns pre-bound element helpers and reactive observables.
@@ -96,8 +93,8 @@ export function createMenu(options: UseMenuOptions = {}): MenuInstance {
     if ("id" in item && !isUndef(item.id)) {
       return String(item.id);
     }
-    if (item.type === undefined || item.type === "item") {
-      return `item:${item.value}`;
+    if (isUndef(item.type) || item.type === "item") {
+      return `item:${(item as MenuItemData).value}`;
     }
     if (item.type === "checkbox") {
       return `checkbox:${item.value}`;
@@ -295,7 +292,7 @@ export function createMenu(options: UseMenuOptions = {}): MenuInstance {
     listOptions: MenuListRenderOptions = {},
   ): SeidrChild => {
     const { renderItem, itemProps } = listOptions;
-    const itemsObservable = toArrayObservable(itemsProp);
+    const itemsObservable = wrapValue(itemsProp, { hydrate: false, readOnly: true });
 
     return List<MenuItemDescriptor, string>(itemsObservable, getDescriptorKey, (itemVal, itemKey) => {
       if (renderItem) {
@@ -416,11 +413,12 @@ export function createMenu(options: UseMenuOptions = {}): MenuInstance {
         const hasGroupLabel = itemVal.as((d) => d.type === "radio-group" && !isUndef(d.label));
         const groupLabelContent = itemVal.as((d) => (d.type === "radio-group" ? d.label : undefined));
 
-        const radioItemsObservable = toArrayObservable(
+        const radioItemsObservable = wrapValue(
           combineReactive([itemVal, isObservable(rgDesc.items) ? rgDesc.items : undefined], () => {
             const current = itemVal();
             return current.type === "radio-group" ? unwrapValue(current.items) : [];
           }),
+          { hydrate: false, readOnly: true },
         );
 
         const renderedRadioList = List<MenuRadioItemDescriptor, string>(
@@ -539,16 +537,12 @@ export function createMenu(options: UseMenuOptions = {}): MenuInstance {
           return (isUndef(d.type) || d.type === "item") && !isUndef(d.textValue) ? unwrapValue(d.textValue) : undefined;
         },
       );
-      const hasIcon = itemVal.as((d) => (d.type === undefined || d.type === "item") && !isUndef(d.icon));
-      const iconContent = itemVal.as((d) => (d.type === undefined || d.type === "item" ? d.icon : undefined));
-      const labelContent = itemVal.as((d) =>
-        d.type === undefined || d.type === "item" ? (!isUndef(d.label) ? d.label : d.value) : "",
-      );
-      const hasDescription = itemVal.as((d) => (d.type === undefined || d.type === "item") && !isUndef(d.description));
-      const descriptionContent = itemVal.as((d) =>
-        d.type === undefined || d.type === "item" ? d.description : undefined,
-      );
-      const trailingChildren = itemVal.as((d) => (d.type === undefined || d.type === "item" ? d.children : undefined));
+      const hasIcon = itemVal.as((d) => !isUndef((d as MenuItemData).icon));
+      const iconContent = itemVal.as((d) => (d as MenuItemData).icon);
+      const labelContent = itemVal.as((d) => (d as MenuItemData).label ?? (d as MenuItemData).value ?? "");
+      const hasDescription = itemVal.as((d) => !isUndef((d as MenuItemData).description));
+      const descriptionContent = itemVal.as((d) => (d as MenuItemData).description);
+      const trailingChildren = itemVal.as((d) => (d as MenuItemData).children);
 
       return Item(
         {
