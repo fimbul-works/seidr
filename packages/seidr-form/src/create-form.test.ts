@@ -4,15 +4,15 @@ import { renderToString } from "@fimbul-works/seidr/ssr";
 import { describeDualMode, enableClientMode } from "@fimbul-works/seidr/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { append, createFieldArray, insert, move, prepend, remove, replace, swap } from "./array.js";
+import { append, createFieldArray, insert, move, prepend, remove, replace, swap } from "./array/index.js";
 import { createField } from "./create-field.js";
 import { createForm } from "./create-form.js";
 import { handleSubmit } from "./handle-submit.js";
-import { focus, formProps, getValue, getValues, reset, setErrors, setValue } from "./methods.js";
-import { customSchema, extractFieldSchema } from "./standard-schema.js";
+import { focus, formProps, getValue, getValues, reset, setErrors, setValue } from "./methods/index.js";
+import { customSchema, extractFieldSchema } from "./standard-schema/index.js";
 import type { FormInstance } from "./types.js";
 import { debounce } from "./utils/debounce.js";
-import { validate } from "./validate.js";
+import { validate } from "./validate/index.js";
 
 describeDualMode("createForm & createField (dual mode)", ({ getDocument, isSSR }) => {
   let container: HTMLElement | null = null;
@@ -124,7 +124,21 @@ describeDualMode("createForm & createField (dual mode)", ({ getDocument, isSSR }
 });
 
 describe("seidr-form core", () => {
+  let activeUnmount: (() => void) | null = null;
+
+  const setupInComponent = <T>(fn: () => T): T => {
+    let result!: T;
+    const App = createComponent(() => {
+      result = fn();
+      return $div();
+    });
+    activeUnmount = mount(App, document.createElement("div"));
+    return result;
+  };
+
   afterEach(() => {
+    activeUnmount?.();
+    activeUnmount = null;
     vi.useRealTimers();
     enableClientMode();
   });
@@ -154,11 +168,13 @@ describe("seidr-form core", () => {
     const onValid = vi.fn();
     const onInvalid = vi.fn();
 
-    const form = createForm({
-      schema: z.object({ email: z.string().email("Invalid email") }),
-      initialValues: { email: "" },
+    const { form, email } = setupInComponent(() => {
+      const f = createForm({
+        schema: z.object({ email: z.string().email("Invalid email") }),
+        initialValues: { email: "" },
+      });
+      return { form: f, email: createField(f, ["email"]) };
     });
-    const email = createField(form, ["email"]);
 
     // Before submit: blur & value change mark isTouched + dirty, without prematurely validating
     setValue(form, ["email"], "bad");
@@ -196,21 +212,25 @@ describe("seidr-form core", () => {
       bio: z.string().min(5, "Bio too short"),
     });
 
-    const form = createForm({
-      schema,
-      initialValues: { username: "ab", bio: "hi" },
-      validateOn: "submit",
-    });
-
     const usernameSchema = extractFieldSchema(schema, ["username"]);
     expect(usernameSchema).toBeDefined();
 
-    // Per-field override validateOn: "blur" with isolated sub-schema -> only validates username on blur
-    const username = createField(form, ["username"], {
-      schema: usernameSchema,
-      validateOn: "blur",
+    const { username, bio } = setupInComponent(() => {
+      const form = createForm({
+        schema,
+        initialValues: { username: "ab", bio: "hi" },
+        validateOn: "submit",
+      });
+
+      // Per-field override validateOn: "blur" with isolated sub-schema -> only validates username on blur
+      return {
+        username: createField(form, ["username"], {
+          schema: usernameSchema,
+          validateOn: "blur",
+        }),
+        bio: createField(form, ["bio"]),
+      };
     });
-    const bio = createField(form, ["bio"]);
 
     username.props.onblur(new FocusEvent("blur"));
     await Promise.resolve();
@@ -233,13 +253,15 @@ describe("seidr-form core", () => {
         }),
     );
 
-    const form = createForm({
-      schema: asyncSchema,
-      initialValues: { slug: "a" },
-      validateOn: "input",
-      revalidateOn: "input",
+    const { form, slug } = setupInComponent(() => {
+      const f = createForm({
+        schema: asyncSchema,
+        initialValues: { slug: "a" },
+        validateOn: "input",
+        revalidateOn: "input",
+      });
+      return { form: f, slug: createField(f, ["slug"]) };
     });
-    const slug = createField(form, ["slug"]);
 
     const fieldErrorsView = form.state.as((s) =>
       !s.isValidating
@@ -305,27 +327,29 @@ describe("seidr-form core", () => {
     const root = document.createElement("div");
     document.body.appendChild(root);
 
-    const form = createForm({
-      schema: z.object({
-        first: z.string().min(1, "First required"),
-        second: z.string().min(1, "Second required"),
-      }),
-      initialValues: { first: "ok", second: "" },
-    });
+    let form!: FormInstance<{ first: string; second: string }>;
 
-    const first = createField(form, ["first"]);
-    const second = createField(form, ["second"]);
+    const App = createComponent(() => {
+      form = createForm({
+        schema: z.object({
+          first: z.string().min(1, "First required"),
+          second: z.string().min(1, "Second required"),
+        }),
+        initialValues: { first: "ok", second: "" },
+      });
 
-    const App = createComponent(() =>
-      $form(
+      const first = createField(form, ["first"]);
+      const second = createField(form, ["second"]);
+
+      return $form(
         formProps(form, () => {}),
         [
           $input({ id: "first", ...first.props }),
           $input({ id: "second", ...second.props }),
           $button({ type: "submit" }, "Save"),
         ],
-      ),
-    );
+      );
+    });
 
     const unmount = mount(App, root);
     try {
@@ -351,18 +375,23 @@ describe("seidr-form core", () => {
     const container = document.createElement("div");
     document.body.appendChild(container);
 
-    const form = createForm({
-      schema: z.object({
-        items: z.array(z.object({ title: z.string().min(1, "Title required") })),
-      }),
-      initialValues: {
-        items: [{ title: "Alpha" }, { title: "" }, { title: "Gamma" }],
-      },
-    });
-    const itemsArray = createFieldArray(form, ["items"]);
+    let form!: FormInstance<{ items: Array<{ title: string }> }>;
+    let itemsArray!: ReturnType<
+      typeof createFieldArray<{ items: Array<{ title: string }> }, { items: Array<{ title: string }> }, ["items"]>
+    >;
 
-    const App = createComponent(() =>
-      $div(
+    const App = createComponent(() => {
+      form = createForm({
+        schema: z.object({
+          items: z.array(z.object({ title: z.string().min(1, "Title required") })),
+        }),
+        initialValues: {
+          items: [{ title: "Alpha" }, { title: "" }, { title: "Gamma" }],
+        },
+      });
+      itemsArray = createFieldArray(form, ["items"]);
+
+      return $div(
         List(
           itemsArray.items,
           (entry) => entry.key,
@@ -371,8 +400,8 @@ describe("seidr-form core", () => {
             return $div([$input({ ...titleField.props })]);
           },
         ),
-      ),
-    );
+      );
+    });
 
     const unmount = mount(App, container);
     try {

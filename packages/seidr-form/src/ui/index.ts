@@ -7,8 +7,9 @@ import {
   type Ref,
   type RefTarget,
 } from "@fimbul-works/seidr";
-import { createFieldElementRef, INTERNAL } from "../internal.js";
-import { setValue } from "../methods.js";
+import { INTERNAL } from "../constants.js";
+import { createFieldElementRef } from "../internal/index.js";
+import { setValue } from "../methods/index.js";
 import type { FieldHandle, FieldPath, InternalFieldStore, ValidationState } from "../types.js";
 
 /** Control binding modes matching `@fimbul-works/seidr-ui` component families. */

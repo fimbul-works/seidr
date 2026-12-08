@@ -1,5 +1,5 @@
 import type { DerivedValue, Ref, Value } from "@fimbul-works/seidr";
-import type { StandardSchemaV1 } from "./standard-schema.js";
+import type { StandardSchemaV1 } from "./standard-schema/index.js";
 
 /** Internal store key matching Formisch's lightweight brand pattern. */
 export declare const INTERNAL_SYMBOL: unique symbol;
@@ -82,12 +82,18 @@ export type ArrayPath<T> = FilterArrayPaths<T, FieldPath<T>>;
 /** Extracts the element type from an array or optional array type. */
 export type ArrayElement<T> = NonNullable<T> extends readonly (infer Item)[] ? Item : never;
 
+/** Structured validation error stored on `FormState.errors` (`path` is omitted for root-level errors). */
+export interface FormError {
+  readonly message: string;
+  readonly path?: FormPath;
+}
+
 /** Reactive form-level state held in a single `Value`. */
 export interface FormState {
   readonly isSubmitting: boolean;
   readonly isSubmitted: boolean;
   readonly isValidating: boolean;
-  readonly errors: string[];
+  readonly errors: FormError[];
 }
 
 /** Reactive per-field state held in a single `Value`. */
@@ -192,6 +198,12 @@ export interface InternalArrayStore {
   nextId: number;
 }
 
+/** @internal Stored error entry for a field path (registered or unregistered). */
+export interface PendingFieldError {
+  path: FormPath;
+  errors: string[];
+}
+
 /** @internal Internal form coordinator store. */
 export interface InternalFormStore<TInput extends Record<string, unknown> = Record<string, unknown>, TOutput = TInput> {
   id: string;
@@ -209,5 +221,6 @@ export interface InternalFormStore<TInput extends Record<string, unknown> = Reco
   fieldStores: Map<string, InternalFieldStore<unknown>>;
   handles: Map<string, FieldHandle<unknown>>;
   arrayStores: Map<string, InternalArrayStore>;
-  pendingErrors: Map<string, string[]>;
+  rootErrors: string[];
+  pendingErrors: Map<string, PendingFieldError>;
 }

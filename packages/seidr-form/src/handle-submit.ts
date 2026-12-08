@@ -1,6 +1,6 @@
-import { INTERNAL } from "./internal.js";
+import { INTERNAL } from "./constants.js";
 import type { FormInstance } from "./types.js";
-import { validate } from "./validate.js";
+import { validate } from "./validate/index.js";
 
 /**
  * Creates a form submission handler that validates the schema, invokes `onValid` with the

@@ -6,9 +6,9 @@ import { afterEach, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { createField } from "../create-field.js";
 import { createForm } from "../create-form.js";
-import { formProps, getValue, setValue } from "../methods.js";
+import { formProps, getValue, setValue } from "../methods/index.js";
 import type { FieldHandle, FormInstance } from "../types.js";
-import { validate } from "../validate.js";
+import { validate } from "../validate/index.js";
 import { bindFormControl } from "./index.js";
 
 describeDualMode("@fimbul-works/seidr-form/ui bindFormControl", ({ getDocument, isSSR }) => {

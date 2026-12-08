@@ -1,5 +1,6 @@
 import { onUnmounted, useId } from "@fimbul-works/seidr";
-import { createScopedValue, INTERNAL } from "./internal.js";
+import { INTERNAL } from "./constants.js";
+import { createScopedValue } from "./internal/index.js";
 import type {
   CreateFormOptions,
   FieldHandle,
@@ -8,6 +9,7 @@ import type {
   InternalArrayStore,
   InternalFieldStore,
   InternalFormStore,
+  PendingFieldError,
 } from "./types.js";
 
 /**
@@ -40,7 +42,8 @@ export const createForm = <TInput extends Record<string, unknown>, TOutput = TIn
     fieldStores: new Map<string, InternalFieldStore<unknown>>(),
     handles: new Map<string, FieldHandle<unknown>>(),
     arrayStores: new Map<string, InternalArrayStore>(),
-    pendingErrors: new Map<string, string[]>(),
+    rootErrors: [],
+    pendingErrors: new Map<string, PendingFieldError>(),
   };
 
   store.state = createScopedValue<FormState>(store, {

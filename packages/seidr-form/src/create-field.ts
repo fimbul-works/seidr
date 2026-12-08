@@ -1,13 +1,13 @@
 import { isUndef } from "@fimbul-works/hvat";
+import { INTERNAL } from "./constants.js";
 import {
   createFieldElementRef,
   createScopedValue,
   getAtPath,
   getElementInput,
-  INTERNAL,
   pathKey,
   setAtPath,
-} from "./internal.js";
+} from "./internal/index.js";
 import type {
   FieldHandle,
   FieldOptions,
@@ -19,7 +19,7 @@ import type {
   InternalFieldStore,
   InternalFormStore,
 } from "./types.js";
-import { validateIfRequired } from "./validate.js";
+import { validateIfRequired } from "./validate/index.js";
 
 /**
  * Registers or retrieves a reactive field handle at tuple `path`, exposing a single
@@ -61,7 +61,7 @@ export const createField = <TInput extends Record<string, unknown>, TOutput, con
   }
 
   const initialBaseline = (getAtPath(store.initialValues, path) as TVal) ?? init;
-  const pendingErrors = store.pendingErrors.get(key) ?? [];
+  const pendingErrors = store.pendingErrors.get(key)?.errors ?? [];
 
   const state = createScopedValue<FieldState<TVal>>(store, {
     value: init,
