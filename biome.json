@@ -21,6 +21,11 @@
       "!!**/kobalte-packages"
     ]
   },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
   "linter": {
     "rules": {
       "style": {
@@ -36,7 +41,8 @@
         "noAssignInExpressions": "off",
         "noExplicitAny": "off",
         "useIterableCallbackReturn": "off",
-        "noConfusingVoidType": "off"
+        "noConfusingVoidType": "off",
+        "noUnknownAtRules": "off"
       },
       "correctness": {
         "noVoidTypeReturn": "off",

@@ -1,5 +1,5 @@
 import fegrir from "@fimbul-works/fegrir/postcss";
 
 export default {
-  plugins: [fegrir()],
+  plugins: [fegrir({ verbose: true })],
 };

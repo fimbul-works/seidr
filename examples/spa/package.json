@@ -12,7 +12,8 @@
   },
   "dependencies": {
     "@fimbul-works/seidr": "workspace:*",
-    "@fimbul-works/seidr-dnd": "workspace:*"
+    "@fimbul-works/seidr-dnd": "workspace:*",
+    "@fimbul-works/seidr-style": "workspace:*"
   },
   "devDependencies": {
     "@example/particles": "workspace:*",
