@@ -42,6 +42,7 @@ export const DATA_COMPONENT_METER = "Meter";
 export const DATA_COMPONENT_NAVIGATION_MENU = "NavigationMenu";
 export const DATA_COMPONENT_NUMBER_FIELD = "NumberField";
 export const DATA_COMPONENT_PAGINATION = "Pagination";
+export const DATA_COMPONENT_PASSWORD_FIELD = "PasswordField";
 export const DATA_COMPONENT_POPOVER = "Popover";
 export const DATA_COMPONENT_POPPER = "Popper";
 export const DATA_COMPONENT_PROGRESS = "Progress";

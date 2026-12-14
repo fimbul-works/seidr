@@ -23,6 +23,7 @@ export * from "./meter/index.js";
 export * from "./navigation-menu/index.js";
 export * from "./number-field/index.js";
 export * from "./pagination/index.js";
+export * from "./password-field/index.js";
 export * from "./popover/index.js";
 export * from "./popper/index.js";
 export * from "./progress/index.js";

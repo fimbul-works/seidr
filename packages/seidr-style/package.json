@@ -1,0 +1,21 @@
+{
+  "name": "@fimbul-works/seidr-style",
+  "description": "Shared styles for Seidr examples",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "styles": "./css/seidr.css",
+  "exports": {
+    ".": "./css/seidr.css"
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "postcss -o css/seidr.css src/*.css"
+  },
+  "devDependencies": {
+    "@fimbul-works/fegrir": "link:../../../fegrir",
+    "postcss": "^8.5.34",
+    "postcss-cli": "^12.0.0"
+  }
+}

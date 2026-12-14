@@ -24,6 +24,7 @@ import { MeterShowcase } from "./meter.js";
 import { NavigationMenuShowcase } from "./navigation-menu.js";
 import { NumberFieldShowcase } from "./number-field.js";
 import { PaginationShowcase } from "./pagination.js";
+import { PasswordFieldShowcase } from "./password-field.js";
 import { PopoverShowcase } from "./popover.js";
 import { PopperShowcase } from "./popper.js";
 import { ProgressShowcase } from "./progress.js";
@@ -70,6 +71,7 @@ export * from "./meter.js";
 export * from "./navigation-menu.js";
 export * from "./number-field.js";
 export * from "./pagination.js";
+export * from "./password-field.js";
 export * from "./popover.js";
 export * from "./popper.js";
 export * from "./progress.js";
@@ -131,6 +133,7 @@ export const componentShowcases: ComponentShowcase[] = [
   },
   { id: "number-field", title: "NumberField", badge: "Form", category: "Form", component: NumberFieldShowcase },
   { id: "pagination", title: "Pagination", badge: "Widget", category: "Widget", component: PaginationShowcase },
+  { id: "password-field", title: "PasswordField", badge: "Form", category: "Form", component: PasswordFieldShowcase },
   { id: "popover", title: "Popover", badge: "Widget", category: "Widget", component: PopoverShowcase },
   { id: "popper", title: "Popper", badge: "Foundation", category: "Widget", component: PopperShowcase },
   { id: "progress", title: "Progress", badge: "Widget", category: "Widget", component: ProgressShowcase },
