@@ -1,8 +1,5 @@
 import {
-  composeRefs,
-  createRef,
   type DerivedValue,
-  isRef,
   onUnmounted,
   type SeidrChild,
   type SeidrElementTagNameMap,
@@ -55,22 +52,13 @@ export function DrawerOverlay<T extends keyof SeidrElementTagNameMap = "div">(
   props: DrawerOverlayProps<T> = {} as DrawerOverlayProps<T>,
   children?: SeidrChild,
 ): DerivedValue<SeidrElementTagNameMap[T] | null> {
-  const {
-    instance: drawer,
-    dataComponent = DATA_COMPONENT_DRAWER,
-    ref: userRef,
-    onpointerdown: userOnPointerDown,
-    ...rest
-  } = props;
+  const { instance: drawer, dataComponent = DATA_COMPONENT_DRAWER, onpointerdown: userOnPointerDown, ...rest } = props;
 
   if (!drawer) {
     throw new SeidrError("DrawerOverlay requires an instance coordinator");
   }
 
   const controller = getDrawerController(drawer);
-
-  const internalRef = createRef<HTMLElement>();
-  const mergedRef = isRef(userRef) ? composeRefs(internalRef, userRef) : internalRef;
 
   let activeGestureCleanup: (() => void) | null = null;
 
@@ -80,7 +68,7 @@ export function DrawerOverlay<T extends keyof SeidrElementTagNameMap = "div">(
   };
 
   let unbindProgress: (() => void) | undefined;
-  internalRef.bind((el) => {
+  drawer.overlayRef.bind((el) => {
     unbindProgress?.();
     unbindProgress = undefined;
 
@@ -101,7 +89,7 @@ export function DrawerOverlay<T extends keyof SeidrElementTagNameMap = "div">(
   });
 
   const handlePointerDown = composeEventHandlers<PointerEvent>(userOnPointerDown, (e) => {
-    if (!unwrapValue(drawer.closeOnSwipe)) {
+    if (!drawer.isOpen() || !unwrapValue(drawer.closeOnSwipe)) {
       return;
     }
 
@@ -109,7 +97,7 @@ export function DrawerOverlay<T extends keyof SeidrElementTagNameMap = "div">(
       return;
     }
 
-    const overlayEl = internalRef();
+    const overlayEl = drawer.overlayRef();
     const targetNode = e.target as Node | null;
     if (!overlayEl || !targetNode || contains(drawer.contentRef(), targetNode)) {
       return;
@@ -188,17 +176,29 @@ export function DrawerOverlay<T extends keyof SeidrElementTagNameMap = "div">(
         clampedDistance >= thresholdPx ||
         (clampedDistance >= FLICK_MIN_DISTANCE_PX && velocity >= drawer.swipeVelocityThreshold);
 
+      if (shouldDismiss) {
+        // Re-enable CSS transition while preserving current swipe offset so exit animates from release position.
+        controller?.finishSwipeForExit();
+        void drawer.contentRef()?.offsetHeight;
+        void overlayEl.offsetHeight;
+
+        controller?.onSwipeEnd?.({
+          dismissed: true,
+          offset: clampedDistance,
+          velocity,
+          direction,
+        });
+        drawer.close();
+        return;
+      }
+
       controller?.resetSwipeState();
       controller?.onSwipeEnd?.({
-        dismissed: shouldDismiss,
+        dismissed: false,
         offset: clampedDistance,
         velocity,
         direction,
       });
-
-      if (shouldDismiss) {
-        drawer.close();
-      }
     };
 
     const handlePointerCancel = (cancelEvent: PointerEvent) => {
@@ -227,7 +227,6 @@ export function DrawerOverlay<T extends keyof SeidrElementTagNameMap = "div">(
       ...rest,
       instance: drawer,
       dataComponent,
-      ref: mergedRef,
       onpointerdown: handlePointerDown,
     } as DialogOverlayProps<T>,
     children,

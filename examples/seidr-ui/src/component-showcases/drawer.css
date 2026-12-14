@@ -90,12 +90,23 @@
   touch-action: none;
   user-select: none;
   cursor: grab;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@starting-style {
+  [data-component="Drawer"][data-part="Overlay"] {
+    opacity: 0;
+  }
 }
 
 [data-component="Drawer"][data-part="Overlay"][data-swiping] {
   cursor: grabbing;
   transition: none;
+}
+
+[data-component="Drawer"][data-part="Overlay"][data-exiting] {
+  opacity: 0;
+  pointer-events: none;
 }
 
 [data-component="Drawer"][data-part="Content"] {
@@ -120,14 +131,24 @@
   transition: none;
 }
 
-/* Edge anchoring by data-direction */
+/* Edge anchoring + enter/exit transitions by data-direction */
 [data-component="Drawer"][data-part="Content"][data-direction="bottom"] {
   left: 0;
   right: 0;
   bottom: 0;
   max-height: calc(100dvh - 4rem);
   border-radius: 14px 14px 0 0;
-  animation: drawer-in-bottom 0.24s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@starting-style {
+  [data-component="Drawer"][data-part="Content"][data-direction="bottom"] {
+    transform: translate3d(0, 100%, 0);
+  }
+}
+
+[data-component="Drawer"][data-part="Content"][data-direction="bottom"][data-exiting] {
+  transform: translate3d(0, 100%, 0);
+  pointer-events: none;
 }
 
 [data-component="Drawer"][data-part="Content"][data-direction="top"] {
@@ -136,7 +157,17 @@
   top: 0;
   max-height: calc(100dvh - 4rem);
   border-radius: 0 0 14px 14px;
-  animation: drawer-in-top 0.24s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@starting-style {
+  [data-component="Drawer"][data-part="Content"][data-direction="top"] {
+    transform: translate3d(0, -100%, 0);
+  }
+}
+
+[data-component="Drawer"][data-part="Content"][data-direction="top"][data-exiting] {
+  transform: translate3d(0, -100%, 0);
+  pointer-events: none;
 }
 
 [data-component="Drawer"][data-part="Content"][data-direction="left"] {
@@ -145,7 +176,17 @@
   left: 0;
   width: min(85vw, 380px);
   border-radius: 0 14px 14px 0;
-  animation: drawer-in-left 0.24s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@starting-style {
+  [data-component="Drawer"][data-part="Content"][data-direction="left"] {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+[data-component="Drawer"][data-part="Content"][data-direction="left"][data-exiting] {
+  transform: translate3d(-100%, 0, 0);
+  pointer-events: none;
 }
 
 [data-component="Drawer"][data-part="Content"][data-direction="right"] {
@@ -154,7 +195,17 @@
   right: 0;
   width: min(85vw, 380px);
   border-radius: 14px 0 0 14px;
-  animation: drawer-in-right 0.24s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@starting-style {
+  [data-component="Drawer"][data-part="Content"][data-direction="right"] {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+[data-component="Drawer"][data-part="Content"][data-direction="right"][data-exiting] {
+  transform: translate3d(100%, 0, 0);
+  pointer-events: none;
 }
 
 [data-component="Drawer"][data-part="Handle"] {
@@ -219,40 +270,4 @@
 [data-component="Drawer"][data-part="CloseButton"]:hover {
   background: rgba(255, 255, 255, 0.08);
   color: var(--text-primary, #f8fafc);
-}
-
-@keyframes drawer-in-bottom {
-  from {
-    transform: translate3d(0, 100%, 0);
-  }
-  to {
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes drawer-in-top {
-  from {
-    transform: translate3d(0, -100%, 0);
-  }
-  to {
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes drawer-in-left {
-  from {
-    transform: translate3d(-100%, 0, 0);
-  }
-  to {
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes drawer-in-right {
-  from {
-    transform: translate3d(100%, 0, 0);
-  }
-  to {
-    transform: translate3d(0, 0, 0);
-  }
 }

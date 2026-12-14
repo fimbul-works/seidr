@@ -4,12 +4,14 @@ import {
   createRef,
   type DerivedValue,
   isRef,
+  onBeforeUnmount,
   onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
   Show,
+  waitForAnimations,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_DIALOG, DATA_PART_OVERLAY } from "../constants.js";
 import { composeEventHandlers } from "../utils/events.js";
@@ -46,12 +48,25 @@ export function DialogOverlay<T extends keyof SeidrElementTagNameMap = "div">(
     const internalRef = createRef<HTMLElement>();
     const mergedRef = isRef(userRef) ? composeRefs(internalRef, userRef) : internalRef;
 
+    let mountedEl: HTMLElement | null = null;
     internalRef.bind((el) => {
-      dialog.overlayRef(el);
+      if (el) {
+        mountedEl = el;
+        dialog.overlayRef(el);
+      }
+    });
+
+    onBeforeUnmount((signal) => {
+      const el = internalRef();
+      if (!el) return;
+      el.setAttribute("data-exiting", "");
+      return waitForAnimations(el, { signal });
     });
 
     onUnmounted(() => {
-      dialog.overlayRef(null);
+      if (mountedEl && dialog.overlayRef() === mountedEl) {
+        dialog.overlayRef(null);
+      }
     });
 
     return $(

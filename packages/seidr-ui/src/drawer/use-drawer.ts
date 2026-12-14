@@ -20,6 +20,7 @@ import type {
 
 export interface DrawerSwipeController {
   setSwipeState: (swiping: boolean, offset: DrawerSwipeOffset, progress: number) => void;
+  finishSwipeForExit: () => void;
   resetSwipeState: () => void;
   markOutsidePrevented: (event: Event) => void;
   consumeOutsidePrevented: (event: Event) => boolean;
@@ -79,7 +80,7 @@ export function useDrawer(props: UseDrawerProps = {}): UseDrawerResult {
   };
 
   dialog.isOpen.watch((open) => {
-    if (!open) {
+    if (open) {
       resetSwipeState();
     }
   });
@@ -110,6 +111,9 @@ export function useDrawer(props: UseDrawerProps = {}): UseDrawerResult {
       _isSwiping(swiping);
       _swipeOffset(offset);
       _swipeProgress(progress);
+    },
+    finishSwipeForExit: () => {
+      if (_isSwiping()) _isSwiping(false);
     },
     resetSwipeState,
     markOutsidePrevented: (event) => {

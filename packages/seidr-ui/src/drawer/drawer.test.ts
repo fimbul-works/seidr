@@ -473,6 +473,121 @@ describeDualMode("Drawer", ({ getDocument, isSSR }) => {
 
         expect(await axe(target)).toHaveNoViolations();
       });
+
+      it("preserves swipe release offset during async exit animation before unmounting", async () => {
+        let drawer!: ReturnType<typeof createDrawer>;
+
+        setup(() => {
+          drawer = createDrawer({
+            id: "async-exit-drawer",
+            defaultOpen: true,
+            direction: "bottom",
+            swipeThreshold: 0.35,
+          });
+          return drawer.Root({}, [
+            drawer.Trigger({}, "Open"),
+            drawer.Portal({}, [drawer.Overlay(), drawer.Content({}, [drawer.Title({}, "Exiting Drawer")])]),
+          ]);
+        });
+
+        const doc = getDocument();
+        const overlay = doc.querySelector("[data-component='Drawer'][data-part='Overlay']") as HTMLElement;
+        const content = doc.querySelector("[data-component='Drawer'][data-part='Content']") as HTMLElement;
+
+        let resolveOverlayAnim!: () => void;
+        let resolveContentAnim!: () => void;
+        const overlayFinished = new Promise<Animation>((r) => {
+          resolveOverlayAnim = () => r({} as Animation);
+        });
+        const contentFinished = new Promise<Animation>((r) => {
+          resolveContentAnim = () => r({} as Animation);
+        });
+        const overlayCancel = vi.fn();
+        const contentCancel = vi.fn();
+
+        overlay.getAnimations = vi.fn(() => [
+          { finished: overlayFinished, cancel: overlayCancel } as unknown as Animation,
+        ]);
+        content.getAnimations = vi.fn(() => [
+          { finished: contentFinished, cancel: contentCancel } as unknown as Animation,
+        ]);
+
+        await new Promise((resolve) => setTimeout(resolve, 10));
+
+        // Swipe 160px down and release -> dismisses, preserves release offset while animating out
+        overlay.dispatchEvent(makePointerEvent("pointerdown", { clientX: 50, clientY: 100 }));
+        doc.dispatchEvent(makePointerEvent("pointermove", { clientX: 50, clientY: 260 }));
+        doc.dispatchEvent(makePointerEvent("pointerup", { clientX: 50, clientY: 260 }));
+
+        expect(drawer.isOpen()).toBe(false);
+        expect(drawer.isSwiping()).toBe(false);
+        expect(content.hasAttribute("data-swiping")).toBe(false);
+        expect(overlay.hasAttribute("data-swiping")).toBe(false);
+        expect(content.getAttribute("data-exiting")).toBe("");
+        expect(overlay.getAttribute("data-exiting")).toBe("");
+        expect(content.style.getPropertyValue("--drawer-swipe-y")).toBe("160px");
+        expect(doc.querySelector("[data-component='Drawer'][data-part='Content']")).toBe(content);
+        expect(doc.querySelector("[data-component='Drawer'][data-part='Overlay']")).toBe(overlay);
+
+        resolveOverlayAnim();
+        resolveContentAnim();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(doc.querySelector("[data-component='Drawer'][data-part='Content']")).toBeNull();
+        expect(doc.querySelector("[data-component='Drawer'][data-part='Overlay']")).toBeNull();
+        expect(drawer.swipeOffset()).toEqual({ x: 0, y: 0 });
+        expect(drawer.swipeProgress()).toBe(0);
+      });
+
+      it("aborts in-flight exit animation and resets swipe offset when reopened mid-exit", async () => {
+        let drawer!: ReturnType<typeof createDrawer>;
+
+        setup(() => {
+          drawer = createDrawer({
+            id: "reopen-mid-exit-drawer",
+            defaultOpen: true,
+            direction: "bottom",
+            swipeThreshold: 0.35,
+          });
+          return drawer.Root({}, [
+            drawer.Trigger({}, "Open"),
+            drawer.Portal({}, [drawer.Overlay(), drawer.Content({}, [drawer.Title({}, "Reopen Drawer")])]),
+          ]);
+        });
+
+        const doc = getDocument();
+        const overlay = doc.querySelector("[data-component='Drawer'][data-part='Overlay']") as HTMLElement;
+        const content = doc.querySelector("[data-component='Drawer'][data-part='Content']") as HTMLElement;
+
+        const neverEnding = new Promise<Animation>(() => {});
+        const overlayCancel = vi.fn();
+        const contentCancel = vi.fn();
+        overlay.getAnimations = vi.fn(() => [{ finished: neverEnding, cancel: overlayCancel } as unknown as Animation]);
+        content.getAnimations = vi.fn(() => [{ finished: neverEnding, cancel: contentCancel } as unknown as Animation]);
+
+        await new Promise((resolve) => setTimeout(resolve, 10));
+
+        // Swipe to dismiss -> enters exiting state
+        overlay.dispatchEvent(makePointerEvent("pointerdown", { clientX: 50, clientY: 100 }));
+        doc.dispatchEvent(makePointerEvent("pointermove", { clientX: 50, clientY: 260 }));
+        doc.dispatchEvent(makePointerEvent("pointerup", { clientX: 50, clientY: 260 }));
+
+        expect(content.getAttribute("data-exiting")).toBe("");
+        expect(content.style.getPropertyValue("--drawer-swipe-y")).toBe("160px");
+
+        // Reopen mid-exit -> aborts old animations and mounts fresh content at 0px
+        drawer.open();
+
+        expect(overlayCancel).toHaveBeenCalledTimes(1);
+        expect(contentCancel).toHaveBeenCalledTimes(1);
+
+        const newContent = doc.querySelector("[data-component='Drawer'][data-part='Content']") as HTMLElement;
+        expect(newContent).not.toBeNull();
+        expect(newContent).not.toBe(content);
+        expect(newContent.hasAttribute("data-exiting")).toBe(false);
+        expect(newContent.style.getPropertyValue("--drawer-swipe-y")).toBe("0px");
+        expect(drawer.swipeOffset()).toEqual({ x: 0, y: 0 });
+      });
     });
   }
 });

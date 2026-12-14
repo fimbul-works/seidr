@@ -4,6 +4,7 @@ import {
   createRef,
   type DerivedValue,
   isRef,
+  onBeforeUnmount,
   onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
@@ -11,6 +12,7 @@ import {
   SeidrError,
   Show,
   unwrapValue,
+  waitForAnimations,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_DIALOG, DATA_PART_CONTENT } from "../constants.js";
 import { useEscapeKeyDown } from "../hooks/use-escape-keydown.js";
@@ -63,8 +65,12 @@ export function DialogContent<T extends keyof SeidrElementTagNameMap = "div">(
     const internalRef = createRef<HTMLElement>();
     const mergedRef = isRef(userRef) ? composeRefs(internalRef, userRef) : internalRef;
 
+    let mountedEl: HTMLElement | null = null;
     internalRef.bind((el) => {
-      dialog.contentRef(el);
+      if (el) {
+        mountedEl = el;
+        dialog.contentRef(el);
+      }
     });
 
     useEscapeKeyDown({
@@ -126,9 +132,18 @@ export function DialogContent<T extends keyof SeidrElementTagNameMap = "div">(
       isDisabled: mapReactive(dialog.preventScroll, (p) => !p),
     });
 
+    onBeforeUnmount((signal) => {
+      const el = internalRef();
+      if (!el) return;
+      el.setAttribute("data-exiting", "");
+      return waitForAnimations(el, { signal });
+    });
+
     onUnmounted(() => {
       unregisterContentId();
-      dialog.contentRef(null);
+      if (mountedEl && dialog.contentRef() === mountedEl) {
+        dialog.contentRef(null);
+      }
     });
 
     const resolvedChildren = renderContentProp ? renderContentProp({ ...dialog, closeDialog: dialog.close }) : children;

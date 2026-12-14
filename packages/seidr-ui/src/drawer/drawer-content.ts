@@ -1,8 +1,5 @@
 import {
-  composeRefs,
-  createRef,
   type DerivedValue,
-  isRef,
   onUnmounted,
   type SeidrChild,
   type SeidrElementTagNameMap,
@@ -32,7 +29,6 @@ export function DrawerContent<T extends keyof SeidrElementTagNameMap = "div">(
     renderContent: renderContentProp,
     onPointerDownOutside: userOnPointerDownOutside,
     onInteractOutside: userOnInteractOutside,
-    ref: userRef,
     ...rest
   } = props;
 
@@ -41,9 +37,6 @@ export function DrawerContent<T extends keyof SeidrElementTagNameMap = "div">(
   }
 
   const controller = getDrawerController(drawer);
-
-  const internalRef = createRef<HTMLElement>();
-  const mergedRef = isRef(userRef) ? composeRefs(internalRef, userRef) : internalRef;
 
   let unbindOffset: (() => void) | undefined;
   let unbindProgress: (() => void) | undefined;
@@ -55,9 +48,12 @@ export function DrawerContent<T extends keyof SeidrElementTagNameMap = "div">(
     unbindProgress = undefined;
   };
 
-  internalRef.bind((el) => {
+  drawer.contentRef.bind((el) => {
     cleanupSwipeBindings();
-    if (!el) return;
+    if (!el) {
+      controller?.resetSwipeState();
+      return;
+    }
 
     unbindOffset = drawer.swipeOffset.bind(({ x, y }) => {
       el.style.setProperty("--drawer-swipe-x", `${x}px`);
@@ -108,7 +104,6 @@ export function DrawerContent<T extends keyof SeidrElementTagNameMap = "div">(
       ...rest,
       instance: drawer,
       dataComponent,
-      ref: mergedRef,
       renderContent: wrappedRenderContent,
       onPointerDownOutside: handlePointerDownOutside,
       onInteractOutside: handleInteractOutside,
