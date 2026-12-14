@@ -75,7 +75,10 @@ export const handleLinkProps = <
   const originalRole = rawProps.role;
   const originalTabIndex = rawProps.tabIndex ?? rawProps.tabindex;
   const originalARIADisabled = rawProps.ariaDisabled ?? rawProps["aria-disabled"];
-  const originalDataDisabled = rawProps.dataDisabled ?? rawProps["data-disabled"];
+  const originalDataDisabled = (rawProps.dataDisabled ?? rawProps["data-disabled"]) as
+    | ReactiveValue<string>
+    | ObservableValue<string | undefined>
+    | undefined;
 
   // If there's no href at all and no disabled prop, return props unchanged
   if (isNullish(originalHref) && isNullish(originalDisabled)) {
@@ -256,12 +259,12 @@ export const handleLinkProps = <
 
   const result = {
     ...restProps,
-    ...(!isUndef(href) ? { href } : {}),
-    ...(!isUndef(role) ? { role } : {}),
-    ...(!isUndef(tabIndex) ? { tabIndex } : {}),
-    ...(!isUndef(ariaDisabled) ? { ariaDisabled } : {}),
-    ...(!isUndef(dataDisabled) ? { dataDisabled } : {}),
-    ...(!isUndef(onkeydown) ? { onkeydown } : {}),
+    href,
+    role,
+    tabIndex,
+    ariaDisabled,
+    dataDisabled,
+    onkeydown,
     onclick,
   } as SeidrElementProps<K>;
 

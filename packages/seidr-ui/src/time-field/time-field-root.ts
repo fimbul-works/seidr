@@ -1,4 +1,3 @@
-import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   type SeidrChild,
@@ -55,10 +54,10 @@ export function TimeFieldRoot<T extends keyof SeidrElementTagNameMap = "div">(
       ariaRequired: toARIABool(instance.isRequired),
       ariaDisabled: toARIABool(instance.isDisabled),
       ariaReadOnly: toARIABool(instance.isReadOnly),
-      ...(!isUndef(ariaProps.ariaLabel) ? { ariaLabel: ariaProps.ariaLabel } : {}),
+      ariaLabel: ariaProps.ariaLabel,
       ariaLabelledBy,
       ariaDescribedBy,
-      ...(!isUndef(ariaProps.ariaErrorMessage) ? { ariaErrorMessage: ariaProps.ariaErrorMessage } : {}),
+      ariaErrorMessage: ariaProps.ariaErrorMessage,
       ...instance.formControl.dataset,
       dataComponent,
       dataPart: DATA_PART_ROOT,

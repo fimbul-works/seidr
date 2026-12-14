@@ -58,9 +58,11 @@ export const InventoryDemo = createComponent(() => {
     next[to] = { ...destination, item: source.item };
     slots(next);
     selected(null);
-    announcement(destination.item
-      ? `Swapped ${source.item.name} and ${destination.item.name}.`
-      : `Moved ${source.item.name} to ${destination.label}.`);
+    announcement(
+      destination.item
+        ? `Swapped ${source.item.name} and ${destination.item.name}.`
+        : `Moved ${source.item.name} to ${destination.label}.`,
+    );
   };
 
   const selectSlot = (index: number) => {
@@ -125,21 +127,25 @@ export const InventoryDemo = createComponent(() => {
       ariaHidden: "true",
       textContent: item.as((value) => value?.emoji ?? ""),
     });
-    const button = $("button", {
-      type: "button",
-      className: "inventory-slot",
-      ariaLabel: item.as((value) => `${label}: ${value?.name ?? "empty"}`),
-      ariaPressed: selected.as((value) => value === index),
-      onclick: (event) => {
-        if (event.detail === 0 || !suppressClick) selectSlot(index);
+    const button = $(
+      "button",
+      {
+        type: "button",
+        className: "inventory-slot",
+        ariaLabel: item.as((value) => `${label}: ${value?.name ?? "empty"}`),
+        ariaPressed: selected.as((value) => value === index),
+        onclick: (event) => {
+          if (event.detail === 0 || !suppressClick) selectSlot(index);
+        },
+        onkeydown: (event) => {
+          if (event.key === "Escape" && selected() !== null) {
+            selected(null);
+            announcement("Selection cleared.");
+          }
+        },
       },
-      onkeydown: (event) => {
-        if (event.key === "Escape" && selected() !== null) {
-          selected(null);
-          announcement("Selection cleared.");
-        }
-      },
-    }, icon);
+      icon,
+    );
     button.onpointerdown = (event) => startDrag(event, index, button, icon);
     return button;
   });
@@ -152,9 +158,15 @@ export const InventoryDemo = createComponent(() => {
     $("div", { className: "inventory-board" }, [
       $("div", { className: "inventory-panel" }, [
         $("h3", "Equipment"),
-        $("div", { className: "inventory-grid" }, buttons.slice(0, 3).map((button, index) =>
-          $("div", { className: "inventory-equipment" }, [button, $("span", initialSlots[index].label)]),
-        )),
+        $(
+          "div",
+          { className: "inventory-grid" },
+          buttons
+            .slice(0, 3)
+            .map((button, index) =>
+              $("div", { className: "inventory-equipment" }, [button, $("span", initialSlots[index].label)]),
+            ),
+        ),
       ]),
       $("div", { className: "inventory-panel" }, [
         $("h3", "Backpack"),

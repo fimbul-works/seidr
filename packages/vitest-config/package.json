@@ -10,6 +10,7 @@
   },
   "scripts": {
     "build": "tsc",
+    "build:clean": "rimraf dist/ tsconfig.tsbuildinfo",
     "dev": "tsc --watch"
   },
   "dependencies": {

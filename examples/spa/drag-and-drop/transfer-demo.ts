@@ -122,7 +122,9 @@ export const TransferDemo = createComponent(() => {
           const reordered = moveArrayItem(target, oldPosition, position);
           if (reordered === target) return;
           lists[column](reordered);
-          announcement(`${card.label} moved to position ${position + 1} of ${reordered.length} in the ${columns[column].toLowerCase()}.`);
+          announcement(
+            `${card.label} moved to position ${position + 1} of ${reordered.length} in the ${columns[column].toLowerCase()}.`,
+          );
         } else {
           moveCard(card, position);
         }
@@ -157,26 +159,34 @@ export const TransferDemo = createComponent(() => {
         $("h3", columns[column]),
         list,
         $("div", { className: "transfer-controls" }, [
-          $("button", {
-            type: "button",
-            className: "btn btn-small",
-            ariaLabel: `Add item to ${columns[column].toLowerCase()}`,
-            onclick: () => {
-              drag.cancel();
-              const number = nextItem++;
-              lists[column]((items) => [...items, { id: `card-${number}`, label: `Card ${number}` }]);
+          $(
+            "button",
+            {
+              type: "button",
+              className: "btn btn-small",
+              ariaLabel: `Add item to ${columns[column].toLowerCase()}`,
+              onclick: () => {
+                drag.cancel();
+                const number = nextItem++;
+                lists[column]((items) => [...items, { id: `card-${number}`, label: `Card ${number}` }]);
+              },
             },
-          }, "Add item"),
-          $("button", {
-            type: "button",
-            className: "btn btn-small",
-            ariaLabel: `Remove last item from ${columns[column].toLowerCase()}`,
-            disabled: lists[column].as((items) => items.length === 0),
-            onclick: () => {
-              drag.cancel();
-              lists[column]((items) => items.slice(0, -1));
+            "Add item",
+          ),
+          $(
+            "button",
+            {
+              type: "button",
+              className: "btn btn-small",
+              ariaLabel: `Remove last item from ${columns[column].toLowerCase()}`,
+              disabled: lists[column].as((items) => items.length === 0),
+              onclick: () => {
+                drag.cancel();
+                lists[column]((items) => items.slice(0, -1));
+              },
             },
-          }, "Remove last"),
+            "Remove last",
+          ),
         ]),
       ],
     );
@@ -184,7 +194,11 @@ export const TransferDemo = createComponent(() => {
   };
 
   const zones = [renderList(0), renderList(1)] as const;
-  const board = $("div", { className: "drag-board transfer-board" }, zones.map(({ zone }) => zone));
+  const board = $(
+    "div",
+    { className: "drag-board transfer-board" },
+    zones.map(({ zone }) => zone),
+  );
 
   onUnmounted(drag.cancel);
 

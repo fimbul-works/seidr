@@ -17,7 +17,9 @@
   "sideEffects": false,
   "scripts": {
     "build": "tsc",
-    "check-types": "tsc --noEmit"
+    "build:clean": "rimraf dist/ tsconfig.tsbuildinfo",
+    "check-types": "tsc --noEmit",
+    "prepublishOnly": "pnpm build:clean && pnpm build"
   },
   "peerDependencies": {
     "@fimbul-works/seidr": "^1.0.0"

@@ -71,8 +71,8 @@ export const PasswordField = createComponent(
 
     const controlChildren = [
       instance.Input({
-        ...(!isUndef(placeholder) ? { placeholder } : {}),
-        ...(!isUndef(effectiveAutoComplete) ? { autocomplete: effectiveAutoComplete } : {}),
+        placeholder,
+        autocomplete: effectiveAutoComplete,
         ...inputProps,
       }),
       showToggle

@@ -68,10 +68,11 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "pnpm build:clean && pnpm build:lib",
-    "build:clean": "rimraf dist/",
+    "build": "pnpm build:lib",
+    "build:clean": "rimraf dist/ tsconfig.tsbuildinfo",
     "build:lib": "tsc",
-    "check-types": "tsc --noEmit"
+    "check-types": "tsc --noEmit",
+    "prepublishOnly": "pnpm build:clean && pnpm build"
   },
   "peerDependencies": {
     "@babel/core": "^7.0.0",

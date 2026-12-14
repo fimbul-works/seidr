@@ -1,3 +1,4 @@
+import { isUndef } from "@fimbul-works/hvat";
 import type { SeidrComponent, SeidrComponentFactoryOrFunction, Value } from "@fimbul-works/seidr";
 import {
   createComponent,
@@ -17,7 +18,6 @@ import { matchRoute } from "../match-route.js";
 import { getNearestRouter } from "../router-tree/get-nearest-router.js";
 import { registerRouter } from "../router-tree/register-router.js";
 import type { Route, RouteMatch } from "../types.js";
-import { isUndef } from "@fimbul-works/hvat";
 
 /**
  * Router component options.
@@ -89,7 +89,7 @@ export const Router = (
      * Match the current path against the provided routes.
      */
     const matchCurrentPath = (): RouteMatch =>
-      matchRoute(currentPath(), routesObservable()) || { index: -1, params: {}, matchedPath: "" };
+      matchRoute(currentPath(), routesObservable()) ?? { index: -1, params: {}, matchedPath: "" };
 
     /**
      * Get the component factory for the matched route index.

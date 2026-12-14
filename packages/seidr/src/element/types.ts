@@ -70,6 +70,34 @@ export type ReactiveProps<
     : ReactiveValue<T[P]> | ObservableValue<T[P] | undefined>;
 };
 
+type Flatten<T> = { [P in keyof T]: T[P] };
+
+type SeidrCommonProps = Flatten<
+  Partial<GlobalEventHandlers> &
+    ARIAProps & {
+      /**
+       * ID attribute.
+       */
+      id?: ReactiveValue<string>;
+
+      /**
+       * Used to force mounting when more control is needed (e.g. for CSS transitions).
+       * When true or reactive truthy, the element is always rendered.
+       */
+      forceMount?: Value<boolean>;
+
+      /**
+       * Reactive styles.
+       */
+      style?: ReactiveStyleDeclaration | ReactiveValue<string>;
+
+      /**
+       * Reactive data attributes.
+       */
+      [key: `data${string}`]: ReactiveValue<string> | ObservableValue<string | undefined> | undefined;
+    }
+>;
+
 /**
  * Type definition for CSS properties (omitting length).
  */
@@ -87,36 +115,14 @@ export type ReactiveStyleDeclaration = Partial<{
  *
  * @template K - Element tag name type
  */
-export type SeidrElementProps<K extends keyof SeidrElementTagNameMap = keyof SeidrElementTagNameMap> = Partial<
-  ReactiveProps<K, SeidrElementTagNameMap[K]> & GlobalEventHandlers
-> &
-  ARIAProps & {
-    /**
-     * ID attribute.
-     */
-    id?: ReactiveValue<string>;
-
-    /**
-     * Ref handle.
-     */
-    ref?: RefTarget<SeidrElementTagNameMap[K]>;
-
-    /**
-     * Used to force mounting when more control is needed (e.g. for CSS transitions).
-     * When true or reactive truthy, the element is always rendered.
-     */
-    forceMount?: Value<boolean>;
-
-    /**
-     * Reactive styles.
-     */
-    style?: ReactiveStyleDeclaration | ReactiveValue<string>;
-
-    /**
-     * Reactive data attributes.
-     */
-    [key: `data${string}`]: ReactiveValue<string> | ObservableValue<string | undefined> | undefined;
-  };
+export type SeidrElementProps<K extends keyof SeidrElementTagNameMap = keyof SeidrElementTagNameMap> =
+  SeidrCommonProps &
+    ReactiveProps<K, SeidrElementTagNameMap[K]> & {
+      /**
+       * Ref handle.
+       */
+      ref?: RefTarget<SeidrElementTagNameMap[K]>;
+    };
 
 /**
  * Union type representing allowed nodes for Seidr elements.

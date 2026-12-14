@@ -40,12 +40,12 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "pnpm build:clean && pnpm build:lib && pnpm build:bundles",
-    "build:clean": "rimraf dist/ bundles/",
+    "build": "pnpm build:lib && pnpm build:bundles",
+    "build:clean": "rimraf dist/ bundles/ tsconfig.tsbuildinfo",
     "build:lib": "tsc",
     "build:bundles": "NODE_ENV=production tsdown --config-loader unrun",
     "test": "vitest run",
-    "prepublishOnly": "pnpm clean:dist && pnpm build"
+    "prepublishOnly": "pnpm build:clean && pnpm build"
   },
   "peerDependencies": {
     "@fimbul-works/seidr": "^1.0.0"
