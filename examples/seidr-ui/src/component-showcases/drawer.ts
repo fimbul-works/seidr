@@ -22,10 +22,24 @@ const DIRECTIONS: DrawerDirection[] = ["bottom", "top", "left", "right"];
 
 export const DrawerShowcase = createComponent(() => {
   const direction = createValue<DrawerDirection>("bottom");
-  const preventEscapeOnInput = createValue(true);
+  const closeOnEscape = createValue(true);
+  const draftText = createValue("Type here — 1st Escape clears via preventDefault()");
+  const escapeStatus = createValue(
+    "Press Escape while the Drawer is open to test dismissal or input preventDefault().",
+  );
   const swipeLog = createValue(
     "Drag on the Overlay backdrop toward the Drawer's origin edge to dismiss or bounce back.",
   );
+
+  const renderEscapeToggle = () =>
+    $button(
+      {
+        type: "button",
+        className: closeOnEscape.as((v) => `control-btn ${v ? "active" : ""}`),
+        onclick: () => closeOnEscape(!closeOnEscape()),
+      },
+      closeOnEscape.as((v) => (v ? "Escape to Dismiss: ON" : "Escape to Dismiss: OFF")),
+    );
 
   const renderDirectionPicker = () =>
     $div({ className: "drawer-row" }, [
@@ -45,6 +59,7 @@ export const DrawerShowcase = createComponent(() => {
   const tier2Drawer = createDrawer({
     id: "tier2-drawer-demo",
     direction,
+    closeOnEscapeKeyDown: closeOnEscape,
     onSwipeEnd: (detail) => {
       swipeLog(
         `onSwipeEnd → direction="${detail.direction}" | dismissed=${detail.dismissed} | offset=${Math.round(detail.offset)}px | velocity=${detail.velocity.toFixed(2)}px/ms`,
@@ -71,11 +86,12 @@ export const DrawerShowcase = createComponent(() => {
             { className: "drawer-desc" },
             "Pick an edge below (or switch edges while the Drawer is open). Drag on the dark Overlay backdrop to swipe it away toward its origin edge, or release early to bounce back.",
           ),
-          renderDirectionPicker(),
+          $div({ className: "drawer-row" }, [renderDirectionPicker(), renderEscapeToggle()]),
           $div({ className: "drawer-row" }, [
             Drawer({
               id: "showcase-tier1-drawer",
               direction,
+              closeOnEscapeKeyDown: closeOnEscape,
               trigger: direction.as((d) => `Open ${d.toUpperCase()} Drawer`),
               title: direction.as((d) => `Drawer (${d})`),
               description: "Switch direction live or test guarded Escape key handling below.",
@@ -91,31 +107,32 @@ export const DrawerShowcase = createComponent(() => {
                     renderDirectionPicker(),
                   ]),
                   $div({ style: "display: flex; flex-direction: column; gap: 0.4rem;" }, [
+                    $span({ style: "font-size: 0.8rem; color: #94a3b8;" }, "Escape dismissal setting:"),
+                    renderEscapeToggle(),
+                  ]),
+                  $div({ style: "display: flex; flex-direction: column; gap: 0.4rem;" }, [
                     $label(
                       { htmlFor: "drawer-esc-guard", style: "font-size: 0.8rem; color: #94a3b8;" },
-                      "Guarded input (Escape calls preventDefault() when toggled on):",
+                      "Guarded input (Escape clears non-empty text via preventDefault(); 2nd Escape closes):",
                     ),
                     $input({
                       id: "drawer-esc-guard",
-                      placeholder: "Focus here and press Escape...",
+                      value: draftText,
+                      placeholder: "Empty — pressing Escape now bubbles to close the Drawer...",
                       style:
                         "background: #18181b; border: 1px solid #3f3f4e; border-radius: 6px; padding: 0.5rem; color: #f4f4f5;",
+                      oninput: (e: Event) => draftText((e.target as HTMLInputElement).value),
                       onkeydown: (e: KeyboardEvent) => {
-                        if (preventEscapeOnInput() && e.key === "Escape") {
+                        if (e.key === "Escape" && draftText().length > 0) {
                           e.preventDefault();
+                          draftText("");
+                          escapeStatus(
+                            "Input handled Escape via preventDefault() and cleared text — Drawer stayed open.",
+                          );
                         }
                       },
                     }),
-                    $button(
-                      {
-                        type: "button",
-                        className: preventEscapeOnInput.as((v) => `control-btn ${v ? "active" : ""}`),
-                        onclick: () => preventEscapeOnInput(!preventEscapeOnInput()),
-                      },
-                      preventEscapeOnInput.as((v) =>
-                        v ? "Escape Guard: ON (Input calls preventDefault)" : "Escape Guard: OFF (Escape dismisses)",
-                      ),
-                    ),
+                    $span({ style: "font-size: 0.78rem; color: #94a3b8;" }, escapeStatus),
                   ]),
                   $div({ className: "drawer-row" }, [
                     $button(
