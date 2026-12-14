@@ -9,6 +9,7 @@ export * from "./collapsible/index.js";
 export * from "./combobox/index.js";
 export * from "./context-menu/index.js";
 export * from "./dialog/index.js";
+export * from "./drawer/index.js";
 export * from "./dropdown-menu/index.js";
 export * from "./file-field/index.js";
 export * from "./form-control/index.js";

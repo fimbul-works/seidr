@@ -10,6 +10,7 @@ import { CollapsibleShowcase } from "./collapsible.js";
 import { ComboboxShowcase } from "./combobox.js";
 import { ContextMenuShowcase } from "./context-menu.js";
 import { DialogShowcase } from "./dialog.js";
+import { DrawerShowcase } from "./drawer.js";
 import { DropdownMenuShowcase } from "./dropdown-menu.js";
 import { FileFieldShowcase } from "./file-field.js";
 import { FormControlShowcase } from "./form-control.js";
@@ -57,6 +58,7 @@ export * from "./collapsible.js";
 export * from "./combobox.js";
 export * from "./context-menu.js";
 export * from "./dialog.js";
+export * from "./drawer.js";
 export * from "./dropdown-menu.js";
 export * from "./file-field.js";
 export * from "./form-control.js";
@@ -113,6 +115,7 @@ export const componentShowcases: ComponentShowcase[] = [
   { id: "combobox", title: "Combobox", badge: "Form", category: "Form", component: ComboboxShowcase },
   { id: "context-menu", title: "ContextMenu", badge: "Widget", category: "Widget", component: ContextMenuShowcase },
   { id: "dialog", title: "Dialog", badge: "Widget", category: "Widget", component: DialogShowcase },
+  { id: "drawer", title: "Drawer", badge: "Widget", category: "Widget", component: DrawerShowcase },
   { id: "dropdown-menu", title: "DropdownMenu", badge: "Widget", category: "Widget", component: DropdownMenuShowcase },
   { id: "file-field", title: "FileField", badge: "Form", category: "Form", component: FileFieldShowcase },
   { id: "form-control", title: "FormControl", badge: "Form", category: "Form", component: FormControlShowcase },
