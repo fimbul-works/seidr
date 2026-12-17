@@ -1,383 +1,293 @@
-/* Seidr TodoMVC Custom Styles */
-:focus {
-  outline: 0;
-}
+@import "../style.css";
 
-#app {
-  width: 100%;
-  max-width: var(--seidr-container-max-width);
-  margin: 0 auto;
-}
-
-.todoapp {
-  width: 100%;
-  position: relative;
-  margin: 0 0 2rem 0;
-  border-radius: 0;
-  border: 1.5px solid transparent;
-  background:
-    linear-gradient(145deg, rgba(28, 20, 44, 0.82) 0%, rgba(16, 22, 38, 0.88) 100%) padding-box,
-    linear-gradient(135deg, #749 0%, #67b 100%) border-box;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow:
-    0 20px 50px rgba(0, 0, 0, 0.45),
-    0 0 30px rgba(102, 119, 187, 0.15);
-}
-
-.new-todo,
-.edit {
-  position: relative;
-  margin: 0;
-  width: 100%;
-  font-size: 1.25rem;
-  font-family: inherit;
-  font-weight: 400;
-  line-height: 1.5em;
-  color: #ffffff;
-  box-sizing: border-box;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-.new-todo {
-  padding: 1rem 1.25rem;
-  border: none;
-  border-bottom: 1px solid rgba(102, 119, 187, 0.2);
-  background: rgba(14, 10, 24, 0.4);
-  outline: none;
-  transition: all 0.2s ease;
-}
-
-.new-todo::placeholder,
-.new-todo::-webkit-input-placeholder {
-  color: rgba(200, 212, 255, 0.35);
-  font-style: normal;
-}
-
-.new-todo:focus {
-  background: rgba(14, 10, 24, 0.65);
-  box-shadow: inset 0 0 15px rgba(102, 119, 187, 0.2);
-}
-
-.main {
-  position: relative;
-  z-index: 2;
-}
-
-.toggle-all {
-  width: 1px;
-  height: 1px;
-  border: none;
-  opacity: 0;
-  position: absolute;
-  right: 100%;
-  bottom: 100%;
-}
-
-.toggle-all + label {
-  display: flex;
-  align-items: center;
-  padding: 0.25rem calc(0.5rem - 4px);
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  color: #c8d4ff;
-  cursor: pointer;
-  border-bottom: 1px solid rgba(102, 119, 187, 0.15);
-  background: rgba(14, 10, 24, 0.3);
-  transition: all 0.2s ease;
-  user-select: none;
-}
-
-.toggle-all + label:hover {
-  color: #ffffff;
-  background: rgba(102, 119, 187, 0.1);
-}
-
-.toggle-all + label:before {
-  content: "";
-  display: inline-block;
-  width: 3rem;
-  height: 3rem;
-  margin-right: 1rem;
-  background-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Crect x='11' y='11' width='18' height='18' transform='rotate(45 20 20)' fill='rgba(102,119,187,0.08)' stroke='%236677bb' stroke-width='7' stroke-opacity='0.45'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: 2.5rem 2.5rem;
-  transition: all 0.2s ease;
-  flex-shrink: 0;
-}
-
-.toggle-all:hover + label:before {
-  background-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23774499'/%3E%3Cstop offset='1' stop-color='%236677bb'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='9' y='9' width='22' height='22' transform='rotate(45 20 20)' fill='url(%23g)' stroke='%238da4ff' stroke-width='1.5'/%3E%3Cpath d='M14 20.5 L18 24.5 L26 15.5' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='square' stroke-linejoin='miter'/%3E%3C/svg%3E");
-}
-
-.toggle-all:checked + label {
-  color: rgba(220, 226, 245, 0.5);
-}
-
-.toggle-all:checked + label:before {
-  background-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23774499'/%3E%3Cstop offset='1' stop-color='%236677bb'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='9' y='9' width='22' height='22' transform='rotate(45 20 20)' fill='url(%23g)' stroke='%238da4ff' stroke-width='1.5'/%3E%3Cpath d='M14 20.5 L18 24.5 L26 15.5' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='square' stroke-linejoin='miter'/%3E%3C/svg%3E");
-}
-
-.todo-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.todo-list li {
-  position: relative;
-  font-size: 1.15rem;
-  border-bottom: 1px solid rgba(102, 119, 187, 0.15);
-  transition: background 0.15s ease;
-}
-
-.todo-list li:last-child {
-  border-bottom: none;
-}
-
-.todo-list li:hover {
-  background: rgba(255, 255, 255, 0.02);
-}
-
-.todo-list li.editing {
-  border-bottom: none;
-  padding: 0;
-}
-
-.todo-list li.editing .edit {
-  display: block;
-  width: calc(100% - 3rem + 1px);
-  padding: calc(1rem - 2px) calc(1rem - 1px);
-  margin: 0 0 0 3rem;
-  background: rgba(14, 10, 24, 0.95);
-  color: #ffffff;
-  border: 1.5px solid #67b;
-  box-shadow: 0 0 15px rgba(102, 119, 187, 0.35);
-  font-size: 1.15rem;
-  font-family: inherit;
-  outline: none;
-}
-
-.todo-list li.editing .view {
-  display: none;
-}
-
-.todo-list li .toggle {
-  text-align: center;
-  width: 3.5rem;
-  height: 3rem;
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  margin: auto 0;
-  border: none;
-  -webkit-appearance: none;
-  appearance: none;
-  opacity: 0;
-  cursor: pointer;
-  z-index: 2;
-}
-
-/* Custom Norse Runic Diamond Toggle */
-.todo-list li .toggle + label {
-  background-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Crect x='11' y='11' width='18' height='18' transform='rotate(45 20 20)' fill='rgba(102,119,187,0.08)' stroke='%236677bb' stroke-width='7' stroke-opacity='0.45'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-size: 2.5rem 2.5rem;
-  background-position: center left 0.5rem;
-}
-
-.todo-list li .toggle:checked + label {
-  background-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23774499'/%3E%3Cstop offset='1' stop-color='%236677bb'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='9' y='9' width='22' height='22' transform='rotate(45 20 20)' fill='url(%23g)' stroke='%238da4ff' stroke-width='1.5'/%3E%3Cpath d='M14 20.5 L18 24.5 L26 15.5' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='square' stroke-linejoin='miter'/%3E%3C/svg%3E");
-}
-
-.todo-list li label {
-  word-break: break-all;
-  padding: 1rem 1rem 1rem 4rem;
-  display: block;
-  line-height: 1.3;
-  color: #eef2ff;
-  transition: color 0.3s ease;
-}
-
-.todo-list li.completed label {
-  color: rgba(200, 212, 255, 0.35);
-  text-decoration: line-through;
-  text-decoration-color: rgba(119, 68, 153, 0.6);
-}
-
-.todo-list li .destroy {
-  display: none;
-  position: absolute;
-  top: 0;
-  right: 0.5rem;
-  bottom: 0;
-  width: 3rem;
-  height: 3rem;
-  margin: auto 0;
-  font-size: 2rem;
-  color: rgba(200, 212, 255, 0.4);
-  background: none;
-  border: none;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.todo-list li .destroy:after {
-  content: "×";
-  font-weight: 300;
-  line-height: 1;
-}
-
-.todo-list li:hover .destroy {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.todo-list li .destroy:hover {
-  color: #ff7888;
-  text-shadow: 0 0 12px rgba(255, 120, 136, 0.6);
-  transform: scale(1.15);
-}
-
-.todo-list li .edit {
-  display: none;
-}
-
-.todo-list li.editing:last-child {
-  margin-bottom: -1px;
-}
-
-/* Footer & Filter Controls */
-.footer.footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.5rem 1rem;
-  color: rgba(220, 226, 245, 0.65);
-  font-size: 0.9rem;
-  border-top: 1px solid rgba(102, 119, 187, 0.2);
-  background: rgba(14, 10, 24, 0.5);
-  position: relative;
-  margin: 0;
-
-  &:before {
-    display: none;
+@layer theme {
+  /* Seidr TodoMVC Custom Styles */
+  #app {
+    @copy utilities(.w-full, .max-w-container, .my-0, .mx-auto);
   }
-}
 
-.todo-count {
-  text-align: left;
-}
+  .todoapp {
+    --todo-surface-inset: rgba(14, 10, 24, 0.4);
+    --todo-surface-inset-focus: rgba(14, 10, 24, 0.65);
+    --todo-surface-edit: rgba(14, 10, 24, 0.95);
+    --todo-surface-bar: rgba(14, 10, 24, 0.3);
+    --todo-surface-footer: rgba(14, 10, 24, 0.5);
+    --todo-divider: color-mix(in oklab, var(--seidr-accent-solid) 15%, transparent);
+    --todo-divider-strong: color-mix(in oklab, var(--seidr-accent-solid) 20%, transparent);
+    --todo-diamond-unchecked: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Crect x='11' y='11' width='18' height='18' transform='rotate(45 20 20)' fill='rgba(102,119,187,0.08)' stroke='%236677bb' stroke-width='7' stroke-opacity='0.45'/%3E%3C/svg%3E");
+    --todo-diamond-checked: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23774499'/%3E%3Cstop offset='1' stop-color='%236677bb'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='9' y='9' width='22' height='22' transform='rotate(45 20 20)' fill='url(%23g)' stroke='%238da4ff' stroke-width='1.5'/%3E%3Cpath d='M14 20.5 L18 24.5 L26 15.5' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='square' stroke-linejoin='miter'/%3E%3C/svg%3E");
 
-.todo-count strong {
-  font-weight: 700;
-  color: #ffffff;
-  margin-right: 0.25rem;
-}
+    @copy theme(.card);
+    @copy utilities(.w-full, .p-0, .mt-0, .mb-8, .mx-0);
+    box-shadow:
+      0 20px 50px rgba(0, 0, 0, 0.45),
+      0 0 30px color-mix(in oklab, var(--seidr-accent-solid) 15%, transparent);
+  }
 
-.filters {
-  display: flex;
-  gap: 0.5rem;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  position: static;
-}
+  .todoapp :focus {
+    @copy utilities(.outline-0);
+  }
 
-.filters li {
-  display: inline;
-}
+  .new-todo,
+  .edit {
+    @copy utilities(.relative, .m-0, .w-full, .text-xl, .font-normal, .leading-normal, .box-border, .rounded-none, .shadow-none);
+    font-family: inherit;
+    color: var(--seidr-fg-emphasis);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 
-.filters li a {
-  display: inline-block;
-  padding: 0.25rem 0.5rem;
-  color: rgba(220, 226, 245, 0.7);
-  text-decoration: none;
-  border: 1px solid transparent;
-  border-radius: 0;
-  font-size: 0.85rem;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  transition: all 0.2s ease;
-}
+  .new-todo {
+    @copy utilities(.py-4, .px-5, .border-0, .outline-0, .transition-all, .duration-200, .ease-in-out);
+    border-bottom: var(--seidr-border-width-hairline) solid var(--todo-divider-strong);
+    background: var(--todo-surface-inset);
+  }
 
-.filters li a:hover {
-  color: #ffffff;
-  background: rgba(102, 119, 187, 0.15);
-  border-color: rgba(102, 119, 187, 0.4);
-}
+  .new-todo::placeholder,
+  .new-todo::-webkit-input-placeholder {
+    color: color-mix(in oklab, var(--seidr-accent-soft) 35%, transparent);
+    font-style: normal;
+  }
 
-.filters li a.selected {
-  color: #ffffff;
-  background: linear-gradient(135deg, rgba(119, 68, 153, 0.35), rgba(102, 119, 187, 0.35));
-  border-color: #67b;
-  box-shadow: 0 0 10px rgba(102, 119, 187, 0.3);
-}
+  .new-todo:focus,
+  .new-todo:focus-visible {
+    background: var(--todo-surface-inset-focus);
+    border-bottom-color: var(--todo-divider-strong);
+    box-shadow: inset 0 0 15px color-mix(in oklab, var(--seidr-accent-solid) 20%, transparent);
+  }
 
-.clear-completed {
-  background: none;
-  border: none;
-  color: rgba(220, 226, 245, 0.6);
-  font-size: 0.85rem;
-  font-weight: 500;
-  cursor: pointer;
-  padding: 0.25rem 0.5rem;
-  transition: all 0.2s ease;
-  line-height: inherit;
-}
+  .main {
+    @copy utilities(.relative, .z-2);
+  }
 
-.clear-completed:hover {
-  color: #ff9da8;
-  text-decoration: none;
-  text-shadow: 0 0 10px rgba(255, 120, 136, 0.4);
-}
+  .toggle-all {
+    @copy utilities(.absolute, .m-0, .border-0, .opacity-0);
+    width: 1px;
+    height: 1px;
+    right: 100%;
+    bottom: 100%;
+  }
 
-.clear-completed:active {
-  color: #ffb8c0;
-}
+  .toggle-all + label {
+    @copy utilities(.flex, .items-center, .mb-0, .text-base, .font-medium, .tracking-wide, .cursor-pointer, .transition-all, .duration-200, .ease-in-out, .select-none);
+    padding: var(--seidr-space-1) calc(var(--seidr-space-2) - 4px);
+    color: var(--seidr-accent-soft);
+    border-bottom: var(--seidr-border-width-hairline) solid var(--todo-divider);
+    background: var(--todo-surface-bar);
+  }
 
-/* Info footer below the app */
-.info {
-  margin: 2.5rem auto 0;
-  color: rgba(220, 226, 245, 0.45);
-  font-size: 0.85rem;
-  text-align: center;
-  line-height: 1.6;
-}
+  .toggle-all + label:hover {
+    color: var(--seidr-fg-emphasis);
+    background: color-mix(in oklab, var(--seidr-accent-solid) 10%, transparent);
+  }
 
-.info p {
-  font-size: 0.85rem;
-  line-height: 1.6;
-  margin-bottom: 0.25rem;
-}
+  .toggle-all + label:before {
+    @copy utilities(.inline-block, .size-12, .mr-4, .bg-no-repeat, .bg-center, .transition-all, .duration-200, .ease-in-out, .shrink-0);
+    content: "";
+    background-image: var(--todo-diamond-unchecked);
+    background-size: var(--seidr-space-10) var(--seidr-space-10);
+  }
 
-.info a {
-  color: #a4b4e8;
-  text-decoration: none;
-  transition: color 0.2s ease;
-}
+  .toggle-all:hover + label:before,
+  .toggle-all:checked + label:before {
+    background-image: var(--todo-diamond-checked);
+  }
 
-.info a:hover {
-  color: #ffffff;
-  text-decoration: underline;
-  text-shadow: 0 0 8px rgba(102, 119, 187, 0.5);
-}
+  .toggle-all:checked + label {
+    color: color-mix(in oklab, var(--seidr-fg-control) 50%, transparent);
+  }
 
-footer.footer {
-  margin-top: 0;
-}
+  .todo-list {
+    @copy utilities(.m-0, .p-0);
+    list-style: none;
+  }
 
-/* Responsive adjustment */
-@media (max-width: 600px) {
-  .footer {
-    flex-direction: column;
-    gap: 1rem;
-    align-items: center;
-    text-align: center;
-    padding: 1rem;
+  .todo-list li {
+    @copy utilities(.relative, .transition-colors, .duration-150, .ease-in-out);
+    font-size: 1.15rem;
+    border-bottom: var(--seidr-border-width-hairline) solid var(--todo-divider);
+  }
+
+  .todo-list li:last-child {
+    @copy utilities(.border-b-0);
+  }
+
+  .todo-list li:hover {
+    background: color-mix(in oklab, var(--seidr-fg-emphasis) 2%, transparent);
+  }
+
+  .todo-list li.editing {
+    @copy utilities(.border-b-0, .p-0);
+  }
+
+  .todo-list li.editing .edit {
+    @copy utilities(.block, .m-0, .ml-12, .outline-0, .shadow-none);
+    width: calc(100% - var(--seidr-space-12) + 1px);
+    padding: calc(var(--seidr-space-4) - 2px) calc(var(--seidr-space-4) - 1px);
+    background: var(--todo-surface-edit);
+    color: var(--seidr-fg-emphasis);
+    border: var(--seidr-border-width-control) solid var(--seidr-accent-solid);
+    box-shadow: 0 0 15px color-mix(in oklab, var(--seidr-accent-solid) 35%, transparent);
+    font-size: 1.15rem;
+    font-family: inherit;
+  }
+
+  .todo-list li.editing .view {
+    @copy utilities(.hidden);
+  }
+
+  .todo-list li .toggle {
+    @copy utilities(.absolute, .top-0, .bottom-0, .left-0, .my-auto, .mx-0, .h-12, .border-0, .appearance-none, .opacity-0, .cursor-pointer, .z-2, .text-center);
+    width: var(--seidr-space-14);
+  }
+
+  /* Custom Norse Runic Diamond Toggle */
+  .todo-list li .toggle + label {
+    @copy utilities(.bg-no-repeat);
+    background-image: var(--todo-diamond-unchecked);
+    background-size: var(--seidr-space-10) var(--seidr-space-10);
+    background-position: center left var(--seidr-space-2);
+  }
+
+  .todo-list li .toggle:checked + label {
+    background-image: var(--todo-diamond-checked);
+  }
+
+  .todo-list li label {
+    @copy utilities(.block, .mb-0, .break-all, .p-4, .pl-16, .transition-colors, .duration-300, .ease-in-out);
+    font-size: 1.15rem;
+    line-height: 1.3;
+    color: var(--seidr-fg-control);
+  }
+
+  .todo-list li.completed label {
+    @copy utilities(.line-through);
+    color: color-mix(in oklab, var(--seidr-accent-soft) 35%, transparent);
+    text-decoration-color: color-mix(in oklab, var(--seidr-accent-alt) 60%, transparent);
+  }
+
+  .todo-list li button.destroy {
+    @copy utilities(.hidden, .absolute, .top-0, .right-2, .bottom-0, .size-12, .my-auto, .mx-0, .p-0, .text-3xl, .bg-transparent, .bg-none, .border-0, .shadow-none, .cursor-pointer, .transition-all, .duration-200, .ease-in-out);
+    color: color-mix(in oklab, var(--seidr-accent-soft) 40%, transparent);
+  }
+
+  .todo-list li button.destroy:after {
+    @copy utilities(.font-light, .leading-none);
+    content: "×";
+  }
+
+  .todo-list li:hover button.destroy {
+    @copy utilities(.flex, .items-center, .justify-center);
+  }
+
+  .todo-list li button.destroy:hover:not(:disabled, [aria-disabled="true"]) {
+    @copy utilities(.bg-transparent, .border-0, .shadow-none);
+    color: #ff7888;
+    text-shadow: 0 0 12px rgba(255, 120, 136, 0.6);
+    transform: scale(1.15);
+  }
+
+  .todo-list li .edit {
+    @copy utilities(.hidden);
+  }
+
+  .todo-list li.editing:last-child {
+    margin-bottom: -1px;
+  }
+
+  /* Footer & Filter Controls */
+  .todoapp footer.footer {
+    @copy utilities(.flex, .items-center, .justify-between, .py-2, .px-4, .text-sm, .relative, .m-0);
+    color: color-mix(in oklab, var(--seidr-fg-control) 65%, transparent);
+    border-top: var(--seidr-border-width-hairline) solid var(--todo-divider-strong);
+    background: var(--todo-surface-footer);
+
+    &:before {
+      @copy utilities(.hidden);
+    }
+  }
+
+  .todo-count {
+    @copy utilities(.text-left);
+  }
+
+  .todo-count strong {
+    @copy utilities(.font-bold, .mr-1);
+    color: var(--seidr-fg-emphasis);
+  }
+
+  .filters {
+    @copy utilities(.flex, .gap-2, .m-0, .p-0, .static);
+    list-style: none;
+  }
+
+  .filters li {
+    @copy utilities(.inline);
+  }
+
+  .filters li a {
+    @copy utilities(.inline-block, .py-1, .px-2, .no-underline, .border, .border-transparent, .rounded-none, .text-sm, .font-medium, .tracking-wide, .transition-all, .duration-200, .ease-in-out);
+    color: color-mix(in oklab, var(--seidr-fg-control) 70%, transparent);
+  }
+
+  .filters li a:hover {
+    color: var(--seidr-fg-emphasis);
+    background: color-mix(in oklab, var(--seidr-accent-solid) 15%, transparent);
+    border-color: color-mix(in oklab, var(--seidr-accent-solid) 40%, transparent);
+  }
+
+  .filters li a.selected {
+    color: var(--seidr-fg-emphasis);
+    background: linear-gradient(
+      135deg,
+      color-mix(in oklab, var(--seidr-accent-alt) 35%, transparent),
+      color-mix(in oklab, var(--seidr-accent-solid) 35%, transparent)
+    );
+    border-color: var(--seidr-accent-solid);
+    box-shadow: 0 0 10px color-mix(in oklab, var(--seidr-accent-solid) 30%, transparent);
+  }
+
+  button.clear-completed {
+    @copy utilities(.bg-transparent, .bg-none, .border-0, .shadow-none, .text-sm, .font-medium, .cursor-pointer, .py-1, .px-2, .transition-all, .duration-200, .ease-in-out);
+    color: color-mix(in oklab, var(--seidr-fg-control) 60%, transparent);
+    line-height: inherit;
+  }
+
+  button.clear-completed:hover:not(:disabled, [aria-disabled="true"]) {
+    @copy utilities(.bg-transparent, .border-0, .shadow-none, .transform-none, .no-underline);
+    color: var(--seidr-danger-soft);
+    text-shadow: 0 0 10px color-mix(in oklab, var(--seidr-danger) 40%, transparent);
+  }
+
+  button.clear-completed:active:not(:disabled, [aria-disabled="true"]) {
+    color: var(--seidr-danger-soft);
+  }
+
+  /* Info footer below the app */
+  .info {
+    @copy utilities(.mt-10, .mb-0, .mx-auto, .text-sm, .text-center, .leading-relaxed);
+    color: color-mix(in oklab, var(--seidr-fg-control) 45%, transparent);
+  }
+
+  .info p {
+    @copy utilities(.text-sm, .leading-relaxed, .mb-1);
+  }
+
+  .info a {
+    @copy utilities(.no-underline, .transition-colors, .duration-200, .ease-in-out);
+    color: var(--seidr-accent-link);
+  }
+
+  .info a:hover {
+    @copy utilities(.underline);
+    color: var(--seidr-fg-emphasis);
+    text-shadow: var(--seidr-glow-sm);
+  }
+
+  /* Responsive adjustment */
+  @media (max-width: 600px) {
+    .todoapp footer.footer {
+      @copy utilities(.flex-col, .gap-4, .items-center, .text-center, .p-4);
+    }
   }
 }

@@ -1,41 +1,27 @@
-/* Pomodoro Timer Example Specific Styles */
-.timer-card {
-  max-width: 512px;
-  width: 100%;
-  text-align: center;
-  margin: 0 auto;
-}
+@import "../style.css";
 
-.timer-mode {
-  font-family: "Metamorphous", serif;
-  font-size: 2rem;
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  margin: 0 0 1rem 0;
-  color: #ffffff;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
-}
+@layer theme {
+  /* Pomodoro Timer Example Specific Styles */
+  .timer-card {
+    @copy utilities(.max-w-lg, .w-full, .text-center, .my-0, .mx-auto);
+  }
 
-.session-count {
-  display: inline-block;
-  background: rgba(102, 119, 187, 0.12);
-  border: 1px solid rgba(102, 119, 187, 0.3);
-  color: #c8d4ff;
-  padding: 0.5rem 1rem;
-  border-radius: 0;
-  font-size: 1rem;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  transition: all 0.2s ease;
-  margin-bottom: 1rem;
-}
+  .timer-mode {
+    @copy utilities(.font-heading, .text-3xl, .font-normal, .tracking-wide, .mt-0, .mb-4, .mx-0);
+    color: var(--seidr-fg-emphasis);
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+  }
 
-.timer-controls {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-}
+  .session-count {
+    @copy theme([data-component="Badge"]);
+    @copy utilities(.inline-block, .py-2, .px-4, .font-sans, .text-base, .font-medium, .tracking-wide, .transition-all, .duration-200, .ease-in-out, .mb-4);
+  }
 
-.timer-controls [data-variant="primary"] {
-  grid-column: 1 / -1;
+  .timer-controls {
+    @copy utilities(.grid, .grid-cols-2, .gap-4);
+  }
+
+  .timer-controls [data-variant="primary"] {
+    @copy utilities(.col-span-full);
+  }
 }

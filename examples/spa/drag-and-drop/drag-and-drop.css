@@ -1,291 +1,265 @@
-.drag-demo {
-  color: #e2e8f8;
-}
+@import "../style.css";
 
-.drag-demo h1 {
-  margin-top: 1rem;
-}
+@layer theme {
+  .drag-demo {
+    --dnd-surface: #222440;
+    --dnd-surface-tile: #37345f;
+    --dnd-surface-dragging: #4a467b;
+    --dnd-surface-item: #56518e;
+    --dnd-border: #8997ce;
+    --dnd-over-bg: #23463f;
+    --dnd-over-border: #9de8c8;
+    --dnd-rejected-bg: #4a2937;
+    --dnd-rejected-border: #f0a3b2;
+    --dnd-slot-bg: #15172d;
+    --dnd-slot-border: #77729c;
+    --dnd-panel-border: #6b6487;
+    --dnd-gold: #ebd39b;
+    --dnd-gold-border: #aa8d53;
+    --dnd-gold-focus: #f1d694;
 
-.drag-demo p {
-  font-size: 1rem;
-}
-
-.drag-board {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-  margin: 1.5rem 0;
-}
-
-.drag-area {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1rem;
-  min-height: 12rem;
-  padding: 1rem 0.5rem;
-  border: 2px solid #8997ce;
-  background: #222440;
-}
-
-.drag-area h2 {
-  font-size: 1rem;
-}
-
-.drop-zone {
-  border-style: dashed;
-}
-
-.drag-area.is-over {
-  border-color: #9de8c8;
-  background: #23463f;
-}
-
-.drag-item {
-  position: relative;
-  padding: 0.75rem;
-  background: #56518e;
-  color: white;
-  font-weight: 600;
-}
-
-.drag-handle {
-  margin-bottom: 0.5rem;
-  touch-action: none;
-  user-select: none;
-  cursor: grab;
-}
-
-.drag-item.is-dragging {
-  z-index: 1;
-}
-
-.drag-item.is-dragging .drag-handle {
-  cursor: grabbing;
-}
-
-@media (max-width: 420px) {
-  .drag-board {
-    grid-template-columns: 1fr;
+    color: var(--seidr-fg-control);
   }
-}
 
-.sort-demo {
-  margin-top: 2rem;
-}
+  .drag-demo h1 {
+    @copy utilities(.mt-4);
+  }
 
-.sort-list {
-  display: grid;
-  gap: 0.5rem;
-  margin-top: 1rem;
-  list-style: none;
-  padding: 0.5rem;
-  background: #222440;
-}
+  .drag-demo p {
+    @copy utilities(.text-base);
+  }
 
-.sort-row {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem;
-  background: #37345f;
+  .drag-board {
+    @copy utilities(.grid, .grid-cols-2, .gap-4, .my-6, .mx-0);
+  }
 
-  .buttons {
-    display: flex;
-    gap: 0.5rem;
+  .drag-area {
+    @copy utilities(.flex, .flex-col, .items-center, .gap-4, .py-4, .px-2, .border-2);
+    min-height: 12rem;
+    border-color: var(--dnd-border);
+    background: var(--dnd-surface);
+  }
 
-    button {
-      white-space: pre;
+  .drag-area h2 {
+    @copy utilities(.text-base);
+  }
+
+  .drop-zone {
+    @copy utilities(.border-dashed);
+  }
+
+  .drag-area.is-over {
+    border-color: var(--dnd-over-border);
+    background: var(--dnd-over-bg);
+  }
+
+  .drag-item {
+    @copy utilities(.relative, .p-3, .text-white, .font-semibold);
+    background: var(--dnd-surface-item);
+  }
+
+  .drag-handle {
+    @copy utilities(.mb-2, .touch-none, .select-none, .cursor-grab);
+  }
+
+  .drag-item.is-dragging {
+    @copy utilities(.z-1);
+  }
+
+  .drag-item.is-dragging .drag-handle {
+    @copy utilities(.cursor-grabbing);
+  }
+
+  @media (max-width: 420px) {
+    .drag-board {
+      @copy utilities(.grid-cols-1);
     }
   }
-}
 
-.sort-row.is-dragging {
-  z-index: 1;
-  background: #4a467b;
-}
-
-.sort-label {
-  flex: 1;
-  text-align: left;
-}
-
-.sort-handle {
-  padding: 0.5rem;
-  border: 1px solid #8997ce;
-  touch-action: none;
-  user-select: none;
-  cursor: grab;
-}
-
-.is-dragging .sort-handle {
-  cursor: grabbing;
-}
-
-.transfer-zone {
-  min-height: 12rem;
-  padding: 0.75rem;
-  border: 2px dashed #8997ce;
-  background: #222440;
-}
-
-.transfer-zone.is-over {
-  border-color: #9de8c8;
-  background: #23463f;
-}
-
-.transfer-list {
-  display: grid;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-  list-style: none;
-}
-
-.transfer-tile {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem;
-  background: #37345f;
-}
-
-.transfer-tile.is-dragging {
-  z-index: 1;
-  background: #4a467b;
-}
-
-.drag-demo .is-dragging {
-  opacity: 0.25;
-}
-
-[data-drag-overlay] > * {
-  box-sizing: border-box;
-  width: 100%;
-  box-shadow: 0 0.5rem 1.5rem #0008;
-}
-
-.transfer-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .sort-list.is-projecting > .sort-row:not(.is-dragging),
-  .transfer-list.is-projecting > li {
-    transition: translate 140ms ease;
+  .sort-demo {
+    @copy utilities(.mt-8);
   }
-}
 
-.inventory-board {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  gap: 1rem;
-  margin: 1rem 0 2rem;
-  align-items: start;
-}
+  .sort-list {
+    @copy utilities(.grid, .gap-2, .mt-4, .p-2);
+    list-style: none;
+    background: var(--dnd-surface);
+  }
 
-.inventory-panel {
-  background: #222440;
-  border: 1px solid #6b6487;
-  border-radius: 0.5rem;
-  padding: clamp(0.75rem, 3vw, 1.25rem);
-}
+  .sort-row {
+    @copy utilities(.relative, .flex, .flex-wrap, .items-center, .gap-2, .p-2);
+    background: var(--dnd-surface-tile);
 
-.inventory-panel h3 {
-  color: #ebd39b;
-  font-size: 1rem;
-  margin: 0 0 0.75rem;
-}
+    .buttons {
+      @copy utilities(.flex, .gap-2);
 
-.inventory-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
-}
+      button {
+        @copy utilities(.whitespace-pre);
+      }
+    }
+  }
 
-.inventory-equipment {
-  display: grid;
-  gap: 0.35rem;
-  text-align: center;
-  font-size: 0.875rem;
-  color: #ebd39b;
-}
+  .sort-row.is-dragging {
+    @copy utilities(.z-1);
+    background: var(--dnd-surface-dragging);
+  }
 
-.inventory-slot {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1.35;
-  min-height: 3rem;
-  padding: 0;
-  background: #15172d;
-  border: 1px solid #77729c;
-  border-radius: 0.35rem;
-  color: inherit;
-  cursor: pointer;
-  touch-action: none;
-  user-select: none;
-}
+  .sort-label {
+    @copy utilities(.flex-1, .text-left);
+  }
 
-.inventory-equipment .inventory-slot {
-  border-color: #aa8d53;
-}
+  .sort-handle {
+    @copy utilities(.p-2, .border, .touch-none, .select-none, .cursor-grab);
+    border-color: var(--dnd-border);
+  }
 
-.inventory-slot:hover,
-.inventory-slot[aria-pressed="true"] {
-  background: #37345f;
-}
+  .is-dragging .sort-handle {
+    @copy utilities(.cursor-grabbing);
+  }
 
-.inventory-slot:focus-visible,
-.inventory-slot[aria-pressed="true"] {
-  outline: 2px solid #f1d694;
-  outline-offset: 2px;
-}
+  .transfer-zone {
+    @copy utilities(.p-3, .border-2, .border-dashed);
+    min-height: 12rem;
+    border-color: var(--dnd-border);
+    background: var(--dnd-surface);
+  }
 
-.inventory-slot.inventory-over {
-  background: #23463f;
-  border-color: #9de8c8;
-}
+  .transfer-zone.is-over {
+    border-color: var(--dnd-over-border);
+    background: var(--dnd-over-bg);
+  }
 
-.inventory-slot.inventory-rejected {
-  background: #4a2937;
-  border-color: #f0a3b2;
-}
+  .transfer-list {
+    @copy utilities(.grid, .gap-2, .mt-2);
+    list-style: none;
+  }
 
-.inventory-emoji {
-  display: grid;
-  place-items: center;
-  width: 1.2em;
-  height: 1.2em;
-  font-size: clamp(1.5rem, 4vw, 2.25rem);
-  line-height: 1;
-}
+  .transfer-tile {
+    @copy utilities(.relative, .flex, .flex-wrap, .items-center, .gap-2, .p-2);
+    background: var(--dnd-surface-tile);
+  }
 
-.inventory-emoji.inventory-origin {
-  opacity: 0.25;
-}
+  .transfer-tile.is-dragging {
+    @copy utilities(.z-1);
+    background: var(--dnd-surface-dragging);
+  }
 
-[data-drag-overlay] > .inventory-emoji {
-  box-shadow: none;
-  filter: drop-shadow(0 0.25rem 0.25rem #0008);
-}
+  .drag-demo .is-dragging {
+    @copy utilities(.opacity-25);
+  }
 
-.sort-list-horizontal {
-  display: flex;
-  overflow-x: auto;
-  align-items: stretch;
-}
+  [data-drag-overlay] > * {
+    @copy utilities(.box-border, .w-full);
+    box-shadow: 0 0.5rem 1.5rem #0008;
+  }
 
-.sort-list-horizontal > .sort-row {
-  flex: 0 0 max(10rem, 27%);
-  box-sizing: border-box;
-}
+  .transfer-controls {
+    @copy utilities(.flex, .flex-wrap, .gap-2, .mt-3);
+  }
 
-.sort-list-horizontal .sort-label {
-  min-width: 4rem;
+  @media (prefers-reduced-motion: no-preference) {
+    .sort-list.is-projecting > .sort-row:not(.is-dragging),
+    .transfer-list.is-projecting > li {
+      transition: translate 140ms ease;
+    }
+  }
+
+  .inventory-board {
+    @copy utilities(.grid, .gap-4, .items-start, .mt-4, .mb-8, .mx-0);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  }
+
+  .inventory-panel {
+    @copy utilities(.border, .rounded-lg);
+    background: var(--dnd-surface);
+    border-color: var(--dnd-panel-border);
+    padding: clamp(0.75rem, 3vw, 1.25rem);
+  }
+
+  .inventory-panel h3 {
+    @copy utilities(.text-base, .m-0, .mb-3);
+    color: var(--dnd-gold);
+  }
+
+  .inventory-grid {
+    @copy utilities(.grid, .grid-cols-3, .gap-2);
+  }
+
+  .inventory-equipment {
+    @copy utilities(.grid, .text-sm, .text-center);
+    gap: 0.35rem;
+    color: var(--dnd-gold);
+  }
+
+  button.inventory-slot {
+    @copy utilities(.grid, .place-items-center, .p-0, .border, .text-inherit, .cursor-pointer, .touch-none, .select-none, .shadow-none);
+    aspect-ratio: 1.35;
+    min-height: var(--seidr-space-12);
+    background: var(--dnd-slot-bg);
+    border-color: var(--dnd-slot-border);
+    border-radius: 0.35rem;
+  }
+
+  .inventory-equipment button.inventory-slot {
+    border-color: var(--dnd-gold-border);
+  }
+
+  button.inventory-slot:hover:not(:disabled, [aria-disabled="true"]),
+  button.inventory-slot[aria-pressed="true"] {
+    @copy utilities(.transform-none, .shadow-none);
+    background: var(--dnd-surface-tile);
+    border-color: var(--dnd-slot-border);
+  }
+
+  button.inventory-slot:active:not(:disabled, [aria-disabled="true"]) {
+    @copy utilities(.transform-none, .shadow-none);
+  }
+
+  button.inventory-slot:focus-visible,
+  button.inventory-slot[aria-pressed="true"] {
+    @copy utilities(.outline-2, .outline-offset-2, .shadow-none);
+    outline-style: solid;
+    outline-color: var(--dnd-gold-focus);
+  }
+
+  button.inventory-slot.inventory-over,
+  button.inventory-slot.inventory-over:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--dnd-over-bg);
+    border-color: var(--dnd-over-border);
+  }
+
+  button.inventory-slot.inventory-rejected,
+  button.inventory-slot.inventory-rejected:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--dnd-rejected-bg);
+    border-color: var(--dnd-rejected-border);
+  }
+
+  .inventory-emoji {
+    @copy utilities(.grid, .place-items-center, .leading-none);
+    width: 1.2em;
+    height: 1.2em;
+    font-size: clamp(1.5rem, 4vw, 2.25rem);
+  }
+
+  .inventory-emoji.inventory-origin {
+    @copy utilities(.opacity-25);
+  }
+
+  [data-drag-overlay] > .inventory-emoji {
+    @copy utilities(.shadow-none);
+    filter: drop-shadow(0 0.25rem 0.25rem #0008);
+  }
+
+  .sort-list-horizontal {
+    @copy utilities(.flex, .overflow-x-auto, .items-stretch);
+  }
+
+  .sort-list-horizontal > .sort-row {
+    @copy utilities(.box-border);
+    flex: 0 0 max(10rem, 27%);
+  }
+
+  .sort-list-horizontal .sort-label {
+    min-width: 4rem;
+  }
 }

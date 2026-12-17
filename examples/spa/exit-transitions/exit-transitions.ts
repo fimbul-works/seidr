@@ -88,7 +88,7 @@ const ExitModal = createComponent<{ id: number; onClose: () => void }>(({ id, on
         "This dialog runs inside Portal + Show. Closing triggers onBeforeUnmount(signal) and awaits both backdrop fade and card scale via waitForAnimations(el, { subtree: true }).",
       ),
       $("div", { className: "exit-controls" }, [
-        $("button", { type: "button", className: "exit-btn exit-btn-primary", onclick: onClose }, "Dismiss Modal"),
+        $("button", { type: "button", dataVariant: "primary", dataSize: "sm", onclick: onClose }, "Dismiss Modal"),
       ]),
     ]),
   );
@@ -124,7 +124,7 @@ const NotificationCard = createComponent<{
       "button",
       {
         type: "button",
-        className: "exit-btn",
+        dataSize: "sm",
         ariaLabel: "Dismiss notification",
         onclick: () => onDismiss(current.id),
       },
@@ -317,12 +317,12 @@ export const ExitTransitionsApp = () => {
         $("div", { className: "exit-controls" }, [
           $(
             "button",
-            { type: "button", className: "exit-btn exit-btn-primary", onclick: () => isModalOpen(true) },
+            { type: "button", dataVariant: "primary", dataSize: "sm", onclick: () => isModalOpen(true) },
             "Open Modal",
           ),
           $(
             "button",
-            { type: "button", className: "exit-btn", onclick: rapidModalToggle },
+            { type: "button", dataSize: "sm", onclick: rapidModalToggle },
             "Rapid Open → Close → Open",
           ),
         ]),
@@ -345,10 +345,10 @@ export const ExitTransitionsApp = () => {
           "Deleting an item starts its CSS transition via onBeforeUnmount while sibling items update independently. Clearing all animates them out together.",
         ),
         $("div", { className: "exit-controls" }, [
-          $("button", { type: "button", className: "exit-btn exit-btn-primary", onclick: addToast }, "+ Add Toast"),
+          $("button", { type: "button", dataVariant: "primary", dataSize: "sm", onclick: addToast }, "+ Add Toast"),
           $(
             "button",
-            { type: "button", className: "exit-btn exit-btn-danger", onclick: () => toasts([]) },
+            { type: "button", dataVariant: "error", dataSize: "sm", onclick: () => toasts([]) },
             "Clear All",
           ),
         ]),
@@ -383,7 +383,8 @@ export const ExitTransitionsApp = () => {
               "button",
               {
                 type: "button",
-                className: activeTab.as((cur) => (cur === key ? "exit-btn exit-btn-active" : "exit-btn")),
+                dataSize: "sm",
+                dataVariant: activeTab.as((cur) => (cur === key ? "primary" : "secondary")),
                 onclick: () => activeTab(key),
               },
               label,
@@ -429,7 +430,8 @@ export const ExitTransitionsApp = () => {
             "button",
             {
               type: "button",
-              className: "exit-btn exit-btn-primary",
+              dataVariant: "primary",
+              dataSize: "sm",
               disabled: isNestedMounted,
               onclick: mountNested,
             },
@@ -439,7 +441,7 @@ export const ExitTransitionsApp = () => {
             "button",
             {
               type: "button",
-              className: "exit-btn",
+              dataSize: "sm",
               disabled: isNestedMounted.as((m) => !m),
               onclick: unmountNestedGraceful,
             },
@@ -449,7 +451,8 @@ export const ExitTransitionsApp = () => {
             "button",
             {
               type: "button",
-              className: "exit-btn exit-btn-danger",
+              dataVariant: "error",
+              dataSize: "sm",
               disabled: isNestedMounted.as((m) => !m),
               onclick: unmountNestedForce,
             },
@@ -464,7 +467,7 @@ export const ExitTransitionsApp = () => {
     $("section", { className: "exit-card" }, [
       $("div", { className: "exit-log-header" }, [
         $("h2", "Lifecycle Event Log"),
-        $("button", { type: "button", className: "exit-btn", onclick: () => logs([]) }, "Clear Log"),
+        $("button", { type: "button", dataSize: "sm", onclick: () => logs([]) }, "Clear Log"),
       ]),
       $(
         "ul",
