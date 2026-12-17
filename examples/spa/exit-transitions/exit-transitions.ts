@@ -299,12 +299,6 @@ export const ExitTransitionsApp = () => {
   });
 
   return $("main", { className: "container exit-demo" }, [
-    $(
-      "p",
-      { className: "exit-lead" },
-      "Promise-based onBeforeUnmount(signal) lifecycle hooks paired with waitForAnimations() across Show, List, Switch, Portal, and nested components.",
-    ),
-
     $("div", { className: "exit-grid" }, [
       // Section 1: Show + Portal Modal
       $("section", { className: "exit-card" }, [

@@ -8,7 +8,10 @@
   "styles": "./css/seidr.css",
   "exports": {
     ".": "./css/seidr.css",
-    "./config": "./fegrir.config.ts"
+    "./config": "./fegrir.config.ts",
+    "./icons": "./src/icons.css",
+    "./markdown": "./src/markdown.css",
+    "./spinner": "./src/spinner.css"
   },
   "sideEffects": false,
   "scripts": {

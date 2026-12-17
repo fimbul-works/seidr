@@ -2,6 +2,46 @@
 
 @layer theme {
   .drag-demo {
+    --dnd-surface: rgba(236, 232, 248, 0.85);
+    --dnd-surface-tile: #ffffff;
+    --dnd-surface-dragging: #e3ddf7;
+    --dnd-surface-item: #5b62b3;
+    --dnd-border: #7b84c7;
+    --dnd-over-bg: #dcf4ea;
+    --dnd-over-border: #12805c;
+    --dnd-rejected-bg: #fce6ea;
+    --dnd-rejected-border: #c42b42;
+    --dnd-slot-bg: #f6f4fc;
+    --dnd-slot-border: #9a94bd;
+    --dnd-panel-border: #b4aed4;
+    --dnd-gold: #7d5b10;
+    --dnd-gold-border: #b58d33;
+    --dnd-gold-focus: #9a6e10;
+
+    color: var(--seidr-fg-control);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not(:where([data-theme="light"], [data-theme="dark"])) .drag-demo {
+      --dnd-surface: #222440;
+      --dnd-surface-tile: #37345f;
+      --dnd-surface-dragging: #4a467b;
+      --dnd-surface-item: #56518e;
+      --dnd-border: #8997ce;
+      --dnd-over-bg: #23463f;
+      --dnd-over-border: #9de8c8;
+      --dnd-rejected-bg: #4a2937;
+      --dnd-rejected-border: #f0a3b2;
+      --dnd-slot-bg: #15172d;
+      --dnd-slot-border: #77729c;
+      --dnd-panel-border: #6b6487;
+      --dnd-gold: #ebd39b;
+      --dnd-gold-border: #aa8d53;
+      --dnd-gold-focus: #f1d694;
+    }
+  }
+
+  [data-theme="dark"] .drag-demo {
     --dnd-surface: #222440;
     --dnd-surface-tile: #37345f;
     --dnd-surface-dragging: #4a467b;
@@ -17,8 +57,6 @@
     --dnd-gold: #ebd39b;
     --dnd-gold-border: #aa8d53;
     --dnd-gold-focus: #f1d694;
-
-    color: var(--seidr-fg-control);
   }
 
   .drag-demo h1 {

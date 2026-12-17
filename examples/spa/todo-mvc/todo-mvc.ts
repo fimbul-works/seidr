@@ -138,6 +138,8 @@ export const TodoApp = (initialTodos: Todo[] = []) => {
     );
   };
 
+  const disableClearCompleted = todos.as((l) => !l.some((t) => t.completed));
+
   return $section({ className: "todoapp" }, [
     $header({ className: "header" }, [
       $input({
@@ -196,15 +198,13 @@ export const TodoApp = (initialTodos: Todo[] = []) => {
               }),
             ]),
           ]),
-          Show(
-            todos.as((l) => l.some((t) => t.completed)),
-            () =>
-              $button({
-                className: "clear-completed",
-                textContent: "Clear completed",
-                onclick: clearCompleted,
-              }),
-          ),
+          $button({
+            className: "clear-completed",
+            textContent: "Clear completed",
+            onclick: clearCompleted,
+            disabled: disableClearCompleted,
+            ariaDisabled: disableClearCompleted,
+          }),
         ]),
     ),
   ]);

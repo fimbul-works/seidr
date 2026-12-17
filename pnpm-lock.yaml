@@ -396,6 +396,9 @@ importers:
       '@fimbul-works/seidr-router':
         specifier: workspace:*
         version: link:../../packages/seidr-router
+      '@fimbul-works/seidr-style':
+        specifier: workspace:*
+        version: link:../../packages/seidr-style
       '@fimbul-works/seidr-ui':
         specifier: workspace:*
         version: link:../../packages/seidr-ui
@@ -415,6 +418,9 @@ importers:
       '@example/particles':
         specifier: workspace:*
         version: link:../particles
+      '@fimbul-works/fegrir':
+        specifier: link:../../../fegrir
+        version: link:../../../fegrir
       '@fimbul-works/seidr-build-tools':
         specifier: workspace:*
         version: link:../../packages/seidr-build-tools
@@ -427,6 +433,9 @@ importers:
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.12
+      postcss:
+        specifier: ^8.5.34
+        version: 8.5.35
       puppeteer-core:
         specifier: ^25.12.0
         version: 25.19.0

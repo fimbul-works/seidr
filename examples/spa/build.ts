@@ -32,17 +32,22 @@ for (const entry of entries) {
 
 console.log(`Discovered ${exampleDirs.length} example apps:`, exampleDirs.join(", "));
 
-// Plugin to preserve <script type="module" src="/particles.js"></script> in HTML
-// without Vite bundling particles.ts into the individual SPA entry chunks
+// Plugin to preserve /particles.js and /theme-toggle.js in HTML
+// without Vite bundling them into the individual SPA entry chunks
 const isolateParticlesPlugin = {
   name: "isolate-particles",
   transformIndexHtml: {
     order: "pre" as const,
     handler(html: string) {
-      return html.replace(
-        /<script[^>]*src=["']\/particles\.js["'][^>]*><\/script>/g,
-        "<!-- PARTICLES_SCRIPT_PLACEHOLDER -->",
-      );
+      return html
+        .replace(
+          /<script[^>]*src=["']\/particles\.js["'][^>]*><\/script>/g,
+          "<!-- PARTICLES_SCRIPT_PLACEHOLDER -->",
+        )
+        .replace(
+          /<script[^>]*src=["']\/theme-toggle\.js["'][^>]*><\/script>/g,
+          "<!-- THEME_TOGGLE_SCRIPT_PLACEHOLDER -->",
+        );
     },
   },
 };
@@ -52,10 +57,15 @@ const restoreParticlesPlugin = {
   transformIndexHtml: {
     order: "post" as const,
     handler(html: string) {
-      return html.replace(
-        "<!-- PARTICLES_SCRIPT_PLACEHOLDER -->",
-        '<script type="module" src="/particles.js"></script>',
-      );
+      return html
+        .replace(
+          "<!-- PARTICLES_SCRIPT_PLACEHOLDER -->",
+          '<script type="module" src="/particles.js"></script>',
+        )
+        .replace(
+          "<!-- THEME_TOGGLE_SCRIPT_PLACEHOLDER -->",
+          '<script type="module" src="/theme-toggle.js"></script>',
+        );
     },
   },
 };

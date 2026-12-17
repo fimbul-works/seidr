@@ -1,0 +1,39 @@
+@layer theme {
+  button.theme-toggle {
+    @copy utilities(.fixed, .top-4, .right-4, .z-50, .inline-flex, .items-center, .justify-center, .p-1, .text-2xl, .leading-none, .bg-transparent, .bg-none, .border-0, .shadow-none, .cursor-pointer);
+  }
+
+  button.theme-toggle:hover:not(:disabled, [aria-disabled="true"]) {
+    @copy utilities(.bg-transparent, .bg-none, .border-0, .shadow-none, .scale-110);
+  }
+
+  button.theme-toggle:active:not(:disabled, [aria-disabled="true"]) {
+    @copy utilities(.bg-transparent, .border-0, .shadow-none, .scale-95);
+  }
+
+  .theme-toggle-sun {
+    @copy utilities(.hidden);
+  }
+
+  .theme-toggle-moon {
+    @copy utilities(.inline);
+  }
+
+  :root[data-theme="dark"] .theme-toggle-sun {
+    @copy utilities(.inline);
+  }
+
+  :root[data-theme="dark"] .theme-toggle-moon {
+    @copy utilities(.hidden);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not(:where([data-theme="light"], [data-theme="dark"])) .theme-toggle-sun {
+      @copy utilities(.inline);
+    }
+
+    :root:not(:where([data-theme="light"], [data-theme="dark"])) .theme-toggle-moon {
+      @copy utilities(.hidden);
+    }
+  }
+}

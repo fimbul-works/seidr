@@ -17,7 +17,6 @@
   [type="submit"]:hover:not(:disabled, [aria-disabled="true"]),
   [type="reset"]:hover:not(:disabled, [aria-disabled="true"]),
   [role="button"]:hover:not(:disabled, [aria-disabled="true"]) {
-    @copy utilities(.-translate-y-0\.5);
     background: var(--seidr-btn-surface-hover-bg);
     border-color: var(--seidr-btn-surface-hover-border);
     color: var(--seidr-fg-emphasis);
@@ -29,7 +28,7 @@
   [type="submit"]:active:not(:disabled, [aria-disabled="true"]),
   [type="reset"]:active:not(:disabled, [aria-disabled="true"]),
   [role="button"]:active:not(:disabled, [aria-disabled="true"]) {
-    @copy utilities(.translate-y-0, .shadow-none);
+    @copy utilities(.shadow-none);
   }
 
   button:focus-visible,
@@ -60,7 +59,7 @@
   :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="primary"] {
     background: var(--seidr-gradient-accent);
     border-color: var(--seidr-btn-primary-border);
-    color: var(--seidr-fg-emphasis);
+    color: var(--seidr-accent-on-solid);
     box-shadow: var(--seidr-btn-primary-shadow);
   }
 
@@ -70,7 +69,7 @@
   ) {
     background: var(--seidr-gradient-accent-hover);
     border-color: var(--seidr-btn-primary-hover-border);
-    color: var(--seidr-fg-emphasis);
+    color: var(--seidr-accent-on-solid);
     box-shadow: var(--seidr-btn-primary-hover-shadow);
   }
 

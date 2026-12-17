@@ -9,7 +9,7 @@
   .timer-mode {
     @copy utilities(.font-heading, .text-3xl, .font-normal, .tracking-wide, .mt-0, .mb-4, .mx-0);
     color: var(--seidr-fg-emphasis);
-    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+    text-shadow: var(--seidr-glow-sm);
   }
 
   .session-count {

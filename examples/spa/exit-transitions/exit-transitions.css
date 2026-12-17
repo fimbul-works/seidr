@@ -53,7 +53,7 @@
     @copy theme(.card);
     @copy utilities(.p-6, .flex, .flex-col, .gap-3\.5);
     width: min(440px, 100%);
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    box-shadow: var(--seidr-card-shadow-deep);
     animation: exitModalIn 260ms var(--seidr-ease-out-expo) forwards;
   }
 
@@ -80,7 +80,7 @@
 
   .exit-toast-item {
     @copy utilities(.flex, .items-center, .justify-between, .gap-3, .py-2\.5, .px-3\.5, .border, .text-sm);
-    background: rgba(14, 10, 24, 0.55);
+    background: var(--seidr-surface-inset);
     border-color: color-mix(in oklab, var(--seidr-accent-solid) 30%, transparent);
     opacity: 1;
     transform: translateX(0) scale(1);
@@ -107,7 +107,7 @@
 
   .exit-switch-panel {
     @copy utilities(.p-4, .border);
-    background: rgba(14, 10, 24, 0.5);
+    background: var(--seidr-surface-inset);
     border-color: color-mix(in oklab, var(--seidr-accent-solid) 30%, transparent);
     animation: switchEnter 220ms var(--seidr-ease-out-expo) forwards;
   }
@@ -135,7 +135,7 @@
   .exit-nested-parent {
     @copy utilities(.p-3\.5, .border, .border-dashed, .flex, .flex-col, .gap-2\.5);
     border-color: color-mix(in oklab, var(--seidr-accent-solid) 40%, transparent);
-    background: rgba(14, 10, 24, 0.45);
+    background: var(--seidr-surface-inset);
   }
 
   .exit-nested-parent[data-exiting] {
@@ -161,7 +161,7 @@
 
   .exit-log-item {
     @copy utilities(.flex, .items-center, .gap-2\.5, .py-1\.5, .px-2);
-    background: rgba(14, 10, 24, 0.55);
+    background: var(--seidr-surface-inset);
   }
 
   .exit-log-tag {

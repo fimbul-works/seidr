@@ -2,7 +2,7 @@
 
 @layer theme {
   h1.index {
-    @copy utilities(.mt-0);
+    @copy utilities(.mt-0, .mb-0);
   }
 
   .subtitle {
@@ -24,7 +24,7 @@
   a.example-card {
     @copy theme(.card);
     @copy utilities(.p-8, .no-underline, .text-inherit, .flex, .flex-col, .transition-all, .duration-slow, .ease-out-expo);
-    max-width: calc(100vw - 4rem);
+    max-width: calc(100vw - var(--seidr-space-16));
   }
 
   a.example-card:hover {

@@ -14,6 +14,7 @@
   "dependencies": {
     "@fimbul-works/seidr": "workspace:*",
     "@fimbul-works/seidr-router": "workspace:*",
+    "@fimbul-works/seidr-style": "workspace:*",
     "@fimbul-works/seidr-ui": "workspace:*",
     "express": "^5.2.1",
     "gray-matter": "^4.0.3",
@@ -24,8 +25,10 @@
     "@example/particles": "workspace:*",
     "@fimbul-works/seidr-build-tools": "workspace:*",
     "@repo/typescript-config": "workspace:*",
+    "@fimbul-works/fegrir": "link:../../../fegrir",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.4",
+    "postcss": "^8.5.34",
     "puppeteer-core": "^25.12.0",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",

@@ -26,7 +26,7 @@ const PostNotFound = createComponent(() => {
   return $div({ className: "error not-found-card" }, [
     $h1({ className: "error-title" }, "Post Not Found"),
     $div({ className: "error-message" }, "The requested post does not exist or has been relocated."),
-    $a({ href: "/", className: "btn btn-primary" }, "← Return to Articles"),
+    $a({ href: "/", role: "button", dataVariant: "primary" }, "← Return to Articles"),
   ]);
 }, "PostNotFound");
 

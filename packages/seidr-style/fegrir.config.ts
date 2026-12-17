@@ -3,8 +3,8 @@ import type { FegrirConfig } from "@fimbul-works/fegrir/config";
 const config: FegrirConfig = {
   colors: {
     canvas: {
-      bgLight: "#213",
-      fgLight: "#ededed",
+      bgLight: "#f9f8fc",
+      fgLight: "#252538",
       bgDark: "#213",
       fgDark: "#ededed",
     },
