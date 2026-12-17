@@ -11,7 +11,7 @@ const DragTile = createComponent(() => {
     $("div", { className: "drag-handle" }, "Drag me"),
     $("button", {
       type: "button",
-      className: "btn btn-small",
+      dataSize: "sm",
       textContent: count.as((value) => `Count ${value}`),
       onclick: () => count((value) => value + 1),
     }),
@@ -74,7 +74,6 @@ export const DragAndDrop = () => {
       "button",
       {
         type: "button",
-        className: "btn",
         onclick: () => moveItem(!isDropped()),
       },
       isDropped.as((dropped) => (dropped ? "Move tile to Area B" : "Move tile to Area A")),

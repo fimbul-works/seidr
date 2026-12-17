@@ -1,7 +1,8 @@
 import { readdir, rm, stat } from "node:fs/promises";
 import { resolve } from "node:path";
+import fegrirVitePlugin from "@fimbul-works/fegrir/vite";
 import { seidrVitePlugin } from "@fimbul-works/seidr-build-tools/vite";
-import { build } from "vite";
+import { build, Plugin } from "vite";
 
 const isDev = process.env.NODE_ENV !== "production";
 
@@ -66,7 +67,12 @@ for (const app of exampleDirs) {
     configFile: false,
     root: rootDir,
     publicDir: resolve(rootDir, "../../public"),
-    plugins: [seidrVitePlugin({ disableSSR: true }), isolateParticlesPlugin, restoreParticlesPlugin],
+    plugins: [
+      seidrVitePlugin({ disableSSR: true }),
+      isolateParticlesPlugin,
+      restoreParticlesPlugin,
+      fegrirVitePlugin({ verbose: true }) as Plugin,
+    ],
     build: {
       outDir,
       emptyOutDir: false,

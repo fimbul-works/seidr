@@ -112,19 +112,22 @@ const PomodoroTimer = () => {
         },
         [
           $button({
-            className: "btn btn-primary btn-large",
+            dataVariant: "primary",
+            dataSize: "lg",
             textContent: buttonText,
             onclick: toggleTimer,
           }),
 
           $button({
-            className: "btn btn-secondary btn-medium",
+            dataVariant: "secondary",
+            dataSize: "md",
             textContent: "⏭ Skip",
             onclick: skipSession,
           }),
 
           $button({
-            className: "btn btn-cancel btn-medium",
+            dataVariant: "cancel",
+            dataSize: "md",
             textContent: "🔄 Reset",
             onclick: resetTimer,
           }),

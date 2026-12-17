@@ -1,0 +1,173 @@
+@layer theme {
+  /* Base bare button: translucent indigo */
+  button,
+  [type="button"],
+  [type="submit"],
+  [type="reset"],
+  [role="button"] {
+    @copy components(button);
+    @copy utilities(.font-semibold, .tracking-wide, .py-3, .px-6, .rounded-none, .leading-tight, .transition-all, .duration-200, .ease-out-expo, .shadow-none);
+    border: var(--seidr-border-width-control) solid var(--seidr-btn-surface-border);
+    background: var(--seidr-btn-surface-bg);
+    color: var(--seidr-fg-control);
+  }
+
+  button:hover:not(:disabled, [aria-disabled="true"]),
+  [type="button"]:hover:not(:disabled, [aria-disabled="true"]),
+  [type="submit"]:hover:not(:disabled, [aria-disabled="true"]),
+  [type="reset"]:hover:not(:disabled, [aria-disabled="true"]),
+  [role="button"]:hover:not(:disabled, [aria-disabled="true"]) {
+    @copy utilities(.-translate-y-0\.5);
+    background: var(--seidr-btn-surface-hover-bg);
+    border-color: var(--seidr-btn-surface-hover-border);
+    color: var(--seidr-fg-emphasis);
+    box-shadow: var(--seidr-btn-hover-shadow);
+  }
+
+  button:active:not(:disabled, [aria-disabled="true"]),
+  [type="button"]:active:not(:disabled, [aria-disabled="true"]),
+  [type="submit"]:active:not(:disabled, [aria-disabled="true"]),
+  [type="reset"]:active:not(:disabled, [aria-disabled="true"]),
+  [role="button"]:active:not(:disabled, [aria-disabled="true"]) {
+    @copy utilities(.translate-y-0, .shadow-none);
+  }
+
+  button:focus-visible,
+  [type="button"]:focus-visible,
+  [type="submit"]:focus-visible,
+  [type="reset"]:focus-visible,
+  [role="button"]:focus-visible {
+    @copy utilities(.outline-2, .outline-offset-2, .shadow-none);
+    outline-style: solid;
+    outline-color: var(--seidr-accent-solid);
+  }
+
+  button:disabled,
+  button[aria-disabled="true"],
+  [type="button"]:disabled,
+  [type="button"][aria-disabled="true"],
+  [type="submit"]:disabled,
+  [type="submit"][aria-disabled="true"],
+  [type="reset"]:disabled,
+  [type="reset"][aria-disabled="true"],
+  [role="button"]:disabled,
+  [role="button"][aria-disabled="true"] {
+    @copy utilities(.opacity-45, .cursor-not-allowed, .transform-none, .shadow-none);
+    filter: var(--seidr-btn-disabled-filter);
+  }
+
+  /* Variants */
+  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="primary"] {
+    background: var(--seidr-gradient-accent);
+    border-color: var(--seidr-btn-primary-border);
+    color: var(--seidr-fg-emphasis);
+    box-shadow: var(--seidr-btn-primary-shadow);
+  }
+
+  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="primary"]:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--seidr-gradient-accent-hover);
+    border-color: var(--seidr-btn-primary-hover-border);
+    color: var(--seidr-fg-emphasis);
+    box-shadow: var(--seidr-btn-primary-hover-shadow);
+  }
+
+  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="secondary"] {
+    background: var(--seidr-btn-surface-bg);
+    border-color: var(--seidr-btn-surface-border);
+    color: var(--seidr-accent-soft);
+  }
+
+  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="secondary"]:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--seidr-btn-surface-hover-bg);
+    border-color: var(--seidr-btn-surface-hover-border);
+    color: var(--seidr-fg-emphasis);
+  }
+
+  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="cancel"] {
+    background: var(--seidr-btn-cancel-bg);
+    border-color: var(--seidr-btn-cancel-border);
+    color: var(--seidr-btn-cancel-fg);
+  }
+
+  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="cancel"]:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--seidr-btn-cancel-hover-bg);
+    border-color: var(--seidr-btn-cancel-hover-border);
+    color: var(--seidr-btn-cancel-hover-fg);
+    box-shadow: var(--seidr-btn-cancel-hover-shadow);
+  }
+
+  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="outline"] {
+    @copy utilities(.bg-transparent);
+    border-color: var(--seidr-accent-solid);
+    color: var(--seidr-accent-soft);
+  }
+
+  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="outline"]:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--seidr-btn-outline-hover-bg);
+    border-color: var(--seidr-accent-bright);
+    color: var(--seidr-fg-emphasis);
+  }
+
+  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="ghost"],
+  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="link"] {
+    @copy base(a:not([role="button"]));
+    @copy utilities(.bg-transparent, .bg-none, .border-transparent, .shadow-none, .no-underline);
+    color: var(--seidr-accent-link);
+  }
+
+  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="ghost"]:hover:not(:disabled, [aria-disabled="true"]),
+  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="link"]:hover:not(:disabled, [aria-disabled="true"]) {
+    @copy utilities(.bg-transparent, .border-transparent, .shadow-none, .transform-none);
+    color: var(--seidr-fg-emphasis);
+    text-shadow: var(--seidr-glow-sm);
+  }
+
+  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="success"] {
+    @copy utilities(.bg-success-subtle);
+    border-color: var(--seidr-btn-success-border);
+  }
+
+  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="success"]:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--seidr-btn-success-hover-bg);
+    border-color: var(--seidr-success-solid);
+    color: var(--seidr-fg-emphasis);
+    box-shadow: var(--seidr-btn-success-hover-shadow);
+  }
+
+  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="warning"] {
+    @copy utilities(.bg-warning-subtle);
+    border-color: var(--seidr-btn-warning-border);
+  }
+
+  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="warning"]:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--seidr-btn-warning-hover-bg);
+    border-color: var(--seidr-warning-solid);
+    color: var(--seidr-fg-emphasis);
+    box-shadow: var(--seidr-btn-warning-hover-shadow);
+  }
+
+  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="error"] {
+    @copy utilities(.bg-error-subtle);
+    border-color: var(--seidr-btn-error-border);
+  }
+
+  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="error"]:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--seidr-btn-error-hover-bg);
+    border-color: var(--seidr-error-solid);
+    color: var(--seidr-fg-emphasis);
+    box-shadow: var(--seidr-btn-error-hover-shadow);
+  }
+
+  /* Sizes */
+  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-size="sm"] {
+    @copy utilities(.py-1\.5, .px-3\.5, .text-sm);
+  }
+
+  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-size="md"] {
+    @copy utilities(.py-2\.5, .px-5, .text-base);
+  }
+
+  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-size="lg"] {
+    @copy utilities(.py-3\.5, .px-8, .text-lg);
+  }
+}

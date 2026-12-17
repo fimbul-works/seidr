@@ -1,0 +1,93 @@
+@layer tokens {
+  :root {
+    --seidr-font-heading: "Metamorphous", serif;
+    --seidr-font-weight-heading: var(--seidr-font-weight-normal);
+
+    /* Palette & Second Seidr Accent (Purple) */
+    --seidr-fg-emphasis: #ffffff;
+    --seidr-fg-control: #e2e8f8;
+    --seidr-accent-alt: #774499;
+    --seidr-accent-alt-hover: #8855aa;
+    --seidr-accent-alt-bright: #9955bb;
+    --seidr-accent-hover-light: #7788cc;
+    --seidr-accent-bright: #7788ff;
+    --seidr-accent-link: #a4b4e8;
+    --seidr-accent-soft: #c8d4ff;
+    --seidr-danger: #dc465a;
+    --seidr-danger-soft: #ffb8c0;
+
+    /* Border Widths */
+    --seidr-border-width-card: 1.5px;
+    --seidr-border-width-control: 1.5px;
+
+    /* Gradients & Glass Surfaces */
+    --seidr-gradient-canvas: linear-gradient(135deg, #213 0%, #457 100%);
+    --seidr-gradient-vignette: radial-gradient(circle at center, rgba(0, 191, 255, 0) 0%, rgba(0, 0, 20, 0.5) 100%);
+    --seidr-gradient-accent: linear-gradient(135deg, var(--seidr-accent-alt) 0%, var(--seidr-accent-solid) 100%);
+    --seidr-gradient-accent-hover: linear-gradient(
+      135deg,
+      var(--seidr-accent-alt-hover) 0%,
+      var(--seidr-accent-hover-light) 100%
+    );
+    --seidr-gradient-accent-bright: linear-gradient(
+      135deg,
+      var(--seidr-accent-alt-bright) 0%,
+      var(--seidr-accent-bright) 100%
+    );
+    --seidr-surface-glass: linear-gradient(145deg, rgba(28, 20, 44, 0.82) 0%, rgba(16, 22, 38, 0.88) 100%);
+    --seidr-surface-glass-hover: linear-gradient(145deg, rgba(35, 25, 55, 0.88) 0%, rgba(20, 28, 48, 0.92) 100%);
+
+    /* Glows & Card Elevation Shadows */
+    --seidr-glow-sm: 0 0 8px color-mix(in oklab, var(--seidr-accent-solid) 55%, transparent);
+    --seidr-glow-heading:
+      0 0 25px color-mix(in oklab, var(--seidr-accent-solid) 50%, transparent),
+      0 0 50px color-mix(in oklab, var(--seidr-accent-alt) 30%, transparent);
+    --seidr-card-shadow-elevated: 0 16px 40px rgba(0, 0, 0, 0.4);
+    --seidr-card-shadow-hover:
+      0 20px 40px rgba(0, 0, 0, 0.45),
+      0 0 24px color-mix(in oklab, var(--seidr-accent-solid) 25%, transparent);
+
+    /* Button Surface & Variant Tokens */
+    --seidr-btn-surface-bg: color-mix(in oklab, var(--seidr-accent-solid) 15%, transparent);
+    --seidr-btn-surface-border: color-mix(in oklab, var(--seidr-accent-solid) 35%, transparent);
+    --seidr-btn-surface-hover-bg: color-mix(in oklab, var(--seidr-accent-solid) 28%, transparent);
+    --seidr-btn-surface-hover-border: color-mix(in oklab, var(--seidr-accent-solid) 65%, transparent);
+    --seidr-btn-hover-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+    --seidr-btn-disabled-filter: grayscale(0.6);
+
+    --seidr-btn-primary-border: color-mix(in oklab, var(--seidr-fg-emphasis) 20%, transparent);
+    --seidr-btn-primary-hover-border: color-mix(in oklab, var(--seidr-fg-emphasis) 35%, transparent);
+    --seidr-btn-primary-shadow: 0 4px 16px color-mix(in oklab, var(--seidr-accent-solid) 35%, transparent);
+    --seidr-btn-primary-hover-shadow: 0 6px 20px color-mix(in oklab, var(--seidr-accent-solid) 50%, transparent);
+
+    --seidr-btn-cancel-bg: color-mix(in oklab, var(--seidr-fg-emphasis) 5%, transparent);
+    --seidr-btn-cancel-border: color-mix(in oklab, var(--seidr-fg-emphasis) 15%, transparent);
+    --seidr-btn-cancel-fg: color-mix(in oklab, var(--seidr-fg-control) 80%, transparent);
+    --seidr-btn-cancel-hover-bg: color-mix(in oklab, var(--seidr-danger) 18%, transparent);
+    --seidr-btn-cancel-hover-border: color-mix(in oklab, var(--seidr-danger) 45%, transparent);
+    --seidr-btn-cancel-hover-fg: var(--seidr-danger-soft);
+    --seidr-btn-cancel-hover-shadow: 0 4px 14px color-mix(in oklab, var(--seidr-danger) 20%, transparent);
+
+    --seidr-btn-outline-hover-bg: color-mix(in oklab, var(--seidr-accent-solid) 20%, transparent);
+
+    --seidr-btn-success-border: color-mix(in oklab, var(--seidr-success-solid) 45%, transparent);
+    --seidr-btn-success-hover-bg: color-mix(in oklab, var(--seidr-success-solid) 28%, transparent);
+    --seidr-btn-success-hover-shadow: 0 4px 14px var(--seidr-success-halo);
+
+    --seidr-btn-warning-border: color-mix(in oklab, var(--seidr-warning-solid) 45%, transparent);
+    --seidr-btn-warning-hover-bg: color-mix(in oklab, var(--seidr-warning-solid) 28%, transparent);
+    --seidr-btn-warning-hover-shadow: 0 4px 14px var(--seidr-warning-halo);
+
+    --seidr-btn-error-border: color-mix(in oklab, var(--seidr-error-solid) 45%, transparent);
+    --seidr-btn-error-hover-bg: color-mix(in oklab, var(--seidr-error-solid) 28%, transparent);
+    --seidr-btn-error-hover-shadow: 0 4px 14px var(--seidr-error-halo);
+
+    /* Badge Tokens */
+    --seidr-badge-bg: color-mix(in oklab, var(--seidr-accent-solid) 12%, transparent);
+    --seidr-badge-border: color-mix(in oklab, var(--seidr-accent-solid) 35%, transparent);
+    --seidr-badge-fg: var(--seidr-accent-soft);
+    --seidr-badge-success-border: color-mix(in oklab, var(--seidr-success-solid) 45%, transparent);
+    --seidr-badge-warning-border: color-mix(in oklab, var(--seidr-warning-solid) 45%, transparent);
+    --seidr-badge-error-border: color-mix(in oklab, var(--seidr-error-solid) 45%, transparent);
+  }
+}

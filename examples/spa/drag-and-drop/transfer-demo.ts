@@ -23,7 +23,7 @@ const TransferTile = createComponent<{
     $("span", { className: "sort-label", textContent: card.label }),
     $("button", {
       type: "button",
-      className: "btn btn-small",
+      dataSize: "sm",
       ariaLabel: count.as((value) => `${card.label} count ${value}. Increment count`),
       textContent: count.as((value) => `Count ${value}`),
       onclick: () => count((value) => value + 1),
@@ -32,7 +32,7 @@ const TransferTile = createComponent<{
       "button",
       {
         type: "button",
-        className: "btn btn-small",
+        dataSize: "sm",
         ariaLabel: `Move ${card.label} to the other list`,
         onclick: (event) => {
           move();
@@ -163,7 +163,7 @@ export const TransferDemo = createComponent(() => {
             "button",
             {
               type: "button",
-              className: "btn btn-small",
+              dataSize: "sm",
               ariaLabel: `Add item to ${columns[column].toLowerCase()}`,
               onclick: () => {
                 drag.cancel();
@@ -177,7 +177,7 @@ export const TransferDemo = createComponent(() => {
             "button",
             {
               type: "button",
-              className: "btn btn-small",
+              dataSize: "sm",
               ariaLabel: `Remove last item from ${columns[column].toLowerCase()}`,
               disabled: lists[column].as((items) => items.length === 0),
               onclick: () => {

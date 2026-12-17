@@ -39,7 +39,7 @@ export const SortableDemo = createComponent<{ horizontal?: boolean }>(({ horizon
         "button",
         {
           type: "button",
-          className: "btn btn-small",
+          dataSize: "sm",
           ariaLabel: `Move ${label} ${backward.toLowerCase()}`,
           disabled: index.as((position) => position === 0),
           onclick: () => moveWithButton(-1),
@@ -51,7 +51,7 @@ export const SortableDemo = createComponent<{ horizontal?: boolean }>(({ horizon
         "button",
         {
           type: "button",
-          className: "btn btn-small",
+          dataSize: "sm",
           ariaLabel: `Move ${label} ${forward.toLowerCase()}`,
           disabled: items.as((order) => order.at(-1)?.id === id),
           onclick: () => moveWithButton(1),
@@ -65,7 +65,7 @@ export const SortableDemo = createComponent<{ horizontal?: boolean }>(({ horizon
         $("div", { className: "buttons" }, [
           $("button", {
             type: "button",
-            className: "btn btn-small",
+            dataSize: "sm",
             ariaLabel: count.as((value) => `${label} count ${value}. Increment count`),
             textContent: count.as((value) => `Count ${value}`),
             onclick: () => count((value) => value + 1),
@@ -132,7 +132,6 @@ export const SortableDemo = createComponent<{ horizontal?: boolean }>(({ horizon
       "button",
       {
         type: "button",
-        className: "btn",
         onclick: () => {
           drag.cancel();
           const number = nextItem++;

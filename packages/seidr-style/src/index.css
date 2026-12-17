@@ -1,19 +1,6 @@
 @import "fegrircss";
-
-body {
-  /* font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif; */
-  background: linear-gradient(135deg, #213 0%, #457 100%);
-
-  @copy utilities(.h-screen, .flex, .flex-col, .items-center);
-}
-
-body::after {
-  content: "";
-  background: radial-gradient(circle at center, rgba(0, 191, 255, 0) 0%, rgba(0, 0, 20, 0.5) 100%);
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: -1;
-}
+@import "./tokens.css";
+@import "./base.css";
+@import "./cards.css";
+@import "./buttons.css";
+@import "./badges.css";

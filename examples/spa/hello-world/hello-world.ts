@@ -7,7 +7,7 @@ export const HelloWorld = () => {
 
   // $() returns pure DOM elements.
   return $("button", {
-    className: "btn btn-primary",
+    dataVariant: "primary",
     textContent, // Reactive binding is handled automatically.
     onclick: () => textContent("Seidr flows through the DOM"), // Update the reactive value.
   });

@@ -366,12 +366,18 @@ importers:
       '@example/particles':
         specifier: workspace:*
         version: link:../particles
+      '@fimbul-works/fegrir':
+        specifier: link:../../../fegrir
+        version: link:../../../fegrir
       '@fimbul-works/seidr-build-tools':
         specifier: workspace:*
         version: link:../../packages/seidr-build-tools
       '@repo/typescript-config':
         specifier: workspace:*
         version: link:../../packages/typescript-config
+      postcss:
+        specifier: ^8.5.34
+        version: 8.5.35
       tsx:
         specifier: ^4.23.15
         version: 4.23.16

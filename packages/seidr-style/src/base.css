@@ -1,0 +1,27 @@
+@layer theme {
+  body {
+    @copy utilities(.min-h-screen, .bg-fixed);
+    background-image: var(--seidr-gradient-canvas);
+  }
+
+  body::after {
+    content: "";
+    @copy utilities(.fixed, .inset-0, .-z-1, .pointer-events-none);
+    background: var(--seidr-gradient-vignette);
+  }
+
+  h1 {
+    color: var(--seidr-canvas-fg-light);
+    text-shadow: var(--seidr-glow-heading);
+  }
+
+  a:not([role="button"]) {
+    @copy utilities(.no-underline, .transition-all, .duration-200, .ease-in-out);
+    color: var(--seidr-accent-link);
+  }
+
+  a:not([role="button"]):hover {
+    color: var(--seidr-accent-hover-target);
+    text-shadow: var(--seidr-glow-sm);
+  }
+}

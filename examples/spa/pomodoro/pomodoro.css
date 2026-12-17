@@ -36,6 +36,6 @@
   gap: 1rem;
 }
 
-.timer-controls .btn-primary {
+.timer-controls [data-variant="primary"] {
   grid-column: 1 / -1;
 }

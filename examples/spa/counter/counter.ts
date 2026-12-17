@@ -10,16 +10,15 @@ export const Counter = () => {
       className: "card card-centered counter",
     },
     [
-      $div({ className: "number-display center", textContent: count.as((c) => c.toString()) }),
+      $div({ className: "number-display center", textContent: count.as((c) => String(c)) }),
       $div({ className: "counter-controls" }, [
         $button({
-          className: "btn btn-primary",
+          dataVariant: "primary",
           textContent: "Increment",
           disabled, // Reactive boolean binding!
           onclick: () => count((c) => c + 1),
         }),
         $button({
-          className: "btn",
           textContent: "Reset",
           onclick: () => count(0),
         }),

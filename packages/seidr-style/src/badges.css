@@ -1,0 +1,24 @@
+@layer theme {
+  [data-component="Badge"] {
+    @copy utilities(.inline-flex, .items-center, .gap-1\.5, .py-1\.5, .px-2\.5, .rounded-none, .font-mono, .text-xs, .font-semibold, .tracking-wide, .select-none);
+    text-box: trim-both cap alphabetic;
+    background: var(--seidr-badge-bg);
+    border: var(--seidr-border-width-hairline) solid var(--seidr-badge-border);
+    color: var(--seidr-badge-fg);
+  }
+
+  [data-component="Badge"][data-variant="success"] {
+    @copy utilities(.bg-success-subtle);
+    border-color: var(--seidr-badge-success-border);
+  }
+
+  [data-component="Badge"][data-variant="warning"] {
+    @copy utilities(.bg-warning-subtle);
+    border-color: var(--seidr-badge-warning-border);
+  }
+
+  [data-component="Badge"][data-variant="error"] {
+    @copy utilities(.bg-error-subtle);
+    border-color: var(--seidr-badge-error-border);
+  }
+}
