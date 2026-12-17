@@ -64,7 +64,10 @@
     box-shadow: var(--seidr-btn-primary-shadow);
   }
 
-  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="primary"]:hover:not(:disabled, [aria-disabled="true"]) {
+  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="primary"]:hover:not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
     background: var(--seidr-gradient-accent-hover);
     border-color: var(--seidr-btn-primary-hover-border);
     color: var(--seidr-fg-emphasis);
@@ -77,7 +80,10 @@
     color: var(--seidr-accent-soft);
   }
 
-  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="secondary"]:hover:not(:disabled, [aria-disabled="true"]) {
+  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="secondary"]:hover:not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
     background: var(--seidr-btn-surface-hover-bg);
     border-color: var(--seidr-btn-surface-hover-border);
     color: var(--seidr-fg-emphasis);
@@ -89,7 +95,10 @@
     color: var(--seidr-btn-cancel-fg);
   }
 
-  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="cancel"]:hover:not(:disabled, [aria-disabled="true"]) {
+  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="cancel"]:hover:not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
     background: var(--seidr-btn-cancel-hover-bg);
     border-color: var(--seidr-btn-cancel-hover-border);
     color: var(--seidr-btn-cancel-hover-fg);
@@ -102,7 +111,10 @@
     color: var(--seidr-accent-soft);
   }
 
-  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="outline"]:hover:not(:disabled, [aria-disabled="true"]) {
+  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="outline"]:hover:not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
     background: var(--seidr-btn-outline-hover-bg);
     border-color: var(--seidr-accent-bright);
     color: var(--seidr-fg-emphasis);
@@ -115,8 +127,14 @@
     color: var(--seidr-accent-link);
   }
 
-  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="ghost"]:hover:not(:disabled, [aria-disabled="true"]),
-  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="link"]:hover:not(:disabled, [aria-disabled="true"]) {
+  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="ghost"]:hover:not(
+    :disabled,
+    [aria-disabled="true"]
+  ),
+  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="link"]:hover:not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
     @copy utilities(.bg-transparent, .border-transparent, .shadow-none, .transform-none);
     color: var(--seidr-fg-emphasis);
     text-shadow: var(--seidr-glow-sm);
@@ -127,7 +145,10 @@
     border-color: var(--seidr-btn-success-border);
   }
 
-  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="success"]:hover:not(:disabled, [aria-disabled="true"]) {
+  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="success"]:hover:not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
     background: var(--seidr-btn-success-hover-bg);
     border-color: var(--seidr-success-solid);
     color: var(--seidr-fg-emphasis);
@@ -139,7 +160,10 @@
     border-color: var(--seidr-btn-warning-border);
   }
 
-  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="warning"]:hover:not(:disabled, [aria-disabled="true"]) {
+  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="warning"]:hover:not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
     background: var(--seidr-btn-warning-hover-bg);
     border-color: var(--seidr-warning-solid);
     color: var(--seidr-fg-emphasis);
@@ -151,7 +175,10 @@
     border-color: var(--seidr-btn-error-border);
   }
 
-  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="error"]:hover:not(:disabled, [aria-disabled="true"]) {
+  :is(button, [type="button"], [type="submit"], [type="reset"], [role="button"])[data-variant="error"]:hover:not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
     background: var(--seidr-btn-error-hover-bg);
     border-color: var(--seidr-error-solid);
     color: var(--seidr-fg-emphasis);

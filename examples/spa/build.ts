@@ -2,7 +2,7 @@ import { readdir, rm, stat } from "node:fs/promises";
 import { resolve } from "node:path";
 import fegrirVitePlugin from "@fimbul-works/fegrir/vite";
 import { seidrVitePlugin } from "@fimbul-works/seidr-build-tools/vite";
-import { build, Plugin } from "vite";
+import { build, type Plugin } from "vite";
 
 const isDev = process.env.NODE_ENV !== "production";
 
@@ -76,10 +76,11 @@ for (const app of exampleDirs) {
     build: {
       outDir,
       emptyOutDir: false,
-      sourcemap: isDev ? "inline" : false,
-      modulePreload: { polyfill: false },
       minify: isDev ? false : "esbuild",
-      target: "esnext",
+      cssMinify: !isDev,
+      sourcemap: isDev ? "hidden" : false,
+      target: "chrome120",
+      modulePreload: { polyfill: false },
       rollupOptions: {
         input: resolve(rootDir, app, "index.html"),
         output: {
@@ -106,13 +107,19 @@ await build({
   configFile: false,
   root: rootDir,
   publicDir: resolve(rootDir, "../../public"),
-  plugins: [seidrVitePlugin({ disableSSR: true }), isolateParticlesPlugin, restoreParticlesPlugin],
+  plugins: [
+    seidrVitePlugin({ disableSSR: true }),
+    isolateParticlesPlugin,
+    restoreParticlesPlugin,
+    fegrirVitePlugin({ verbose: true }) as Plugin,
+  ],
   build: {
     outDir,
     emptyOutDir: false,
-    minify: false,
-    sourcemap: false,
-    target: "chrome107",
+    minify: isDev ? false : "esbuild",
+    cssMinify: !isDev,
+    sourcemap: isDev ? "hidden" : false,
+    target: "chrome120",
     modulePreload: { polyfill: false },
     rollupOptions: {
       input: resolve(rootDir, "index.html"),

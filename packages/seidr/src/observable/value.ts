@@ -181,7 +181,6 @@ export function createValue<T>(initialValue?: T, options: ValueOptions = {}): Va
     if (!process.env.SEIDR_DISABLE_SSR) {
       registerValueForSSR?.(fn);
     }
-
     handlers.add(handler);
     runHandler(handler, currentValue, currentValue);
     const cleanup = () => cleanupHandler(handler);
@@ -234,8 +233,8 @@ export function createValue<T>(initialValue?: T, options: ValueOptions = {}): Va
  *
  * @template T - The type of the value stored and emitted
  * @param {() => T} [mergeFn] - The function that returns the derived value
- * @param {ValueOpDerivedValueOptionstions} [options={}] - The initial value (default: `{}`)
- * @returns {Value<T>} A callable function object that can be used to get or set the value and watch for changes
+ * @param {DerivedValueOptions} [options={}] - The initial value (default: `{}`)
+ * @returns {DerivedValue<T>} A read-only function object that can be used to get or set the value and watch for changes
  */
 export function mergeValues<T>(mergeFn: () => T, options: DerivedValueOptions = {}): DerivedValue<T> {
   const parentsStack = getParentObservableStack();
@@ -243,7 +242,7 @@ export function mergeValues<T>(mergeFn: () => T, options: DerivedValueOptions = 
   try {
     const initialValue = mergeFn();
     const parents = Array.from(parentsStack.at(-1)!);
-    if (parentsStack.length === 0) {
+    if (parents.length === 0) {
       throw new SeidrError("Derived Value must have at least one parent");
     }
     const derived = createValue<T>(initialValue, { ...options, parents: parents });

@@ -44,8 +44,7 @@
       0 0 50px color-mix(in oklab, var(--seidr-accent-alt) 30%, transparent);
     --seidr-card-shadow-elevated: 0 16px 40px rgba(0, 0, 0, 0.4);
     --seidr-card-shadow-hover:
-      0 20px 40px rgba(0, 0, 0, 0.45),
-      0 0 24px color-mix(in oklab, var(--seidr-accent-solid) 25%, transparent);
+      0 20px 40px rgba(0, 0, 0, 0.45), 0 0 24px color-mix(in oklab, var(--seidr-accent-solid) 25%, transparent);
 
     /* Button Surface & Variant Tokens */
     --seidr-btn-surface-bg: color-mix(in oklab, var(--seidr-accent-solid) 15%, transparent);

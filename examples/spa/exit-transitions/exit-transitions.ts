@@ -320,11 +320,7 @@ export const ExitTransitionsApp = () => {
             { type: "button", dataVariant: "primary", dataSize: "sm", onclick: () => isModalOpen(true) },
             "Open Modal",
           ),
-          $(
-            "button",
-            { type: "button", dataSize: "sm", onclick: rapidModalToggle },
-            "Rapid Open → Close → Open",
-          ),
+          $("button", { type: "button", dataSize: "sm", onclick: rapidModalToggle }, "Rapid Open → Close → Open"),
         ]),
         Show(isModalOpen, () =>
           Portal(document.body, () =>
@@ -346,11 +342,7 @@ export const ExitTransitionsApp = () => {
         ),
         $("div", { className: "exit-controls" }, [
           $("button", { type: "button", dataVariant: "primary", dataSize: "sm", onclick: addToast }, "+ Add Toast"),
-          $(
-            "button",
-            { type: "button", dataVariant: "error", dataSize: "sm", onclick: () => toasts([]) },
-            "Clear All",
-          ),
+          $("button", { type: "button", dataVariant: "error", dataSize: "sm", onclick: () => toasts([]) }, "Clear All"),
         ]),
         $(
           "ul",

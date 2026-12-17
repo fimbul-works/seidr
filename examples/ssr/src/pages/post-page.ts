@@ -91,10 +91,10 @@ export const PostPage = createComponent(() => {
       )
     : slug.as<Promise<BlogPost | null>>((slug) =>
         inClient(async () => {
+          if (!slug) return null;
           if (post()?.slug === slug) {
             return post();
           }
-          if (!slug) return null;
           const res = await fetch(`/api/post/${slug}`);
           if (res.ok) {
             const data = await res.json();

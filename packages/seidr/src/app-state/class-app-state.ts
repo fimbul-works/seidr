@@ -1,8 +1,6 @@
 import { isNullish } from "@fimbul-works/hvat";
 import { DATA_KEY_HYDRATION_DATA } from "../constants.js";
-import { DATA_KEY_STATE } from "../observable/constants.js";
 import { isValue } from "../observable/type-guards.js";
-import type { Value } from "../observable/types.js";
 import type { CleanupFunction } from "../types.js";
 import type { CaptureDataFn, DataStrategy, RestoreDataFn } from "./types.js";
 
