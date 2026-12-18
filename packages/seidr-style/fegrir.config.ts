@@ -25,6 +25,11 @@ const config: FegrirConfig = {
     },
   },
   prefix: "seidr",
+  optimize: {
+    flattenVars: "light-dark",
+    colorFormat: "hex",
+    preserveVars: ["--seidr-gradient-canvas", "--seidr-gradient-vignette"],
+  },
 };
 
 export default config;
