@@ -1,4 +1,4 @@
-@layer theme {
+@layer app {
   /* Home Page Hero */
   .blog-hero {
     @copy utilities(.py-14, .px-0);

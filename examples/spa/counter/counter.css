@@ -1,6 +1,6 @@
 @import "../style.css";
 
-@layer theme {
+@layer app {
   /* Counter Example Specific Styles */
   .counter-controls {
     @copy utilities(.flex, .gap-4, .justify-center, .mt-4);

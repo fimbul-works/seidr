@@ -9,7 +9,7 @@
 @import "./post.css";
 @import "./error.css";
 
-@layer theme {
+@layer app {
   /* Loading State */
   .loading-state {
     @copy utilities(.text-center, .py-16, .px-8, .text-base, .tracking-wide);

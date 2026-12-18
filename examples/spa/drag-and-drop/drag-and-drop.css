@@ -1,6 +1,6 @@
 @import "../style.css";
 
-@layer theme {
+@layer app {
   .drag-demo {
     --dnd-surface: rgba(236, 232, 248, 0.85);
     --dnd-surface-tile: #ffffff;
@@ -229,8 +229,8 @@
     color: var(--dnd-gold);
   }
 
-  button.inventory-slot {
-    @copy utilities(.grid, .place-items-center, .p-0, .border, .text-inherit, .cursor-pointer, .touch-none, .select-none, .shadow-none);
+  .inventory-slot {
+    @copy utilities(.grid, .place-items-center, .p-0, .border, .text-inherit, .touch-none, .select-none, .shadow-none);
     aspect-ratio: 1.35;
     min-height: var(--seidr-space-12);
     background: var(--dnd-slot-bg);
@@ -238,36 +238,36 @@
     border-radius: 0.35rem;
   }
 
-  .inventory-equipment button.inventory-slot {
+  .inventory-equipment .inventory-slot {
     border-color: var(--dnd-gold-border);
   }
 
-  button.inventory-slot:hover:not(:disabled, [aria-disabled="true"]),
-  button.inventory-slot[aria-pressed="true"] {
+  .inventory-slot:hover:not(:disabled, [aria-disabled="true"]),
+  .inventory-slot[aria-pressed="true"] {
     @copy utilities(.transform-none, .shadow-none);
     background: var(--dnd-surface-tile);
     border-color: var(--dnd-slot-border);
   }
 
-  button.inventory-slot:active:not(:disabled, [aria-disabled="true"]) {
+  .inventory-slot:active:not(:disabled, [aria-disabled="true"]) {
     @copy utilities(.transform-none, .shadow-none);
   }
 
-  button.inventory-slot:focus-visible,
-  button.inventory-slot[aria-pressed="true"] {
+  .inventory-slot:focus-visible,
+  .inventory-slot[aria-pressed="true"] {
     @copy utilities(.outline-2, .outline-offset-2, .shadow-none);
     outline-style: solid;
     outline-color: var(--dnd-gold-focus);
   }
 
-  button.inventory-slot.inventory-over,
-  button.inventory-slot.inventory-over:hover:not(:disabled, [aria-disabled="true"]) {
+  .inventory-slot.inventory-over,
+  .inventory-slot.inventory-over:hover:not(:disabled, [aria-disabled="true"]) {
     background: var(--dnd-over-bg);
     border-color: var(--dnd-over-border);
   }
 
-  button.inventory-slot.inventory-rejected,
-  button.inventory-slot.inventory-rejected:hover:not(:disabled, [aria-disabled="true"]) {
+  .inventory-slot.inventory-rejected,
+  .inventory-slot.inventory-rejected:hover:not(:disabled, [aria-disabled="true"]) {
     background: var(--dnd-rejected-bg);
     border-color: var(--dnd-rejected-border);
   }

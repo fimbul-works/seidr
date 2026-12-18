@@ -1,4 +1,4 @@
-@layer theme {
+@layer app {
   /* Top Navigation Bar */
   .navbar {
     @copy utilities(.flex, .justify-between, .items-center, .pt-12, .px-0, .pb-8);
@@ -9,18 +9,17 @@
     transition: filter var(--seidr-duration-base) ease-in-out;
   }
 
-  a.brand {
+  .brand {
     @copy utilities(.inline-flex, .items-center, .gap-3\.5, .no-underline);
   }
 
-  a.brand:hover {
+  .brand:hover {
     filter: drop-shadow(var(--seidr-glow-lg));
     text-shadow: none;
   }
 
   .brand-logo {
-    @copy utilities(.relative, .h-16, .w-auto);
-    top: calc(var(--seidr-space-2) * -1);
+    @copy utilities(.relative, .-top-2, .h-16, .w-auto);
   }
 
   .brand-title {
@@ -29,11 +28,11 @@
     color: var(--seidr-fg-emphasis);
   }
 
-  a.brand:hover .brand-logo {
+  .brand:hover .brand-logo {
     filter: brightness(1.15);
   }
 
-  a.brand:hover .brand-title {
+  .brand:hover .brand-title {
     filter: drop-shadow(var(--seidr-glow-sm));
   }
 
@@ -41,15 +40,15 @@
     @copy utilities(.flex, .items-center, .gap-6);
   }
 
-  a.nav-link {
+  .nav-link {
     @copy utilities(.flex, .flex-row, .items-center, .gap-2, .no-underline, .text-sm, .font-medium, .transition-all, .duration-200, .ease-in-out);
     color: var(--seidr-fg-soft);
   }
 
-  a.nav-link:hover,
-  a.nav-link.active,
-  a.nav-link[data-current=""],
-  a.nav-link[aria-current="page"] {
+  .nav-link:hover,
+  .nav-link.active,
+  .nav-link[data-current=""],
+  .nav-link[aria-current="page"] {
     color: var(--seidr-fg-emphasis);
     text-shadow: var(--seidr-glow-md);
   }
@@ -62,14 +61,14 @@
     transform: scale(1.15);
   }
 
-  a.github-link {
+  .github-link {
     @copy utilities(.py-1\.5, .px-3\.5, .border, .rounded-none, .text-sm, .font-semibold, .tracking-wide);
     background: var(--seidr-badge-bg);
     border-color: var(--seidr-badge-border);
     color: var(--seidr-badge-fg);
   }
 
-  a.github-link:hover {
+  .github-link:hover {
     background: var(--seidr-btn-surface-hover-bg);
     border-color: var(--seidr-btn-surface-hover-border);
     color: var(--seidr-fg-emphasis);

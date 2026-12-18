@@ -1,4 +1,4 @@
-@layer theme {
+@layer app {
   /* Error and Not Found States */
   .error {
     @copy utilities(.p-6, .my-8, .mx-0, .text-center);

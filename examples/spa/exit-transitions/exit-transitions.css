@@ -1,6 +1,6 @@
 @import "../style.css";
 
-@layer theme {
+@layer app {
   .exit-demo {
     @copy utilities(.flex, .flex-col, .gap-6, .text-left, .mt-4);
     color: var(--seidr-fg-control);

@@ -1,6 +1,6 @@
 @import "./style.css";
 
-@layer theme {
+@layer app {
   h1.index {
     @copy utilities(.mt-0, .mb-0);
   }
@@ -21,13 +21,13 @@
     grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
   }
 
-  a.example-card {
+  .example-card {
     @copy theme(.card);
     @copy utilities(.p-8, .no-underline, .text-inherit, .flex, .flex-col, .transition-all, .duration-slow, .ease-out-expo);
     max-width: calc(100vw - var(--seidr-space-16));
   }
 
-  a.example-card:hover {
+  .example-card:hover {
     transform: translateY(-6px);
     color: inherit;
     text-shadow: none;

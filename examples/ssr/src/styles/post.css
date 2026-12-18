@@ -1,4 +1,4 @@
-@layer theme {
+@layer app {
   /* Main Page: Post Cards */
   .post-card {
     @copy theme(.card);
@@ -20,7 +20,7 @@
     box-shadow: var(--seidr-card-shadow-hover);
   }
 
-  a.post-card-title-link {
+  .post-card-title-link {
     @copy utilities(.relative, .no-underline);
   }
 
@@ -40,8 +40,8 @@
     @copy utilities(.flex, .flex-row, .justify-between, .items-center, .text-sm, .my-4, .mx-8);
   }
 
-  a.read-more,
-  a.back-link {
+  .read-more,
+  .back-link {
     @copy utilities(.inline-flex, .items-center, .gap-2, .no-underline, .font-medium, .grow, .text-xs, .transition-all, .duration-200, .ease-in-out);
     justify-self: flex-start;
     color: var(--seidr-fg-muted);
@@ -56,11 +56,11 @@
     }
   }
 
-  a.read-more:hover {
+  .read-more:hover {
     transform: translateX(3px);
   }
 
-  a.back-link:hover {
+  .back-link:hover {
     transform: translateX(-3px);
   }
 
@@ -133,7 +133,7 @@
         @copy utilities(.mt-4, .mx-6, .mb-0, .pt-0);
       }
 
-      a.back-link {
+      .back-link {
         .long {
           @copy utilities(.hidden);
         }

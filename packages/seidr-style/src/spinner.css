@@ -111,8 +111,7 @@
   }
 
   .loading-spinner i {
-    position: absolute;
-    inset: 0;
+    @copy utilities(.absolute, .inset-0);
     transform: rotateX(90deg);
     animation: seidr-edge var(--dur) linear infinite;
   }

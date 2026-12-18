@@ -1,16 +1,16 @@
 @import "@fimbul-works/seidr-style";
 
-@layer theme {
+@layer app {
   body {
     @copy utilities(.flex, .flex-col, .items-center, .py-16, .px-8);
   }
 
-  a.back-link {
+  .back-link {
     @copy utilities(.absolute, .top-4, .left-8, .no-underline, .text-base, .font-medium, .mb-6);
     color: var(--seidr-accent-link);
   }
 
-  a.back-link:hover {
+  .back-link:hover {
     color: var(--seidr-fg-emphasis);
     text-shadow: var(--seidr-glow-sm);
     transform: translateX(-3px);

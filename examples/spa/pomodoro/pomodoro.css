@@ -1,6 +1,6 @@
 @import "../style.css";
 
-@layer theme {
+@layer app {
   /* Pomodoro Timer Example Specific Styles */
   .timer-card {
     @copy utilities(.max-w-lg, .w-full, .text-center, .my-0, .mx-auto);
