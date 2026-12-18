@@ -1,5 +1,6 @@
 import { DEFAULT_CONFIG, type FegrirConfig, mergeConfig } from "@fimbul-works/fegrir/config";
-import baseConfig from "@fimbul-works/seidr-style/config";
+// Use a relative import so Vite watches and reloads the shared config.
+import baseConfig from "../../packages/seidr-style/fegrir.config.ts";
 
 const config: FegrirConfig = {
   prune: {

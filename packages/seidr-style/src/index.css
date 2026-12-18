@@ -1,4 +1,4 @@
-@import "fegrircss";
+@import "@fimbul-works/fegrir/source";
 @import "./tokens.css";
 @import "./base.css";
 @import "./cards.css";

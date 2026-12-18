@@ -5,21 +5,17 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "styles": "./css/seidr.css",
   "exports": {
-    ".": "./css/seidr.css",
+    ".": "./src/index.css",
     "./config": "./fegrir.config.ts",
     "./icons": "./src/icons.css",
     "./markdown": "./src/markdown.css",
     "./spinner": "./src/spinner.css"
   },
-  "sideEffects": false,
-  "scripts": {
-    "build": "postcss -o css/seidr.css src/index.css"
-  },
+  "sideEffects": [
+    "**/*.css"
+  ],
   "devDependencies": {
-    "@fimbul-works/fegrir": "link:../../../fegrir",
-    "postcss": "^8.5.34",
-    "postcss-cli": "^12.0.0"
+    "@fimbul-works/fegrir": "link:../../../fegrir"
   }
 }
