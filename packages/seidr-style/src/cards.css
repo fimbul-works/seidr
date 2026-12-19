@@ -8,13 +8,13 @@
       var(--seidr-surface-glass) padding-box,
       var(--seidr-gradient-accent) border-box;
     box-shadow: var(--seidr-card-shadow-elevated);
-  }
 
-  a:is(.card, [data-component="Card"]):hover {
-    background:
-      var(--seidr-surface-glass-hover) padding-box,
-      var(--seidr-gradient-accent-bright) border-box;
-    box-shadow: var(--seidr-card-shadow-hover);
+    &:is(a):hover {
+      background:
+        var(--seidr-surface-glass-hover) padding-box,
+        var(--seidr-gradient-accent-bright) border-box;
+      box-shadow: var(--seidr-card-shadow-hover);
+    }
   }
 
   .card-centered {

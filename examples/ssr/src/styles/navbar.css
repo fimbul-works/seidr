@@ -2,20 +2,28 @@
   /* Top Navigation Bar */
   .navbar {
     @copy utilities(.flex, .justify-between, .items-center, .pt-12, .px-0, .pb-8);
-    border-bottom: var(--seidr-border-width-hairline) solid var(--seidr-border-divider);
+    border-bottom: var(--fegrir-border-width-hairline) solid var(--seidr-border-divider);
   }
 
   .filter-glow {
-    transition: filter var(--seidr-duration-base) ease-in-out;
+    transition: filter var(--fegrir-duration-base) ease-in-out;
   }
 
   .brand {
     @copy utilities(.inline-flex, .items-center, .gap-3\.5, .no-underline);
-  }
 
-  .brand:hover {
-    filter: drop-shadow(var(--seidr-glow-lg));
-    text-shadow: none;
+    &:hover {
+      filter: drop-shadow(var(--seidr-glow-lg));
+      text-shadow: none;
+
+      .brand-logo {
+        filter: brightness(1.15);
+      }
+
+      .brand-title {
+        filter: drop-shadow(var(--seidr-glow-sm));
+      }
+    }
   }
 
   .brand-logo {
@@ -28,37 +36,29 @@
     color: var(--seidr-fg-emphasis);
   }
 
-  .brand:hover .brand-logo {
-    filter: brightness(1.15);
-  }
-
-  .brand:hover .brand-title {
-    filter: drop-shadow(var(--seidr-glow-sm));
-  }
-
   .links {
     @copy utilities(.flex, .items-center, .gap-6);
   }
 
   .nav-link {
-    @copy utilities(.flex, .flex-row, .items-center, .gap-2, .no-underline, .text-sm, .font-medium, .transition-all, .duration-200, .ease-in-out);
+    @copy utilities(.flex, .flex-row, .items-center, .gap-2, .no-underline, .text-sm, .font-medium, .transition-all, .duration-200);
     color: var(--seidr-fg-soft);
-  }
 
-  .nav-link:hover,
-  .nav-link.active,
-  .nav-link[data-current=""],
-  .nav-link[aria-current="page"] {
-    color: var(--seidr-fg-emphasis);
-    text-shadow: var(--seidr-glow-md);
-  }
+    &:hover,
+    &.active,
+    &[data-current=""],
+    &[aria-current="page"] {
+      color: var(--seidr-fg-emphasis);
+      text-shadow: var(--seidr-glow-md);
+    }
 
-  .nav-link .icon {
-    @copy utilities(.transition-all, .duration-200, .ease-in-out);
-  }
+    .icon {
+      @copy utilities(.transition-all, .duration-200);
+    }
 
-  .nav-link:hover .icon {
-    transform: scale(1.15);
+    &:hover .icon {
+      transform: scale(1.15);
+    }
   }
 
   .github-link {
@@ -66,13 +66,13 @@
     background: var(--seidr-badge-bg);
     border-color: var(--seidr-badge-border);
     color: var(--seidr-badge-fg);
-  }
 
-  .github-link:hover {
-    background: var(--seidr-btn-surface-hover-bg);
-    border-color: var(--seidr-btn-surface-hover-border);
-    color: var(--seidr-fg-emphasis);
-    box-shadow: var(--seidr-glow-md);
+    &:hover {
+      background: var(--seidr-btn-surface-hover-bg);
+      border-color: var(--seidr-btn-surface-hover-border);
+      color: var(--seidr-fg-emphasis);
+      box-shadow: var(--seidr-glow-md);
+    }
   }
 
   /* Mobile Responsiveness */

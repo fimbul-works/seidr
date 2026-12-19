@@ -20,9 +20,8 @@
   }
 
   .post-list {
-    @copy utilities(.pt-8, .px-0, .pb-0, .m-0, .flex, .flex-col, .gap-9);
-    list-style: none;
-    border-top: var(--seidr-border-width-hairline) solid var(--seidr-border-divider-subtle);
+    @copy utilities(.pt-8, .px-0, .pb-0, .m-0, .flex, .flex-col, .gap-9, .list-none);
+    border-top: var(--fegrir-border-width-hairline) solid var(--seidr-border-divider-subtle);
   }
 
   /* Mobile Responsiveness */

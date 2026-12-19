@@ -2,8 +2,6 @@
   /* Base & Layout */
   body {
     @copy utilities(.relative, .leading-relaxed);
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
   }
 
   .app-container {
@@ -16,7 +14,7 @@
 
   .site-footer {
     @copy utilities(.flex, .flex-col, .items-center, .justify-center, .gap-1, .py-12, .px-0, .text-center, .text-sm);
-    border-top: var(--seidr-border-width-hairline) solid var(--seidr-border-divider);
+    border-top: var(--fegrir-border-width-hairline) solid var(--seidr-border-divider);
     color: var(--seidr-fg-subtle);
 
     .brand-logo {
@@ -24,15 +22,8 @@
       filter: var(--seidr-logo-mono-filter);
     }
 
-    .footer-meta a {
-      @copy utilities(.no-underline, .transition-all, .duration-200, .ease-in-out);
-      color: var(--seidr-accent-link);
-    }
-
     .footer-meta a:hover {
       @copy utilities(.underline);
-      color: var(--seidr-fg-emphasis);
-      text-shadow: var(--seidr-glow-sm);
     }
   }
 

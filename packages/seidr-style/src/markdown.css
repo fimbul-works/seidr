@@ -4,107 +4,107 @@
     @copy utilities(.text-lg, .mt-0, .mx-8, .mb-4, .pt-2);
     line-height: 1.85;
     color: color-mix(in oklab, var(--seidr-fg-emphasis) 90%, transparent);
-    border-top: var(--seidr-border-width-hairline) solid var(--seidr-border-divider);
-  }
+    border-top: var(--fegrir-border-width-hairline) solid var(--seidr-border-divider);
 
-  .markdown-body h2 {
-    @copy utilities(.mt-11, .mb-4, .mx-0, .pb-2, .font-bold);
-    font-size: 1.65rem;
-    color: var(--seidr-fg-emphasis);
-    border-bottom: var(--seidr-border-width-hairline) solid var(--seidr-border-divider);
-  }
-
-  .markdown-body h3 {
-    @copy utilities(.mt-8, .mb-3\.5, .mx-0, .font-semibold);
-    font-size: 1.35rem;
-    color: var(--seidr-accent-tint);
-  }
-
-  .markdown-body p {
-    @copy utilities(.mb-6);
-
-    &:last-child {
-      @copy utilities(.mb-0);
+    h2 {
+      @copy utilities(.mt-11, .mb-4, .mx-0, .pb-2, .font-bold);
+      font-size: 1.65rem;
+      color: var(--seidr-fg-emphasis);
+      border-bottom: var(--fegrir-border-width-hairline) solid var(--seidr-border-divider);
     }
-  }
 
-  .markdown-body ul,
-  .markdown-body ol {
-    @copy utilities(.mb-7, .pl-6);
-  }
+    h3 {
+      @copy utilities(.mt-8, .mb-3\.5, .mx-0, .font-semibold);
+      font-size: 1.35rem;
+      color: var(--seidr-accent-tint);
+    }
 
-  .markdown-body li {
-    @copy utilities(.mb-2);
-  }
+    p {
+      @copy utilities(.mb-6);
 
-  .markdown-body em {
-    @copy utilities(.italic);
-  }
+      &:last-child {
+        @copy utilities(.mb-0);
+      }
+    }
 
-  .markdown-body blockquote {
-    @copy utilities(.py-4, .px-6, .my-4, .mx-0, .italic);
-    border-left: var(--seidr-border-width-thick) solid var(--seidr-accent-solid);
-    background: var(--seidr-surface-blockquote);
-    color: color-mix(in oklab, var(--seidr-fg-control) 90%, transparent);
+    ul,
+    ol {
+      @copy utilities(.mb-7, .pl-6);
+    }
 
-    p:last-child {
-      @copy utilities(.mb-0);
+    li {
+      @copy utilities(.mb-2);
     }
 
     em {
-      @copy utilities(.font-bold);
+      @copy utilities(.italic);
     }
-  }
 
-  .markdown-body a {
-    @copy utilities(.no-underline, .transition-colors, .duration-200, .ease-in-out);
-    color: var(--seidr-accent-link-bright);
-    text-underline-offset: 3px;
-  }
+    blockquote {
+      @copy utilities(.py-4, .px-6, .my-4, .mx-0, .italic);
+      border-left: var(--fegrir-border-width-thick) solid var(--fegrir-accent-solid);
+      background: var(--seidr-surface-blockquote);
+      color: color-mix(in oklab, var(--seidr-fg-control) 90%, transparent);
 
-  .markdown-body a:hover {
-    @copy utilities(.underline);
-    color: var(--seidr-fg-emphasis);
-    text-shadow: var(--seidr-glow-sm);
-  }
+      p:last-child {
+        @copy utilities(.mb-0);
+      }
 
-  .markdown-body pre {
-    @copy utilities(.border, .rounded-none, .py-4, .px-6, .overflow-x-auto, .my-7, .mx-0, .font-mono, .text-sm, .leading-relaxed);
-    background: var(--seidr-surface-code);
-    border-color: var(--seidr-border-code);
-    box-shadow: var(--seidr-shadow-inset-code);
-  }
+      em {
+        @copy utilities(.font-bold);
+      }
+    }
 
-  .markdown-body code {
-    @copy utilities(.font-mono);
-  }
+    a {
+      @copy utilities(.no-underline, .transition-colors, .duration-200);
+      color: var(--seidr-accent-link-bright);
+      text-underline-offset: 3px;
 
-  .markdown-body p code,
-  .markdown-body li code {
-    @copy utilities(.border, .py-0, .px-1, .rounded-sm);
-    background: var(--seidr-surface-code-inline);
-    border-color: var(--seidr-border-code);
-    color: var(--seidr-accent-tint);
-    font-size: 0.9em;
-  }
+      &:hover {
+        @copy utilities(.underline);
+        color: var(--seidr-fg-emphasis);
+        text-shadow: var(--seidr-glow-sm);
+      }
+    }
 
-  .markdown-body pre code {
-    @copy utilities(.bg-transparent, .p-0, .border-0);
-    color: var(--seidr-fg-control);
+    pre {
+      @copy utilities(.border, .rounded-none, .py-4, .px-6, .overflow-x-auto, .my-7, .mx-0, .font-mono, .text-sm, .leading-relaxed);
+      background: var(--seidr-surface-code);
+      border-color: var(--seidr-border-code);
+      box-shadow: var(--seidr-shadow-inset-code);
+
+      code {
+        @copy utilities(.bg-transparent, .p-0, .border-0);
+        color: var(--seidr-fg-control);
+      }
+    }
+
+    code {
+      @copy utilities(.font-mono);
+    }
+
+    p code,
+    li code {
+      @copy utilities(.border, .py-0, .px-1, .rounded-sm);
+      background: var(--seidr-surface-code-inline);
+      border-color: var(--seidr-border-code);
+      color: var(--seidr-accent-tint);
+      font-size: 0.9em;
+    }
   }
 
   /* Mobile Responsiveness */
   @media (max-width: 650px) {
     .markdown-body {
       @copy utilities(.my-2, .mx-6, .p-0);
-    }
 
-    .markdown-body blockquote {
-      @copy utilities(.py-2, .px-4, .my-2, .mx-0);
-    }
+      blockquote {
+        @copy utilities(.py-2, .px-4, .my-2, .mx-0);
+      }
 
-    .markdown-body p + blockquote {
-      @copy utilities(.-mt-4);
+      p + blockquote {
+        @copy utilities(.-mt-4);
+      }
     }
   }
 }

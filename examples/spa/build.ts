@@ -1,8 +1,10 @@
 import { readdir, rm, stat } from "node:fs/promises";
 import { resolve } from "node:path";
-import fegrirVitePlugin from "@fimbul-works/fegrir/vite";
+import { mergeConfig } from "@fimbul-works/fegrir/config";
+import fegrir from "@fimbul-works/fegrir/postcss";
 import { seidrVitePlugin } from "@fimbul-works/seidr-build-tools/vite";
-import { build, type Plugin } from "vite";
+import { build, type UserConfig } from "vite";
+import spaConfig from "./fegrir.config.ts";
 
 const isDev = process.env.NODE_ENV !== "production";
 
@@ -70,6 +72,24 @@ const restoreParticlesPlugin = {
   },
 };
 
+const createPostcss = (content: string[], includeForm: boolean): NonNullable<UserConfig["css"]>["postcss"] =>
+  ({
+    plugins: [
+      fegrir({
+        cwd: rootDir,
+        config: mergeConfig(
+          {
+            include: { components: { form: includeForm } },
+            prune: { content },
+          },
+          spaConfig,
+        ),
+        skipConfigFile: true,
+        verbose: true,
+      }),
+    ],
+  }) as NonNullable<UserConfig["css"]>["postcss"];
+
 // Build each example app individually as an isolated standalone SPA
 for (const app of exampleDirs) {
   console.log(`\nBuilding standalone SPA: ${app}...`);
@@ -77,12 +97,10 @@ for (const app of exampleDirs) {
     configFile: false,
     root: rootDir,
     publicDir: resolve(rootDir, "../../public"),
-    plugins: [
-      seidrVitePlugin({ disableSSR: true }),
-      isolateParticlesPlugin,
-      restoreParticlesPlugin,
-      fegrirVitePlugin({ verbose: true }) as Plugin,
-    ],
+    css: {
+      postcss: createPostcss([`${app}/**/*.html`, `${app}/**/*.ts`, "!**/*.test.ts"], app === "todo-mvc"),
+    },
+    plugins: [seidrVitePlugin({ disableSSR: true }), isolateParticlesPlugin, restoreParticlesPlugin],
     build: {
       outDir,
       emptyOutDir: false,
@@ -117,12 +135,10 @@ await build({
   configFile: false,
   root: rootDir,
   publicDir: resolve(rootDir, "../../public"),
-  plugins: [
-    seidrVitePlugin({ disableSSR: true }),
-    isolateParticlesPlugin,
-    restoreParticlesPlugin,
-    fegrirVitePlugin({ verbose: true }) as Plugin,
-  ],
+  css: {
+    postcss: createPostcss(["index.html"], false),
+  },
+  plugins: [seidrVitePlugin({ disableSSR: true }), isolateParticlesPlugin, restoreParticlesPlugin],
   build: {
     outDir,
     emptyOutDir: false,

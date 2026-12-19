@@ -20,16 +20,15 @@
   .exit-card {
     @copy theme(.card);
     @copy utilities(.p-5, .flex, .flex-col, .gap-3\.5);
-  }
 
-  .exit-card h2 {
-    @copy utilities(.text-lg, .font-semibold);
-    color: var(--seidr-fg-emphasis);
+    h2 {
+      @copy utilities(.text-lg, .font-semibold);
+      color: var(--seidr-fg-emphasis);
+    }
   }
 
   .exit-card-desc {
-    @copy utilities(.text-sm, .leading-snug);
-    color: var(--seidr-text-muted);
+    @copy utilities(.text-sm, .leading-snug, .text-muted);
   }
 
   .exit-controls {
@@ -42,11 +41,15 @@
     z-index: 1000;
     background: rgba(6, 10, 24, 0.72);
     animation: exitFadeIn 220ms ease forwards;
-  }
 
-  .exit-modal-backdrop[data-exiting] {
-    @copy utilities(.pointer-events-none);
-    animation: exitFadeOut 280ms ease forwards;
+    &[data-exiting] {
+      @copy utilities(.pointer-events-none);
+      animation: exitFadeOut 280ms ease forwards;
+
+      .exit-modal-card {
+        animation: exitModalOut 280ms var(--fegrir-ease-in) forwards;
+      }
+    }
   }
 
   .exit-modal-card {
@@ -54,34 +57,28 @@
     @copy utilities(.p-6, .flex, .flex-col, .gap-3\.5);
     width: min(440px, 100%);
     box-shadow: var(--seidr-card-shadow-deep);
-    animation: exitModalIn 260ms var(--seidr-ease-out-expo) forwards;
-  }
+    animation: exitModalIn 260ms var(--fegrir-ease-out-expo) forwards;
 
-  .exit-modal-backdrop[data-exiting] .exit-modal-card {
-    animation: exitModalOut 280ms var(--seidr-ease-in) forwards;
-  }
+    h3 {
+      @copy utilities(.text-lg);
+      color: var(--seidr-fg-emphasis);
+    }
 
-  .exit-modal-card h3 {
-    @copy utilities(.text-lg);
-    color: var(--seidr-fg-emphasis);
-  }
-
-  .exit-modal-card p {
-    @copy utilities(.text-sm, .leading-normal);
-    color: var(--seidr-text-muted);
+    p {
+      @copy utilities(.text-sm, .leading-normal, .text-muted);
+    }
   }
 
   /* 2. List Animated Notifications */
   .exit-toast-list {
-    @copy utilities(.flex, .flex-col, .gap-2);
-    list-style: none;
+    @copy utilities(.flex, .flex-col, .gap-2, .list-none);
     min-height: 140px;
   }
 
   .exit-toast-item {
     @copy utilities(.flex, .items-center, .justify-between, .gap-3, .py-2\.5, .px-3\.5, .border, .text-sm);
     background: var(--seidr-surface-inset);
-    border-color: color-mix(in oklab, var(--seidr-accent-solid) 30%, transparent);
+    border-color: color-mix(in oklab, var(--fegrir-accent-solid) 30%, transparent);
     opacity: 1;
     transform: translateX(0) scale(1);
     transition:
@@ -92,11 +89,11 @@
       opacity: 0;
       transform: translateX(-16px) scale(0.96);
     }
-  }
 
-  .exit-toast-item[data-exiting] {
-    @copy utilities(.pointer-events-none, .opacity-0);
-    transform: translateX(28px) scale(0.95);
+    &[data-exiting] {
+      @copy utilities(.pointer-events-none, .opacity-0);
+      transform: translateX(28px) scale(0.95);
+    }
   }
 
   /* 3. Switch View Transitions */
@@ -108,23 +105,22 @@
   .exit-switch-panel {
     @copy utilities(.p-4, .border);
     background: var(--seidr-surface-inset);
-    border-color: color-mix(in oklab, var(--seidr-accent-solid) 30%, transparent);
-    animation: switchEnter 220ms var(--seidr-ease-out-expo) forwards;
-  }
+    border-color: color-mix(in oklab, var(--fegrir-accent-solid) 30%, transparent);
+    animation: switchEnter 220ms var(--fegrir-ease-out-expo) forwards;
 
-  .exit-switch-panel[data-exiting] {
-    @copy utilities(.pointer-events-none);
-    animation: switchExit 200ms ease forwards;
-  }
+    &[data-exiting] {
+      @copy utilities(.pointer-events-none);
+      animation: switchExit 200ms ease forwards;
+    }
 
-  .exit-switch-panel h3 {
-    @copy utilities(.text-base, .mb-1\.5);
-    color: var(--seidr-accent-soft);
-  }
+    h3 {
+      @copy utilities(.text-base, .mb-1\.5);
+      color: var(--seidr-accent-soft);
+    }
 
-  .exit-switch-panel p {
-    @copy utilities(.text-sm, .leading-snug);
-    color: var(--seidr-text-muted);
+    p {
+      @copy utilities(.text-sm, .leading-snug, .text-muted);
+    }
   }
 
   /* 4. Nested Parent/Child & WAAPI */
@@ -134,18 +130,18 @@
 
   .exit-nested-parent {
     @copy utilities(.p-3\.5, .border, .border-dashed, .flex, .flex-col, .gap-2\.5);
-    border-color: color-mix(in oklab, var(--seidr-accent-solid) 40%, transparent);
+    border-color: color-mix(in oklab, var(--fegrir-accent-solid) 40%, transparent);
     background: var(--seidr-surface-inset);
-  }
 
-  .exit-nested-parent[data-exiting] {
-    border-color: var(--seidr-warning-border);
+    &[data-exiting] {
+      @copy utilities(.border-warning);
+    }
   }
 
   .exit-nested-child {
     @copy utilities(.py-3, .px-3\.5, .border, .text-sm);
-    background: color-mix(in oklab, var(--seidr-accent-solid) 20%, transparent);
-    border-color: color-mix(in oklab, var(--seidr-accent-solid) 45%, transparent);
+    background: color-mix(in oklab, var(--fegrir-accent-solid) 20%, transparent);
+    border-color: color-mix(in oklab, var(--fegrir-accent-solid) 45%, transparent);
   }
 
   /* Lifecycle Log */
@@ -154,8 +150,7 @@
   }
 
   .exit-log-list {
-    @copy utilities(.flex, .flex-col, .gap-1, .overflow-y-auto, .font-mono, .text-xs);
-    list-style: none;
+    @copy utilities(.flex, .flex-col, .gap-1, .overflow-y-auto, .font-mono, .text-xs, .list-none);
     max-height: 220px;
   }
 
@@ -182,9 +177,9 @@
   }
 
   .exit-log-tag-unmounted {
+    @copy utilities(.text-muted);
     background: color-mix(in oklab, var(--seidr-fg-control) 12%, transparent);
     border-color: color-mix(in oklab, var(--seidr-fg-control) 25%, transparent);
-    color: var(--seidr-text-muted);
   }
 }
 

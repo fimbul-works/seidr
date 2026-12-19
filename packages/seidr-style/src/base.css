@@ -5,7 +5,7 @@
   }
 
   body {
-    @copy utilities(.min-h-screen, .bg-transparent);
+    @copy utilities(.bg-transparent);
   }
 
   body > canvas {
@@ -24,12 +24,12 @@
   }
 
   a:not([role="button"]) {
-    @copy utilities(.no-underline, .transition-all, .duration-200, .ease-in-out);
+    @copy utilities(.no-underline, .transition-all, .duration-200);
     color: var(--seidr-accent-link);
-  }
 
-  a:not([role="button"]):hover {
-    color: var(--seidr-fg-emphasis);
-    text-shadow: var(--seidr-glow-sm);
+    &:hover {
+      color: var(--seidr-fg-emphasis);
+      text-shadow: var(--seidr-glow-sm);
+    }
   }
 }

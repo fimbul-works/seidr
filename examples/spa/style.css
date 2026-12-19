@@ -8,28 +8,20 @@
   .back-link {
     @copy utilities(.absolute, .top-4, .left-8, .no-underline, .text-base, .font-medium, .mb-6);
     color: var(--seidr-accent-link);
-  }
 
-  .back-link:hover {
-    color: var(--seidr-fg-emphasis);
-    text-shadow: var(--seidr-glow-sm);
-    transform: translateX(-3px);
+    &:hover {
+      color: var(--seidr-fg-emphasis);
+      text-shadow: var(--seidr-glow-sm);
+      transform: translateX(-3px);
+    }
   }
 
   h1 {
-    @copy utilities(.relative, .my-6, .text-center);
-    margin-top: 0;
+    @copy utilities(.relative, .mt-0, .mb-6, .text-center);
   }
 
   .container {
     @copy utilities(.flex, .flex-col, .relative, .w-full, .text-center, .max-w-container);
-  }
-
-  .seidr-logo {
-    @copy utilities(.self-center, .mb-6);
-    max-width: calc(100vw - var(--seidr-space-16));
-    max-height: 15em;
-    filter: var(--seidr-logo-shadow);
   }
 
   .logo-container {
@@ -63,61 +55,7 @@
     text-shadow: var(--seidr-glow-heading);
   }
 
-  .footer {
-    @copy utilities(.flex, .flex-row, .items-center, .justify-center, .gap-2, .text-sm, .leading-6, .mt-12, .mb-4, .mx-auto);
-    color: var(--seidr-fg-subtle);
-  }
-
-  .footer a {
-    @copy utilities(.flex, .flex-row, .items-center, .gap-2);
-
-    svg {
-      @copy utilities(.size-4, .transition-all, .duration-200, .ease-in-out);
-
-      path {
-        @copy utilities(.transition-colors, .duration-200, .ease-in-out);
-        fill: var(--seidr-accent-link);
-      }
-    }
-
-    &:hover svg {
-      filter: drop-shadow(var(--seidr-glow-sm));
-
-      path {
-        fill: var(--seidr-fg-emphasis);
-      }
-    }
-  }
-
-  .footer div {
-    @copy utilities(.flex, .flex-col, .items-center, .gap-2, .mb-2);
-  }
-
-  .node-spacer {
-    @copy utilities(.inline-block, .size-4);
-    background-color: var(--seidr-accent-link);
-    opacity: 0.6;
-    -webkit-mask-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Crect x='11' y='11' width='18' height='18' transform='rotate(45 20 20)' fill='none' stroke='%23fff' stroke-width='4'/%3E%3C/svg%3E");
-    mask-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Crect x='11' y='11' width='18' height='18' transform='rotate(45 20 20)' fill='none' stroke='%23fff' stroke-width='4'/%3E%3C/svg%3E");
-    -webkit-mask-repeat: no-repeat;
-    mask-repeat: no-repeat;
-    -webkit-mask-position: center;
-    mask-position: center;
-    -webkit-mask-size: contain;
-    mask-size: contain;
-  }
-
   .center {
     @copy utilities(.w-full, .text-center);
-  }
-
-  @media (max-width: 600px) {
-    .footer {
-      @copy utilities(.flex-col);
-    }
-
-    .node-spacer {
-      @copy utilities(.hidden);
-    }
   }
 }

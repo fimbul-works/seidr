@@ -7,13 +7,7 @@
   }
 
   .todoapp {
-    --todo-surface-inset: var(--seidr-surface-inset);
-    --todo-surface-inset-focus: var(--seidr-surface-inset-focus);
-    --todo-surface-edit: var(--seidr-surface-inset-strong);
     --todo-surface-bar: color-mix(in oklab, var(--seidr-surface-inset) 70%, transparent);
-    --todo-surface-footer: var(--seidr-surface-inset);
-    --todo-divider: color-mix(in oklab, var(--seidr-accent-solid) 15%, transparent);
-    --todo-divider-strong: color-mix(in oklab, var(--seidr-accent-solid) 20%, transparent);
     --todo-diamond-unchecked: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Crect x='11' y='11' width='18' height='18' transform='rotate(45 20 20)' fill='rgba(102,119,187,0.08)' stroke='%236677bb' stroke-width='7' stroke-opacity='0.45'/%3E%3C/svg%3E");
     --todo-diamond-checked: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23774499'/%3E%3Cstop offset='1' stop-color='%236677bb'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='9' y='9' width='22' height='22' transform='rotate(45 20 20)' fill='url(%23g)' stroke='%238da4ff' stroke-width='1.5'/%3E%3Cpath d='M14 20.5 L18 24.5 L26 15.5' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='square' stroke-linejoin='miter'/%3E%3C/svg%3E");
 
@@ -21,7 +15,7 @@
     @copy utilities(.w-full, .p-0, .mt-0, .mb-8, .mx-0);
     box-shadow:
       var(--seidr-card-shadow-deep),
-      0 0 30px color-mix(in oklab, var(--seidr-accent-solid) 15%, transparent);
+      0 0 30px color-mix(in oklab, var(--fegrir-accent-solid) 15%, transparent);
   }
 
   .todoapp :focus {
@@ -30,30 +24,26 @@
 
   .new-todo,
   .edit {
-    @copy utilities(.relative, .m-0, .w-full, .text-xl, .font-normal, .leading-normal, .box-border, .rounded-none, .shadow-none);
-    font-family: inherit;
+    @copy utilities(.relative, .m-0, .w-full, .font-inherit, .text-xl, .font-normal, .leading-normal, .box-border, .rounded-none, .shadow-none);
     color: var(--seidr-fg-emphasis);
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
   }
 
   .new-todo {
-    @copy utilities(.py-4, .px-5, .border-0, .outline-0, .transition-all, .duration-200, .ease-in-out);
-    border-bottom: var(--seidr-border-width-hairline) solid var(--todo-divider-strong);
-    background: var(--todo-surface-inset);
-  }
+    @copy utilities(.py-4, .px-5, .border-0, .outline-0, .transition-all, .duration-200);
+    border-bottom: var(--fegrir-border-width-hairline) solid var(--seidr-border-divider);
+    background: var(--seidr-surface-inset);
 
-  .new-todo::placeholder,
-  .new-todo::-webkit-input-placeholder {
-    color: var(--seidr-fg-subtle);
-    font-style: normal;
-  }
+    &::placeholder {
+      @copy utilities(.not-italic);
+      color: var(--seidr-fg-subtle);
+    }
 
-  .new-todo:focus,
-  .new-todo:focus-visible {
-    background: var(--todo-surface-inset-focus);
-    border-bottom-color: var(--todo-divider-strong);
-    box-shadow: inset 0 0 15px color-mix(in oklab, var(--seidr-accent-solid) 20%, transparent);
+    &:focus,
+    &:focus-visible {
+      background: var(--seidr-surface-inset-focus);
+      border-bottom-color: var(--seidr-border-divider);
+      box-shadow: inset 0 0 15px color-mix(in oklab, var(--fegrir-accent-solid) 20%, transparent);
+    }
   }
 
   .main {
@@ -66,141 +56,138 @@
     height: 1px;
     right: 100%;
     bottom: 100%;
-  }
 
-  .toggle-all + label {
-    @copy utilities(.flex, .items-center, .mb-0, .text-base, .font-medium, .tracking-wide, .cursor-pointer, .transition-all, .duration-200, .ease-in-out, .select-none);
-    padding: var(--seidr-space-1) calc(var(--seidr-space-2) - 4px);
-    color: var(--seidr-accent-soft);
-    border-bottom: var(--seidr-border-width-hairline) solid var(--todo-divider);
-    background: var(--todo-surface-bar);
-  }
+    & + label {
+      @copy utilities(.flex, .items-center, .mb-0, .text-base, .font-medium, .tracking-wide, .cursor-pointer, .transition-all, .duration-200, .select-none);
+      padding: var(--fegrir-space-1) calc(var(--fegrir-space-2) - 4px);
+      color: var(--seidr-accent-soft);
+      border-bottom: var(--fegrir-border-width-hairline) solid var(--seidr-border-divider-subtle);
+      background: var(--todo-surface-bar);
 
-  .toggle-all + label:hover {
-    color: var(--seidr-fg-emphasis);
-    background: color-mix(in oklab, var(--seidr-accent-solid) 10%, transparent);
-  }
+      &:hover {
+        color: var(--seidr-fg-emphasis);
+        background: color-mix(in oklab, var(--fegrir-accent-solid) 10%, transparent);
+      }
 
-  .toggle-all + label:before {
-    @copy utilities(.inline-block, .size-12, .mr-4, .bg-no-repeat, .bg-center, .transition-all, .duration-200, .ease-in-out, .shrink-0);
-    content: "";
-    background-image: var(--todo-diamond-unchecked);
-    background-size: var(--seidr-space-10) var(--seidr-space-10);
-  }
+      &:before {
+        @copy utilities(.inline-block, .size-12, .mr-4, .bg-no-repeat, .bg-center, .transition-all, .duration-200, .shrink-0);
+        content: "";
+        background-image: var(--todo-diamond-unchecked);
+        background-size: var(--fegrir-space-10) var(--fegrir-space-10);
+      }
+    }
 
-  .toggle-all:hover + label:before,
-  .toggle-all:checked + label:before {
-    background-image: var(--todo-diamond-checked);
-  }
+    &:hover + label:before,
+    &:checked + label:before {
+      background-image: var(--todo-diamond-checked);
+    }
 
-  .toggle-all:checked + label {
-    color: color-mix(in oklab, var(--seidr-fg-control) 50%, transparent);
+    &:checked + label {
+      color: var(--seidr-fg-subtle);
+    }
   }
 
   .todo-list {
-    @copy utilities(.m-0, .p-0);
-    list-style: none;
-  }
+    @copy utilities(.m-0, .p-0, .list-none);
 
-  .todo-list li {
-    @copy utilities(.relative, .transition-colors, .duration-150, .ease-in-out);
-    font-size: 1.15rem;
-    border-bottom: var(--seidr-border-width-hairline) solid var(--todo-divider);
-  }
+    li {
+      @copy utilities(.relative, .transition-colors);
+      font-size: 1.15rem;
+      border-bottom: var(--fegrir-border-width-hairline) solid var(--seidr-border-divider-subtle);
 
-  .todo-list li:last-child {
-    @copy utilities(.border-b-0);
-  }
+      &:last-child {
+        @copy utilities(.border-b-0);
+      }
 
-  .todo-list li:hover {
-    background: color-mix(in oklab, var(--seidr-accent-solid) 5%, transparent);
-  }
+      &:hover {
+        background: color-mix(in oklab, var(--fegrir-accent-solid) 5%, transparent);
 
-  .todo-list li.editing {
-    @copy utilities(.border-b-0, .p-0);
-  }
+        .destroy {
+          @copy utilities(.flex, .items-center, .justify-center);
+        }
+      }
 
-  .todo-list li.editing .edit {
-    @copy utilities(.block, .m-0, .ml-12, .outline-0, .shadow-none);
-    width: calc(100% - var(--seidr-space-12) + 1px);
-    padding: calc(var(--seidr-space-4) - 2px) calc(var(--seidr-space-4) - 1px);
-    background: var(--todo-surface-edit);
-    color: var(--seidr-fg-emphasis);
-    border: var(--seidr-border-width-control) solid var(--seidr-accent-solid);
-    box-shadow: 0 0 15px color-mix(in oklab, var(--seidr-accent-solid) 35%, transparent);
-    font-size: 1.15rem;
-    font-family: inherit;
-  }
+      .edit {
+        @copy utilities(.hidden);
+      }
 
-  .todo-list li.editing .view {
-    @copy utilities(.hidden);
-  }
+      &.editing {
+        @copy utilities(.border-b-0, .p-0);
 
-  .todo-list li .toggle {
-    @copy utilities(.absolute, .top-0, .bottom-0, .left-0, .my-auto, .mx-0, .h-12, .border-0, .appearance-none, .opacity-0, .cursor-pointer, .z-2, .text-center);
-    width: var(--seidr-space-14);
-  }
+        &:last-child {
+          margin-bottom: -1px;
+        }
 
-  /* Custom Norse Runic Diamond Toggle */
-  .todo-list li .toggle + label {
-    @copy utilities(.bg-no-repeat);
-    background-image: var(--todo-diamond-unchecked);
-    background-size: var(--seidr-space-10) var(--seidr-space-10);
-    background-position: center left var(--seidr-space-2);
-  }
+        .edit {
+          @copy utilities(.block, .m-0, .ml-12, .outline-0, .shadow-none);
+          width: calc(100% - var(--fegrir-space-12) + 1px);
+          padding: calc(var(--fegrir-space-4) - 2px) calc(var(--fegrir-space-4) - 1px);
+          background: var(--seidr-surface-inset-strong);
+          color: var(--seidr-fg-emphasis);
+          border: var(--seidr-border-width-control) solid var(--fegrir-accent-solid);
+          box-shadow: 0 0 15px color-mix(in oklab, var(--fegrir-accent-solid) 35%, transparent);
+          font-size: 1.15rem;
+        }
 
-  .todo-list li .toggle:checked + label {
-    background-image: var(--todo-diamond-checked);
-  }
+        .view {
+          @copy utilities(.hidden);
+        }
+      }
 
-  .todo-list li label {
-    @copy utilities(.block, .mb-0, .break-all, .p-4, .pl-16, .transition-colors, .duration-300, .ease-in-out);
-    font-size: 1.15rem;
-    line-height: 1.3;
-    color: var(--seidr-fg-control);
-  }
+      .toggle {
+        @copy utilities(.absolute, .top-0, .bottom-0, .left-0, .my-auto, .mx-0, .w-14, .h-12, .border-0, .appearance-none, .opacity-0, .cursor-pointer, .z-2, .text-center);
 
-  .todo-list li.completed label {
-    @copy utilities(.line-through);
-    color: var(--seidr-fg-subtle);
-    text-decoration-color: color-mix(in oklab, var(--seidr-accent-alt) 60%, transparent);
-  }
+        /* Custom Norse Runic Diamond Toggle */
+        & + label {
+          @copy utilities(.bg-no-repeat);
+          background-image: var(--todo-diamond-unchecked);
+          background-size: var(--fegrir-space-10) var(--fegrir-space-10);
+          background-position: center left var(--fegrir-space-2);
+        }
 
-  .todo-list li .destroy {
-    @copy utilities(.hidden, .absolute, .top-0, .right-2, .bottom-0, .size-12, .my-auto, .mx-0, .p-0, .text-3xl, .bg-transparent, .bg-none, .border-0, .shadow-none, .transition-all, .duration-200, .ease-in-out);
-    color: color-mix(in oklab, var(--seidr-accent-soft) 40%, transparent);
-  }
+        &:checked + label {
+          background-image: var(--todo-diamond-checked);
+        }
+      }
 
-  .todo-list li .destroy:after {
-    @copy utilities(.font-light, .leading-none);
-    content: "×";
-  }
+      label {
+        @copy utilities(.block, .mb-0, .break-all, .p-4, .pl-16, .transition-colors, .duration-300);
+        font-size: 1.15rem;
+        line-height: 1.3;
+        color: var(--seidr-fg-control);
+      }
 
-  .todo-list li:hover .destroy {
-    @copy utilities(.flex, .items-center, .justify-center);
-  }
+      &.completed label {
+        @copy utilities(.line-through);
+        color: var(--seidr-fg-subtle);
+        text-decoration-color: color-mix(in oklab, var(--seidr-accent-alt) 60%, transparent);
+      }
 
-  .todo-list li .destroy:hover:not(:disabled, [aria-disabled="true"]) {
-    @copy utilities(.bg-transparent, .border-0, .shadow-none);
-    color: var(--seidr-danger);
-    text-shadow: 0 0 10px color-mix(in oklab, var(--seidr-danger) 45%, transparent);
-    transform: scale(1.15);
-  }
+      .destroy {
+        @copy utilities(.hidden, .absolute, .top-0, .right-2, .bottom-0, .size-12, .my-auto, .mx-0, .p-0, .text-3xl, .bg-transparent, .bg-none, .border-0, .shadow-none, .transition-all, .duration-200);
+        color: color-mix(in oklab, var(--seidr-accent-soft) 40%, transparent);
 
-  .todo-list li .edit {
-    @copy utilities(.hidden);
-  }
+        &:after {
+          @copy utilities(.font-light, .leading-none);
+          content: "×";
+        }
 
-  .todo-list li.editing:last-child {
-    margin-bottom: -1px;
+        &:hover:not(:disabled, [aria-disabled="true"]) {
+          @copy utilities(.bg-transparent, .shadow-none);
+          color: var(--seidr-danger);
+          text-shadow: 0 0 10px color-mix(in oklab, var(--seidr-danger) 45%, transparent);
+          transform: scale(1.15);
+        }
+      }
+    }
   }
 
   /* Footer & Filter Controls */
   .todoapp footer.footer {
     @copy utilities(.flex, .items-center, .justify-between, .py-2, .px-4, .text-sm, .relative, .m-0);
-    color: color-mix(in oklab, var(--seidr-fg-control) 65%, transparent);
-    border-top: var(--seidr-border-width-hairline) solid var(--todo-divider-strong);
-    background: var(--todo-surface-footer);
+    color: var(--seidr-fg-muted);
+    border-top: var(--fegrir-border-width-hairline) solid var(--seidr-border-divider);
+    background: var(--seidr-surface-inset);
 
     &:before {
       @copy utilities(.hidden);
@@ -209,75 +196,67 @@
 
   .todo-count {
     @copy utilities(.text-left);
-  }
 
-  .todo-count strong {
-    @copy utilities(.font-bold, .mr-1);
-    color: var(--seidr-fg-emphasis);
+    strong {
+      @copy utilities(.font-bold, .mr-1);
+      color: var(--seidr-fg-emphasis);
+    }
   }
 
   .filters {
-    @copy utilities(.flex, .gap-2, .m-0, .p-0, .static);
-    list-style: none;
-  }
+    @copy utilities(.flex, .gap-2, .m-0, .p-0, .static, .list-none);
 
-  .filters li {
-    @copy utilities(.inline);
-  }
+    li {
+      @copy utilities(.inline);
 
-  .filters li a {
-    @copy utilities(.inline-block, .py-1, .px-2, .no-underline, .border, .border-transparent, .rounded-none, .text-sm, .font-medium, .tracking-wide, .transition-all, .duration-200, .ease-in-out);
-    color: color-mix(in oklab, var(--seidr-fg-control) 70%, transparent);
-  }
+      a {
+        @copy utilities(.inline-block, .py-1, .px-2, .no-underline, .border, .border-transparent, .rounded-none, .text-sm, .font-medium, .tracking-wide, .transition-all, .duration-200);
+        color: color-mix(in oklab, var(--seidr-fg-control) 70%, transparent);
 
-  .filters li a:hover {
-    color: var(--seidr-fg-emphasis);
-    background: color-mix(in oklab, var(--seidr-accent-solid) 15%, transparent);
-    border-color: color-mix(in oklab, var(--seidr-accent-solid) 40%, transparent);
-  }
+        &:hover {
+          color: var(--seidr-fg-emphasis);
+          background: color-mix(in oklab, var(--fegrir-accent-solid) 15%, transparent);
+          border-color: color-mix(in oklab, var(--fegrir-accent-solid) 40%, transparent);
+        }
+      }
 
-  .filters li .selected {
-    color: var(--seidr-accent-on-solid);
-    background: var(--seidr-gradient-accent);
-    border-color: var(--seidr-accent-solid);
-    box-shadow: 0 0 10px color-mix(in oklab, var(--seidr-accent-solid) 30%, transparent);
+      .selected {
+        color: var(--fegrir-accent-on-solid);
+        background: var(--seidr-gradient-accent);
+        border-color: var(--fegrir-accent-solid);
+        box-shadow: 0 0 10px color-mix(in oklab, var(--fegrir-accent-solid) 30%, transparent);
+      }
+    }
   }
 
   .clear-completed {
-    @copy utilities(.bg-transparent, .bg-none, .border-0, .shadow-none, .text-sm, .font-medium, .py-1, .px-2, .transition-all, .duration-200, .ease-in-out);
+    @copy utilities(.bg-transparent, .bg-none, .border-0, .shadow-none, .text-sm, .font-medium, .py-1, .px-2, .transition-all, .duration-200);
     color: color-mix(in oklab, var(--seidr-fg-control) 60%, transparent);
     line-height: inherit;
-  }
 
-  .clear-completed:hover:not(:disabled, [aria-disabled="true"]) {
-    @copy utilities(.bg-transparent, .border-0, .shadow-none, .transform-none, .no-underline);
-    color: var(--seidr-danger-soft);
-    text-shadow: 0 0 10px color-mix(in oklab, var(--seidr-danger) 40%, transparent);
-  }
+    &:hover:not(:disabled, [aria-disabled="true"]) {
+      @copy utilities(.bg-transparent, .border-0, .shadow-none, .transform-none, .no-underline);
+      color: var(--seidr-danger-soft);
+      text-shadow: 0 0 10px color-mix(in oklab, var(--seidr-danger) 40%, transparent);
+    }
 
-  .clear-completed:active:not(:disabled, [aria-disabled="true"]) {
-    color: var(--seidr-danger-soft);
+    &:active:not(:disabled, [aria-disabled="true"]) {
+      color: var(--seidr-danger-soft);
+    }
   }
 
   /* Info footer below the app */
   .info {
     @copy utilities(.mt-10, .mb-0, .mx-auto, .text-sm, .text-center, .leading-relaxed);
     color: color-mix(in oklab, var(--seidr-fg-control) 45%, transparent);
-  }
 
-  .info p {
-    @copy utilities(.text-sm, .leading-relaxed, .mb-1);
-  }
+    p {
+      @copy utilities(.text-sm, .leading-relaxed, .mb-1);
+    }
 
-  .info a {
-    @copy utilities(.no-underline, .transition-colors, .duration-200, .ease-in-out);
-    color: var(--seidr-accent-link);
-  }
-
-  .info a:hover {
-    @copy utilities(.underline);
-    color: var(--seidr-fg-emphasis);
-    text-shadow: var(--seidr-glow-sm);
+    a:hover {
+      @copy utilities(.underline);
+    }
   }
 
   /* Responsive adjustment */

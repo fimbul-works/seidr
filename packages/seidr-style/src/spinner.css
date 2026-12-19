@@ -6,7 +6,7 @@
 
   .loading-spinner {
     --s: 0.3px; /* 1 logo unit; scales everything */
-    --c1: var(--seidr-accent-solid); /* front: blue   */
+    --c1: var(--fegrir-accent-solid); /* front: blue   */
     --c2: var(--seidr-accent-alt); /* back: purple  */
     --cm: color-mix(in srgb, var(--c1), var(--c2)); /* center node */
     --d: calc(100 * var(--s)); /* orbit radius */
@@ -31,8 +31,7 @@
       color-mix(in srgb, var(--c1) 85%, var(--c2)),
       var(--cm)
     );
-    position: relative;
-    display: inline-block;
+    @copy utilities(.relative, .inline-block);
     width: calc(2 * var(--d) + 1.6 * var(--n));
     height: calc(2 * var(--d) + 1.6 * var(--n));
     perspective: calc(var(--d) * 5);
@@ -44,7 +43,7 @@
   .loading-spinner > span::before,
   .loading-spinner > span::after {
     content: "";
-    position: absolute;
+    @copy utilities(.absolute, .rotate-45);
     left: 50%;
     top: 50%;
     width: var(--n);
@@ -64,12 +63,11 @@
       var(--t) calc(100% - var(--t)),
       var(--t) var(--t)
     );
-    transform: rotate(45deg);
   }
 
   /* orbiting arm: one horizontal rod with a node at each end, turning around the center node */
   .loading-spinner > span {
-    position: absolute;
+    @copy utilities(.absolute);
     left: 50%;
     top: 50%;
     width: calc(var(--d) * 2);

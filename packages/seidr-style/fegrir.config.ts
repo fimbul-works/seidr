@@ -1,6 +1,6 @@
-import type { FegrirConfig } from "@fimbul-works/fegrir/config";
+import { defineConfig } from "@fimbul-works/fegrir/config";
 
-const config: FegrirConfig = {
+export default defineConfig({
   colors: {
     canvas: {
       bgLight: "#f9f8fc",
@@ -30,6 +30,4 @@ const config: FegrirConfig = {
     colorFormat: "hex",
     preserveVars: ["--seidr-gradient-canvas", "--seidr-gradient-vignette"],
   },
-};
-
-export default config;
+});

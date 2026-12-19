@@ -2,69 +2,35 @@
 
 @layer app {
   .drag-demo {
-    --dnd-surface: rgba(236, 232, 248, 0.85);
-    --dnd-surface-tile: #ffffff;
-    --dnd-surface-dragging: #e3ddf7;
-    --dnd-surface-item: #5b62b3;
-    --dnd-border: #7b84c7;
-    --dnd-over-bg: #dcf4ea;
-    --dnd-over-border: #12805c;
-    --dnd-rejected-bg: #fce6ea;
-    --dnd-rejected-border: #c42b42;
-    --dnd-slot-bg: #f6f4fc;
-    --dnd-slot-border: #9a94bd;
-    --dnd-panel-border: #b4aed4;
-    --dnd-gold: #7d5b10;
-    --dnd-gold-border: #b58d33;
-    --dnd-gold-focus: #9a6e10;
+    --dnd-surface: light-dark(rgba(236, 232, 248, 0.85), #222440);
+    --dnd-surface-tile: light-dark(#ffffff, #37345f);
+    --dnd-surface-dragging: light-dark(#e3ddf7, #4a467b);
+    --dnd-surface-item: light-dark(#5b62b3, #56518e);
+    --dnd-border: light-dark(#7b84c7, #8997ce);
+    --dnd-over-bg: light-dark(#dcf4ea, #23463f);
+    --dnd-over-border: light-dark(#12805c, #9de8c8);
+    --dnd-rejected-bg: light-dark(#fce6ea, #4a2937);
+    --dnd-rejected-border: light-dark(#c42b42, #f0a3b2);
+    --dnd-slot-bg: light-dark(#f6f4fc, #15172d);
+    --dnd-slot-border: light-dark(#9a94bd, #77729c);
+    --dnd-panel-border: light-dark(#b4aed4, #6b6487);
+    --dnd-gold: light-dark(#7d5b10, #ebd39b);
+    --dnd-gold-border: light-dark(#b58d33, #aa8d53);
+    --dnd-gold-focus: light-dark(#9a6e10, #f1d694);
 
     color: var(--seidr-fg-control);
-  }
 
-  @media (prefers-color-scheme: dark) {
-    :root:not(:where([data-theme="light"], [data-theme="dark"])) .drag-demo {
-      --dnd-surface: #222440;
-      --dnd-surface-tile: #37345f;
-      --dnd-surface-dragging: #4a467b;
-      --dnd-surface-item: #56518e;
-      --dnd-border: #8997ce;
-      --dnd-over-bg: #23463f;
-      --dnd-over-border: #9de8c8;
-      --dnd-rejected-bg: #4a2937;
-      --dnd-rejected-border: #f0a3b2;
-      --dnd-slot-bg: #15172d;
-      --dnd-slot-border: #77729c;
-      --dnd-panel-border: #6b6487;
-      --dnd-gold: #ebd39b;
-      --dnd-gold-border: #aa8d53;
-      --dnd-gold-focus: #f1d694;
+    h1 {
+      @copy utilities(.mt-4);
     }
-  }
 
-  [data-theme="dark"] .drag-demo {
-    --dnd-surface: #222440;
-    --dnd-surface-tile: #37345f;
-    --dnd-surface-dragging: #4a467b;
-    --dnd-surface-item: #56518e;
-    --dnd-border: #8997ce;
-    --dnd-over-bg: #23463f;
-    --dnd-over-border: #9de8c8;
-    --dnd-rejected-bg: #4a2937;
-    --dnd-rejected-border: #f0a3b2;
-    --dnd-slot-bg: #15172d;
-    --dnd-slot-border: #77729c;
-    --dnd-panel-border: #6b6487;
-    --dnd-gold: #ebd39b;
-    --dnd-gold-border: #aa8d53;
-    --dnd-gold-focus: #f1d694;
-  }
+    p {
+      @copy utilities(.text-base);
+    }
 
-  .drag-demo h1 {
-    @copy utilities(.mt-4);
-  }
-
-  .drag-demo p {
-    @copy utilities(.text-base);
+    .is-dragging {
+      @copy utilities(.opacity-25);
+    }
   }
 
   .drag-board {
@@ -76,36 +42,36 @@
     min-height: 12rem;
     border-color: var(--dnd-border);
     background: var(--dnd-surface);
-  }
 
-  .drag-area h2 {
-    @copy utilities(.text-base);
+    h2 {
+      @copy utilities(.text-base);
+    }
+
+    &.is-over {
+      border-color: var(--dnd-over-border);
+      background: var(--dnd-over-bg);
+    }
   }
 
   .drop-zone {
     @copy utilities(.border-dashed);
   }
 
-  .drag-area.is-over {
-    border-color: var(--dnd-over-border);
-    background: var(--dnd-over-bg);
-  }
-
   .drag-item {
     @copy utilities(.relative, .p-3, .text-white, .font-semibold);
     background: var(--dnd-surface-item);
+
+    &.is-dragging {
+      @copy utilities(.z-1);
+
+      .drag-handle {
+        @copy utilities(.cursor-grabbing);
+      }
+    }
   }
 
   .drag-handle {
     @copy utilities(.mb-2, .touch-none, .select-none, .cursor-grab);
-  }
-
-  .drag-item.is-dragging {
-    @copy utilities(.z-1);
-  }
-
-  .drag-item.is-dragging .drag-handle {
-    @copy utilities(.cursor-grabbing);
   }
 
   @media (max-width: 420px) {
@@ -119,8 +85,7 @@
   }
 
   .sort-list {
-    @copy utilities(.grid, .gap-2, .mt-4, .p-2);
-    list-style: none;
+    @copy utilities(.grid, .gap-2, .mt-4, .p-2, .list-none);
     background: var(--dnd-surface);
   }
 
@@ -135,11 +100,11 @@
         @copy utilities(.whitespace-pre);
       }
     }
-  }
 
-  .sort-row.is-dragging {
-    @copy utilities(.z-1);
-    background: var(--dnd-surface-dragging);
+    &.is-dragging {
+      @copy utilities(.z-1);
+      background: var(--dnd-surface-dragging);
+    }
   }
 
   .sort-label {
@@ -160,30 +125,25 @@
     min-height: 12rem;
     border-color: var(--dnd-border);
     background: var(--dnd-surface);
-  }
 
-  .transfer-zone.is-over {
-    border-color: var(--dnd-over-border);
-    background: var(--dnd-over-bg);
+    &.is-over {
+      border-color: var(--dnd-over-border);
+      background: var(--dnd-over-bg);
+    }
   }
 
   .transfer-list {
-    @copy utilities(.grid, .gap-2, .mt-2);
-    list-style: none;
+    @copy utilities(.grid, .gap-2, .mt-2, .list-none);
   }
 
   .transfer-tile {
     @copy utilities(.relative, .flex, .flex-wrap, .items-center, .gap-2, .p-2);
     background: var(--dnd-surface-tile);
-  }
 
-  .transfer-tile.is-dragging {
-    @copy utilities(.z-1);
-    background: var(--dnd-surface-dragging);
-  }
-
-  .drag-demo .is-dragging {
-    @copy utilities(.opacity-25);
+    &.is-dragging {
+      @copy utilities(.z-1);
+      background: var(--dnd-surface-dragging);
+    }
   }
 
   [data-drag-overlay] > * {
@@ -212,11 +172,11 @@
     background: var(--dnd-surface);
     border-color: var(--dnd-panel-border);
     padding: clamp(0.75rem, 3vw, 1.25rem);
-  }
 
-  .inventory-panel h3 {
-    @copy utilities(.text-base, .m-0, .mb-3);
-    color: var(--dnd-gold);
+    h3 {
+      @copy utilities(.text-base, .m-0, .mb-3);
+      color: var(--dnd-gold);
+    }
   }
 
   .inventory-grid {
@@ -227,49 +187,48 @@
     @copy utilities(.grid, .text-sm, .text-center);
     gap: 0.35rem;
     color: var(--dnd-gold);
+
+    .inventory-slot {
+      border-color: var(--dnd-gold-border);
+    }
   }
 
   .inventory-slot {
     @copy utilities(.grid, .place-items-center, .p-0, .border, .text-inherit, .touch-none, .select-none, .shadow-none);
     aspect-ratio: 1.35;
-    min-height: var(--seidr-space-12);
+    min-height: var(--fegrir-space-12);
     background: var(--dnd-slot-bg);
     border-color: var(--dnd-slot-border);
     border-radius: 0.35rem;
-  }
 
-  .inventory-equipment .inventory-slot {
-    border-color: var(--dnd-gold-border);
-  }
+    &:hover:not(:disabled, [aria-disabled="true"]),
+    &[aria-pressed="true"] {
+      @copy utilities(.transform-none, .shadow-none);
+      background: var(--dnd-surface-tile);
+      border-color: var(--dnd-slot-border);
+    }
 
-  .inventory-slot:hover:not(:disabled, [aria-disabled="true"]),
-  .inventory-slot[aria-pressed="true"] {
-    @copy utilities(.transform-none, .shadow-none);
-    background: var(--dnd-surface-tile);
-    border-color: var(--dnd-slot-border);
-  }
+    &:active:not(:disabled, [aria-disabled="true"]) {
+      @copy utilities(.transform-none, .shadow-none);
+    }
 
-  .inventory-slot:active:not(:disabled, [aria-disabled="true"]) {
-    @copy utilities(.transform-none, .shadow-none);
-  }
+    &:focus-visible,
+    &[aria-pressed="true"] {
+      @copy utilities(.outline, .outline-2, .outline-offset-2, .shadow-none);
+      outline-color: var(--dnd-gold-focus);
+    }
 
-  .inventory-slot:focus-visible,
-  .inventory-slot[aria-pressed="true"] {
-    @copy utilities(.outline-2, .outline-offset-2, .shadow-none);
-    outline-style: solid;
-    outline-color: var(--dnd-gold-focus);
-  }
+    &.inventory-over,
+    &.inventory-over:hover:not(:disabled, [aria-disabled="true"]) {
+      background: var(--dnd-over-bg);
+      border-color: var(--dnd-over-border);
+    }
 
-  .inventory-slot.inventory-over,
-  .inventory-slot.inventory-over:hover:not(:disabled, [aria-disabled="true"]) {
-    background: var(--dnd-over-bg);
-    border-color: var(--dnd-over-border);
-  }
-
-  .inventory-slot.inventory-rejected,
-  .inventory-slot.inventory-rejected:hover:not(:disabled, [aria-disabled="true"]) {
-    background: var(--dnd-rejected-bg);
-    border-color: var(--dnd-rejected-border);
+    &.inventory-rejected,
+    &.inventory-rejected:hover:not(:disabled, [aria-disabled="true"]) {
+      background: var(--dnd-rejected-bg);
+      border-color: var(--dnd-rejected-border);
+    }
   }
 
   .inventory-emoji {
@@ -277,10 +236,10 @@
     width: 1.2em;
     height: 1.2em;
     font-size: clamp(1.5rem, 4vw, 2.25rem);
-  }
 
-  .inventory-emoji.inventory-origin {
-    @copy utilities(.opacity-25);
+    &.inventory-origin {
+      @copy utilities(.opacity-25);
+    }
   }
 
   [data-drag-overlay] > .inventory-emoji {
@@ -290,14 +249,14 @@
 
   .sort-list-horizontal {
     @copy utilities(.flex, .overflow-x-auto, .items-stretch);
-  }
 
-  .sort-list-horizontal > .sort-row {
-    @copy utilities(.box-border);
-    flex: 0 0 max(10rem, 27%);
-  }
+    > .sort-row {
+      @copy utilities(.box-border);
+      flex: 0 0 max(10rem, 27%);
+    }
 
-  .sort-list-horizontal .sort-label {
-    min-width: 4rem;
+    .sort-label {
+      min-width: var(--fegrir-space-16);
+    }
   }
 }

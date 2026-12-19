@@ -7,21 +7,21 @@
   }
 
   .timer-mode {
-    @copy utilities(.font-heading, .text-3xl, .font-normal, .tracking-wide, .mt-0, .mb-4, .mx-0);
+    @copy utilities(.tracking-wide, .mt-0, .mb-4, .mx-0);
     color: var(--seidr-fg-emphasis);
     text-shadow: var(--seidr-glow-sm);
   }
 
   .session-count {
     @copy theme([data-component="Badge"]);
-    @copy utilities(.inline-block, .py-2, .px-4, .font-sans, .text-base, .font-medium, .tracking-wide, .transition-all, .duration-200, .ease-in-out, .mb-4);
+    @copy utilities(.inline-block, .py-2, .px-4, .font-sans, .text-base, .font-medium, .transition-all, .duration-200, .mb-4);
   }
 
   .timer-controls {
     @copy utilities(.grid, .grid-cols-2, .gap-4);
-  }
 
-  .timer-controls [data-variant="primary"] {
-    @copy utilities(.col-span-full);
+    [data-variant="primary"] {
+      @copy utilities(.col-span-full);
+    }
   }
 }

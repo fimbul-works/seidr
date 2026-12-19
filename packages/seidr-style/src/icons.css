@@ -1,8 +1,7 @@
 @layer theme {
   /* Icons */
   .icon {
-    @copy utilities(.block);
-    background-color: currentColor;
+    @copy utilities(.block, .bg-current);
     -webkit-mask-repeat: no-repeat;
     mask-repeat: no-repeat;
     -webkit-mask-size: 100% 100%;
