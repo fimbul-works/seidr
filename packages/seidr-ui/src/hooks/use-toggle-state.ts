@@ -1,4 +1,4 @@
-import { createValue, isObservable, type ObservableValue, type ReactiveValue, unwrapValue } from "@fimbul-works/seidr";
+import { createValue, isValue, type ObservableValue, type ReactiveValue, unwrapValue } from "@fimbul-works/seidr";
 import { createControlledValue } from "../utils/controlled.js";
 
 export interface UseToggleStateProps {
@@ -50,7 +50,7 @@ export function useToggleState({
     isBlocked,
   });
 
-  const exposedIsSelected: ObservableValue<boolean> = isObservable<boolean>(controlled.value)
+  const exposedIsSelected: ObservableValue<boolean> = isValue<boolean>(controlled.value)
     ? controlled.value
     : createValue(controlled.value, { hydrate: false, readOnly: true });
 

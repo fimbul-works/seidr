@@ -212,7 +212,7 @@ export interface UseSliderResult {
   generateInputId: (index: number) => ReactiveValue<string>;
 
   /** Name attribute for hidden form input. */
-  name: DerivedValue<string | undefined>;
+  name: ReactiveValue<string | undefined>;
 
   /** Reactive semantic dataset attributes for root and parts. */
   dataset: SliderDataSet;

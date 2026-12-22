@@ -1,7 +1,7 @@
 import { isArr, isUndef } from "@fimbul-works/hvat";
 import {
   $,
-  isObservable,
+  isValue,
   List,
   type ReactiveValue,
   type SeidrChild,
@@ -175,7 +175,7 @@ export function createSegmentedControl(options: UseSegmentedControlOptions = {})
   ): SeidrChild => {
     const { renderItem, itemProps } = listOptions;
 
-    if (!isObservable<SegmentedControlItemDescriptor[]>(itemsProp) && !renderItem) {
+    if (!isValue<SegmentedControlItemDescriptor[]>(itemsProp) && !renderItem) {
       return itemsProp.map((descriptor) =>
         Item({
           ...itemProps,
@@ -194,7 +194,7 @@ export function createSegmentedControl(options: UseSegmentedControlOptions = {})
       );
     }
 
-    const itemsObservable = isObservable<SegmentedControlItemDescriptor[]>(itemsProp)
+    const itemsObservable = isValue<SegmentedControlItemDescriptor[]>(itemsProp)
       ? itemsProp
       : wrapValue(itemsProp);
 

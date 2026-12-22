@@ -3,7 +3,6 @@ import {
   createRef,
   createValue,
   type DerivedValue,
-  isObservable,
   isValue,
   type ObservableValue,
   type ReactiveValue,
@@ -103,7 +102,7 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
       onChange: options.onChange,
       isBlocked,
     });
-    exposedValue = isObservable<string>(vc.value)
+    exposedValue = isValue<string>(vc.value)
       ? vc.value
       : createValue(vc.value, { hydrate: false, readOnly: true });
     getFormatted = vc.get;
@@ -122,7 +121,7 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
       const v = vc.get();
       return v != null ? String(v) : "";
     };
-    exposedValue = isObservable<string | number>(vc.value)
+    exposedValue = isValue<string | number>(vc.value)
       ? (mapReactive(vc.value, (v) => (v != null ? String(v) : "")) as DerivedValue<string>)
       : createValue(getFormatted(), { hydrate: false, readOnly: true });
     setFormatted = (next: string) => vc.setValue(next);
@@ -147,7 +146,7 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
       onChange: options.onRawValueChange,
       isBlocked,
     });
-    exposedRawValue = isObservable<number>(rc.value)
+    exposedRawValue = isValue<number>(rc.value)
       ? rc.value
       : createValue(rc.value, { hydrate: false, readOnly: true });
     getRaw = rc.get;
@@ -190,7 +189,7 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
   let isInternalRawUpdate = false;
 
   // Keep formatted display synchronized when controlled options.rawValue changes externally
-  if (isObservable<number | undefined>(options.rawValue) && !hasControlledValue) {
+  if (isValue<number | undefined>(options.rawValue) && !hasControlledValue) {
     options.rawValue.watch((newRaw) => {
       if (isInternalRawUpdate) return;
       const formatted = newRaw != null && !Number.isNaN(newRaw) ? formatNumber(newRaw) : "";

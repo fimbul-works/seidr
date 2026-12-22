@@ -4,9 +4,9 @@ import {
   createValue,
   type DerivedValue,
   inClient,
-  isObservable,
+  isValue,
   mergeValues,
-  type Observable,
+  type ObservableValue,
   onUnmounted,
   type ReactiveValue,
   type SeidrChild,
@@ -267,8 +267,8 @@ export function useSelect<Option = unknown, OptGroup = unknown>(
   };
 
   const readValueInput = (
-    val: SelectValueInput<Option> | Observable<SelectValueInput<Option>>,
-  ): SelectValueInput<Option> => (isObservable<SelectValueInput<Option>>(val) ? val() : val);
+    val: SelectValueInput<Option> | ObservableValue<SelectValueInput<Option>>,
+  ): SelectValueInput<Option> => unwrapValue(val) as SelectValueInput<Option>;
 
   const defaultSelectedKeys = extractKeys(
     !isUndef(options.defaultValue) ? options.defaultValue : readValueInput(options.value),
@@ -289,7 +289,7 @@ export function useSelect<Option = unknown, OptGroup = unknown>(
 
   // Synchronized bridge observable passed into useListbox so controlled rejection & readOnly snapping stay exact
   const listboxValueSync = createValue<string[]>(controlledKeys.get(), { hydrate: false });
-  if (isObservable<string[]>(controlledKeys.value)) {
+  if (isValue<string[]>(controlledKeys.value)) {
     controlledKeys.value.watch((nextKeys) => {
       if (!arraysEqual(listboxValueSync(), nextKeys)) {
         listboxValueSync(nextKeys);

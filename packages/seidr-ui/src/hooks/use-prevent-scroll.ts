@@ -2,7 +2,7 @@ import {
   type EffectDependency,
   getAppState,
   getDocument,
-  isObservable,
+  isValue,
   isServer,
   type ReactiveValue,
   unwrapValue,
@@ -34,7 +34,7 @@ export function usePreventScroll(props: UsePreventScrollProps = {}): void {
     return;
   }
 
-  const deps = [props.isDisabled, props.ownerDocument].filter(isObservable) as EffectDependency[];
+  const deps = [props.isDisabled, props.ownerDocument].filter(isValue) as EffectDependency[];
 
   useEffect(() => {
     if (unwrapValue(props.isDisabled)) {

@@ -62,10 +62,10 @@ export interface UsePasswordFieldOptions extends UseFormControlOptions {
 
 export interface UsePasswordFieldResult {
   /** The unique base identifier for the password field. */
-  id: DerivedValue<string>;
+  id: ReactiveValue<string>;
 
   /** The form control name (or undefined). */
-  name: DerivedValue<string | undefined>;
+  name: ReactiveValue<string | undefined>;
 
   /** The reactive string value of the password field (read-only observable). */
   value: ObservableValue<string>;

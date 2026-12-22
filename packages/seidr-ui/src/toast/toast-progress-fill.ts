@@ -3,7 +3,7 @@ import {
   $,
   createValue,
   inClient,
-  isObservable,
+  isValue,
   mergeStyleProps,
   onUnmounted,
   type SeidrChild,
@@ -85,7 +85,7 @@ export function ToastProgressFill<T extends keyof SeidrElementTagNameMap = "div"
       }
     });
 
-    const unwatchDuration = isObservable(toast.duration)
+    const unwatchDuration = isValue(toast.duration)
       ? toast.duration.watch(() => {
           totalElapsedTime = 0;
           lifeTime(100);
@@ -93,7 +93,7 @@ export function ToastProgressFill<T extends keyof SeidrElementTagNameMap = "div"
         })
       : undefined;
 
-    const unwatchPersistent = isObservable(toast.isPersistent)
+    const unwatchPersistent = isValue(toast.isPersistent)
       ? toast.isPersistent.watch((persistentVal) => {
           if (persistentVal) {
             pauseTick();

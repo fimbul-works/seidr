@@ -2,7 +2,7 @@ import { isUndef } from "@fimbul-works/hvat";
 import {
   createComponent,
   createValue,
-  isObservable,
+  isValue,
   List,
   type ObservableValue,
   type ReactiveValue,
@@ -16,7 +16,7 @@ import { createNavigationMenu } from "./create-navigation-menu.js";
 import type { NavigationMenuItemDescriptor, NavigationMenuProps, NavigationMenuRootProps } from "./types.js";
 
 const toArrayObservable = <T>(items: ReactiveValue<T[]>): ObservableValue<T[]> =>
-  isObservable<T[]>(items) ? items : createValue<T[]>(items, { hydrate: false, readOnly: true });
+  isValue<T[]>(items) ? items : createValue<T[]>(items, { hydrate: false, readOnly: true });
 
 /**
  * All-in-One Tier 1 NavigationMenu component.
@@ -92,7 +92,7 @@ export const NavigationMenu = createComponent(
           const itemKey = initialDesc.value ?? initialDesc.href ?? String(key);
 
           const reactiveDisabled = combineReactive(
-            [itemVal, isObservable(initialDesc.disabled) ? initialDesc.disabled : undefined],
+            [itemVal, isValue(initialDesc.disabled) ? initialDesc.disabled : undefined],
             () => Boolean(unwrapValue(itemVal().disabled)),
           );
           const reactiveTrigger = itemVal.as((d) => d.trigger);
@@ -126,7 +126,7 @@ export const NavigationMenu = createComponent(
           const menuInst = navMenu.createMenu(itemKey, { disabled: reactiveDisabled });
           const hasSubItems = !isUndef(initialDesc.items);
           const reactiveSubItems = hasSubItems
-            ? combineReactive([itemVal, isObservable(initialDesc.items) ? initialDesc.items : undefined], () => {
+            ? combineReactive([itemVal, isValue(initialDesc.items) ? initialDesc.items : undefined], () => {
                 const d = itemVal();
                 return !isUndef(d.items) ? unwrapValue(d.items) : [];
               })

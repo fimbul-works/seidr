@@ -1,4 +1,4 @@
-import { createValue, isObservable, mergeValues, unwrapValue, useId } from "@fimbul-works/seidr";
+import { createValue, isValue, mergeValues, useId } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_TOAST } from "../constants.js";
 import { mapReactive } from "../utils/reactive.js";
 import { TOAST_HOTKEY_PLACEHOLDER, TOAST_REGION_INTL_TRANSLATIONS } from "./toast.intl.js";
@@ -35,14 +35,18 @@ export function useToastRegion(options: UseToastRegionOptions = {}): UseToastReg
   const pauseOnPageIdle = mapReactive(rawPauseOnPageIdle, Boolean);
   const topLayer = mapReactive(rawTopLayer, Boolean);
 
-  const toasts = mergeValues(
-    () =>
-      toastStore
-        .toasts()
-        .filter((toast) => toast.region === regionId && !toast.dismiss)
-        .slice(0, unwrapValue(limit)),
-    { parents: isObservable(limit) ? [toastStore.toasts, limit] : [toastStore.toasts] },
-  );
+  const toasts = isValue(limit)
+    ? mergeValues(
+        () =>
+          toastStore
+            .toasts()
+            .filter((toast) => toast.region === regionId && !toast.dismiss)
+            .slice(0, limit()),
+        { parents: [toastStore.toasts, limit] },
+      )
+    : toastStore.toasts.as((list) =>
+        list.filter((toast) => toast.region === regionId && !toast.dismiss).slice(0, limit),
+      );
 
   const hasToasts = toasts.as((list) => list.length > 0);
 

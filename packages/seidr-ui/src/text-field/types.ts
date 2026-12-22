@@ -27,10 +27,10 @@ export interface UseTextFieldOptions extends UseFormControlOptions {
 
 export interface UseTextFieldResult {
   /** The unique base identifier for the text field. */
-  id: DerivedValue<string>;
+  id: ReactiveValue<string>;
 
   /** The form control name (or undefined). */
-  name: DerivedValue<string | undefined>;
+  name: ReactiveValue<string | undefined>;
 
   /** The reactive string value of the text field. */
   value: ObservableValue<string>;

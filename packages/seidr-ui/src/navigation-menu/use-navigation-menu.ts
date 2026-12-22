@@ -5,7 +5,7 @@ import {
   createValue,
   type DerivedValue,
   inClient,
-  isObservable,
+  isValue,
   type ObservableValue,
   onUnmounted,
   type ReactiveValue,
@@ -40,7 +40,7 @@ export function useNavigationMenu(options: UseNavigationMenuOptions = {}): UseNa
     onChange: options.onValueChange,
   });
 
-  const value: ObservableValue<string | null> = isObservable<string | null>(valueControl.value)
+  const value: ObservableValue<string | null> = isValue<string | null>(valueControl.value)
     ? valueControl.value
     : createValue<string | null>(valueControl.value, { hydrate: false, readOnly: true });
 

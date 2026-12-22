@@ -4,11 +4,11 @@ import {
   createValue,
   type DerivedValue,
   inClient,
-  isObservable,
   isValue,
   mergeValues,
   type ObservableValue,
   type ReactiveValue,
+  unwrapValue,
   useId,
   type Value,
 } from "@fimbul-works/seidr";
@@ -22,7 +22,7 @@ import { flattenNodes, isCollectionSection } from "../utils/collection.js";
 import { createControlledValue } from "../utils/controlled.js";
 import { createDisclosureDataSet } from "../utils/dataset.js";
 import { containsComposed } from "../utils/dom.js";
-import { mapReactive } from "../utils/reactive.js";
+import { combineReactive, mapReactive } from "../utils/reactive.js";
 import type {
   ComboboxDataSet,
   ComboboxFilter,
@@ -173,18 +173,12 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
     ? createValue<readonly ComboboxNode<Option>[]>(rawOptions ?? [], { hydrate: false, readOnly: true })
     : isValue<readonly ComboboxNode<Option>[]>(rawOptions)
       ? rawOptions
-      : mergeValues(() => rawOptions() ?? [], { parents: [rawOptions] });
+      : rawOptions.as((v) => v ?? []);
 
   // Controlled / uncontrolled selection state via createControlledValue
   const externalValue = options.value;
   const valueControl = createControlledValue<unknown>({
-    value: isUndef(externalValue)
-      ? undefined
-      : isValue<unknown>(externalValue)
-        ? externalValue
-        : isObservable<unknown>(externalValue)
-          ? mergeValues<unknown>(() => externalValue(), { parents: [externalValue] })
-          : externalValue,
+    value: isUndef(externalValue) ? undefined : externalValue,
     defaultValue: options.defaultValue ?? (multiple ? [] : null),
     isBlocked,
     onChange: (nextVal) => {
@@ -192,26 +186,27 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
     },
   });
 
-  const selectedValues: DerivedValue<string[]> = mergeValues(() => normalizeSelection(valueControl.get()), {
-    parents: isObservable(valueControl.value) ? [valueControl.value] : [],
-  });
+  const selectedValues: ReactiveValue<string[]> = isValue<unknown>(valueControl.value)
+    ? valueControl.value.as((v) => normalizeSelection(v))
+    : normalizeSelection(valueControl.get());
+  const getSelectedValues = (): string[] => unwrapValue(selectedValues);
 
-  const selectedOptions: DerivedValue<ComboboxItemData<Option>[]> = mergeValues(
+  const selectedOptions: ReactiveValue<ComboboxItemData<Option>[]> = combineReactive(
+    [selectedValues, allOptions],
     () => {
-      const vals = selectedValues();
+      const vals = getSelectedValues();
       const allItems = flattenNodes<ComboboxItemData<Option>, ComboboxSectionData<Option>>(allOptions() ?? []);
       return vals
         .map((v) => allItems.find((i) => i.value === v))
         .filter((i): i is ComboboxItemData<Option> => !isUndef(i));
     },
-    { parents: [selectedValues, allOptions] },
   );
 
   // Compute initial uncontrolled input value
   let defaultInputVal = options.defaultInputValue ?? "";
   if (!multiple && isUndef(options.defaultInputValue) && isUndef(options.inputValue)) {
     const initialItems = flattenNodes<ComboboxItemData<Option>, ComboboxSectionData<Option>>(allOptions() ?? []);
-    const initialKey = selectedValues()[0];
+    const initialKey = getSelectedValues()[0];
     const matchingFirst = !isUndef(initialKey) ? initialItems.find((i) => i.value === initialKey) : undefined;
     if (matchingFirst) {
       defaultInputVal = getItemText(matchingFirst);
@@ -230,7 +225,7 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
     },
   });
 
-  const inputValue: ObservableValue<string> = isObservable<string>(inputControl.value)
+  const inputValue: ObservableValue<string> = isValue<string>(inputControl.value)
     ? inputControl.value
     : createValue<string>(inputControl.value, { hydrate: false, readOnly: true });
 
@@ -260,7 +255,7 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
     const nextText = multiple
       ? ""
       : (() => {
-          const sel = selectedOptions()[0];
+          const sel = unwrapValue(selectedOptions)[0];
           return sel ? getItemText(sel) : "";
         })();
 
@@ -308,7 +303,7 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
     },
   });
 
-  const isOpen: ObservableValue<boolean> = isObservable<boolean>(openControl.value)
+  const isOpen: ObservableValue<boolean> = isValue<boolean>(openControl.value)
     ? openControl.value
     : createValue<boolean>(openControl.value, { hydrate: false, readOnly: true });
 
@@ -336,10 +331,12 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
     overflowPadding,
   });
 
-  const listboxValueMirror: Value<string[]> = createValue<string[]>(selectedValues(), { hydrate: false });
-  selectedValues.watch((next) => {
-    listboxValueMirror(next);
-  });
+  const listboxValueMirror: Value<string[]> = createValue<string[]>(getSelectedValues(), { hydrate: false });
+  if (isValue(selectedValues)) {
+    selectedValues.watch((next) => {
+      listboxValueMirror(next);
+    });
+  }
 
   const resolveEmitValue = (keys: string[]): Option | string | (Option | string)[] | null => {
     const allItems = flattenNodes<ComboboxItemData<Option>, ComboboxSectionData<Option>>(allOptions() ?? []);
@@ -359,7 +356,7 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
     const emitVal = resolveEmitValue(nextKeys);
     valueControl.setValue(emitVal);
     // Re-sync mirror in case controlled value did not accept the mutation
-    listboxValueMirror(selectedValues());
+    listboxValueMirror(getSelectedValues());
   };
 
   const listbox = useListbox({
@@ -374,7 +371,7 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
     value: listboxValueMirror,
     onChange: (valOrVals: string | string[] | null) => {
       if (isBlocked()) {
-        listboxValueMirror(selectedValues());
+        listboxValueMirror(getSelectedValues());
         return;
       }
 
@@ -414,7 +411,7 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
     { parents: [isOpen, listbox.activeDescendantId] },
   );
 
-  const isEmpty: DerivedValue<boolean> = selectedValues.as((vals) => vals.length === 0);
+  const isEmpty: ReactiveValue<boolean> = mapReactive(selectedValues, (vals) => vals.length === 0);
 
   const open = (focusStrategy: "first" | "last" | boolean = true, openMode?: ComboboxTriggerMode) => {
     if (isBlocked()) return;
@@ -443,7 +440,7 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
         (i) => !i.disabled,
       );
       if (allItems.length > 0) {
-        const currentSelected = selectedValues();
+        const currentSelected = getSelectedValues();
         let targetKey: string | undefined;
 
         if (currentSelected.length > 0 && allItems.some((i) => i.value === currentSelected[0])) {
@@ -481,7 +478,7 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
     if (isBlocked()) return;
     const effective = multiple ? nextKeys : nextKeys.slice(0, 1);
     if (disallowEmptySelection && effective.length === 0) return;
-    if (arraysEqual(selectedValues(), effective)) return;
+    if (arraysEqual(getSelectedValues(), effective)) return;
     internalConfig?.onSelectionCommit?.();
     commitSelection(effective);
     syncInputToSelection(Boolean(internalConfig?.skipInputChangeOnSelect));
@@ -490,7 +487,7 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
   const remove = (optionOrValue: ComboboxItemData<Option> | string) => {
     if (isBlocked()) return;
     const valToRemove = isStr(optionOrValue) ? optionOrValue : optionOrValue.value;
-    const current = selectedValues();
+    const current = getSelectedValues();
     const next = current.filter((v) => v !== valToRemove);
     if (disallowEmptySelection && next.length === 0) return;
     if (arraysEqual(current, next)) return;
@@ -499,7 +496,7 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
 
   const clear = () => {
     if (isBlocked() || disallowEmptySelection) return;
-    if (selectedValues().length === 0) {
+    if (getSelectedValues().length === 0) {
       resetInputValue();
       return;
     }
@@ -510,7 +507,7 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
   // Form Reset Listener (bypasses disabled/readOnly user interaction guards)
   useFormResetListener(inputRef, () => {
     valueControl.reset();
-    listboxValueMirror(selectedValues());
+    listboxValueMirror(getSelectedValues());
     suppressInputChangeCallback = Boolean(internalConfig?.skipInputChangeOnSelect);
     try {
       inputControl.reset(defaultInputVal);
@@ -558,7 +555,7 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
 
     // If single selection uncontrolled, typing empty clears selection
     if (nextVal === "" && !multiple && !disallowEmptySelection && isUndef(options.value)) {
-      if (selectedValues().length > 0) {
+      if (getSelectedValues().length > 0) {
         commitSelection([]);
       }
     }
@@ -628,7 +625,7 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
 
       case "Backspace":
         if (removeOnBackspace && multiple && inputControl.get() === "") {
-          const current = selectedValues();
+          const current = getSelectedValues();
           if (current.length > 0) {
             const lastVal = current[current.length - 1];
             if (!isUndef(lastVal)) {

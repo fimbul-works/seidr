@@ -1,5 +1,5 @@
 import { isUndef } from "@fimbul-works/hvat";
-import { createValue, inClient, isObservable, onUnmounted, unwrapValue, useId } from "@fimbul-works/seidr";
+import { createValue, inClient, isValue, onUnmounted, unwrapValue, useId } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_TOAST } from "../constants.js";
 import { combineReactive, mapReactive } from "../utils/reactive.js";
 import { createSlotIdRegistrar } from "../utils/slot-id.js";
@@ -108,7 +108,7 @@ export function useToast(options: UseToastOptions): UseToastResult {
       startTimer(closeTimerRemainingTime);
     }
 
-    const unwatchDuration = isObservable(duration)
+    const unwatchDuration = isValue(duration)
       ? duration.watch((newDuration) => {
           closeTimerRemainingTime = newDuration;
           if (isOpenState() && !isPaused() && !unwrapValue(isPersistent)) {
@@ -119,7 +119,7 @@ export function useToast(options: UseToastOptions): UseToastResult {
         })
       : undefined;
 
-    const unwatchPersistent = isObservable(isPersistent)
+    const unwatchPersistent = isValue(isPersistent)
       ? isPersistent.watch((persistentVal) => {
           if (persistentVal) {
             if (!isUndef(closeTimerId)) {

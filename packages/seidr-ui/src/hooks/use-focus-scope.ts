@@ -2,7 +2,7 @@ import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   getAppState,
-  isObservable,
+  isValue,
   isRef,
   isServer,
   onUnmounted,
@@ -292,7 +292,7 @@ export function useFocusScope<T extends HTMLElement = HTMLElement>(ref: Ref<T>, 
     }
   });
 
-  if (isObservable(props.trapFocus)) {
+  if (isValue(props.trapFocus)) {
     props.trapFocus.watch((trap) => {
       if (trap && !paused) {
         attachTrap();

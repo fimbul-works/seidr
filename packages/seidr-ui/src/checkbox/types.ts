@@ -50,7 +50,7 @@ export interface UseCheckboxOptions extends UseFormControlOptions {
 
 export interface UseCheckboxResult {
   /** The unique base identifier for the checkbox. */
-  id: DerivedValue<string>;
+  id: ReactiveValue<string>;
 
   /** The form submission value (defaults to "on"). */
   value: ReactiveValue<string>;

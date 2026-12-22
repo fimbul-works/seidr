@@ -1,12 +1,4 @@
-import {
-  createValue,
-  type DerivedValue,
-  isObservable,
-  mergeValues,
-  type ReactiveValue,
-  unwrapValue,
-  useId,
-} from "@fimbul-works/seidr";
+import { createValue, isValue, type ReactiveValue, useId } from "@fimbul-works/seidr";
 import { useDialog } from "../dialog/use-dialog.js";
 import { mapReactive, toDataAttr } from "../utils/reactive.js";
 import type {
@@ -56,9 +48,9 @@ export function useDrawer(props: UseDrawerProps = {}): UseDrawerResult {
     id: customId ?? useId("Drawer"),
   });
 
-  const direction: DerivedValue<DrawerDirection> = mergeValues(() => unwrapValue(directionProp), {
-    parents: isObservable(directionProp) ? [directionProp] : [],
-  });
+  const direction: ReactiveValue<DrawerDirection> = isValue<DrawerDirection>(directionProp)
+    ? directionProp.as((v) => v)
+    : directionProp;
 
   const closeOnSwipe: ReactiveValue<boolean> = mapReactive(closeOnSwipeProp, Boolean);
 

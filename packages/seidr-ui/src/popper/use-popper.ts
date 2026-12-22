@@ -5,6 +5,7 @@ import {
   inClient,
   isObservable,
   isRef,
+  isValue,
   onUnmounted,
   type ReactiveValue,
   type Ref,
@@ -264,7 +265,7 @@ export function usePopper(options: UsePopperOptions = {}): UsePopperResult {
   };
 
   inClient(() => {
-    if (isObservable<Placement>(preferredPlacement)) {
+    if (isValue<Placement>(preferredPlacement)) {
       preferredPlacement.watch(updatePosition);
     }
 

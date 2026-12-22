@@ -1,4 +1,4 @@
-import { createComponent, createValue, mount } from "@fimbul-works/seidr";
+import { createComponent, createValue, isValue, mount } from "@fimbul-works/seidr";
 import { $input } from "@fimbul-works/seidr/html";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, expect, it } from "vitest";
@@ -319,4 +319,80 @@ describeDualMode("FormControl", ({ getDocument, isSSR }) => {
       expect(await axe(root)).toHaveNoViolations();
     });
   }
+
+  it("should handle static and omitted id, name, and fieldId without throwing and keep static values unwrapped", () => {
+    let form!: ReturnType<typeof createFormControl>;
+
+    const root = setup(() => {
+      form = createFormControl({
+        name: "static-name",
+        fieldId: "static-field",
+      });
+
+      return form.Root({}, [
+        form.Label({}, LABEL_TEXT),
+        $input({ type: "text", ...form.fieldProps }),
+      ]);
+    });
+
+    const input = root.querySelector("input")!;
+    const label = root.querySelector("label")!;
+
+    expect(isValue(form.id)).toBe(false);
+    expect(isValue(form.name)).toBe(false);
+    expect(form.name).toBe("static-name");
+    expect(form.fieldId()).toBe("static-field");
+    expect(input.getAttribute("name")).toBe("static-name");
+    expect(input.id).toBe("static-field");
+    expect(label.getAttribute("for")).toBe("static-field");
+  });
+
+  it("should support reactive Value<string> for id, name, and fieldId", () => {
+    let idVal!: ReturnType<typeof createValue<string>>;
+    let nameVal!: ReturnType<typeof createValue<string | undefined>>;
+    let fieldIdVal!: ReturnType<typeof createValue<string>>;
+    let form!: ReturnType<typeof createFormControl>;
+
+    const root = setup(() => {
+      idVal = createValue("dyn-id");
+      nameVal = createValue<string | undefined>("dyn-name");
+      fieldIdVal = createValue("dyn-field");
+
+      form = createFormControl({
+        id: idVal,
+        name: nameVal,
+        fieldId: fieldIdVal,
+      });
+
+      return form.Root({}, [
+        form.Label({}, LABEL_TEXT),
+        $input({ type: "text", ...form.fieldProps }),
+      ]);
+    });
+
+    const rootEl = root.querySelector("[data-part='Root']")!;
+    const label = root.querySelector("label")!;
+    const input = root.querySelector("input")!;
+
+    expect(isValue(form.id)).toBe(true);
+    expect(isValue(form.name)).toBe(true);
+    expect(isValue(form.id) && form.id.isDerived).toBe(true);
+    expect(isValue(form.name) && form.name.isDerived).toBe(true);
+
+    expect(rootEl.id).toBe("dyn-id");
+    expect(input.getAttribute("name")).toBe("dyn-name");
+    expect(input.id).toBe("dyn-field");
+    expect(label.getAttribute("for")).toBe("dyn-field");
+
+    if (!isSSR) {
+      idVal("next-id");
+      nameVal("next-name");
+      fieldIdVal("next-field");
+
+      expect(rootEl.id).toBe("next-id");
+      expect(input.getAttribute("name")).toBe("next-name");
+      expect(input.id).toBe("next-field");
+      expect(label.getAttribute("for")).toBe("next-field");
+    }
+  });
 });

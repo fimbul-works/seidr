@@ -2,7 +2,7 @@ import { isUndef } from "@fimbul-works/hvat";
 import {
   composeRefs,
   createRef,
-  isObservable,
+  isValue,
   isRef,
   onUnmounted,
   type Ref,
@@ -49,7 +49,7 @@ export function AccordionTrigger<T extends keyof SeidrElementTagNameMap = "butto
   }
 
   if (!isUndef(customId)) {
-    if (isObservable<string>(customId)) {
+    if (isValue<string>(customId)) {
       customId.bind((val) => (val ? instance.registerTriggerId(val) : undefined));
     } else {
       onUnmounted(instance.registerTriggerId(customId));

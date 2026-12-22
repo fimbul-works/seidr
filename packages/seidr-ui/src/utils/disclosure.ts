@@ -1,5 +1,5 @@
 import { isUndef } from "@fimbul-works/hvat";
-import { createValue, isObservable, type ObservableValue, type ReactiveValue, unwrapValue } from "@fimbul-works/seidr";
+import { createValue, isValue, type ObservableValue, type ReactiveValue, unwrapValue } from "@fimbul-works/seidr";
 import { createControlledValue } from "./controlled.js";
 import { createDisclosureDataSet, type DisclosureDataSet } from "./dataset.js";
 import type { ReactiveBoolean } from "./reactive.js";
@@ -58,7 +58,7 @@ export function createDisclosureState(options: DisclosureStateOptions = {}): Dis
     isBlocked,
   });
 
-  const isOpen: ObservableValue<boolean> = isObservable<boolean>(controlled.value)
+  const isOpen: ObservableValue<boolean> = isValue<boolean>(controlled.value)
     ? controlled.value
     : createValue<boolean>(controlled.value, { hydrate: false, readOnly: true });
 

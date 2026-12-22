@@ -2,7 +2,7 @@ import { isArr, isUndef } from "@fimbul-works/hvat";
 import {
   $,
   createComponent,
-  isObservable,
+  isValue,
   List,
   type ReactiveValue,
   type SeidrChild,
@@ -68,7 +68,7 @@ export const RadioGroup = createComponent((props: RadioGroupProps = {}) => {
 
   const rg = createRadioGroup(radioGroupOptions);
 
-  const itemElements: SeidrChild = isObservable<RadioGroupItemDescriptor[]>(items)
+  const itemElements: SeidrChild = isValue<RadioGroupItemDescriptor[]>(items)
     ? List(
         items,
         (item) => item.value,

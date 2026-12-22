@@ -1,7 +1,7 @@
 import { isNullish, isUndef } from "@fimbul-works/hvat";
 import {
   type DerivedValue,
-  isObservable,
+  isValue,
   onUnmounted,
   type ReactiveValue,
   type SeidrChild,
@@ -93,7 +93,7 @@ export function createMenubar(options: UseMenubarOptions = {}): MenubarInstance 
       }
     };
 
-    if (isObservable<boolean>(menuDisabledOption)) {
+    if (isValue<boolean>(menuDisabledOption)) {
       menuDisabledOption.watch((d) => {
         syncDisabledState(Boolean(d) || isTriggerDisabled);
       });
@@ -180,7 +180,7 @@ export function createMenubar(options: UseMenubarOptions = {}): MenubarInstance 
       const { disabled: triggerDisabledProp, ...restTriggerProps } = props;
 
       let unbindTriggerDisabled: (() => void) | undefined;
-      if (isObservable<boolean>(triggerDisabledProp)) {
+      if (isValue<boolean>(triggerDisabledProp)) {
         unbindTriggerDisabled = triggerDisabledProp.bind((d) => {
           isTriggerDisabled = Boolean(d);
           syncDisabledState(isDisabledFn());

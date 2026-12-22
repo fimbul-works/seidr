@@ -1,7 +1,7 @@
 import {
   type EffectDependency,
   getDocument,
-  isObservable,
+  isValue,
   isServer,
   type ReactiveValue,
   unwrapValue,
@@ -42,8 +42,8 @@ export function useEscapeKeyDown(props: UseEscapeKeyDownProps): void {
   };
 
   const deps: EffectDependency[] = [];
-  if (isObservable(props.isDisabled)) deps.push(props.isDisabled);
-  if (isObservable(props.ownerDocument)) deps.push(props.ownerDocument);
+  if (isValue(props.isDisabled)) deps.push(props.isDisabled);
+  if (isValue(props.ownerDocument)) deps.push(props.ownerDocument);
 
   useEffect(() => {
     if (unwrapValue(props.isDisabled)) {

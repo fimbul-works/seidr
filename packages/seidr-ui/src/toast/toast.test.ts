@@ -520,4 +520,33 @@ describeDualMode("Toast", ({ getDocument, isSSR }) => {
     });
     expect(results).toHaveNoViolations();
   });
+
+  it("should respect static limit and reactive Value<number> limit", () => {
+    const staticRoot = setup(() => ToastRegion({ id: "static-limit-region", limit: 2 }));
+    showTestToast({ title: "T1", persistent: true });
+    showTestToast({ title: "T2", persistent: true });
+    showTestToast({ title: "T3", persistent: true });
+
+    expect(staticRoot.querySelectorAll("[role='status']").length).toBe(2);
+    unmount?.();
+    unmount = undefined;
+    target?.remove();
+    toaster.clear();
+
+    let limitVal!: ReturnType<typeof createValue<number>>;
+    const reactiveRoot = setup(() => {
+      limitVal = createValue(2);
+      return ToastRegion({ id: "reactive-limit-region", limit: limitVal });
+    });
+    showTestToast({ title: "R1", persistent: true });
+    showTestToast({ title: "R2", persistent: true });
+    showTestToast({ title: "R3", persistent: true });
+
+    expect(reactiveRoot.querySelectorAll("[role='status']").length).toBe(2);
+
+    if (!isSSR) {
+      limitVal(3);
+      expect(reactiveRoot.querySelectorAll("[role='status']").length).toBe(3);
+    }
+  });
 });

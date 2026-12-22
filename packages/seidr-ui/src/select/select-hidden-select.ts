@@ -4,7 +4,7 @@ import {
   createRef,
   createValue,
   inClient,
-  isObservable,
+  isValue,
   isRef,
   List,
   mergeStyleProps,
@@ -95,7 +95,7 @@ export function SelectHiddenSelect(props: SelectHiddenSelectProps = {}): SeidrEl
 
   let optionsChildren: SeidrChild;
 
-  if (isObservable<SelectItemData[]>(flatOptions)) {
+  if (isValue<SelectItemData[]>(flatOptions)) {
     const listState = createValue<SelectItemData[]>(flatOptions(), { hydrate: false });
     flatOptions.watch((next) => {
       listState(next);

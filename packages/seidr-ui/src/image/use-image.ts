@@ -4,7 +4,7 @@ import {
   type DerivedValue,
   inClient,
   isHydrating,
-  isObservable,
+  isValue,
   mergeValues,
   type ObservableValue,
   onMounted,
@@ -182,7 +182,7 @@ export function useImage({
     let unbindSrc: (() => void) | undefined;
     const startLoading = () => {
       if (!active) return;
-      if (isObservable<string | undefined | null>(src)) {
+      if (isValue<string | undefined | null>(src)) {
         unbindSrc = src.bind((next) => {
           if (active) {
             loadImage(next);

@@ -1,5 +1,5 @@
 import { isUndef } from "@fimbul-works/hvat";
-import { createRef, createValue, isObservable, type ObservableValue, unwrapValue, useId } from "@fimbul-works/seidr";
+import { createRef, createValue, isValue, type ObservableValue, unwrapValue, useId } from "@fimbul-works/seidr";
 import { useFormControl } from "../form-control/use-form-control.js";
 import { useFormResetListener } from "../hooks/use-form-reset-listener.js";
 import { createControlledValue } from "../utils/controlled.js";
@@ -63,7 +63,7 @@ export function useFileField(options: UseFileFieldOptions = {}): UseFileFieldRes
     defaultValue: [],
     isBlocked: () => isDisabled() || isReadOnly(),
   });
-  const acceptedFiles: ObservableValue<File[]> = isObservable<File[]>(acceptedFilesControlled.value)
+  const acceptedFiles: ObservableValue<File[]> = isValue<File[]>(acceptedFilesControlled.value)
     ? acceptedFilesControlled.value
     : createValue<File[]>(acceptedFilesControlled.value, { hydrate: false, readOnly: true });
 

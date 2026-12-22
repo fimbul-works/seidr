@@ -3,12 +3,13 @@ import {
   type CleanupFunction,
   createValue,
   inClient,
-  isObservable,
+  isValue,
   type ObservableValue,
   type ReactiveValue,
   unwrapValue,
   useId,
   type Value,
+  wrapValue,
 } from "@fimbul-works/seidr";
 import { createControlledValue } from "../utils/controlled.js";
 import { combineReactive, mapReactive } from "../utils/reactive.js";
@@ -157,7 +158,7 @@ export function useToggleGroup(options: UseToggleGroupOptions = {}): UseToggleGr
       focusedKey(value);
     }
 
-    const unwatchDisabled = isObservable(itemDisabled)
+    const unwatchDisabled = isValue(itemDisabled)
       ? itemDisabled.watch((disabled) => {
           if (disabled && focusedKey() === value) {
             const nextEnabled = items.find((item) => !item.isItemDisabled());
@@ -255,9 +256,10 @@ export function useToggleGroup(options: UseToggleGroupOptions = {}): UseToggleGr
     });
   };
 
-  const exposedValue: ObservableValue<string | null | string[]> = isObservable(rawValue)
-    ? (rawValue as ObservableValue<string | null | string[]>)
-    : createValue<string | null | string[]>(rawValue, { hydrate: false, readOnly: true });
+  const exposedValue: ObservableValue<string | null | string[]> = wrapValue(
+    rawValue as ReactiveValue<string | null | string[]>,
+    { hydrate: false, readOnly: true },
+  );
 
   return {
     id,

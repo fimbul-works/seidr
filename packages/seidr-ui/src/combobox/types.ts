@@ -1,7 +1,6 @@
 import type {
   ARIARole,
   DerivedValue,
-  Observable,
   ObservableValue,
   ReactiveARIAValue,
   ReactiveValue,
@@ -81,7 +80,7 @@ export interface UseComboboxOptions<Option = unknown, _OptGroup = unknown>
     | Option[]
     | null
     | undefined
-    | Observable<string | string[] | Option | Option[] | null | undefined>;
+    | ObservableValue<string | string[] | Option | Option[] | null | undefined>;
 
   /** Default value for uncontrolled mode. */
   defaultValue?: string | string[] | Option | Option[] | null;
@@ -226,7 +225,7 @@ export interface UseComboboxResult<Option = unknown> {
   isMultiple: boolean;
 
   /** Form field name. */
-  name: DerivedValue<string | undefined>;
+  name: ReactiveValue<string | undefined>;
 
   /** Validation state. */
   validationState: ObservableValue<ValidationState | undefined>;
@@ -244,7 +243,7 @@ export interface UseComboboxResult<Option = unknown> {
   placeholder?: SeidrChild;
 
   /** Whether current selection is empty. */
-  isEmpty: DerivedValue<boolean>;
+  isEmpty: ReactiveValue<boolean>;
 
   /** All available options (unfiltered). */
   allOptions: ObservableValue<readonly ComboboxNode<Option>[]>;
@@ -253,7 +252,7 @@ export interface UseComboboxResult<Option = unknown> {
   displayedOptions: DerivedValue<readonly ComboboxNode<Option>[]>;
 
   /** Currently selected option items. */
-  selectedOptions: DerivedValue<ComboboxItemData<Option>[]>;
+  selectedOptions: ReactiveValue<ComboboxItemData<Option>[]>;
 
   /** Update the selected values programmatically (used by HiddenSelect autofill sync). */
   setSelectedValues: (values: string[]) => void;

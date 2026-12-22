@@ -44,7 +44,7 @@ export interface UseSwitchOptions extends UseFormControlOptions {
 
 export interface UseSwitchResult {
   /** The root ID of the switch. */
-  id: DerivedValue<string>;
+  id: ReactiveValue<string>;
 
   /** The form submission value (defaults to "on"). */
   value: ReactiveValue<string>;

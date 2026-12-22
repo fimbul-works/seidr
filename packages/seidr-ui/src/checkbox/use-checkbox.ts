@@ -2,7 +2,7 @@ import {
   createRef,
   createValue,
   inClient,
-  isObservable,
+  isValue,
   onMounted,
   type ReactiveValue,
   type SeidrElementProps,
@@ -62,7 +62,7 @@ export function useCheckbox(options: UseCheckboxOptions = {}): UseCheckboxResult
       }
     };
 
-    if (isObservable(indeterminate)) {
+    if (isValue(indeterminate)) {
       indeterminate.watch(() => syncIndeterminate());
     }
     toggleState.isSelected.watch(() => syncIndeterminate());

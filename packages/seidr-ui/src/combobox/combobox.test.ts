@@ -1,4 +1,4 @@
-import { createComponent, createRef, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
+import { createComponent, createRef, createValue, mount, type SeidrChild, unwrapValue } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -557,7 +557,7 @@ describeDualMode("Combobox", ({ getDocument, isSSR }) => {
     form.reset();
 
     expect(inputEl.value).toBe("Initial Value");
-    expect(cbInstance?.selectedOptions()[0]?.value).toBe("initial-val");
+    expect(unwrapValue(cbInstance?.selectedOptions)?.[0]?.value).toBe("initial-val");
 
     form.remove();
   });
@@ -678,5 +678,66 @@ describeDualMode("Combobox", ({ getDocument, isSSR }) => {
 
     const results = await axe(root);
     expect(results).toHaveNoViolations();
+  });
+
+  it("supports static controlled value in single and multiple modes without throwing", () => {
+    const singleRoot = setup(() =>
+      Combobox({
+        id: "static-single-cb",
+        value: "apple",
+        options: [
+          { value: "apple", label: "Apple" },
+          { value: "banana", label: "Banana" },
+          { value: "cherry", label: "Cherry" },
+        ],
+      }),
+    );
+
+    const singleInput = singleRoot.querySelector("[data-part='Input']") as HTMLInputElement;
+    expect(singleInput.value).toBe("Apple");
+    unmount();
+    target.remove();
+
+    let multiInst!: ComboboxInstance;
+    setup(() => {
+      multiInst = createCombobox({
+        id: "static-multi-cb",
+        multiple: true,
+        value: ["apple", "cherry"],
+        options: [
+          { value: "apple", label: "Apple" },
+          { value: "banana", label: "Banana" },
+          { value: "cherry", label: "Cherry" },
+        ],
+      });
+      return multiInst.Root({}, [multiInst.Control({}, multiInst.Input({}))]);
+    });
+
+    expect(unwrapValue(multiInst.selectedOptions).map((o) => o.value)).toEqual(["apple", "cherry"]);
+  });
+
+  it("updates selection when controlled by a reactive Value", () => {
+    let val!: ReturnType<typeof createValue<string | null>>;
+    let inst!: ComboboxInstance;
+
+    setup(() => {
+      val = createValue<string | null>("apple");
+      inst = createCombobox({
+        id: "reactive-cb",
+        value: val,
+        options: [
+          { value: "apple", label: "Apple" },
+          { value: "banana", label: "Banana" },
+        ],
+      });
+      return inst.Root({}, [inst.Control({}, inst.Input({}))]);
+    });
+
+    expect(unwrapValue(inst.selectedOptions).map((o) => o.value)).toEqual(["apple"]);
+
+    if (!isSSR) {
+      val("banana");
+      expect(unwrapValue(inst.selectedOptions).map((o) => o.value)).toEqual(["banana"]);
+    }
   });
 });

@@ -2,7 +2,7 @@ import {
   type CleanupFunction,
   createRef,
   createValue,
-  isObservable,
+  isValue,
   type ReactiveValue,
   type SeidrElementProps,
   unwrapValue,
@@ -54,7 +54,7 @@ export function useRadioGroupItem(
 
   const registerDescription = (customId?: ReactiveValue<string>): CleanupFunction => {
     const effectiveId = customId ?? descriptionId;
-    if (isObservable(effectiveId)) {
+    if (isValue(effectiveId)) {
       const unbind = effectiveId.bind((val) => {
         registeredDescriptionId(val);
       });

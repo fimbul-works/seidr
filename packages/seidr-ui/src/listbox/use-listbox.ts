@@ -3,7 +3,7 @@ import {
   createValue,
   type DerivedValue,
   inClient,
-  isObservable,
+  isValue,
   onUnmounted,
   type ReactiveValue,
   unwrapValue,
@@ -61,7 +61,7 @@ export function useListbox(options: UseListboxOptions = {}): UseListboxResult {
   const selectedValues: Value<string[]> = createValue<string[]>(initialSelected, { hydrate: false });
 
   // Sync if controlled value changes externally
-  if (isObservable(options.value)) {
+  if (isValue(options.value)) {
     options.value.watch((nextVal) => {
       selectedValues(normalizeValues(nextVal));
     });

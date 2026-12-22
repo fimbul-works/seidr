@@ -1,6 +1,6 @@
 import {
   $,
-  isObservable,
+  isValue,
   mergeStyleProps,
   type ReactiveStyleDeclaration,
   type SeidrChild,
@@ -73,7 +73,7 @@ export function SliderFill<T extends keyof SeidrElementTagNameMap = "div">(
 
   let baseStyle: ReactiveStyleDeclaration;
 
-  if (isObservable(slider.orientation)) {
+  if (isValue(slider.orientation)) {
     baseStyle = {
       top: combineReactive([startEdge, minPct, maxPct], () => computeEdgeOffset("top")),
       bottom: combineReactive([startEdge, minPct, maxPct], () => computeEdgeOffset("bottom")),

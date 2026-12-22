@@ -47,6 +47,9 @@ export function combineReactive<R>(sources: readonly unknown[], fn: () => R): R 
   if (parents.length === 0) {
     return fn();
   }
+  if (parents.length === 1 && isValue(parents[0])) {
+    return parents[0].as(() => fn());
+  }
   return mergeValues(fn, { parents });
 }
 
@@ -72,7 +75,7 @@ export function orReactive(...values: ReactiveBoolean[]): boolean | DerivedValue
   const observables: Observable<boolean | undefined>[] = [];
 
   for (const val of values) {
-    if (isObservable<boolean | undefined>(val)) {
+    if (isValue<boolean | undefined>(val)) {
       observables.push(val);
     } else if (val) {
       return true;

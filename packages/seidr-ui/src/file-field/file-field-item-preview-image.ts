@@ -3,7 +3,7 @@ import {
   createValue,
   type DerivedValue,
   isClient,
-  isObservable,
+  isValue,
   onUnmounted,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -57,7 +57,7 @@ export function FileFieldItemPreviewImage(
 
       updateUrl(unwrapValue(file));
 
-      if (isObservable<File>(file)) {
+      if (isValue<File>(file)) {
         file.watch((f) => {
           updateUrl(f);
         });

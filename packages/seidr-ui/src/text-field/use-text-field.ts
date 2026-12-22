@@ -1,7 +1,7 @@
 import {
   createRef,
   createValue,
-  isObservable,
+  isValue,
   type ObservableValue,
   type ReactiveValue,
   type SeidrElementProps,
@@ -38,7 +38,7 @@ export function useTextField(options: UseTextFieldOptions = {}): UseTextFieldRes
     isBlocked,
   });
 
-  const exposedValue: ObservableValue<string> = isObservable<string>(controlled.value)
+  const exposedValue: ObservableValue<string> = isValue<string>(controlled.value)
     ? controlled.value
     : createValue(controlled.value, { hydrate: false, readOnly: true });
 

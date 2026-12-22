@@ -5,7 +5,7 @@ import {
   createValue,
   type DerivedValue,
   inClient,
-  isObservable,
+  isValue,
   type ObservableValue,
   onUnmounted,
   type ReactiveValue,
@@ -476,7 +476,7 @@ export function useMenuRadioGroup(options: UseMenuRadioGroupOptions = {}): UseMe
     isBlocked: () => Boolean(unwrapValue(isDisabled)),
   });
 
-  const value: ObservableValue<string> = isObservable<string>(valueControl.value)
+  const value: ObservableValue<string> = isValue<string>(valueControl.value)
     ? valueControl.value
     : createValue<string>(valueControl.value, { hydrate: false, readOnly: true });
 

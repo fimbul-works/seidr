@@ -1,7 +1,7 @@
 import {
   $,
   createValue,
-  isObservable,
+  isValue,
   mergeStyleProps,
   onUnmounted,
   type ReactiveStyleDeclaration,
@@ -71,7 +71,7 @@ export function TabsIndicator<T extends keyof SeidrElementTagNameMap = "div">(
       }
     });
 
-    if (isObservable(tabs.orientation)) {
+    if (isValue(tabs.orientation)) {
       unbindOrientation = tabs.orientation.watch(() => {
         updatePosition(tabs.selectedTabElement());
       });
@@ -90,14 +90,14 @@ export function TabsIndicator<T extends keyof SeidrElementTagNameMap = "div">(
   const sizePx = size.as((s) => `${s}px`);
 
   const isHorizontal = unwrapValue(tabs.orientation) === "horizontal";
-  const width = isObservable(tabs.orientation)
+  const width = isValue(tabs.orientation)
     ? combineReactive([size, tabs.orientation], () =>
         unwrapValue(tabs.orientation) === "horizontal" ? `${size()}px` : undefined,
       )
     : isHorizontal
       ? sizePx
       : undefined;
-  const height = isObservable(tabs.orientation)
+  const height = isValue(tabs.orientation)
     ? combineReactive([size, tabs.orientation], () =>
         unwrapValue(tabs.orientation) === "vertical" ? `${size()}px` : undefined,
       )

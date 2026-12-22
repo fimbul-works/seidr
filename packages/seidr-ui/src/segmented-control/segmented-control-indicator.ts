@@ -2,7 +2,7 @@ import { isFn, isUndef } from "@fimbul-works/hvat";
 import {
   $,
   createValue,
-  isObservable,
+  isValue,
   mergeStyleProps,
   onUnmounted,
   type ReactiveStyleDeclaration,
@@ -128,7 +128,7 @@ export function SegmentedControlIndicator<T extends keyof SeidrElementTagNameMap
       }
     });
 
-    if (isObservable(sc.orientation)) {
+    if (isValue(sc.orientation)) {
       unbindOrientation = sc.orientation.watch(() => {
         updatePosition(sc.selectedItemElement());
       });

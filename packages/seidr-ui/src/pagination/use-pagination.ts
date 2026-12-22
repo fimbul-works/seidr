@@ -1,4 +1,4 @@
-import { createRef, isObservable, unwrapValue } from "@fimbul-works/seidr";
+import { createRef, isValue, unwrapValue } from "@fimbul-works/seidr";
 import { createControlledValue } from "../utils/controlled.js";
 import { combineReactive, mapReactive } from "../utils/reactive.js";
 import type { UsePaginationOptions, UsePaginationResult } from "./types.js";
@@ -30,7 +30,7 @@ export function usePagination(options: UsePaginationOptions = {}): UsePagination
     isBlocked: () => Boolean(unwrapValue(isDisabled)),
   });
 
-  if (isObservable(count)) {
+  if (isValue(count)) {
     count.watch((newCount) => {
       const total = Math.max(1, newCount);
       if (pageControl.get() > total) {

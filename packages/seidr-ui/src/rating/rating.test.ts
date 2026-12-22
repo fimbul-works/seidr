@@ -671,6 +671,66 @@ describeDualMode("Rating", ({ getDocument, isSSR }) => {
         const results = await axe(root);
         expect(results).toHaveNoViolations();
       });
+
+      it("supports static controlled value with hover preview updating displayValue without mutating value", () => {
+        let ratingInst!: ReturnType<typeof createRating>;
+
+        setup(() => {
+          ratingInst = createRating({
+            id: "static-rating",
+            value: 3,
+          });
+          return ratingInst.Root({}, [
+            ratingInst.Item({ value: 1 }, ratingInst.ItemIndicator({ itemValue: 1 })),
+            ratingInst.Item({ value: 2 }, ratingInst.ItemIndicator({ itemValue: 2 })),
+            ratingInst.Item({ value: 3 }, ratingInst.ItemIndicator({ itemValue: 3 })),
+            ratingInst.Item({ value: 4 }, ratingInst.ItemIndicator({ itemValue: 4 })),
+            ratingInst.Item({ value: 5 }, ratingInst.ItemIndicator({ itemValue: 5 })),
+          ]);
+        });
+
+        expect(ratingInst.value()).toBe(3);
+        expect(ratingInst.displayValue()).toBe(3);
+
+        ratingInst.setHoveredValue(5);
+        expect(ratingInst.displayValue()).toBe(5);
+        expect(ratingInst.value()).toBe(3);
+
+        ratingInst.setHoveredValue(null);
+        expect(ratingInst.displayValue()).toBe(3);
+      });
+
+      it("updates displayValue when controlled by a reactive Value<number>", () => {
+        let val!: ReturnType<typeof createValue<number>>;
+        let ratingInst!: ReturnType<typeof createRating>;
+
+        setup(() => {
+          val = createValue(2);
+          ratingInst = createRating({
+            id: "reactive-rating",
+            value: val,
+          });
+          return ratingInst.Root({}, [
+            ratingInst.Item({ value: 1 }, ratingInst.ItemIndicator({ itemValue: 1 })),
+            ratingInst.Item({ value: 2 }, ratingInst.ItemIndicator({ itemValue: 2 })),
+            ratingInst.Item({ value: 3 }, ratingInst.ItemIndicator({ itemValue: 3 })),
+            ratingInst.Item({ value: 4 }, ratingInst.ItemIndicator({ itemValue: 4 })),
+          ]);
+        });
+
+        expect(ratingInst.displayValue()).toBe(2);
+
+        val(4);
+        expect(ratingInst.value()).toBe(4);
+        expect(ratingInst.displayValue()).toBe(4);
+
+        ratingInst.setHoveredValue(1);
+        expect(ratingInst.displayValue()).toBe(1);
+        expect(ratingInst.value()).toBe(4);
+
+        ratingInst.setHoveredValue(null);
+        expect(ratingInst.displayValue()).toBe(4);
+      });
     });
   }
 });

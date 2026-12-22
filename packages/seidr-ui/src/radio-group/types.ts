@@ -56,10 +56,10 @@ export interface UseRadioGroupOptions extends Omit<UseFormControlOptions, "field
 
 export interface UseRadioGroupResult {
   /** The unique ID of the radio group. */
-  id: DerivedValue<string>;
+  id: ReactiveValue<string>;
 
   /** The group name attribute shared across all radio inputs. */
-  name: DerivedValue<string | undefined>;
+  name: ReactiveValue<string | undefined>;
 
   /** The reactive read-only selected value of the group. */
   value: ReactiveValue<string>;

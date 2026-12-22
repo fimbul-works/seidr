@@ -4,7 +4,7 @@ import {
   createValue,
   type DerivedValue,
   inClient,
-  isObservable,
+  isValue,
   type ObservableValue,
   onUnmounted,
   unwrapValue,
@@ -91,7 +91,7 @@ export function useSlider(options: UseSliderOptions = {}): UseSliderResult {
   let values: ObservableValue<number[]>;
   if (isUndef(options.value)) {
     values = controlled.value as ObservableValue<number[]>;
-  } else if (isObservable<number[] | number>(controlled.value)) {
+  } else if (isValue<number[] | number>(controlled.value)) {
     values = isSingleNumberMode
       ? (mapReactive(controlled.value, normalizeValues) as DerivedValue<number[]>)
       : (controlled.value as ObservableValue<number[]>);

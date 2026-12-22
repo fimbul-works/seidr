@@ -3,7 +3,7 @@ import {
   createRef,
   createValue,
   type DerivedValue,
-  isObservable,
+  isValue,
   mergeValues,
   type ObservableValue,
   unwrapValue,
@@ -51,15 +51,17 @@ export function useRating(options: UseRatingOptions = {}): UseRatingResult {
     isBlocked,
   });
 
-  const value: ObservableValue<number> = isObservable<number>(controlled.value)
+  const value: ObservableValue<number> = isValue<number>(controlled.value)
     ? controlled.value
     : createValue<number>(controlled.value, { hydrate: false, readOnly: true });
 
   const hoveredValueState = createValue<number | null>(null, { hydrate: false });
 
-  const displayValue: DerivedValue<number> = mergeValues(() => hoveredValueState() ?? controlled.get(), {
-    parents: isObservable(controlled.value) ? [hoveredValueState, controlled.value] : [hoveredValueState],
-  });
+  const displayValue: DerivedValue<number> = isValue(controlled.value)
+    ? mergeValues(() => hoveredValueState() ?? controlled.get(), {
+        parents: [hoveredValueState, controlled.value],
+      })
+    : hoveredValueState.as((hovered) => hovered ?? controlled.get());
 
   const rootRef = createRef<HTMLElement>();
   const itemElements = new Map<number, HTMLElement>();

@@ -1,6 +1,6 @@
 import {
   $,
-  isObservable,
+  isValue,
   mergeStyleProps,
   type ReactiveStyleDeclaration,
   type SeidrChild,
@@ -74,7 +74,7 @@ export function SliderThumb<T extends keyof SeidrElementTagNameMap = "span">(
 
   let baseStyle: ReactiveStyleDeclaration;
 
-  if (isObservable(slider.orientation)) {
+  if (isValue(slider.orientation)) {
     baseStyle = {
       position: "absolute",
       touchAction: "none",

@@ -3,7 +3,7 @@ import {
   $,
   createComponent,
   createValue,
-  isObservable,
+  isValue,
   List,
   type SeidrChild,
   type SeidrElementProps,
@@ -77,7 +77,7 @@ export const Rating = createComponent(
       else renderedChildren.push(children);
     } else {
       let itemsContent: SeidrChild;
-      if (isObservable<number>(max)) {
+      if (isValue<number>(max)) {
         const itemValues = createValue<number[]>(makeItemValues(unwrapValue(max)), { hydrate: false });
         max.watch((nextMax) => {
           const count = Math.max(0, Math.floor(nextMax));

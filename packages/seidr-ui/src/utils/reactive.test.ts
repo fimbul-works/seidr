@@ -88,6 +88,19 @@ describe("reactive utilities", () => {
         expect(ready()).toBe(true);
       }
     });
+
+    it("uses single-parent Value.as() when exactly one source is a Value", () => {
+      const count = createValue(2);
+      const combined = combineReactive([count, "static"], () => `${count()}-items`);
+
+      expect(isObservable(combined)).toBe(true);
+      if (isObservable(combined)) {
+        expect(combined.parents).toEqual([count]);
+        expect(combined()).toBe("2-items");
+        count(5);
+        expect(combined()).toBe("5-items");
+      }
+    });
   });
 
   describe("deriveId", () => {

@@ -1,7 +1,6 @@
 import { isUndef } from "@fimbul-works/hvat";
 import {
   createValue,
-  isObservable,
   isValue,
   List,
   type ReactiveValue,
@@ -74,7 +73,7 @@ export function createToggleGroup(options: UseToggleGroupOptions = {}): ToggleGr
             () => {
               const current = itemVal();
               const raw = current.ariaLabel ?? current.props?.ariaLabel ?? itemProps?.ariaLabel;
-              return isObservable(raw) ? raw() : raw;
+              return isValue(raw) ? raw() : raw;
             },
           );
 

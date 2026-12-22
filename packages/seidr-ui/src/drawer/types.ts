@@ -44,7 +44,7 @@ export interface DrawerSwipeEndDetail {
 /** Semantic dataset attributes emitted on Drawer elements. */
 export interface DrawerDataSet extends DisclosureDataSet {
   /** Edge direction (`"top" | "right" | "bottom" | "left"`). */
-  dataDirection: DerivedValue<DrawerDirection>;
+  dataDirection: ReactiveValue<DrawerDirection>;
   /** Present (`""`) while an Overlay swipe gesture is actively dragging. */
   dataSwiping: DataAttrValue;
 }
@@ -64,7 +64,7 @@ export interface UseDrawerProps extends UseDialogProps {
 
 export interface UseDrawerResult extends Omit<UseDialogResult, "dataset"> {
   /** Derived reactive Drawer edge direction. */
-  direction: DerivedValue<DrawerDirection>;
+  direction: ReactiveValue<DrawerDirection>;
   /** Whether Overlay swipe-to-dismiss is enabled. */
   closeOnSwipe: ReactiveValue<boolean>;
   /** Fraction (`0..1`) of content dimension required to dismiss on swipe. */

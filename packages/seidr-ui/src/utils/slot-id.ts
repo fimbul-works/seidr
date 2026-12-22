@@ -1,6 +1,6 @@
 import {
   type CleanupFunction,
-  isObservable,
+  isValue,
   type ObservableValue,
   type ReactiveValue,
   type Value,
@@ -33,7 +33,7 @@ export function createSlotIdRegistrar<T extends string | undefined = string | un
       return () => {};
     }
 
-    if (isObservable<string | undefined>(newId)) {
+    if (isValue<string | undefined>(newId)) {
       const unbind = newId.bind((val) => {
         target((val ?? fallback) as T);
       });

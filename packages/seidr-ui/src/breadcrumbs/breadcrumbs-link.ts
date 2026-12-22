@@ -1,7 +1,7 @@
 import {
   $,
   handleLinkProps,
-  isObservable,
+  isValue,
   type LinkElementProps,
   resolvePropsAndChildren,
   type SeidrChild,
@@ -42,7 +42,7 @@ export function BreadcrumbsLink<T extends keyof SeidrElementTagNameMap = "a">(
   const isEffectivelyDisabled = orReactive(current, disabled);
   const dataCurrent = toDataAttr(current);
   const resolvedARIACurrent =
-    isObservable(current) || current
+    isValue(current) || current
       ? combineReactive([current, ariaCurrent], () =>
           unwrapValue(current) ? (unwrapValue(ariaCurrent) ?? "page") : undefined,
         )

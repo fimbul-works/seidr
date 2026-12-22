@@ -1,6 +1,6 @@
 import {
   $,
-  isObservable,
+  isValue,
   onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
@@ -26,7 +26,7 @@ export function ListboxItemDescription<T extends keyof SeidrElementTagNameMap = 
 
   const id = customId ?? deriveId(item.id, "description");
 
-  if (isObservable<string>(id)) {
+  if (isValue<string>(id)) {
     let unregister: (() => void) | undefined;
     const unbind = id.bind((currentId) => {
       unregister?.();

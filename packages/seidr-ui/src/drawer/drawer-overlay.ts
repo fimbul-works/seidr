@@ -111,7 +111,7 @@ export function DrawerOverlay<T extends keyof SeidrElementTagNameMap = "div">(
     const startTime = performance.now();
     const pointerId = e.pointerId;
     const doc = overlayEl.ownerDocument;
-    const direction = drawer.direction();
+    const direction = unwrapValue(drawer.direction);
 
     const contentRect = drawer.contentRef()?.getBoundingClientRect();
     const rawSize = direction === "left" || direction === "right" ? contentRect?.width : contentRect?.height;

@@ -2,7 +2,7 @@ import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   type DerivedValue,
-  isObservable,
+  isValue,
   type ObservableValue,
   onUnmounted,
   type SeidrChild,
@@ -53,7 +53,7 @@ export function TabsContent<T extends keyof SeidrElementTagNameMap = "div">(
 
   const shouldMount = orReactive(forceMount, isSelected);
   const hidden =
-    isObservable(forceMount) || forceMount
+    isValue(forceMount) || forceMount
       ? combineReactive([forceMount, isSelected], () =>
           unwrapValue(forceMount) ? !unwrapValue(isSelected) : undefined,
         )
@@ -77,7 +77,7 @@ export function TabsContent<T extends keyof SeidrElementTagNameMap = "div">(
       children,
     );
 
-  if (isObservable(shouldMount)) {
+  if (isValue(shouldMount)) {
     return Show(shouldMount, renderPanel) as DerivedValue<SeidrElementTagNameMap[T] | null>;
   }
 

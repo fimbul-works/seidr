@@ -2,7 +2,6 @@ import {
   createRef,
   createValue,
   type DerivedValue,
-  isObservable,
   isValue,
   mergeValues,
   type ObservableValue,
@@ -70,7 +69,7 @@ export function usePasswordField(options: UsePasswordFieldOptions = {}): UsePass
     }
   });
 
-  const rawVisible: ObservableValue<boolean> = isObservable<boolean>(visibleControlled.value)
+  const rawVisible: ObservableValue<boolean> = isValue<boolean>(visibleControlled.value)
     ? visibleControlled.value
     : createValue(visibleControlled.value, { hydrate: false, readOnly: true });
 

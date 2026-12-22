@@ -2,7 +2,7 @@ import { isStr, isUndef } from "@fimbul-works/hvat";
 import {
   type EffectDependency,
   getDocument,
-  isObservable,
+  isValue,
   type ReactiveValue,
   type Ref,
   unwrapValue,
@@ -153,7 +153,7 @@ export function useInteractOutside<T extends Element = HTMLElement>(
   };
 
   const deps: EffectDependency[] = [ref];
-  if (isObservable(isDisabled)) deps.push(isDisabled);
+  if (isValue(isDisabled)) deps.push(isDisabled);
 
   useEffect(() => {
     if (unwrapValue(isDisabled)) {

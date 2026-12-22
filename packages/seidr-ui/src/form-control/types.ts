@@ -42,10 +42,10 @@ export interface UseFormControlOptions {
 
 export interface UseFormControlResult {
   /** Base identifier for the form control. */
-  id: DerivedValue<string>;
+  id: ReactiveValue<string>;
 
   /** The form control name (or undefined). */
-  name: DerivedValue<string | undefined>;
+  name: ReactiveValue<string | undefined>;
 
   /** The current validation state ("valid" | "invalid" | undefined). */
   validationState: ObservableValue<ValidationState | undefined>;

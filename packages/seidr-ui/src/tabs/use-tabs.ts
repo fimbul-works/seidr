@@ -3,7 +3,7 @@ import {
   type CleanupFunction,
   createValue,
   inClient,
-  isObservable,
+  isValue,
   type ObservableValue,
   type ReactiveValue,
   unwrapValue,
@@ -47,7 +47,7 @@ export function useTabs(options: UseTabsOptions = {}): UseTabsResult {
   const triggers: TriggerEntry[] = [];
 
   // Keep focusedKey and selectedTabElement in sync when active tab changes (including controlled updates)
-  if (isObservable(valueControl.value)) {
+  if (isValue(valueControl.value)) {
     valueControl.value.watch((nextKey) => {
       focusedKey(nextKey);
       const entry = triggers.find((t) => t.key === nextKey);
@@ -104,7 +104,7 @@ export function useTabs(options: UseTabsOptions = {}): UseTabsResult {
     }
     getId(key);
     const target = map.get(key)!;
-    if (isObservable(customId)) {
+    if (isValue(customId)) {
       const unbind = customId.bind((nextId) => target(nextId));
       return () => {
         unbind();

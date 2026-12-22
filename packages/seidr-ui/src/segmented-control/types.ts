@@ -58,10 +58,10 @@ export interface UseSegmentedControlOptions extends Omit<UseFormControlOptions, 
 
 export interface UseSegmentedControlResult {
   /** The unique ID of the segmented control. */
-  id: DerivedValue<string>;
+  id: ReactiveValue<string>;
 
   /** The group name attribute shared across all radio inputs. */
-  name: DerivedValue<string | undefined>;
+  name: ReactiveValue<string | undefined>;
 
   /** The reactive read-only selected value of the group. */
   value: ReactiveValue<string>;

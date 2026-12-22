@@ -2,7 +2,7 @@ import { isNullish, isUndef } from "@fimbul-works/hvat";
 import {
   createComponent,
   createValue,
-  isObservable,
+  isValue,
   List,
   type ObservableValue,
   type ReactiveValue,
@@ -17,7 +17,7 @@ import { createMenubar } from "./create-menubar.js";
 import type { MenubarMenuDescriptor, MenubarProps, MenubarRootProps } from "./types.js";
 
 const toArrayObservable = <T>(items: ReactiveValue<T[]>): ObservableValue<T[]> =>
-  isObservable<T[]>(items) ? items : createValue<T[]>(items, { hydrate: false, readOnly: true });
+  isValue<T[]>(items) ? items : createValue<T[]>(items, { hydrate: false, readOnly: true });
 
 /**
  * All-in-One Tier 1 Menubar component.
@@ -76,13 +76,13 @@ export const Menubar = createComponent(
           (itemVal) => {
             const initial = itemVal();
             const reactiveDisabled = combineReactive(
-              [itemVal, isObservable(initial.disabled) ? initial.disabled : undefined],
+              [itemVal, isValue(initial.disabled) ? initial.disabled : undefined],
               () => Boolean(unwrapValue(itemVal().disabled)),
             );
             const reactiveTrigger = itemVal.as((d) => d.trigger);
             const hasItems = itemVal.as((d) => !isUndef(d.items));
             const reactiveItems = combineReactive(
-              [itemVal, isObservable(initial.items) ? initial.items : undefined],
+              [itemVal, isValue(initial.items) ? initial.items : undefined],
               () => {
                 const currentItems = itemVal().items;
                 return !isUndef(currentItems) ? unwrapValue(currentItems) : [];

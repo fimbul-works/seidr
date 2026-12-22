@@ -2,13 +2,11 @@ import { isTruthy } from "@fimbul-works/hvat";
 import {
   createValue,
   type DerivedValue,
-  isObservable,
   isValue,
   mergeValues,
   type ObservableValue,
   type ReactiveValue,
   type SeidrElementProps,
-  unwrapValue,
   useId,
 } from "@fimbul-works/seidr";
 import { deriveId, toARIABool, toDataAttr } from "../utils/reactive.js";
@@ -34,13 +32,11 @@ export function useFormControl(options: UseFormControlOptions = {}): UseFormCont
   } = options;
 
   const rawId: ReactiveValue<string> = providedId ?? useId("FormControl");
-  const id: DerivedValue<string> = mergeValues(() => unwrapValue(rawId), {
-    parents: isObservable(rawId) ? [rawId] : [],
-  });
+  const id: ReactiveValue<string> = isValue<string>(rawId) ? rawId.as((v) => v) : rawId;
 
-  const name: DerivedValue<string | undefined> = mergeValues<string | undefined>(() => unwrapValue(providedName), {
-    parents: isObservable(providedName) ? [providedName] : [],
-  });
+  const name: ReactiveValue<string | undefined> = isValue<string>(providedName)
+    ? providedName.as((v) => v)
+    : providedName;
 
   const validationState: ObservableValue<ValidationState | undefined> = isValue<ValidationState | undefined>(
     providedValidationState,
@@ -56,9 +52,11 @@ export function useFormControl(options: UseFormControlOptions = {}): UseFormCont
 
   const defaultFieldId = providedFieldId ?? deriveId(rawId, "field");
   const customFieldId = createValue<string | undefined>(undefined);
-  const fieldId = mergeValues(() => customFieldId() ?? unwrapValue(defaultFieldId), {
-    parents: [customFieldId, defaultFieldId],
-  });
+  const fieldId: DerivedValue<string> = isValue(defaultFieldId)
+    ? mergeValues(() => customFieldId() ?? defaultFieldId(), {
+        parents: [customFieldId, defaultFieldId],
+      })
+    : customFieldId.as((custom) => custom ?? defaultFieldId);
 
   const labelId = createValue<string | undefined>(undefined);
   const descriptionId = createValue<string | undefined>(undefined);

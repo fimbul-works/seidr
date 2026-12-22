@@ -91,7 +91,7 @@ export interface UseSelectOptions<Option = unknown, OptGroup = unknown>
   optionGroupChildren?: SelectOptionKey<OptGroup> | SelectOptionGetter<OptGroup, readonly Option[]>;
 
   /** Controlled selected value(s). */
-  value?: SelectValueInput<Option> | Observable<SelectValueInput<Option>>;
+  value?: SelectValueInput<Option> | ObservableValue<SelectValueInput<Option>>;
 
   /** Default selected value(s) for uncontrolled mode. */
   defaultValue?: SelectValueInput<Option>;
@@ -206,7 +206,7 @@ export interface UseSelectResult<Option = unknown> {
   isMultiple: boolean;
 
   /** Reactive form field name. */
-  name: DerivedValue<string | undefined>;
+  name: ReactiveValue<string | undefined>;
 
   /** Placeholder text or child. */
   placeholder?: SeidrChild;

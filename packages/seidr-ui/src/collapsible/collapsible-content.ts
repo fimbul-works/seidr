@@ -5,7 +5,7 @@ import {
   createRef,
   createValue,
   inClient,
-  isObservable,
+  isValue,
   isRef,
   mergeStyleProps,
   onMounted,
@@ -55,7 +55,7 @@ export function CollapsibleContent<T extends keyof SeidrElementTagNameMap = "div
   }
 
   if (!isUndef(customId)) {
-    if (isObservable<string>(customId)) {
+    if (isValue<string>(customId)) {
       customId.bind((val) => (val ? col.registerContentId(val) : undefined));
     } else {
       onUnmounted(col.registerContentId(customId));
@@ -157,7 +157,7 @@ export function CollapsibleContent<T extends keyof SeidrElementTagNameMap = "div
       });
     };
 
-    const unwatchOpen = isObservable(col.isOpen)
+    const unwatchOpen = isValue(col.isOpen)
       ? col.isOpen.watch((isOpen: boolean) => {
           const el = contentRef();
           const gen = ++animGen;

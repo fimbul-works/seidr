@@ -3,7 +3,7 @@ import {
   type CleanupFunction,
   createRef,
   createValue,
-  isObservable,
+  isValue,
   mergeValues,
   type ObservableValue,
   type ReactiveValue,
@@ -70,7 +70,7 @@ export function useTimeField(options: UseTimeFieldOptions = {}): UseTimeFieldRes
     isBlocked: () => formControl.isDisabled() || formControl.isReadOnly(),
   });
 
-  const exposedValue: ObservableValue<Time | undefined> = isObservable<Time | undefined>(controlled.value)
+  const exposedValue: ObservableValue<Time | undefined> = isValue<Time | undefined>(controlled.value)
     ? controlled.value
     : createValue<Time | undefined>(controlled.value, { hydrate: false, readOnly: true });
 
@@ -96,7 +96,7 @@ export function useTimeField(options: UseTimeFieldOptions = {}): UseTimeFieldRes
   const registerValueDescription = (
     newId: ReactiveValue<string> | ObservableValue<string | undefined>,
   ): CleanupFunction => {
-    if (isObservable<string | undefined>(newId)) {
+    if (isValue<string | undefined>(newId)) {
       const unbind = newId.bind((val) => {
         valueDescriptionId(val);
       });
@@ -137,7 +137,7 @@ export function useTimeField(options: UseTimeFieldOptions = {}): UseTimeFieldRes
     if (hc === 12) list.push("dayPeriod");
     return list;
   });
-  const segments: ObservableValue<SegmentType[]> = isObservable<SegmentType[]>(segmentsResult)
+  const segments: ObservableValue<SegmentType[]> = isValue<SegmentType[]>(segmentsResult)
     ? segmentsResult
     : createValue<SegmentType[]>(segmentsResult, { hydrate: false, readOnly: true });
 
@@ -152,7 +152,7 @@ export function useTimeField(options: UseTimeFieldOptions = {}): UseTimeFieldRes
         translations,
       ),
   );
-  const formattedValue: ObservableValue<string> = isObservable<string>(formattedValueResult)
+  const formattedValue: ObservableValue<string> = isValue<string>(formattedValueResult)
     ? formattedValueResult
     : createValue<string>(formattedValueResult, { hydrate: false, readOnly: true });
 

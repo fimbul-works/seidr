@@ -1,7 +1,7 @@
 import {
   type CleanupFunction,
   createValue,
-  isObservable,
+  isValue,
   onUnmounted,
   type ReactiveValue,
   type Value,
@@ -83,7 +83,7 @@ export function useSegmentedControl(options: UseSegmentedControlOptions = {}): U
   };
 
   // Keep selected element synchronized when reactive value updates
-  if (isObservable(radioGroup.value)) {
+  if (isValue(radioGroup.value)) {
     radioGroup.value.watch((currentVal) => {
       const entry = items.get(currentVal);
       selectedItemElement(entry?.el ?? null);

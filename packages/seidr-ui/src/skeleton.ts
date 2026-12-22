@@ -2,7 +2,7 @@ import { isNum, isUndef } from "@fimbul-works/hvat";
 import {
   $,
   type ARIARole,
-  isObservable,
+  isValue,
   mergeStyleProps,
   type ReactiveARIAValue,
   type ReactiveValue,
@@ -102,7 +102,7 @@ export function Skeleton<T extends keyof SeidrElementTagNameMap = "div">(
   const [kebabAriaBusy, rest] = extractARIAProp(rawRest, ["aria-busy"]);
   const ariaBusy = kebabAriaBusy ?? camelAriaBusy ?? toARIABool(visible);
 
-  const hasDynamicCircle = isObservable(circle) || Boolean(circle);
+  const hasDynamicCircle = isValue(circle) || Boolean(circle);
 
   const resolvedHeight = combineReactive(hasDynamicCircle ? [circle, width, height] : [height], () =>
     computeHeight(Boolean(unwrapValue(circle)), unwrapValue(width), unwrapValue(height)),

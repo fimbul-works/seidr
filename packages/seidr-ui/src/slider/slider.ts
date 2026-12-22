@@ -1,5 +1,5 @@
 import { isBool, isUndef } from "@fimbul-works/hvat";
-import { createComponent, createValue, isObservable, List, unwrapValue } from "@fimbul-works/seidr";
+import { createComponent, createValue, isValue, List, unwrapValue } from "@fimbul-works/seidr";
 import { createSlider } from "./create-slider.js";
 import type { SliderProps, SliderRootProps } from "./types.js";
 
@@ -83,7 +83,7 @@ export const Slider = createComponent((props: SliderProps = {}) => {
   };
 
   slider.values.watch(syncThumbCount);
-  if (isObservable(thumbs)) {
+  if (isValue(thumbs)) {
     thumbs.watch(syncThumbCount);
   }
 

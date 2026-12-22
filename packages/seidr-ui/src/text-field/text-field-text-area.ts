@@ -2,7 +2,7 @@ import {
   $,
   inClient,
   isClient,
-  isObservable,
+  isValue,
   onMounted,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -70,10 +70,10 @@ export function TextFieldTextArea<T extends keyof SeidrElementTagNameMap = "text
 
       onMounted(resizeIfEnabled);
 
-      if (isObservable<string>(effectiveValue)) {
+      if (isValue<string>(effectiveValue)) {
         effectiveValue.watch(resizeIfEnabled);
       }
-      if (isObservable<boolean>(autoResize)) {
+      if (isValue<boolean>(autoResize)) {
         autoResize.watch(resizeIfEnabled);
       }
     });
