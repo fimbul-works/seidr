@@ -335,7 +335,8 @@ describeDualMode("Tabs", ({ getDocument, isSSR }) => {
     expect(trigger2?.getAttribute("aria-selected")).toBe("true");
   });
 
-  it("supports reactive items List and preserves roving tabIndex when active tab is removed", () => {
+  it("supports reactive items List and activates first selectable tab when active tab is removed", () => {
+    const onChange = vi.fn();
     const itemsVal = createValue<TabsItemDescriptor[]>(
       [
         { value: "a", trigger: "A", content: "Panel A" },
@@ -345,15 +346,152 @@ describeDualMode("Tabs", ({ getDocument, isSSR }) => {
       { id: "tabs-dynamic-items" },
     );
 
-    const root = setup(() => Tabs({ id: "dyn-tabs", defaultValue: "a", items: itemsVal }));
+    const root = setup(() => Tabs({ id: "dyn-tabs", defaultValue: "a", onChange, items: itemsVal }));
 
     if (isSSR) return;
 
     itemsVal((prev) => prev.filter((item) => item.value !== "a"));
 
-    const remainingTriggers = Array.from(root.querySelectorAll("[role='tab']"));
-    expect(remainingTriggers.length).toBe(2);
-    expect(remainingTriggers.some((el) => el.getAttribute("tabindex") === "0")).toBe(true);
+    const triggerB = root.querySelector("#dyn-tabs-trigger-b");
+    const triggerC = root.querySelector("#dyn-tabs-trigger-c");
+    expect(root.querySelectorAll("[role='tab']").length).toBe(2);
+    expect(triggerB?.getAttribute("aria-selected")).toBe("true");
+    expect(triggerB?.getAttribute("tabindex")).toBe("0");
+    expect(triggerC?.getAttribute("aria-selected")).toBe("false");
+    expect(root.querySelector("#dyn-tabs-content-b")?.textContent).toBe("Panel B");
+    expect(onChange).toHaveBeenCalledWith("b");
+  });
+
+  it("skips disabled tabs when falling back after removing the active tab", () => {
+    const onChange = vi.fn();
+    const itemsVal = createValue<TabsItemDescriptor[]>(
+      [
+        { value: "a", trigger: "A", content: "Panel A", disabled: true },
+        { value: "b", trigger: "B", content: "Panel B" },
+        { value: "c", trigger: "C", content: "Panel C" },
+      ],
+      { id: "tabs-dynamic-skip-disabled" },
+    );
+
+    const root = setup(() => Tabs({ id: "skip-tabs", defaultValue: "b", onChange, items: itemsVal }));
+
+    if (isSSR) return;
+
+    itemsVal((prev) => prev.filter((item) => item.value !== "b"));
+
+    expect(root.querySelector("#skip-tabs-trigger-a")?.getAttribute("aria-selected")).toBe("false");
+    expect(root.querySelector("#skip-tabs-trigger-c")?.getAttribute("aria-selected")).toBe("true");
+    expect(root.querySelector("#skip-tabs-content-c")?.textContent).toBe("Panel C");
+    expect(onChange).toHaveBeenCalledWith("c");
+  });
+
+  it("activates the first selectable tab in document order when active tab is removed after prepending", () => {
+    const onChange = vi.fn();
+    const itemsVal = createValue<TabsItemDescriptor[]>(
+      [
+        { value: "a", trigger: "A", content: "Panel A" },
+        { value: "b", trigger: "B", content: "Panel B" },
+      ],
+      { id: "tabs-dynamic-prepend" },
+    );
+
+    const root = setup(() => Tabs({ id: "prepend-tabs", defaultValue: "a", onChange, items: itemsVal }));
+
+    if (isSSR) return;
+
+    itemsVal((prev) => [{ value: "pre", trigger: "Pre", content: "Panel Pre" }, ...prev]);
+    itemsVal((prev) => prev.filter((item) => item.value !== "a"));
+
+    expect(root.querySelector("#prepend-tabs-trigger-pre")?.getAttribute("aria-selected")).toBe("true");
+    expect(root.querySelector("#prepend-tabs-content-pre")?.textContent).toBe("Panel Pre");
+    expect(onChange).toHaveBeenCalledWith("pre");
+  });
+
+  it("notifies onChange without mutating caller Value in controlled mode when active tab is removed", () => {
+    const controlled = createValue("a", { id: "tabs-dynamic-ctrl-val" });
+    const onChange = vi.fn((next: string) => {
+      controlled(next);
+    });
+    const onChangeReject = vi.fn();
+    const itemsVal = createValue<TabsItemDescriptor[]>(
+      [
+        { value: "a", trigger: "A", content: "Panel A" },
+        { value: "b", trigger: "B", content: "Panel B" },
+      ],
+      { id: "tabs-dynamic-ctrl-items" },
+    );
+
+    const root = setup(() => Tabs({ id: "dctrl-tabs", value: controlled, onChange: onChangeReject, items: itemsVal }));
+
+    if (isSSR) return;
+
+    itemsVal((prev) => prev.filter((item) => item.value !== "a"));
+    // Caller Value is NOT directly mutated when onChange rejects/ignores it
+    expect(controlled()).toBe("a");
+    expect(onChangeReject).toHaveBeenCalledWith("b");
+    expect(root.querySelector("#dctrl-tabs-trigger-b")?.getAttribute("aria-selected")).toBe("false");
+
+    // Accepting parent updates selection and panel
+    onChange("b");
+    expect(controlled()).toBe("b");
+    expect(root.querySelector("#dctrl-tabs-trigger-b")?.getAttribute("aria-selected")).toBe("true");
+    expect(root.querySelector("#dctrl-tabs-content-b")?.textContent).toBe("Panel B");
+  });
+
+  it("auto-selects newly added tab after emptying and selects first tab in DOM order on full replacement", async () => {
+    const onChange = vi.fn();
+    const itemsVal = createValue<TabsItemDescriptor[]>([{ value: "d", trigger: "D", content: "Panel D" }], {
+      id: "tabs-dynamic-empty",
+    });
+
+    const root = setup(() => Tabs({ id: "empty-tabs", defaultValue: "d", onChange, items: itemsVal }));
+
+    if (isSSR) return;
+
+    // 1. Remove all tabs, flush microtask, then add a new one (selects synchronously)
+    itemsVal([]);
+    expect(root.querySelectorAll("[role='tab']").length).toBe(0);
+    expect(root.querySelector("[role='tabpanel']")).toBeNull();
+    expect(onChange).not.toHaveBeenCalled();
+
+    await Promise.resolve();
+
+    itemsVal([{ value: "new", trigger: "New", content: "Panel New" }]);
+    expect(root.querySelector("#empty-tabs-trigger-new")?.getAttribute("aria-selected")).toBe("true");
+    expect(root.querySelector("#empty-tabs-content-new")?.textContent).toBe("Panel New");
+    expect(onChange).toHaveBeenLastCalledWith("new");
+
+    // 2. Replace all tabs at once ([new] -> [x, y, z]) — should pick "x" (DOM order), not "z"
+    onChange.mockClear();
+    itemsVal([
+      { value: "x", trigger: "X", content: "Panel X" },
+      { value: "y", trigger: "Y", content: "Panel Y" },
+      { value: "z", trigger: "Z", content: "Panel Z" },
+    ]);
+    await Promise.resolve();
+
+    expect(root.querySelector("#empty-tabs-trigger-x")?.getAttribute("aria-selected")).toBe("true");
+    expect(root.querySelector("#empty-tabs-content-x")?.textContent).toBe("Panel X");
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith("x");
+  });
+
+  it("does not fire onChange when unmounting the entire Tabs component", () => {
+    const onChange = vi.fn();
+    const itemsVal = createValue<TabsItemDescriptor[]>(
+      [
+        { value: "a", trigger: "A", content: "Panel A" },
+        { value: "b", trigger: "B", content: "Panel B" },
+      ],
+      { id: "tabs-unmount-items" },
+    );
+
+    setup(() => Tabs({ id: "unmount-tabs", defaultValue: "a", onChange, items: itemsVal }));
+
+    if (isSSR) return;
+
+    unmount();
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it("syncs custom id overrides between Trigger and Content and supports non-button triggers", () => {

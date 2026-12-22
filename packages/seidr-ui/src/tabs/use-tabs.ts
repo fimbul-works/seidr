@@ -5,6 +5,7 @@ import {
   inClient,
   isValue,
   type ObservableValue,
+  onUnmounted,
   type ReactiveValue,
   unwrapValue,
   useId,
@@ -45,6 +46,25 @@ export function useTabs(options: UseTabsOptions = {}): UseTabsResult {
   const selectedTabElement: Value<HTMLElement | null> = createValue<HTMLElement | null>(null, { hydrate: false });
 
   const triggers: TriggerEntry[] = [];
+
+  let isDestroyed = false;
+  onUnmounted(() => (isDestroyed = true));
+
+  let awaitingReplacement = false;
+  let hasRemovedActiveToEmpty = false;
+
+  const getOrderedTriggers = (): TriggerEntry[] => {
+    const connected = triggers.filter((t) => t.el.isConnected);
+    if (connected.length > 0) {
+      return connected.sort((a, b) => {
+        if (a.el === b.el) return 0;
+        return a.el.compareDocumentPosition(b.el) & a.el.DOCUMENT_POSITION_PRECEDING ? 1 : -1;
+      });
+    }
+    return [...triggers];
+  };
+
+  const getFirstSelectableTrigger = (): TriggerEntry | undefined => getOrderedTriggers().find((t) => !t.isDisabled());
 
   // Keep focusedKey and selectedTabElement in sync when active tab changes (including controlled updates)
   if (isValue(valueControl.value)) {
@@ -143,13 +163,16 @@ export function useTabs(options: UseTabsOptions = {}): UseTabsResult {
 
     const currentValue = valueControl.get();
     if (currentValue === key) {
+      hasRemovedActiveToEmpty = false;
       selectedTabElement(el);
       if (!focusedKey()) {
         focusedKey(key);
       }
-    } else if (!currentValue && !isItemDisabled()) {
+    } else if (!currentValue && !isItemDisabled() && !awaitingReplacement) {
       if (isUndef(options.value)) {
-        suppressOnChange = true;
+        const shouldSuppress = !hasRemovedActiveToEmpty;
+        hasRemovedActiveToEmpty = false;
+        suppressOnChange = shouldSuppress;
         try {
           valueControl.reset(key);
         } finally {
@@ -168,16 +191,64 @@ export function useTabs(options: UseTabsOptions = {}): UseTabsResult {
       if (idx !== -1) {
         triggers.splice(idx, 1);
       }
-      if (selectedTabElement() === el) {
+
+      const wasSelectedElement = selectedTabElement() === el;
+      const wasSelectedKey = valueControl.get() === key;
+      const wasFocusedKey = focusedKey() === key;
+
+      if (wasSelectedElement) {
         selectedTabElement(null);
       }
-      if (focusedKey() === key) {
-        const fallback =
-          (idx !== -1 ? triggers[Math.min(idx, triggers.length - 1)] : undefined) ??
-          triggers.find((t) => !t.isDisabled());
-        focusedKey(
-          fallback && !fallback.isDisabled() ? fallback.key : (triggers.find((t) => !t.isDisabled())?.key ?? ""),
-        );
+
+      if (isDestroyed) {
+        return;
+      }
+
+      const fallback = getFirstSelectableTrigger();
+
+      if (wasSelectedKey) {
+        if (fallback) {
+          hasRemovedActiveToEmpty = false;
+          // Uncontrolled: activates fallback, updates focusedKey + selectedTabElement via watch, and calls onChange.
+          // Controlled: leaves caller Value untouched and notifies onChange(fallback.key).
+          valueControl.reset(fallback.key);
+          if (!isUndef(options.value) && wasFocusedKey && focusedKey() === key) {
+            focusedKey(fallback.key);
+          }
+        } else {
+          // All selectable triggers are currently gone (either emptied or being batch-replaced by List.update).
+          hasRemovedActiveToEmpty = true;
+          if (isUndef(options.value)) {
+            suppressOnChange = true;
+            try {
+              valueControl.reset("");
+            } finally {
+              suppressOnChange = false;
+            }
+          }
+          if (wasFocusedKey) {
+            focusedKey("");
+          }
+
+          if (!awaitingReplacement) {
+            awaitingReplacement = true;
+            queueMicrotask(() => {
+              if (isDestroyed || !awaitingReplacement) return;
+              awaitingReplacement = false;
+              if (valueControl.get()) return;
+              const next = getFirstSelectableTrigger();
+              if (next) {
+                hasRemovedActiveToEmpty = false;
+                valueControl.reset(next.key);
+                if (!isUndef(options.value) && !focusedKey()) {
+                  focusedKey(next.key);
+                }
+              }
+            });
+          }
+        }
+      } else if (wasFocusedKey) {
+        focusedKey(fallback?.key ?? "");
       }
     };
   };
@@ -209,12 +280,7 @@ export function useTabs(options: UseTabsOptions = {}): UseTabsResult {
       }
 
       // Filter to connected and enabled triggers sorted by document layout order
-      const validTriggers = triggers
-        .filter((t) => t.el.isConnected && !t.isDisabled())
-        .sort((a, b) => {
-          if (a.el === b.el) return 0;
-          return a.el.compareDocumentPosition(b.el) & a.el.DOCUMENT_POSITION_PRECEDING ? 1 : -1;
-        });
+      const validTriggers = getOrderedTriggers().filter((t) => t.el.isConnected && !t.isDisabled());
 
       if (validTriggers.length === 0) return;
 

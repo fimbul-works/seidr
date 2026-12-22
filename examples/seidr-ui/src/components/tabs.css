@@ -37,7 +37,7 @@
     @copy utilities(.relative, .z-1, .gap-2, .py-2, .px-3\.5, .text-muted, .font-inherit, .text-sm, .font-medium, .rounded-md, .whitespace-nowrap);
 
     &[data-selected] {
-      @copy utilities(.text-canvas, .font-semibold);
+      @copy utilities(.text-canvas, .font-semibold, .bg-accent-subtle);
     }
 
     &[data-disabled] {
