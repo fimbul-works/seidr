@@ -42,23 +42,16 @@ export function renderNumberFieldTrigger<T extends keyof SeidrElementTagNameMap 
     throw new SeidrError(`${componentName} requires an instance coordinator`);
   }
 
-  const isDisabled = combineReactive(
-    [nf.formControl.isDisabled, nf.formControl.isReadOnly, nf.rawValue, localDisabled],
-    () => {
-      if (
-        unwrapValue(nf.formControl.isDisabled) ||
-        unwrapValue(nf.formControl.isReadOnly) ||
-        unwrapValue(localDisabled)
-      ) {
-        return true;
-      }
-      const raw = unwrapValue(nf.rawValue);
-      if (Number.isNaN(raw)) {
-        return false;
-      }
-      return direction > 0 ? raw >= nf.maxValue : raw <= nf.minValue;
-    },
-  );
+  const isDisabled = combineReactive([nf.formControl.isDisabled, nf.rawValue, localDisabled], () => {
+    if (unwrapValue(nf.formControl.isDisabled) || unwrapValue(localDisabled)) {
+      return true;
+    }
+    const raw = unwrapValue(nf.rawValue);
+    if (Number.isNaN(raw)) {
+      return false;
+    }
+    return direction > 0 ? raw >= nf.maxValue : raw <= nf.minValue;
+  });
 
   const handleClick = composeEventHandlers<PointerEvent>(
     onclick,

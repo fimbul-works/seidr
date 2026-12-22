@@ -142,7 +142,7 @@ export function combineARIALabelledBy(
     const parts = [
       customLabelledBy,
       registeredLabelId,
-      customLabelledBy && explicitLabel != null ? inputId : undefined,
+      (customLabelledBy || registeredLabelId) && explicitLabel != null ? inputId : undefined,
     ].filter(isTruthy);
 
     return parts.length > 0 ? parts.join(" ") : undefined;

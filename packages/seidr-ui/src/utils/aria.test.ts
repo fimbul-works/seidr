@@ -143,6 +143,17 @@ describe("combineARIALabelledBy", () => {
     expect(combined).toBe("custom-id form-label-id my-input");
   });
 
+  it("includes fieldId when both internalLabelId and explicit ariaLabel are provided", () => {
+    const combined = combineARIALabelledBy({
+      ariaLabel: "Minimum price",
+      internalLabelId: "slider-label-id",
+      fieldId: "thumb-0",
+    });
+
+    expect(isValue(combined)).toBe(false);
+    expect(combined).toBe("slider-label-id thumb-0");
+  });
+
   it("reactively updates when observable inputs mutate", () => {
     const customLabelledBy = createValue<string | undefined>("initial-custom");
     const internalLabel = createValue<string | undefined>("label-1");

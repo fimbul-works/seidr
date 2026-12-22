@@ -14,7 +14,7 @@ import {
 import { DATA_COMPONENT_SELECT, DATA_PART_TRIGGER } from "../constants.js";
 import { combineARIADescribedBy, extractARIAProps } from "../utils/aria.js";
 import { composeEventHandlers } from "../utils/events.js";
-import { combineReactive, toARIABool, toARIABoolStrict } from "../utils/reactive.js";
+import { combineReactive, mapReactive, toARIABool, toARIABoolStrict } from "../utils/reactive.js";
 import type { SelectTriggerProps } from "./types.js";
 
 /**
@@ -120,7 +120,7 @@ export function SelectTrigger<T extends keyof SeidrElementTagNameMap = "button">
       dataPart: DATA_PART_TRIGGER,
       ariaHasPopup: "listbox",
       ariaExpanded: toARIABoolStrict(select.isOpen),
-      ariaControls: select.listboxId,
+      ariaControls: mapReactive(select.isOpen, (o) => (o ? select.listboxId : undefined)),
       ariaDisabled: isButton ? undefined : toARIABool(select.isDisabled),
       ariaInvalid: toARIABool(select.isInvalid),
       ariaLabel: ariaProps.ariaLabel,

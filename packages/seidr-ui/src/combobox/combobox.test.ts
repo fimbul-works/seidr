@@ -786,4 +786,145 @@ describeDualMode("Combobox", ({ getDocument, isSSR }) => {
     expect(isValue(writableInst.inputValue) && writableInst.inputValue.isDerived).toBe(true);
     expect(isValue(writableInst.isOpen) && writableInst.isOpen.isDerived).toBe(true);
   });
+
+  it("syncs input.value immediately on external controlled value changes and clears", () => {
+    if (isSSR) return;
+
+    const val = createValue<string | null>("apple");
+    let blockChange = false;
+    const onChange = vi.fn((next: unknown) => {
+      if (blockChange) return;
+      val(next == null ? null : String(next));
+    });
+
+    const root = setup(() =>
+      Combobox({
+        id: "ctrl-sync-cb",
+        value: val,
+        onChange,
+        options: [
+          { value: "apple", label: "Apple" },
+          { value: "banana", label: "Banana" },
+          { value: "mango", label: "Mango" },
+        ],
+      }),
+    );
+
+    const input = root.querySelector("[data-part='Input']") as HTMLInputElement;
+    expect(input.value).toBe("Apple");
+
+    // Simulate user typing before external controlled update
+    input.value = "ban";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(input.value).toBe("ban");
+
+    // 1. External controlled value("mango") immediately updates input text
+    val("mango");
+    expect(input.value).toBe("Mango");
+
+    // 2. External controlled value(null) immediately clears input text even when onChange blocks user changes
+    blockChange = true;
+    val(null);
+    expect(input.value).toBe("");
+  });
+
+  it("reverts input.value and dropdown selection state when onChange rejects user selection", () => {
+    if (isSSR) return;
+
+    const val = createValue<string | null>("apple");
+    const onChange = vi.fn(); // intentionally ignores updates
+
+    const root = setup(() =>
+      Combobox({
+        id: "ctrl-reject-cb",
+        value: val,
+        indicator: "✓",
+        onChange,
+        options: [
+          { value: "apple", label: "Apple" },
+          { value: "mango", label: "Mango" },
+        ],
+      }),
+    );
+
+    const input = root.querySelector("[data-part='Input']") as HTMLInputElement;
+    const trigger = root.querySelector("[data-part='Trigger']") as HTMLButtonElement;
+    const openDropdown = () => {
+      if (!root.querySelector("[data-part='Content']")) {
+        trigger.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, cancelable: true }));
+        trigger.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      }
+    };
+    const expectItemStates = (expectedKey: string | null) => {
+      const items = Array.from(root.querySelectorAll<HTMLElement>("[data-part='Item']"));
+      expect(items.length).toBe(2);
+      for (const el of items) {
+        const key = el.getAttribute("data-key");
+        const isSel = key === expectedKey;
+        expect(el.getAttribute("aria-selected")).toBe(isSel ? "true" : "false");
+        expect(el.hasAttribute("data-selected")).toBe(isSel);
+        expect(Boolean(el.querySelector("[data-part='ItemIndicator']"))).toBe(isSel);
+      }
+    };
+
+    expect(input.value).toBe("Apple");
+
+    // Open via trigger so all options are shown (not filtered to "Apple")
+    openDropdown();
+    expectItemStates("apple");
+
+    // 1. Click Mango while controlled parent rejects the change
+    const mango = Array.from(root.querySelectorAll<HTMLElement>("[data-part='Item']")).find((el) =>
+      el.textContent?.includes("Mango"),
+    )!;
+    mango.click();
+
+    expect(onChange).toHaveBeenCalledWith("mango");
+    expect(val()).toBe("apple");
+    expect(input.value).toBe("Apple");
+
+    // Reopen dropdown and verify Apple stays selected (with indicator) and Mango is unselected
+    openDropdown();
+    expectItemStates("apple");
+
+    // 2. Click Apple to deselect while controlled parent rejects the change
+    const apple = Array.from(root.querySelectorAll<HTMLElement>("[data-part='Item']")).find((el) =>
+      el.textContent?.includes("Apple"),
+    )!;
+    apple.click();
+
+    expect(onChange).toHaveBeenCalledWith(null);
+    expect(val()).toBe("apple");
+    expect(input.value).toBe("Apple");
+
+    // Reopen dropdown and verify Apple stays selected (with indicator) and Mango is unselected
+    openDropdown();
+    expectItemStates("apple");
+  });
+
+  it("preserves input.value when controlled value is cleared with noResetInputOnBlur", () => {
+    if (isSSR) return;
+
+    const val = createValue<string | null>("apple");
+
+    const root = setup(() =>
+      Combobox({
+        id: "ctrl-no-reset-cb",
+        value: val,
+        noResetInputOnBlur: true,
+        options: [
+          { value: "apple", label: "Apple" },
+          { value: "mango", label: "Mango" },
+        ],
+      }),
+    );
+
+    const input = root.querySelector("[data-part='Input']") as HTMLInputElement;
+    input.value = "search query";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(input.value).toBe("search query");
+
+    val(null);
+    expect(input.value).toBe("search query");
+  });
 });

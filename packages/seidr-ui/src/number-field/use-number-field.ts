@@ -1,5 +1,5 @@
 import { isUndef } from "@fimbul-works/hvat";
-import { createRef, isValue, type ReactiveValue, unwrapValue, useId } from "@fimbul-works/seidr";
+import { createRef, inClient, isValue, type ReactiveValue, unwrapValue, useId } from "@fimbul-works/seidr";
 import { useFormControl } from "../form-control/use-form-control.js";
 import { useFormResetListener } from "../hooks/use-form-reset-listener.js";
 import { createControlledValue } from "../utils/controlled.js";
@@ -79,7 +79,8 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
         ? formatNumber(initialRaw)
         : "";
 
-  const isBlocked = () => unwrapValue(formControl.isReadOnly) || unwrapValue(formControl.isDisabled);
+  const isDisabled = () => unwrapValue(formControl.isDisabled);
+  const isInputBlocked = () => isDisabled() || unwrapValue(formControl.isReadOnly);
 
   // Formatted value coordinator
   let exposedValue: ReactiveValue<string>;
@@ -91,7 +92,7 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
     const vc = createControlledValue<string>({
       defaultValue: initialFormatted,
       onChange: options.onChange,
-      isBlocked,
+      isBlocked: isDisabled,
     });
     exposedValue = vc.value;
     getFormatted = vc.get;
@@ -104,7 +105,7 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
       onChange: (next) => {
         options.onChange?.(String(next));
       },
-      isBlocked,
+      isBlocked: isDisabled,
     });
     getFormatted = () => {
       const v = vc.get();
@@ -131,7 +132,7 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
     const rc = createControlledValue<number>({
       defaultValue: initialRaw,
       onChange: options.onRawValueChange,
-      isBlocked,
+      isBlocked: isDisabled,
     });
     exposedRawValue = rc.value;
     getRaw = rc.get;
@@ -146,7 +147,7 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
           options.onRawValueChange?.(next);
         }
       },
-      isBlocked,
+      isBlocked: isDisabled,
     });
     getRaw = () => rc.get() ?? Number.NaN;
     exposedRawValue = mapReactive(rc.value, (v) => v ?? Number.NaN);
@@ -168,6 +169,32 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
       hidden.value = Number.isNaN(raw) ? "" : String(raw);
     }
   };
+
+  if (isValue(exposedValue)) {
+    exposedValue.watch((newFormatted) => {
+      syncDomInputs(newFormatted, getRaw());
+    });
+  }
+
+  inClient(() => {
+    inputRef.bind((el) => {
+      if (el) {
+        const current = getFormatted();
+        if (el.value !== current) {
+          el.value = current;
+        }
+      }
+    });
+    hiddenInputRef.bind((el) => {
+      if (el) {
+        const currentRaw = getRaw();
+        const expected = Number.isNaN(currentRaw) ? "" : String(currentRaw);
+        if (el.value !== expected) {
+          el.value = expected;
+        }
+      }
+    });
+  });
 
   let isInternalRawUpdate = false;
 
@@ -230,7 +257,7 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
   };
 
   const setValue = (val: string | number) => {
-    if (isBlocked()) return;
+    if (isDisabled()) return;
 
     const parsed = parseRawValue(val);
     if (!Number.isNaN(parsed)) {
@@ -274,7 +301,7 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
   };
 
   const varyValue = (offset: number) => {
-    if (isBlocked()) return;
+    if (isDisabled()) return;
 
     let current = getRaw();
     if (Number.isNaN(current)) {
@@ -313,7 +340,7 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
 
   const handleInput = (e: Event) => {
     const target = e.target as HTMLInputElement;
-    if (isBlocked()) {
+    if (isInputBlocked()) {
       target.value = getFormatted();
       return;
     }
@@ -375,7 +402,7 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
   };
 
   const handleWheel = (e: WheelEvent) => {
-    if (!changeOnWheel || isBlocked()) return;
+    if (!changeOnWheel || isInputBlocked()) return;
     const input = inputRef();
     if (!input || input.ownerDocument.activeElement !== input) return;
 
@@ -388,7 +415,7 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
   };
 
   const handleKeyDown = (e: KeyboardEvent) => {
-    if (e.defaultPrevented || isBlocked()) return;
+    if (e.defaultPrevented || isInputBlocked()) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
 
     switch (e.key) {

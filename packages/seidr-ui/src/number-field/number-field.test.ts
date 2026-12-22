@@ -324,18 +324,29 @@ describeDualMode("NumberField", ({ getDocument, isSSR }) => {
     const rootEl = root.querySelector("[data-part='Root']") as HTMLElement;
     const input = root.querySelector("[role='spinbutton']") as HTMLInputElement;
     const incBtn = root.querySelector("[data-part='IncrementTrigger']") as HTMLButtonElement;
+    const decBtn = root.querySelector("[data-part='DecrementTrigger']") as HTMLButtonElement;
 
     expect(rootEl.hasAttribute("data-readonly")).toBe(true);
     expect(isInputReadOnly(input)).toBe(true);
     expect(input.getAttribute("aria-readonly")).toBe("true");
+    expect(isButtonDisabled(incBtn)).toBe(false);
+    expect(isButtonDisabled(decBtn)).toBe(false);
 
     if (isSSR) return;
 
-    incBtn.click();
+    input.value = "99";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
     expect(getInputValue(input)).toBe("10");
 
     input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
     expect(getInputValue(input)).toBe("10");
+
+    input.focus();
+    input.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, bubbles: true }));
+    expect(getInputValue(input)).toBe("10");
+
+    incBtn.click();
+    expect(getInputValue(input)).toBe("11");
   });
 
   it("renders error message and sets aria-invalid when invalid", () => {
@@ -548,7 +559,7 @@ describeDualMode("NumberField", ({ getDocument, isSSR }) => {
     expect(hidden.hasAttribute("name")).toBe(false);
   });
 
-  it("disables increment and decrement triggers when readOnly is true", () => {
+  it("keeps increment and decrement triggers enabled when readOnly is true", () => {
     const root = setup(() =>
       NumberField({
         defaultValue: 10,
@@ -559,10 +570,43 @@ describeDualMode("NumberField", ({ getDocument, isSSR }) => {
     const incBtn = root.querySelector("[data-part='IncrementTrigger']") as HTMLButtonElement;
     const decBtn = root.querySelector("[data-part='DecrementTrigger']") as HTMLButtonElement;
 
-    expect(isButtonDisabled(incBtn)).toBe(true);
-    expect(isButtonDisabled(decBtn)).toBe(true);
-    expect(incBtn.hasAttribute("data-disabled")).toBe(true);
-    expect(decBtn.hasAttribute("data-disabled")).toBe(true);
+    expect(isButtonDisabled(incBtn)).toBe(false);
+    expect(isButtonDisabled(decBtn)).toBe(false);
+    expect(incBtn.hasAttribute("data-disabled")).toBe(false);
+    expect(decBtn.hasAttribute("data-disabled")).toBe(false);
+  });
+
+  it("syncs visible input DOM value on external controlled value updates after user interaction", () => {
+    if (isSSR) return;
+
+    const val = createValue("25");
+    const root = setup(() =>
+      NumberField({
+        value: val.as((v) => v),
+        onChange: (next) => val(next),
+        step: 5,
+      }),
+    );
+
+    const input = root.querySelector("[role='spinbutton']") as HTMLInputElement;
+    const hidden = root.querySelector("[data-part='HiddenInput']") as HTMLInputElement;
+    const incBtn = root.querySelector("[data-part='IncrementTrigger']") as HTMLButtonElement;
+
+    expect(input.value).toBe("25");
+
+    // Step via button so DOM input.value becomes dirty
+    incBtn.click();
+    expect(input.value).toBe("30");
+    expect(hidden.value).toBe("30");
+
+    // External updates must still overwrite the dirty DOM property
+    val("75");
+    expect(input.value).toBe("75");
+    expect(hidden.value).toBe("75");
+
+    val("");
+    expect(input.value).toBe("");
+    expect(hidden.value).toBe("");
   });
 
   it("registers custom id on Input and merges ARIA props cleanly", () => {

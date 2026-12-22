@@ -4,7 +4,6 @@ import {
   createValue,
   type DerivedValue,
   inClient,
-  isValue,
   mergeValues,
   type ObservableValue,
   onUnmounted,
@@ -286,23 +285,6 @@ export function useSelect<Option = unknown, OptGroup = unknown>(
     },
   });
 
-  // Synchronized bridge observable passed into useListbox so controlled rejection & readOnly snapping stay exact
-  const listboxValueSync = createValue<string[]>(controlledKeys.get(), { hydrate: false });
-  if (isValue<string[]>(controlledKeys.value)) {
-    controlledKeys.value.watch((nextKeys) => {
-      if (!arraysEqual(listboxValueSync(), nextKeys)) {
-        listboxValueSync(nextKeys);
-      }
-    });
-  }
-
-  const syncListboxToControlled = () => {
-    const authoritative = controlledKeys.get();
-    if (!arraysEqual(listbox.selectedValues(), authoritative)) {
-      listboxValueSync([...authoritative]);
-    }
-  };
-
   const listbox = useListbox({
     id: listboxId,
     selectionMode: multiple ? "multiple" : "single",
@@ -311,16 +293,13 @@ export function useSelect<Option = unknown, OptGroup = unknown>(
     shouldFocusOnHover,
     disallowTypeAhead,
     disabled: formControl.isDisabled,
-    value: listboxValueSync,
+    value: controlledKeys.value,
     onChange: (valOrVals: string | string[] | null) => {
       const nextKeys = isNullish(valOrVals) ? [] : isArr(valOrVals) ? valOrVals : [valOrVals];
 
       if (!arraysEqual(controlledKeys.get(), nextKeys)) {
         controlledKeys.setValue(nextKeys);
       }
-
-      // Snap listbox back if readOnly or controlled parent rejected the update
-      syncListboxToControlled();
 
       if (closeOnSelection && !isBlocked()) {
         close();
@@ -333,7 +312,6 @@ export function useSelect<Option = unknown, OptGroup = unknown>(
       return;
     }
     controlledKeys.setValue(nextKeys);
-    syncListboxToControlled();
   };
 
   const popper = usePopper({
@@ -415,7 +393,6 @@ export function useSelect<Option = unknown, OptGroup = unknown>(
   useFormResetListener(triggerRef, () => {
     if (!arraysEqual(controlledKeys.get(), defaultSelectedKeys)) {
       controlledKeys.reset();
-      syncListboxToControlled();
     }
   });
 

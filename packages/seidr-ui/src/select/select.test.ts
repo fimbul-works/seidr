@@ -54,7 +54,7 @@ describeDualMode("Select", ({ getDocument, isSSR }) => {
     expect(triggerEl.tagName.toLowerCase()).toBe("button");
     expect(triggerEl.getAttribute("aria-haspopup")).toBe("listbox");
     expect(triggerEl.getAttribute("aria-expanded")).toBe("false");
-    expect(triggerEl.getAttribute("aria-controls")).toBe("fruit-select-listbox");
+    expect(triggerEl.getAttribute("aria-controls")).toBeNull();
 
     const valueEl = root.querySelector("[data-part='Value']") as HTMLElement;
     expect(valueEl).not.toBeNull();

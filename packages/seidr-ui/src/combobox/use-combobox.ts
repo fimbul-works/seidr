@@ -252,14 +252,19 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
     syncDomInputValue(inputControl.get());
   };
 
-  const syncInputToSelection = (silent = false) => {
-    const nextText = multiple
-      ? ""
-      : (() => {
-          const sel = unwrapValue(selectedOptions)[0];
-          return sel ? getItemText(sel) : "";
-        })();
+  const resolveSelectionText = (keys: readonly string[]): string => {
+    if (multiple) return "";
+    const firstKey = keys[0];
+    if (isUndef(firstKey)) return "";
+    const allItems = flattenNodes<ComboboxItemData<Option>, ComboboxSectionData<Option>>(
+      unwrapValue(allOptions) ?? [],
+    );
+    const match = allItems.find((i) => i.value === firstKey);
+    return match ? getItemText(match) : firstKey;
+  };
 
+  const syncInputToKeys = (keys: readonly string[], silent = false) => {
+    const nextText = resolveSelectionText(keys);
     if (silent) {
       suppressInputChangeCallback = true;
       try {
@@ -271,6 +276,10 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
       inputControl.setValue(nextText);
     }
     syncDomInputValue(inputControl.get());
+  };
+
+  const syncInputToSelection = (silent = false) => {
+    syncInputToKeys(getSelectedValues(), silent);
   };
 
   const resetInputValue = () => {
@@ -334,10 +343,15 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
     overflowPadding,
   });
 
-  const listboxValueMirror: Value<string[]> = createValue<string[]>(getSelectedValues(), { hydrate: false });
   if (isValue(selectedValues)) {
     selectedValues.watch((next) => {
-      listboxValueMirror(next);
+      if (multiple) {
+        if (options.noResetInputOnBlur) return;
+        syncInputToKeys(next, Boolean(internalConfig?.skipInputChangeOnSelect));
+      } else {
+        if (options.noResetInputOnBlur && next.length === 0) return;
+        syncInputToKeys(next, Boolean(internalConfig?.skipInputChangeOnSelect));
+      }
     });
   }
 
@@ -358,8 +372,6 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
   const commitSelection = (nextKeys: string[]) => {
     const emitVal = resolveEmitValue(nextKeys);
     valueControl.setValue(emitVal);
-    // Re-sync mirror in case controlled value did not accept the mutation
-    listboxValueMirror(getSelectedValues());
   };
 
   const listbox = useListbox({
@@ -371,10 +383,9 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
     shouldUseVirtualFocus: true,
     disallowTypeAhead: true,
     disabled: formControl.isDisabled,
-    value: listboxValueMirror,
+    value: selectedValues,
     onChange: (valOrVals: string | string[] | null) => {
       if (isBlocked()) {
-        listboxValueMirror(getSelectedValues());
         return;
       }
 
@@ -512,7 +523,6 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
   // Form Reset Listener (bypasses disabled/readOnly user interaction guards)
   useFormResetListener(inputRef, () => {
     valueControl.reset();
-    listboxValueMirror(getSelectedValues());
     suppressInputChangeCallback = Boolean(internalConfig?.skipInputChangeOnSelect);
     try {
       inputControl.reset(defaultInputVal);

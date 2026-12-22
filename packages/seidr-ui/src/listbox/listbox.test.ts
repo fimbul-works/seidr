@@ -737,4 +737,58 @@ describeDualMode("Listbox", ({ getDocument, isSSR }) => {
       customTarget.remove();
     }
   });
+
+  it("keeps controlled selection strictly one-way when onChange rejects updates", () => {
+    if (isSSR) return;
+
+    const val = createValue<string | null>("apple");
+    const onChange = vi.fn(); // intentionally ignores updates
+
+    const root = setup(() => {
+      const lb = createListbox({
+        id: "ctrl-reject-lb",
+        value: val,
+        onChange,
+      });
+      const apple = lb.createItem({ value: "apple" });
+      const mango = lb.createItem({ value: "mango" });
+
+      return lb.Root({ ariaLabel: "Fruits" }, [
+        apple.Item({}, [apple.ItemLabel({}, "Apple"), apple.ItemIndicator({}, "✓")]),
+        mango.Item({}, [mango.ItemLabel({}, "Mango"), mango.ItemIndicator({}, "✓")]),
+      ]);
+    });
+
+    const getOptions = () => Array.from(root.querySelectorAll<HTMLElement>("[role='option']"));
+    const expectSelected = (expectedKey: string | null) => {
+      for (const el of getOptions()) {
+        const key = el.getAttribute("data-key");
+        const isSel = key === expectedKey;
+        expect(el.getAttribute("aria-selected")).toBe(isSel ? "true" : "false");
+        expect(el.hasAttribute("data-selected")).toBe(isSel);
+        expect(Boolean(el.querySelector("[data-part='ItemIndicator']"))).toBe(isSel);
+      }
+    };
+
+    expectSelected("apple");
+
+    // 1. Clicking another option while parent rejects leaves selection on "apple"
+    const mangoEl = getOptions().find((el) => el.getAttribute("data-key") === "mango")!;
+    mangoEl.click();
+    expect(onChange).toHaveBeenCalledWith("mango");
+    expectSelected("apple");
+
+    // 2. Clicking currently selected option to deselect while parent rejects leaves selection on "apple"
+    const appleEl = getOptions().find((el) => el.getAttribute("data-key") === "apple")!;
+    appleEl.click();
+    expect(onChange).toHaveBeenCalledWith(null);
+    expectSelected("apple");
+
+    // 3. External parent write updates DOM & indicator immediately
+    val("mango");
+    expectSelected("mango");
+
+    val(null);
+    expectSelected(null);
+  });
 });

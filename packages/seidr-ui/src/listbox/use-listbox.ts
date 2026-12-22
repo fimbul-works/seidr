@@ -45,27 +45,19 @@ export function useListbox(options: UseListboxOptions = {}): UseListboxResult {
   const id = customId ?? useId("Listbox");
   const isDisabled = mapReactive(options.disabled ?? false, Boolean);
 
-  const computeInitialSelected = (): string[] => {
-    const rawVal = unwrapValue(options.value);
-    if (!isUndef(rawVal)) {
-      return normalizeValues(rawVal);
-    }
-    const def = options.defaultValue;
-    if (!isUndef(def)) {
-      return normalizeValues(def);
-    }
-    return [];
-  };
+  let internalSelected: Value<string[]> | undefined;
+  let selectedValues: DerivedValue<string[]>;
 
-  const initialSelected = computeInitialSelected();
-  const selectedValues: Value<string[]> = createValue<string[]>(initialSelected, { hydrate: false });
-
-  // Sync if controlled value changes externally
-  if (isValue(options.value)) {
-    options.value.watch((nextVal) => {
-      selectedValues(normalizeValues(nextVal));
-    });
+  if (isUndef(options.value)) {
+    internalSelected = createValue<string[]>(normalizeValues(options.defaultValue), { hydrate: false });
+    selectedValues = internalSelected.as((v) => v);
+  } else if (isValue(options.value)) {
+    selectedValues = options.value.as(normalizeValues);
+  } else {
+    selectedValues = createValue<string[]>(normalizeValues(options.value), { hydrate: false }).as((v) => v);
   }
+
+  const initialSelected = selectedValues();
 
   const highlightedValue: Value<string | null> = createValue<string | null>(initialSelected[0] ?? null, {
     hydrate: false,
@@ -141,20 +133,20 @@ export function useListbox(options: UseListboxOptions = {}): UseListboxResult {
       } else {
         nextList = [...current, value];
       }
-      selectedValues(nextList);
+      internalSelected?.(nextList);
       highlightedValue(value);
       notifyChange?.(nextList);
     } else {
       // Single selection
       if (current.includes(value)) {
         if (disallowEmptySelection) return;
-        selectedValues([]);
+        internalSelected?.([]);
         highlightedValue(value);
         notifyChange?.(null);
         return;
       }
       const nextList = [value];
-      selectedValues(nextList);
+      internalSelected?.(nextList);
       highlightedValue(value);
       notifyChange?.(value);
     }
