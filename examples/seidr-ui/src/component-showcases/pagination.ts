@@ -2,7 +2,6 @@ import { createComponent, createValue } from "@fimbul-works/seidr";
 import { $div, $h2, $p, $section, $span, $strong } from "@fimbul-works/seidr/html";
 import { createPagination, Pagination } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
-import "./pagination.css";
 
 export const PaginationShowcase = createComponent(() => {
   // Demo 2: Controlled Active Page

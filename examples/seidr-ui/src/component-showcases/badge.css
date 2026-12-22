@@ -1,27 +1,16 @@
-/* Component Styles: Badge */
-[data-component="Badge"] {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.8rem;
-  font-weight: 500;
-  padding: 0.25rem 0.75rem;
-  border-radius: 9999px;
-  background: var(--badge-bg);
-  color: var(--badge-fg);
-  border: 1px solid var(--badge-border);
-}
+@layer app {
+  /* Component Styles: Badge */
+  [data-component="Badge"] {
+    @copy theme(.ui-badge);
+  }
 
-[data-component="Badge"].success,
-[data-component="Badge"][data-variant="success"] {
-  background: rgba(34, 197, 94, 0.15);
-  color: #4ade80;
-  border-color: rgba(34, 197, 94, 0.3);
-}
+  [data-component="Badge"].success,
+  [data-component="Badge"][data-variant="success"] {
+    @copy utilities(.bg-success-subtle, .border-success);
+  }
 
-[data-component="Badge"].danger,
-[data-component="Badge"][data-variant="danger"] {
-  background: rgba(239, 68, 68, 0.15);
-  color: #f87171;
-  border-color: rgba(239, 68, 68, 0.3);
+  [data-component="Badge"].danger,
+  [data-component="Badge"][data-variant="danger"] {
+    @copy utilities(.bg-error-subtle, .border-error);
+  }
 }

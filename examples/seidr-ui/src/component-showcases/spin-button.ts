@@ -2,7 +2,6 @@ import { createComponent, createValue } from "@fimbul-works/seidr";
 import { $div, $h2, $p, $section, $span } from "@fimbul-works/seidr/html";
 import { SpinButton } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
-import "./spin-button.css";
 
 export const SpinButtonShowcase = createComponent(() => {
   // Controlled Zoom Percentage State (25% - 200%)

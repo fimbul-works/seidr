@@ -2,7 +2,6 @@ import { createComponent, createValue } from "@fimbul-works/seidr";
 import { $button, $div, $h2, $h3, $p, $section, $span } from "@fimbul-works/seidr/html";
 import { createToggleGroup, ToggleGroup } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
-import "./toggle-group.css";
 
 export const ToggleGroupShowcase = createComponent(() => {
   // Reactive states for live display

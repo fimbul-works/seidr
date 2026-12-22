@@ -1,273 +1,106 @@
-.context-menu-showcase {
-  display: flex;
-  flex-direction: column;
-  gap: 2.5rem;
-  width: 100%;
-}
-
-.context-menu-section {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.context-menu-section-title {
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: var(--fg, #f3f4f6);
-  margin-bottom: 0.25rem;
-}
-
-.context-menu-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 1.5rem;
-}
-
-/* ---------------------------------------------------------------------------
- * Semantic CSS Styles: ContextMenu Component
- * Target via [data-component="ContextMenu"] and [data-part="..."]
- * --------------------------------------------------------------------------- */
-
-/* Trigger Target Area */
-[data-component="ContextMenu"][data-part="Trigger"] {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 2.5rem 1.5rem;
-  min-height: 160px;
-  border-radius: 8px;
-  border: 2px dashed hsl(222, 16%, 30%);
-  background-color: hsla(222, 24%, 13%, 0.5);
-  color: hsl(220, 20%, 90%);
-  font-size: 0.925rem;
-  cursor: context-menu;
-  transition: all 0.2s ease;
-  user-select: none;
-  text-align: center;
-}
-
-[data-component="ContextMenu"][data-part="Trigger"]:hover {
-  border-color: hsl(217, 91%, 60%);
-  background-color: hsla(222, 24%, 16%, 0.7);
-}
-
-[data-component="ContextMenu"][data-part="Trigger"][data-expanded] {
-  border-color: hsl(217, 91%, 60%);
-  background-color: hsla(217, 91%, 60%, 0.1);
-  box-shadow: 0 0 0 2px hsla(217, 91%, 60%, 0.2);
-}
-
-[data-component="ContextMenu"][data-part="Trigger"][data-disabled] {
-  opacity: 0.5;
-  cursor: not-allowed;
-  border-style: solid;
-}
-
-/* Floating content dropdown */
-[data-component="ContextMenu"][data-part="Content"],
-[data-component="ContextMenu"][data-part="SubContent"] {
-  z-index: 50;
-  min-width: 14rem;
-  padding: 0.35rem;
-  border-radius: 8px;
-  background-color: hsl(222, 24%, 13%);
-  color: hsl(220, 20%, 94%);
-  border: 1px solid hsl(222, 16%, 26%);
-  box-shadow:
-    0 10px 25px -5px rgba(0, 0, 0, 0.5),
-    0 8px 10px -6px rgba(0, 0, 0, 0.4);
-  outline: none;
-  animation: contextMenuFadeIn 0.12s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes contextMenuFadeIn {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
+@layer app {
+  .context-menu-showcase {
+    @copy utilities(.flex, .flex-col, .gap-10, .w-full);
   }
-  to {
-    opacity: 1;
-    transform: scale(1);
+
+  .context-menu-section {
+    @copy utilities(.flex, .flex-col, .gap-4);
   }
-}
 
-/* Menu Items */
-[data-component="ContextMenu"][data-part="Item"],
-[data-component="ContextMenu"][data-part="CheckboxItem"],
-[data-component="ContextMenu"][data-part="RadioItem"],
-[data-component="ContextMenu"][data-part="SubTrigger"] {
-  display: flex;
-  align-items: center;
-  position: relative;
-  gap: 0.625rem;
-  padding: 0.45rem 0.65rem;
-  font-size: 0.85rem;
-  border-radius: 4px;
-  cursor: pointer;
-  user-select: none;
-  outline: none;
-  color: hsl(220, 20%, 90%);
-  transition:
-    background-color 0.1s ease,
-    color 0.1s ease;
-}
+  .context-menu-section-title {
+    @copy utilities(.text-lg, .font-semibold, .text-canvas, .mb-1);
+  }
 
-[data-component="ContextMenu"][data-part="Item"]:hover,
-[data-component="ContextMenu"][data-part="Item"][data-highlighted],
-[data-component="ContextMenu"][data-part="CheckboxItem"]:hover,
-[data-component="ContextMenu"][data-part="CheckboxItem"][data-highlighted],
-[data-component="ContextMenu"][data-part="RadioItem"]:hover,
-[data-component="ContextMenu"][data-part="RadioItem"][data-highlighted],
-[data-component="ContextMenu"][data-part="SubTrigger"]:hover,
-[data-component="ContextMenu"][data-part="SubTrigger"][data-highlighted] {
-  background-color: hsl(217, 91%, 60%);
-  color: #ffffff;
-}
+  .context-menu-grid {
+    @copy utilities(.grid, .gap-6);
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  }
 
-[data-component="ContextMenu"][data-part="CheckboxItem"][data-checked],
-[data-component="ContextMenu"][data-part="RadioItem"][data-checked] {
-  background-color: hsla(217, 91%, 60%, 0.2);
-  color: hsl(217, 91%, 70%);
-}
+  /* Trigger Target Area */
+  [data-component="ContextMenu"][data-part="Trigger"] {
+    @copy theme(.ui-surface);
+    @copy utilities(.flex, .flex-col, .items-center, .justify-center, .gap-2, .py-10, .px-6, .border-2, .border-dashed, .border-control, .text-canvas, .text-sm, .select-none, .text-center, .transition-all, .duration-200);
+    min-height: 160px;
+    cursor: context-menu;
 
-[data-component="ContextMenu"][data-part="CheckboxItem"][data-checked]:hover,
-[data-component="ContextMenu"][data-part="CheckboxItem"][data-checked][data-highlighted],
-[data-component="ContextMenu"][data-part="RadioItem"][data-checked]:hover,
-[data-component="ContextMenu"][data-part="RadioItem"][data-checked][data-highlighted] {
-  background-color: hsl(217, 91%, 60%);
-  color: #ffffff;
-}
+    &:hover {
+      @copy utilities(.border-accent);
+      @copy utilities(.bg-hover);
+    }
 
-[data-component="ContextMenu"][data-part="Item"][data-disabled],
-[data-component="ContextMenu"][data-part="CheckboxItem"][data-disabled],
-[data-component="ContextMenu"][data-part="RadioItem"][data-disabled],
-[data-component="ContextMenu"][data-part="SubTrigger"][data-disabled] {
-  opacity: 0.45;
-  cursor: not-allowed;
-  pointer-events: none;
-}
+    &[data-expanded] {
+      @copy utilities(.border-accent, .bg-accent-subtle);
+      box-shadow: 0 0 0 2px var(--fegrir-focus-ring-halo);
+    }
 
-[data-component="ContextMenu"][data-part="SubTrigger"]::after {
-  content: "›";
-  margin-left: auto;
-  font-size: 1.1rem;
-  line-height: 1;
-}
+    &[data-disabled] {
+      @copy utilities(.opacity-50, .cursor-not-allowed, .border-solid);
+    }
+  }
 
-/* Item parts */
-[data-component="ContextMenu"][data-part="Icon"] {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1rem;
-  height: 1rem;
-  font-size: 0.95rem;
-}
+  /* Floating content dropdown */
+  [data-component="ContextMenu"][data-part="Content"],
+  [data-component="ContextMenu"][data-part="SubContent"] {
+    @copy theme(.ui-floating);
+    min-width: 14rem;
+    animation: contextMenuFadeIn 0.12s var(--fegrir-ease-out-expo);
+  }
 
-[data-component="ContextMenu"][data-part="ItemLabel"],
-[data-component="ContextMenu"][data-part="GroupLabel"] {
-  flex: 1;
-  font-weight: 500;
-}
+  @keyframes contextMenuFadeIn {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
 
-[data-component="ContextMenu"][data-part="ItemDescription"] {
-  margin-left: auto;
-  font-size: 0.75rem;
-  letter-spacing: 0.05em;
-  opacity: 0.7;
-}
+  /* Menu Items */
+  [data-component="ContextMenu"][data-part="Item"],
+  [data-component="ContextMenu"][data-part="CheckboxItem"],
+  [data-component="ContextMenu"][data-part="RadioItem"],
+  [data-component="ContextMenu"][data-part="SubTrigger"] {
+    @copy theme(.ui-menu-item&);
+    @copy utilities(.relative, .gap-2\.5);
+  }
 
-[data-component="ContextMenu"][data-part="Item"][data-highlighted]
+  [data-component="ContextMenu"][data-part="SubTrigger"]::after {
+    content: "›";
+    @copy utilities(.ml-auto, .text-lg, .leading-none);
+  }
+
+  /* Item parts */
+  [data-component="ContextMenu"][data-part="Icon"] {
+    @copy utilities(.inline-flex, .items-center, .justify-center, .size-4, .text-sm);
+  }
+
+  [data-component="ContextMenu"][data-part="ItemLabel"],
+  [data-component="ContextMenu"][data-part="GroupLabel"] {
+    @copy utilities(.flex-1, .font-medium);
+  }
+
   [data-component="ContextMenu"][data-part="ItemDescription"] {
-  color: rgba(255, 255, 255, 0.85);
-}
+    @copy utilities(.ml-auto, .text-xs, .tracking-wider, .opacity-70);
+  }
 
-[data-component="ContextMenu"][data-part="ItemIndicator"] {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1rem;
-  height: 1rem;
-  font-size: 0.85rem;
-  font-weight: bold;
-}
+  [data-component="ContextMenu"][data-part="Item"][data-highlighted]
+    [data-component="ContextMenu"][data-part="ItemDescription"] {
+    @copy utilities(.text-current, .opacity-85);
+  }
 
-/* Group & Separator */
-[data-component="ContextMenu"][data-part="GroupLabel"] {
-  padding: 0.35rem 0.65rem 0.2rem 0.65rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: hsl(220, 10%, 60%);
-}
+  [data-component="ContextMenu"][data-part="ItemIndicator"] {
+    @copy utilities(.inline-flex, .items-center, .justify-center, .size-4, .text-sm, .font-bold);
+  }
 
-[data-component="ContextMenu"][data-part="Separator"] {
-  height: 1px;
-  background-color: hsl(222, 16%, 24%);
-  margin: 0.35rem 0;
-  border: none;
-}
+  /* Group & Separator */
+  [data-component="ContextMenu"][data-part="GroupLabel"] {
+    @copy utilities(.pt-1\.5, .px-2\.5, .pb-1, .text-xs, .font-semibold, .uppercase, .tracking-wider, .text-muted);
+  }
 
-/* Light Theme Overrides */
-:root[data-theme="light"] [data-component="ContextMenu"][data-part="Trigger"] {
-  background-color: hsl(210, 20%, 98%);
-  border-color: hsl(215, 20%, 82%);
-  color: hsl(220, 24%, 16%);
-}
-
-:root[data-theme="light"] [data-component="ContextMenu"][data-part="Trigger"]:hover {
-  background-color: hsl(210, 25%, 94%);
-  border-color: hsl(217, 91%, 60%);
-}
-
-:root[data-theme="light"] [data-component="ContextMenu"][data-part="Trigger"][data-expanded] {
-  background-color: hsla(217, 91%, 60%, 0.08);
-  border-color: hsl(217, 91%, 60%);
-}
-
-:root[data-theme="light"] [data-component="ContextMenu"][data-part="Content"],
-:root[data-theme="light"] [data-component="ContextMenu"][data-part="SubContent"] {
-  background-color: #ffffff;
-  color: hsl(222, 24%, 13%);
-  border-color: hsl(215, 20%, 85%);
-  box-shadow:
-    0 10px 25px -5px rgba(0, 0, 0, 0.12),
-    0 8px 10px -6px rgba(0, 0, 0, 0.08);
-}
-
-:root[data-theme="light"] [data-component="ContextMenu"][data-part="Item"],
-:root[data-theme="light"] [data-component="ContextMenu"][data-part="CheckboxItem"],
-:root[data-theme="light"] [data-component="ContextMenu"][data-part="RadioItem"],
-:root[data-theme="light"] [data-component="ContextMenu"][data-part="SubTrigger"] {
-  color: hsl(222, 24%, 18%);
-}
-
-:root[data-theme="light"] [data-component="ContextMenu"][data-part="Item"]:hover,
-:root[data-theme="light"] [data-component="ContextMenu"][data-part="Item"][data-highlighted],
-:root[data-theme="light"] [data-component="ContextMenu"][data-part="CheckboxItem"]:hover,
-:root[data-theme="light"] [data-component="ContextMenu"][data-part="CheckboxItem"][data-highlighted],
-:root[data-theme="light"] [data-component="ContextMenu"][data-part="RadioItem"]:hover,
-:root[data-theme="light"] [data-component="ContextMenu"][data-part="RadioItem"][data-highlighted],
-:root[data-theme="light"] [data-component="ContextMenu"][data-part="SubTrigger"]:hover,
-:root[data-theme="light"] [data-component="ContextMenu"][data-part="SubTrigger"][data-highlighted] {
-  background-color: hsl(217, 91%, 60%);
-  color: #ffffff;
-}
-
-:root[data-theme="light"] [data-component="ContextMenu"][data-part="CheckboxItem"][data-checked],
-:root[data-theme="light"] [data-component="ContextMenu"][data-part="RadioItem"][data-checked] {
-  background-color: hsla(217, 91%, 60%, 0.12);
-  color: hsl(217, 91%, 50%);
-}
-
-:root[data-theme="light"] [data-component="ContextMenu"][data-part="Separator"] {
-  background-color: hsl(215, 20%, 90%);
-}
-
-:root[data-theme="light"] [data-component="ContextMenu"][data-part="GroupLabel"] {
-  color: hsl(220, 10%, 45%);
+  [data-component="ContextMenu"][data-part="Separator"] {
+    @copy base(hr);
+    @copy utilities(.my-1\.5, .mx-0);
+  }
 }

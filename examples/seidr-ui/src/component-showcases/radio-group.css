@@ -1,290 +1,179 @@
-.radio-group-showcase {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  width: 100%;
-}
+@layer app {
+  .radio-group-showcase {
+    @copy utilities(.flex, .flex-col, .gap-6, .w-full);
+  }
 
-.radio-group-demo {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  padding: 1.25rem;
-  border-radius: 8px;
-  background: var(--bg-surface, rgba(255, 255, 255, 0.03));
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
-}
+  .radio-group-demo {
+    @copy theme(.ui-surface);
+    @copy utilities(.flex, .flex-col, .gap-4, .p-5);
+  }
 
-.radio-group-section-title {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--fg-muted, #94a3b8);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: 0.25rem;
-}
+  .radio-group-section-title {
+    @copy utilities(.text-sm, .font-semibold, .text-muted, .uppercase, .tracking-wider, .mb-1);
+  }
 
-/* Radio Group Root Container */
-[data-component="RadioGroup"][data-part="Root"] {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  user-select: none;
-}
+  /* Radio Group Root Container */
+  [data-component="RadioGroup"][data-part="Root"] {
+    @copy utilities(.flex, .flex-col, .gap-3, .select-none);
 
-[data-component="RadioGroup"][data-part="Root"][data-disabled] {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
+    &[data-disabled] {
+      @copy utilities(.opacity-50, .cursor-not-allowed);
+    }
 
-/* Radio Group Label */
-[data-component="RadioGroup"][data-part="Label"] {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--fg, #f3f4f6);
-  margin-bottom: 0.25rem;
-}
+    &[data-invalid] [data-component="RadioGroup"][data-part="Label"] {
+      @copy utilities(.text-error);
+    }
 
-[data-component="RadioGroup"][data-part="Root"][data-invalid] [data-component="RadioGroup"][data-part="Label"] {
-  color: #f87171;
-}
+    &[data-orientation="horizontal"] {
+      @copy utilities(.flex-row, .flex-wrap, .gap-4);
 
-/* Radio Group Description */
-[data-component="RadioGroup"][data-part="Description"] {
-  font-size: 0.825rem;
-  color: var(--fg-muted, #9ca3af);
-  margin-bottom: 0.5rem;
-}
+      > [data-component="RadioGroup"][data-part="Label"],
+      > [data-component="RadioGroup"][data-part="Description"],
+      > [data-component="RadioGroup"][data-part="ErrorMessage"] {
+        @copy utilities(.w-full, .basis-full);
+      }
 
-/* Radio Group Error Message */
-[data-component="RadioGroup"][data-part="ErrorMessage"] {
-  font-size: 0.825rem;
-  color: #f87171;
-  font-weight: 500;
-  margin-top: 0.25rem;
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-}
+      [data-component="RadioGroup"][data-part="Item"]:not([data-variant="row"]) {
+        flex: 1 1 240px;
+        min-width: 200px;
+      }
+    }
+  }
 
-[data-component="RadioGroup"][data-part="ErrorMessage"][hidden] {
-  display: none;
-}
+  /* Radio Group Label */
+  [data-component="RadioGroup"][data-part="Label"] {
+    @copy theme(.ui-field-label&);
+    @copy utilities(.text-base, .font-semibold, .mb-1);
+  }
 
-/* Horizontal Orientation Overrides */
-[data-component="RadioGroup"][data-part="Root"][data-orientation="horizontal"] {
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 1rem;
-}
+  /* Radio Group Description */
+  [data-component="RadioGroup"][data-part="Description"] {
+    @copy theme(.ui-field-description);
+    @copy utilities(.mb-2);
+  }
 
-[data-component="RadioGroup"][data-part="Root"][data-orientation="horizontal"]
-  > [data-component="RadioGroup"][data-part="Label"],
-[data-component="RadioGroup"][data-part="Root"][data-orientation="horizontal"]
-  > [data-component="RadioGroup"][data-part="Description"],
-[data-component="RadioGroup"][data-part="Root"][data-orientation="horizontal"]
-  > [data-component="RadioGroup"][data-part="ErrorMessage"] {
-  width: 100%;
-  flex-basis: 100%;
-}
+  /* Radio Group Error Message */
+  [data-component="RadioGroup"][data-part="ErrorMessage"] {
+    @copy theme(.ui-field-error);
+    @copy utilities(.mt-1, .flex, .items-center, .gap-1\.5);
+  }
 
-[data-component="RadioGroup"][data-part="Root"][data-orientation="horizontal"]
-  [data-component="RadioGroup"][data-part="Item"]:not([data-variant="row"]) {
-  flex: 1 1 240px;
-  min-width: 200px;
-}
+  /* Radio Item (Default Card Style) */
+  [data-component="RadioGroup"][data-part="Item"] {
+    @copy utilities(.flex, .items-start, .gap-3\.5, .py-3\.5, .px-4, .rounded-lg, .bg-sunken, .border, .border-subtle, .cursor-pointer, .transition-all, .duration-200, .relative);
 
-/* Radio Item (Default Card Style) */
-[data-component="RadioGroup"][data-part="Item"] {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.875rem;
-  padding: 0.875rem 1rem;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
-  cursor: pointer;
-  transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
-  position: relative;
-}
+    &:hover:not([data-disabled]) {
+      @copy utilities(.border-control);
+      @copy utilities(.bg-hover);
+    }
 
-[data-component="RadioGroup"][data-part="Item"]:hover:not([data-disabled]) {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.2);
-}
+    &[data-checked] {
+      @copy utilities(.bg-accent-subtle, .border-accent);
+      box-shadow: 0 0 0 1px var(--fegrir-accent-solid);
+    }
 
-[data-component="RadioGroup"][data-part="Item"][data-checked] {
-  background: var(--accent-glow, rgba(99, 102, 241, 0.12));
-  border-color: var(--accent, #6366f1);
-  box-shadow: 0 0 0 1px var(--accent, #6366f1);
-}
+    &[data-disabled] {
+      @copy utilities(.opacity-50, .cursor-not-allowed);
+    }
 
-[data-component="RadioGroup"][data-part="Item"][data-disabled] {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
+    &[data-variant="row"] {
+      @copy utilities(.inline-flex, .items-center, .gap-2\.5, .py-1\.5, .px-2, .rounded-md, .bg-transparent, .border, .border-transparent, .shadow-none);
 
-/* Simple inline row item */
-[data-component="RadioGroup"][data-part="Item"][data-variant="row"] {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.625rem;
-  cursor: pointer;
-  padding: 0.375rem 0.5rem;
-  border-radius: 6px;
-  background: transparent;
-  border: 1px solid transparent;
-  box-shadow: none;
-  transition: background-color 0.15s ease;
-}
+      &:hover:not([data-disabled]) {
+        @copy utilities(.bg-hover);
+      }
 
-[data-component="RadioGroup"][data-part="Item"][data-variant="row"]:hover:not([data-disabled]) {
-  background: rgba(255, 255, 255, 0.04);
-}
+      &[data-checked] {
+        @copy utilities(.bg-accent-subtle, .border-transparent, .shadow-none);
+      }
 
-[data-component="RadioGroup"][data-part="Item"][data-variant="row"][data-checked] {
-  background: rgba(99, 102, 241, 0.1);
-  border-color: transparent;
-  box-shadow: none;
-}
+      [data-component="RadioGroup"][data-part="ItemControl"] {
+        @copy utilities(.mt-0);
+      }
+    }
 
-/* Hidden Accessible Native Radio Input */
-[data-component="RadioGroup"][data-part="ItemInput"] {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border-width: 0;
-}
+    > div:not([data-part]) {
+      @copy utilities(.flex, .flex-col, .gap-0\.5, .flex-1, .min-w-0);
+    }
 
-/* Visual Radio Button Circle / Control */
-[data-component="RadioGroup"][data-part="ItemControl"] {
-  width: 1.25rem;
-  height: 1.25rem;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  background: rgba(0, 0, 0, 0.2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  margin-top: 0.125rem;
-  transition:
-    border-color 0.2s ease,
-    background-color 0.2s ease,
-    box-shadow 0.2s ease;
-}
+    > [data-slot="meta"] {
+      @copy utilities(.text-xs, .font-semibold, .py-0\.5, .px-2, .rounded-full, .bg-accent-subtle, .ml-auto);
+    }
+  }
 
-[data-component="RadioGroup"][data-part="Item"][data-variant="row"]
+  /* Hidden Accessible Native Radio Input */
+  [data-component="RadioGroup"][data-part="ItemInput"] {
+    @copy utilities(.sr-only);
+  }
+
+  /* Visual Radio Button Circle / Control */
   [data-component="RadioGroup"][data-part="ItemControl"] {
-  margin-top: 0;
-}
+    @copy utilities(.size-5, .rounded-full, .border-2, .border-control, .bg-sunken, .flex, .items-center, .justify-center, .shrink-0, .transition-all, .duration-200);
+    margin-top: 0.125rem;
 
-[data-component="RadioGroup"][data-part="ItemControl"][data-checked] {
-  border-color: var(--accent, #6366f1);
-  background: var(--accent, #6366f1);
-}
+    &[data-checked] {
+      @copy utilities(.border-accent, .bg-accent);
+    }
 
-/* Focus Indicator */
-[data-component="RadioGroup"][data-part="ItemControl"]:focus-visible,
-[data-component="RadioGroup"][data-part="ItemInput"]:focus-visible
-  + [data-component="RadioGroup"][data-part="ItemControl"] {
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.4);
-}
+    &:focus-visible {
+      @copy utilities(.outline-0);
+      @copy utilities(.ring-focus);
+    }
+  }
 
-[data-component="RadioGroup"][data-part="Item"]:hover:not([data-disabled])
-  [data-component="RadioGroup"][data-part="ItemControl"] {
-  border-color: rgba(255, 255, 255, 0.5);
-}
+  [data-component="RadioGroup"][data-part="ItemInput"]:focus-visible
+    + [data-component="RadioGroup"][data-part="ItemControl"] {
+    @copy utilities(.outline-0);
+    @copy utilities(.ring-focus);
+  }
 
-[data-component="RadioGroup"][data-part="Item"][data-checked]:hover:not([data-disabled])
-  [data-component="RadioGroup"][data-part="ItemControl"] {
-  border-color: var(--accent-light, #818cf8);
-  background: var(--accent-light, #818cf8);
-}
+  [data-component="RadioGroup"][data-part="Item"]:hover:not([data-disabled])
+    [data-component="RadioGroup"][data-part="ItemControl"] {
+    @copy utilities(.border-hover);
+  }
 
-/* Radio Indicator (Inner White Dot) */
-[data-component="RadioGroup"][data-part="ItemIndicator"] {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: #ffffff;
-  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
-  transform: scale(1);
-  flex-shrink: 0;
-}
+  [data-component="RadioGroup"][data-part="Item"][data-checked]:hover:not([data-disabled])
+    [data-component="RadioGroup"][data-part="ItemControl"] {
+    background-color: var(--fegrir-accent-hover);
+    border-color: var(--fegrir-accent-hover);
+  }
 
-@starting-style {
+  /* Radio Indicator (Inner Dot) */
   [data-component="RadioGroup"][data-part="ItemIndicator"] {
-    transform: scale(0);
+    @copy utilities(.size-2, .rounded-full, .scale-100, .shrink-0, .transition-transform, .duration-150, .ease-out-expo);
+    background-color: var(--fegrir-accent-on-solid);
   }
-}
 
-/* Item Content Container (Label + Description wrapper) */
-[data-component="RadioGroup"][data-part="Item"] > div:not([data-part]) {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  flex: 1;
-  min-width: 0;
-}
-
-/* Item Label */
-[data-component="RadioGroup"][data-part="ItemLabel"] {
-  font-size: 0.925rem;
-  font-weight: 500;
-  color: var(--fg, #f3f4f6);
-  cursor: pointer;
-}
-
-[data-component="RadioGroup"][data-part="Item"][data-checked] [data-component="RadioGroup"][data-part="ItemLabel"] {
-  color: #ffffff;
-  font-weight: 600;
-}
-
-/* Item Description */
-[data-component="RadioGroup"][data-part="ItemDescription"] {
-  font-size: 0.8rem;
-  color: var(--fg-muted, #9ca3af);
-  line-height: 1.4;
-}
-
-/* Item Badge / Meta Tag */
-[data-component="RadioGroup"][data-part="Item"] > [data-slot="meta"] {
-  font-size: 0.75rem;
-  font-weight: 600;
-  padding: 0.15rem 0.5rem;
-  border-radius: 9999px;
-  background: rgba(99, 102, 241, 0.2);
-  color: var(--accent-light, #818cf8);
-  margin-left: auto;
-}
-
-/* Status Banner */
-.radio-selection-banner {
-  padding: 0.75rem 1rem;
-  border-radius: 6px;
-  background: rgba(99, 102, 241, 0.1);
-  border: 1px solid rgba(99, 102, 241, 0.25);
-  font-size: 0.875rem;
-  color: var(--accent-light, #818cf8);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-
-  &.disabled {
-    opacity: 0.5;
+  @starting-style {
+    [data-component="RadioGroup"][data-part="ItemIndicator"] {
+      transform: scale(0);
+    }
   }
-}
 
-.radio-selection-banner strong {
-  color: #ffffff;
+  /* Item Label */
+  [data-component="RadioGroup"][data-part="ItemLabel"] {
+    @copy utilities(.text-sm, .font-medium, .text-canvas, .cursor-pointer);
+  }
+
+  [data-component="RadioGroup"][data-part="Item"][data-checked] [data-component="RadioGroup"][data-part="ItemLabel"] {
+    @copy utilities(.text-canvas, .font-semibold);
+  }
+
+  /* Item Description */
+  [data-component="RadioGroup"][data-part="ItemDescription"] {
+    @copy theme(.ui-field-description);
+  }
+
+  /* Status Banner */
+  .radio-selection-banner {
+    @copy utilities(.py-3, .px-4, .rounded-md, .bg-accent-subtle, .border, .border-accent, .text-sm, .flex, .items-center, .justify-between);
+
+    &.disabled {
+      @copy utilities(.opacity-50);
+    }
+
+    strong {
+      @copy utilities(.text-canvas);
+    }
+  }
 }

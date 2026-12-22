@@ -1,220 +1,116 @@
-.text-field-showcase {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  width: 100%;
-}
+@layer app {
+  .text-field-showcase {
+    @copy utilities(.flex, .flex-col, .gap-6, .w-full);
+  }
 
-.text-field-box {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 1.25rem;
-  border-radius: 8px;
-  background: var(--bg-surface, rgba(255, 255, 255, 0.03));
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
-}
+  .text-field-box {
+    @copy theme(.ui-surface);
+    @copy utilities(.flex, .flex-col, .gap-3, .p-5);
+  }
 
-.text-field-box-title {
-  font-size: 0.85rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--fg-muted, #94a3b8);
-  margin-bottom: 0.25rem;
-}
+  .text-field-box-title {
+    @copy utilities(.text-sm, .font-semibold, .uppercase, .tracking-wider, .text-muted, .mb-1);
+  }
 
-.text-field-value-display {
-  font-size: 0.8rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  color: var(--fg-muted, #94a3b8);
-  padding: 0.35rem 0.6rem;
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 4px;
-  border-left: 3px solid #3b82f6;
-}
+  .text-field-value-display {
+    @copy utilities(.text-xs, .font-mono, .text-muted, .py-1\.5, .px-2\.5, .bg-sunken, .rounded-sm);
+    @copy utilities(.border-l, .border-l-3, .border-accent);
+  }
 
-/* ==========================================================================
-   Semantic Component Styling via data-component and data-part
-   ========================================================================== */
+  /* Root Container */
+  [data-component="TextField"][data-part="Root"] {
+    @copy utilities(.flex, .flex-col, .gap-1\.5, .w-full);
+  }
 
-/* Root Container */
-[data-component="TextField"][data-part="Root"] {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  width: 100%;
-}
+  /* Label */
+  [data-component="TextField"][data-part="Label"] {
+    @copy theme(.ui-field-label&);
+  }
 
-/* Label */
-[data-component="TextField"][data-part="Label"] {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--fg-default, #e2e8f0);
-}
+  /* Single-Line Input & Multi-Line TextArea */
+  [data-component="TextField"][data-part="Input"],
+  [data-component="TextField"][data-part="TextArea"] {
+    @copy theme(.ui-input&);
+  }
 
-[data-component="TextField"][data-part="Label"][data-required]::after {
-  content: " *";
-  color: #ef4444;
-}
+  [data-component="TextField"][data-part="TextArea"] {
+    @copy components(textarea);
+    @copy utilities(.resize-y);
+  }
 
-/* Single-Line Input */
-[data-component="TextField"][data-part="Input"] {
-  width: 100%;
-  padding: 0.55rem 0.75rem;
-  font-size: 0.9rem;
-  font-family: inherit;
-  background: var(--bg-input, rgba(0, 0, 0, 0.25));
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.15));
-  border-radius: 6px;
-  color: var(--fg-default, #f8fafc);
-  outline: none;
-  transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
-}
+  /* Validation & State Overrides (descendant selectors matching showcase markup) */
+  [data-component="TextField"] [data-part="Input"][data-invalid],
+  [data-component="TextField"] [data-part="TextArea"][data-invalid] {
+    @copy utilities(.border-error);
 
-[data-component="TextField"][data-part="Input"]::placeholder {
-  color: var(--fg-subtle, #64748b);
-}
+    &:focus,
+    &:focus-visible {
+      border-color: var(--fegrir-error-solid);
+      @copy utilities(.ring-error);
+    }
+  }
 
-[data-component="TextField"][data-part="Input"]:focus {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
-}
+  [data-component="TextField"] [data-part="Input"][data-valid],
+  [data-component="TextField"] [data-part="TextArea"][data-valid] {
+    @copy utilities(.border-success);
 
-/* Multi-Line TextArea */
-[data-component="TextField"][data-part="TextArea"] {
-  width: 100%;
-  min-height: 80px;
-  padding: 0.55rem 0.75rem;
-  font-size: 0.9rem;
-  font-family: inherit;
-  line-height: 1.5;
-  background: var(--bg-input, rgba(0, 0, 0, 0.25));
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.15));
-  border-radius: 6px;
-  color: var(--fg-default, #f8fafc);
-  outline: none;
-  resize: vertical;
-  transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
-}
+    &:focus,
+    &:focus-visible {
+      border-color: var(--fegrir-success-solid);
+      @copy utilities(.ring-success);
+    }
+  }
 
-[data-component="TextField"][data-part="TextArea"]::placeholder {
-  color: var(--fg-subtle, #64748b);
-}
+  [data-component="TextField"] [data-part="Input"][data-disabled],
+  [data-component="TextField"] [data-part="TextArea"][data-disabled] {
+    @copy utilities(.opacity-50, .cursor-not-allowed, .bg-sunken);
+  }
 
-[data-component="TextField"][data-part="TextArea"]:focus {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
-}
+  [data-component="TextField"] [data-part="Input"][data-readonly],
+  [data-component="TextField"] [data-part="TextArea"][data-readonly] {
+    @copy utilities(.bg-sunken, .border-dashed, .cursor-default);
+  }
 
-/* Validation States (Valid / Invalid) */
-[data-component="TextField"] [data-part="Input"][data-invalid],
-[data-component="TextField"] [data-part="TextArea"][data-invalid] {
-  border-color: #ef4444;
-}
+  /* Description */
+  [data-component="TextField"][data-part="Description"] {
+    @copy theme(.ui-field-description);
+  }
 
-[data-component="TextField"] [data-part="Input"][data-invalid]:focus,
-[data-component="TextField"] [data-part="TextArea"][data-invalid]:focus {
-  border-color: #ef4444;
-  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25);
-}
+  /* Error Message */
+  [data-component="TextField"][data-part="ErrorMessage"] {
+    @copy theme(.ui-field-error);
+  }
 
-[data-component="TextField"] [data-part="Input"][data-valid],
-[data-component="TextField"] [data-part="TextArea"][data-valid] {
-  border-color: #10b981;
-}
+  .text-field-inline-row {
+    @copy utilities(.flex, .gap-2, .items-center);
+  }
 
-[data-component="TextField"] [data-part="Input"][data-valid]:focus,
-[data-component="TextField"] [data-part="TextArea"][data-valid]:focus {
-  border-color: #10b981;
-  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
-}
+  .text-field-demo-form {
+    @copy utilities(.flex, .flex-col, .gap-3\.5);
+  }
 
-/* Disabled & ReadOnly States */
-[data-component="TextField"] [data-part="Input"][data-disabled],
-[data-component="TextField"] [data-part="TextArea"][data-disabled] {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
+  .text-field-submit-result {
+    @copy utilities(.text-sm, .py-2, .px-3, .rounded-md, .bg-success-subtle, .border, .border-success);
+  }
 
-[data-component="TextField"] [data-part="Input"][data-readonly],
-[data-component="TextField"] [data-part="TextArea"][data-readonly] {
-  background: rgba(255, 255, 255, 0.02);
-  border-style: dashed;
-  cursor: default;
-}
+  .text-field-docs {
+    @copy utilities(.flex, .flex-col, .gap-3, .p-5, .rounded-lg, .bg-accent-subtle, .border, .border-accent);
+  }
 
-/* Description */
-[data-component="TextField"][data-part="Description"] {
-  font-size: 0.8rem;
-  color: var(--fg-muted, #94a3b8);
-}
+  .text-field-docs-title {
+    @copy utilities(.text-base, .font-semibold, .text-canvas);
+  }
 
-/* Error Message */
-[data-component="TextField"][data-part="ErrorMessage"] {
-  font-size: 0.8rem;
-  color: #f87171;
-  font-weight: 500;
-}
+  .text-field-docs-list {
+    @copy utilities(.flex, .flex-col, .gap-2, .pl-5, .text-sm, .text-muted);
 
-.text-field-inline-row {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-}
+    strong {
+      @copy utilities(.text-canvas);
+    }
 
-.text-field-demo-form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-}
-
-.text-field-submit-result {
-  font-size: 0.85rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: 6px;
-  background: rgba(16, 185, 129, 0.12);
-  border: 1px solid rgba(16, 185, 129, 0.35);
-  color: #34d399;
-}
-
-.text-field-docs {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 1.1rem 1.25rem;
-  border-radius: 8px;
-  background: var(--alert-bg);
-  border: 1px solid var(--alert-border);
-}
-
-.text-field-docs-title {
-  font-size: 1rem;
-  font-weight: 600;
-}
-
-.text-field-docs-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
-  padding-left: 1.25rem;
-  font-size: 0.875rem;
-  color: var(--fg-muted);
-}
-
-.text-field-docs-list strong {
-  color: var(--fg);
-}
-
-.text-field-docs-list code {
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  padding: 0.1rem 0.35rem;
-  border-radius: 4px;
-  background: rgba(99, 102, 241, 0.14);
-  color: var(--fg);
+    code {
+      @copy base(code);
+      @copy utilities(.text-xs, .bg-accent-subtle, .text-canvas);
+    }
+  }
 }

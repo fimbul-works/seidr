@@ -2,7 +2,6 @@ import { createComponent, createValue } from "@fimbul-works/seidr";
 import { $div, $h2, $h3, $p, $section, $span } from "@fimbul-works/seidr/html";
 import { Button, createProgress, Progress } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
-import "./progress.css";
 
 export const ProgressShowcase = createComponent(() => {
   // Dynamic reactive progress state for interactive demo

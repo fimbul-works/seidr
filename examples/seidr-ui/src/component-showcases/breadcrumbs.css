@@ -1,106 +1,66 @@
-/* Breadcrumbs Showcase Styling */
-.breadcrumbs-showcase {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  width: 100%;
-}
+@layer app {
+  /* Breadcrumbs Showcase Styling */
+  .breadcrumbs-showcase {
+    @copy utilities(.flex, .flex-col, .gap-6, .w-full);
+  }
 
-.breadcrumbs-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 1.25rem;
-  background: var(--surface-2, rgba(255, 255, 255, 0.03));
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
-  border-radius: 0.75rem;
-}
+  .breadcrumbs-card {
+    @copy theme(.ui-surface);
+    @copy utilities(.flex, .flex-col, .gap-3, .p-5, .rounded-xl);
+  }
 
-.breadcrumbs-heading {
-  font-weight: 600;
-  font-size: 0.95rem;
-  color: var(--text-primary, #f1f5f9);
-}
+  .breadcrumbs-heading {
+    @copy utilities(.font-semibold, .text-sm, .text-canvas);
+  }
 
-.breadcrumbs-hint {
-  font-size: 0.85rem;
-  color: var(--text-muted, #94a3b8);
-  line-height: 1.4;
-}
+  .breadcrumbs-hint {
+    @copy utilities(.text-sm, .text-muted, .leading-snug);
+  }
 
-/* Breadcrumbs Semantic Selectors */
-[data-component="Breadcrumbs"] {
-  box-sizing: border-box;
-}
+  /* Breadcrumbs Semantic Selectors */
+  [data-component="Breadcrumbs"] {
+    @copy utilities(.box-border);
+  }
 
-nav[data-component="Breadcrumbs"] {
-  display: flex;
-  align-items: center;
-}
+  nav[data-component="Breadcrumbs"] {
+    @copy utilities(.flex, .items-center);
+  }
 
-ol[data-component="Breadcrumbs"][data-part="List"] {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  flex-wrap: wrap;
-}
+  ol[data-component="Breadcrumbs"][data-part="List"] {
+    @copy utilities(.flex, .items-center, .gap-2, .list-none, .m-0, .p-0, .flex-wrap);
+  }
 
-li[data-component="Breadcrumbs"][data-part="Item"] {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-}
+  li[data-component="Breadcrumbs"][data-part="Item"] {
+    @copy utilities(.inline-flex, .items-center, .gap-2, .text-sm);
+  }
 
-a[data-component="Breadcrumbs"][data-part="Link"],
-span[data-component="Breadcrumbs"][data-part="Link"] {
-  color: var(--text-secondary, #94a3b8);
-  text-decoration: none;
-  font-weight: 500;
-  border-radius: 4px;
-  padding: 0.125rem 0.25rem;
-  transition:
-    color 0.15s ease,
-    background-color 0.15s ease;
-}
+  a[data-component="Breadcrumbs"][data-part="Link"],
+  span[data-component="Breadcrumbs"][data-part="Link"] {
+    @copy utilities(.text-muted, .no-underline, .font-medium, .rounded-sm, .py-0\.5, .px-1, .transition-colors);
+  }
 
-a[data-component="Breadcrumbs"][data-part="Link"]:hover:not([data-disabled]) {
-  color: var(--text-primary, #f1f5f9);
-  text-decoration: underline;
-}
+  a[data-component="Breadcrumbs"][data-part="Link"]:hover:not([data-disabled]) {
+    @copy utilities(.text-canvas, .underline);
+  }
 
-[data-component="Breadcrumbs"][data-part="Link"][data-current] {
-  color: var(--text-primary, #f1f5f9);
-  font-weight: 600;
-  cursor: default;
-  pointer-events: none;
-  text-decoration: none;
-}
+  [data-component="Breadcrumbs"][data-part="Link"][data-current] {
+    @copy utilities(.text-canvas, .font-semibold, .cursor-default, .pointer-events-none, .no-underline);
+  }
 
-[data-component="Breadcrumbs"][data-part="Separator"] {
-  display: inline-flex;
-  align-items: center;
-  color: var(--text-muted, #64748b);
-  user-select: none;
-}
+  [data-component="Breadcrumbs"][data-part="Separator"] {
+    @copy utilities(.inline-flex, .items-center, .text-subtle, .select-none);
+  }
 
-.breadcrumb-chevron {
-  width: 14px;
-  height: 14px;
-  color: var(--text-muted, #64748b);
-}
+  .breadcrumb-chevron {
+    @copy utilities(.size-3\.5, .text-subtle);
+  }
 
-.breadcrumb-home-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-}
+  .breadcrumb-home-label {
+    @copy utilities(.inline-flex, .items-center, .gap-1\.5);
+  }
 
-.breadcrumb-icon {
-  width: 16px;
-  height: 16px;
-  vertical-align: middle;
+  .breadcrumb-icon {
+    @copy utilities(.size-4);
+    vertical-align: middle;
+  }
 }

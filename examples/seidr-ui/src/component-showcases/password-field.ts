@@ -15,7 +15,6 @@ import {
 } from "@fimbul-works/seidr/html";
 import { createPasswordField, PasswordField, type ValidationState } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
-import "./password-field.css";
 
 interface PasswordStrength {
   level: "empty" | "weak" | "fair" | "strong";

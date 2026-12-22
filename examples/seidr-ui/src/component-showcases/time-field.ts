@@ -2,7 +2,6 @@ import { createComponent, createValue } from "@fimbul-works/seidr";
 import { $button, $div, $h2, $p, $section, $span, $strong } from "@fimbul-works/seidr/html";
 import { createTimeField, type Time, TimeField } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
-import "./time-field.css";
 
 export const TimeFieldShowcase = createComponent(() => {
   // Demo 2: 24-Hour Cycle with Seconds & Live Reactive Readout

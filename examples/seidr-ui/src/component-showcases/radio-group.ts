@@ -7,7 +7,6 @@ import {
   type RadioGroupOrientation,
 } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
-import "./radio-group.css";
 
 export const RadioGroupShowcase = createComponent(() => {
   // --- Global Interactive Controls ---

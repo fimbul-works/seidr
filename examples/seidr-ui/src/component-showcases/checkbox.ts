@@ -2,7 +2,6 @@ import { createComponent, createValue, mergeValues } from "@fimbul-works/seidr";
 import { $button, $div, $h2, $p, $section, $span } from "@fimbul-works/seidr/html";
 import { Checkbox, createCheckbox } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
-import "./checkbox.css";
 
 export const CheckboxShowcase = createComponent(() => {
   // --- Section 2: Tri-State Parent/Child Indeterminate State ---

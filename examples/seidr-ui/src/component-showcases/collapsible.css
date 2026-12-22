@@ -1,87 +1,56 @@
-.collapsible-showcase {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  width: 100%;
-}
-
-/* Collapsible Root Container */
-[data-component="Collapsible"][data-part="Root"] {
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
-  border-radius: 0.5rem;
-  overflow: hidden;
-  background: var(--bg-surface, rgba(255, 255, 255, 0.03));
-}
-
-/* Collapsible Trigger Button */
-[data-component="Collapsible"][data-part="Trigger"] {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  padding: 0.75rem 1rem;
-  background: none;
-  border: none;
-  font-family: inherit;
-  font-size: 0.95rem;
-  font-weight: 500;
-  color: var(--fg, #f3f4f6);
-  cursor: pointer;
-  text-align: left;
-  transition: background-color 0.15s ease;
-}
-
-[data-component="Collapsible"][data-part="Trigger"]:hover:not([data-disabled]) {
-  background: var(--bg-hover, rgba(255, 255, 255, 0.05));
-}
-
-[data-component="Collapsible"][data-part="Trigger"][data-disabled] {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.collapsible-chevron {
-  font-size: 0.8rem;
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  color: var(--fg-muted, #9ca3af);
-}
-
-[data-component="Collapsible"][data-part="Trigger"][data-expanded] .collapsible-chevron {
-  transform: rotate(180deg);
-}
-
-/* Collapsible Content Panel with CSS transition & @starting-style */
-[data-component="Collapsible"][data-part="Content"] {
-  overflow: hidden;
-  height: var(--seidr-collapsible-content-height);
-  padding: 0.75rem 1rem 1rem 1rem;
-  font-size: 0.9rem;
-  line-height: 1.5;
-  color: var(--fg-muted, #9ca3af);
-  border-top: 1px solid var(--border, rgba(255, 255, 255, 0.06));
-  opacity: 1;
-  transition:
-    height 250ms cubic-bezier(0.16, 1, 0.3, 1),
-    padding-top 250ms cubic-bezier(0.16, 1, 0.3, 1),
-    padding-bottom 250ms cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 200ms ease;
-
-  @starting-style {
-    height: 0;
-    padding-top: 0;
-    padding-bottom: 0;
-    opacity: 0;
+@layer app {
+  .collapsible-showcase {
+    @copy utilities(.flex, .flex-col, .gap-6, .w-full);
   }
-}
 
-[data-component="Collapsible"][data-part="Content"][data-expanded]:not([data-animating]) {
-  height: auto;
-}
+  /* Collapsible Root Container */
+  [data-component="Collapsible"][data-part="Root"] {
+    @copy theme(.ui-surface);
+    @copy utilities(.overflow-hidden);
+  }
 
-[data-component="Collapsible"][data-part="Content"][data-closed] {
-  height: 0;
-  padding-top: 0;
-  padding-bottom: 0;
-  opacity: 0;
-  border-top-color: transparent;
+  /* Collapsible Trigger Button */
+  [data-component="Collapsible"][data-part="Trigger"] {
+    @copy theme(.ui-ghost-btn&);
+    @copy utilities(.flex, .items-center, .justify-between, .w-full, .py-3, .px-4, .rounded-none, .font-inherit, .text-sm, .font-medium, .text-left);
+
+    &[data-disabled] {
+      @copy utilities(.opacity-50, .cursor-not-allowed);
+    }
+
+    &[data-expanded] .collapsible-chevron {
+      @copy utilities(.rotate-180);
+    }
+  }
+
+  .collapsible-chevron {
+    @copy utilities(.text-xs, .text-muted, .transition-transform, .duration-200, .ease-out-expo);
+  }
+
+  /* Collapsible Content Panel with CSS transition & @starting-style */
+  [data-component="Collapsible"][data-part="Content"] {
+    @copy utilities(.overflow-hidden, .pt-3, .px-4, .pb-4, .text-sm, .leading-normal, .text-muted, .border-t, .opacity-100);
+    height: var(--seidr-collapsible-content-height);
+    transition:
+      height 250ms var(--fegrir-ease-out-expo),
+      padding-top 250ms var(--fegrir-ease-out-expo),
+      padding-bottom 250ms var(--fegrir-ease-out-expo),
+      opacity 200ms var(--fegrir-ease-standard);
+
+    @starting-style {
+      height: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+      opacity: 0;
+    }
+
+    &[data-expanded]:not([data-animating]) {
+      @copy utilities(.h-auto);
+    }
+
+    &[data-closed] {
+      @copy utilities(.h-0, .pt-0, .pb-0, .opacity-0);
+      border-top-color: transparent;
+    }
+  }
 }

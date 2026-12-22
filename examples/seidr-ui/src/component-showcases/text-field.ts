@@ -15,7 +15,6 @@ import {
 } from "@fimbul-works/seidr/html";
 import { createTextField, TextField } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
-import "./text-field.css";
 
 export const TextFieldShowcase = createComponent(() => {
   const emailInput = createValue("alice@example.com");

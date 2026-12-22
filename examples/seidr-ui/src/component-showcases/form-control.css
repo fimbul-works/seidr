@@ -1,92 +1,35 @@
-.form-control-showcase {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  width: 100%;
-}
+@layer app {
+  .form-control-showcase {
+    @copy utilities(.flex, .flex-col, .gap-6, .w-full);
+  }
 
-.form-control-box {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 1.25rem;
-  border-radius: 8px;
-  background: var(--bg-surface, rgba(255, 255, 255, 0.03));
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
-}
+  .form-control-box {
+    @copy theme(.ui-surface);
+    @copy utilities(.flex, .flex-col, .gap-2, .p-5);
+  }
 
-/* Form Control Root Container */
-[data-component="FormControl"][data-part="Root"] {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
+  /* Form Control Root Container */
+  [data-component="FormControl"][data-part="Root"] {
+    @copy utilities(.flex, .flex-col, .gap-1\.5);
+  }
 
-/* Form Control Label */
-[data-component="FormControl"][data-part="Label"] {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--fg-default, #e2e8f0);
-}
+  /* Form Control Label */
+  [data-component="FormControl"][data-part="Label"] {
+    @copy theme(.ui-field-label&);
+  }
 
-[data-component="FormControl"][data-part="Label"][data-required]::after {
-  content: " *";
-  color: #ef4444;
-}
+  /* Form Control Inputs */
+  [data-component="FormControl"] input {
+    @copy theme(.ui-input&);
+  }
 
-/* Form Control Inputs */
-[data-component="FormControl"] input {
-  width: 100%;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.9rem;
-  background: var(--bg-input, rgba(0, 0, 0, 0.25));
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.15));
-  border-radius: 6px;
-  color: var(--fg-default, #f8fafc);
-  outline: none;
-  transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
-}
+  /* Form Control Description */
+  [data-component="FormControl"][data-part="Description"] {
+    @copy theme(.ui-field-description);
+  }
 
-[data-component="FormControl"] input:focus {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
-}
-
-[data-component="FormControl"] input[data-invalid] {
-  border-color: #ef4444;
-}
-
-[data-component="FormControl"] input[data-invalid]:focus {
-  border-color: #ef4444;
-  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25);
-}
-
-[data-component="FormControl"] input[data-valid] {
-  border-color: #10b981;
-}
-
-[data-component="FormControl"] input[data-valid]:focus {
-  border-color: #10b981;
-  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
-}
-
-[data-component="FormControl"] input[data-disabled],
-[data-component="FormControl"] input:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* Form Control Description */
-[data-component="FormControl"][data-part="Description"] {
-  font-size: 0.8rem;
-  color: var(--fg-muted, #94a3b8);
-}
-
-/* Form Control Error Message */
-[data-component="FormControl"][data-part="ErrorMessage"] {
-  font-size: 0.8rem;
-  color: #f87171;
-  font-weight: 500;
+  /* Form Control Error Message */
+  [data-component="FormControl"][data-part="ErrorMessage"] {
+    @copy theme(.ui-field-error);
+  }
 }

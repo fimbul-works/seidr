@@ -1,20 +1,22 @@
-/* Component Styles: Skeleton */
-[data-component="Skeleton"] {
-  background: var(--skeleton-bg);
-}
-
-[data-component="Skeleton"][data-animate] {
-  animation: skeleton-pulse 1s ease-in-out infinite;
-}
-
-@keyframes skeleton-pulse {
-  0%,
-  100% {
-    opacity: 1;
-    background-color: var(--skeleton-bg);
+@layer app {
+  /* Component Styles: Skeleton */
+  [data-component="Skeleton"] {
+    @copy utilities(.bg-sunken);
   }
-  50% {
-    opacity: 0.5;
-    background-color: var(--skeleton-highlight);
+
+  [data-component="Skeleton"][data-animate] {
+    animation: skeleton-pulse 1s ease-in-out infinite;
+  }
+
+  @keyframes skeleton-pulse {
+    0%,
+    100% {
+      opacity: 1;
+      background-color: var(--fegrir-surface-sunken);
+    }
+    50% {
+      opacity: 0.5;
+      background-color: var(--fegrir-surface-active);
+    }
   }
 }

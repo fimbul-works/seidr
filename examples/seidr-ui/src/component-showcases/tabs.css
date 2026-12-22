@@ -1,134 +1,71 @@
-.tabs-showcase {
-  display: flex;
-  flex-direction: column;
-  gap: 2rem;
-  width: 100%;
-}
+@layer app {
+  .tabs-showcase {
+    @copy utilities(.flex, .flex-col, .gap-8, .w-full);
+  }
 
-.tabs-showcase-section {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
+  .tabs-showcase-section {
+    @copy utilities(.flex, .flex-col, .gap-3);
+  }
 
-.tabs-showcase-heading {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--fg, #f3f4f6);
-}
+  .tabs-showcase-heading {
+    @copy utilities(.text-sm, .font-semibold, .text-canvas);
+  }
 
-/* Tabs Root */
-[data-component="Tabs"][data-part="Root"] {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
-  border-radius: 0.5rem;
-  background: var(--bg-surface, rgba(255, 255, 255, 0.03));
-  overflow: hidden;
-}
+  /* Tabs Root */
+  [data-component="Tabs"][data-part="Root"] {
+    @copy theme(.ui-surface);
+    @copy utilities(.flex, .flex-col, .w-full, .overflow-hidden);
 
-[data-component="Tabs"][data-part="Root"][data-orientation="vertical"] {
-  flex-direction: row;
-}
+    &[data-orientation="vertical"] {
+      @copy utilities(.flex-row);
+    }
+  }
 
-/* Tabs List */
-[data-component="Tabs"][data-part="List"] {
-  position: relative;
-  display: flex;
-  align-items: center;
-  background: rgba(0, 0, 0, 0.2);
-  border-bottom: 1px solid var(--border, rgba(255, 255, 255, 0.08));
-  gap: 0.25rem;
-  padding: 0.35rem 0.5rem;
-}
+  /* Tabs List */
+  [data-component="Tabs"][data-part="List"] {
+    @copy utilities(.relative, .flex, .items-center, .gap-1, .py-1\.5, .px-2, .bg-sunken, .border-b);
 
-[data-component="Tabs"][data-part="List"][aria-orientation="vertical"] {
-  flex-direction: column;
-  align-items: stretch;
-  border-bottom: none;
-  border-right: 1px solid var(--border, rgba(255, 255, 255, 0.08));
-  min-width: 150px;
-}
+    &[aria-orientation="vertical"] {
+      @copy utilities(.flex-col, .items-stretch, .border-b-0, .border-r);
+      min-width: 150px;
+    }
+  }
 
-/* Tabs Trigger */
-[data-component="Tabs"][data-part="Trigger"] {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0.85rem;
-  border: none;
-  background: transparent;
-  color: var(--fg-muted, #9ca3af);
-  font-family: inherit;
-  font-size: 0.875rem;
-  font-weight: 500;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  white-space: nowrap;
-  transition:
-    color 0.15s ease,
-    background-color 0.15s ease;
-  outline: none;
-}
+  /* Tabs Trigger */
+  [data-component="Tabs"][data-part="Trigger"] {
+    @copy theme(.ui-ghost-btn&);
+    @copy utilities(.relative, .z-1, .gap-2, .py-2, .px-3\.5, .text-muted, .font-inherit, .text-sm, .font-medium, .rounded-md, .whitespace-nowrap);
 
-[data-component="Tabs"][data-part="Trigger"]:hover:not([data-disabled]) {
-  color: var(--fg, #f3f4f6);
-  background: rgba(255, 255, 255, 0.05);
-}
+    &[data-selected] {
+      @copy utilities(.text-canvas, .font-semibold);
+    }
 
-[data-component="Tabs"][data-part="Trigger"][data-selected] {
-  color: #fff;
-  font-weight: 600;
-}
+    &[data-disabled] {
+      @copy utilities(.opacity-40, .cursor-not-allowed);
+    }
+  }
 
-[data-component="Tabs"][data-part="Trigger"]:focus-visible {
-  outline: 2px solid var(--primary, #3b82f6);
-  outline-offset: -1px;
-}
+  /* Sliding active indicator */
+  [data-component="Tabs"][data-part="Indicator"] {
+    @copy utilities(.absolute, .bottom-0, .left-0, .h-0\.5, .bg-accent, .rounded-full, .pointer-events-none);
+    transition:
+      transform 200ms var(--fegrir-ease-out-expo),
+      width 200ms var(--fegrir-ease-out-expo),
+      height 200ms var(--fegrir-ease-out-expo);
+    box-shadow: 0 0 8px var(--fegrir-focus-ring-halo);
 
-[data-component="Tabs"][data-part="Trigger"][data-disabled] {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
+    &[data-orientation="vertical"] {
+      @copy utilities(.bottom-auto, .right-0, .left-auto, .w-0\.5);
+    }
+  }
 
-/* Sliding active indicator */
-[data-component="Tabs"][data-part="Indicator"] {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  height: 2px;
-  background: var(--primary, #3b82f6);
-  border-radius: 9999px;
-  pointer-events: none;
-  transition:
-    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    width 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    height 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 0 8px rgba(59, 130, 246, 0.5);
-}
+  /* Tabs Content Panel */
+  [data-component="Tabs"][data-part="Content"] {
+    @copy utilities(.py-5, .px-6, .text-sm, .leading-relaxed, .text-canvas, .outline-0, .flex-1);
 
-[data-component="Tabs"][data-part="Indicator"][data-orientation="vertical"] {
-  bottom: auto;
-  right: 0;
-  left: auto;
-  width: 2px;
-}
-
-/* Tabs Content Panel */
-[data-component="Tabs"][data-part="Content"] {
-  padding: 1.25rem 1.5rem;
-  font-size: 0.9rem;
-  line-height: 1.6;
-  color: var(--fg, #f3f4f6);
-  outline: none;
-  flex: 1;
-}
-
-[data-component="Tabs"][data-part="Content"]:focus-visible {
-  outline: 2px solid var(--primary, #3b82f6);
-  outline-offset: -2px;
+    &:focus-visible {
+      @copy utilities(.outline, .outline-2, .outline-accent);
+      outline-offset: -2px;
+    }
+  }
 }

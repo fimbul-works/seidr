@@ -2,7 +2,6 @@ import { createComponent, createValue } from "@fimbul-works/seidr";
 import { $button, $div, $form, $h2, $h3, $input, $label, $p, $section, $span } from "@fimbul-works/seidr/html";
 import { createDialog, Dialog } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
-import "./dialog.css";
 
 export const DialogShowcase = createComponent(() => {
   // Tier 2 coordinator demo

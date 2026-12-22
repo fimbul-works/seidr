@@ -2,7 +2,6 @@ import { createComponent } from "@fimbul-works/seidr";
 import { $div, $h2, $h3, $p, $section, $span } from "@fimbul-works/seidr/html";
 import { createTabs, Tabs } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
-import "./tabs.css";
 
 export const TabsShowcase = createComponent(() => {
   // Fine-grained coordinator instance for example 2

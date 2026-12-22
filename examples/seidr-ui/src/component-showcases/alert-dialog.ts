@@ -2,7 +2,6 @@ import { createComponent } from "@fimbul-works/seidr";
 import { $button, $div, $h2, $h3, $p, $section, $span } from "@fimbul-works/seidr/html";
 import { AlertDialog, createAlertDialog } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
-import "./alert-dialog.css";
 
 export const AlertDialogShowcase = createComponent(() => {
   // Fine-grained alert dialog demo

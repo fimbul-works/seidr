@@ -2,7 +2,6 @@ import { createComponent, createValue } from "@fimbul-works/seidr";
 import { $div, $h2, $p, $section, $span } from "@fimbul-works/seidr/html";
 import { Collapsible, createCollapsible } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
-import "./collapsible.css";
 
 export const CollapsibleShowcase = createComponent(() => {
   const isControlledOpen = createValue(false);

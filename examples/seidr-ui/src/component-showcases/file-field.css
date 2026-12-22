@@ -1,271 +1,124 @@
-/* FileField Showcase Styles */
-.file-field-showcase {
-  display: flex;
-  flex-direction: column;
-  gap: 2.5rem;
-}
-
-.file-field-section {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.file-field-heading {
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: var(--text-heading, #0f172a);
-  margin: 0;
-}
-
-.file-field-subtext {
-  font-size: 0.875rem;
-  color: var(--text-muted, #64748b);
-  margin: 0;
-}
-
-/* FileField semantic component styles */
-[data-component="FileField"][data-part="Root"] {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  max-width: 540px;
-}
-
-[data-component="FileField"][data-part="Label"] {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--text-heading, #0f172a);
-}
-
-[data-component="FileField"][data-part="Description"] {
-  font-size: 0.8125rem;
-  color: var(--text-muted, #64748b);
-}
-
-[data-component="FileField"][data-part="ErrorMessage"] {
-  font-size: 0.8125rem;
-  color: #ef4444;
-  font-weight: 500;
-}
-
-[data-component="FileField"][data-part="Dropzone"] {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 2.25rem 1.5rem;
-  border: 2px dashed #cbd5e1;
-  border-radius: 10px;
-  background-color: #f8fafc;
-  text-align: center;
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  outline: none;
-}
-
-[data-theme*="dark"] [data-component="FileField"][data-part="Dropzone"] {
-  border-color: #334155;
-  background-color: #0f172a;
-}
-
-[data-component="FileField"][data-part="Dropzone"]:hover {
-  border-color: #0284c7;
-  background-color: #f0f9ff;
-}
-
-[data-theme*="dark"] [data-component="FileField"][data-part="Dropzone"]:hover {
-  border-color: #38bdf8;
-  background-color: #0c4a6e25;
-}
-
-[data-component="FileField"][data-part="Dropzone"][data-dragging] {
-  border-color: #0284c7;
-  background-color: #e0f2fe;
-  transform: scale(1.01);
-  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.15);
-}
-
-[data-component="FileField"][data-part="Dropzone"][aria-disabled="true"] {
-  opacity: 0.55;
-  cursor: not-allowed;
-  pointer-events: none;
-}
-
-[data-component="FileField"][data-part="Trigger"] {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.5rem 1.25rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: white;
-  background-color: #0284c7;
-  border: 1px solid #0284c7;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  outline: none;
-}
-
-[data-component="FileField"][data-part="Trigger"]:hover:not(:disabled) {
-  background-color: #0369a1;
-  border-color: #0369a1;
-}
-
-[data-component="FileField"][data-part="Trigger"]:focus-visible {
-  ring: 2px solid #0284c7;
-  ring-offset: 2px;
-}
-
-[data-component="FileField"][data-part="Trigger"]:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* Item List & File Rows */
-[data-component="FileField"][data-part="ItemList"] {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-[data-component="FileField"][data-part="Item"] {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.625rem 0.875rem;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background-color: white;
-  gap: 0.75rem;
-  animation: fileFadeIn 0.2s ease-out;
-}
-
-[data-theme*="dark"] [data-component="FileField"][data-part="Item"] {
-  border-color: #334155;
-  background-color: #1e293b;
-}
-
-@keyframes fileFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
+@layer app {
+  /* FileField Showcase Styles */
+  .file-field-showcase {
+    @copy utilities(.flex, .flex-col, .gap-10);
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+
+  .file-field-section {
+    @copy utilities(.flex, .flex-col, .gap-4);
   }
-}
 
-.file-item-left {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  overflow: hidden;
-}
+  .file-field-heading {
+    @copy utilities(.text-lg, .font-semibold, .text-canvas, .m-0);
+  }
 
-[data-component="FileField"][data-part="ItemPreviewImage"] {
-  width: 44px;
-  height: 44px;
-  border-radius: 6px;
-  object-fit: cover;
-  border: 1px solid #e2e8f0;
-  background-color: #f1f5f9;
-  flex-shrink: 0;
-}
+  .file-field-subtext {
+    @copy utilities(.text-sm, .text-muted, .m-0);
+  }
 
-[data-theme*="dark"] [data-component="FileField"][data-part="ItemPreviewImage"] {
-  border-color: #475569;
-  background-color: #334155;
-}
+  /* FileField semantic component styles */
+  [data-component="FileField"][data-part="Root"] {
+    @copy utilities(.flex, .flex-col, .gap-3);
+    max-width: 540px;
+  }
 
-.file-item-meta {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
+  [data-component="FileField"][data-part="Label"] {
+    @copy theme(.ui-field-label&);
+    @copy utilities(.text-base, .font-semibold);
+  }
 
-[data-component="FileField"][data-part="ItemName"] {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--text-heading, #0f172a);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
+  [data-component="FileField"][data-part="Description"] {
+    @copy theme(.ui-field-description);
+  }
 
-[data-component="FileField"][data-part="ItemSize"] {
-  font-size: 0.75rem;
-  color: var(--text-muted, #64748b);
-}
+  [data-component="FileField"][data-part="ErrorMessage"] {
+    @copy theme(.ui-field-error);
+  }
 
-[data-component="FileField"][data-part="ItemDeleteTrigger"] {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  border: none;
-  background: transparent;
-  color: #64748b;
-  cursor: pointer;
-  font-size: 0.875rem;
-  transition: all 0.15s ease;
-  flex-shrink: 0;
-}
+  [data-component="FileField"][data-part="Dropzone"] {
+    @copy utilities(.flex, .flex-col, .items-center, .justify-center, .py-9, .px-6, .border-2, .border-dashed, .border-control, .rounded-lg, .bg-sunken, .text-center, .cursor-pointer, .transition-all, .duration-200, .outline-0);
 
-[data-component="FileField"][data-part="ItemDeleteTrigger"]:hover:not(:disabled) {
-  background-color: #fee2e2;
-  color: #ef4444;
-}
+    &:hover {
+      @copy utilities(.border-accent, .bg-accent-subtle);
+    }
 
-[data-theme*="dark"] [data-component="FileField"][data-part="ItemDeleteTrigger"]:hover:not(:disabled) {
-  background-color: #7f1d1d40;
-  color: #f87171;
-}
+    &[data-dragging] {
+      @copy utilities(.border-accent, .bg-accent-subtle, .shadow-md);
+      transform: scale(1.01);
+    }
 
-/* Badges and Rejection Notices */
-.file-status-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.25rem 0.625rem;
-  border-radius: 9999px;
-  font-size: 0.75rem;
-  font-weight: 500;
-  background-color: #f1f5f9;
-  color: #475569;
-  width: fit-content;
-}
+    &[aria-disabled="true"] {
+      @copy utilities(.opacity-55, .cursor-not-allowed, .pointer-events-none);
+    }
+  }
 
-[data-theme*="dark"] .file-status-badge {
-  background-color: #334155;
-  color: #cbd5e1;
-}
+  [data-component="FileField"][data-part="Trigger"] {
+    @copy components(button&);
+    @copy utilities(.py-2, .px-5, .text-sm, .rounded-md, .cursor-pointer, .outline-0, .shadow-none);
+  }
 
-.file-status-badge[data-active="true"] {
-  background-color: #e0f2fe;
-  color: #0284c7;
-}
+  /* Item List & File Rows */
+  [data-component="FileField"][data-part="ItemList"] {
+    @copy utilities(.flex, .flex-col, .gap-2, .list-none, .p-0, .m-0);
+  }
 
-.rejection-alert {
-  padding: 0.75rem 1rem;
-  border-radius: 8px;
-  background-color: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #991b1b;
-  font-size: 0.8125rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
+  [data-component="FileField"][data-part="Item"] {
+    @copy utilities(.flex, .items-center, .justify-between, .gap-3, .py-2\.5, .px-3\.5, .border, .border-subtle, .rounded-lg);
+    @copy utilities(.bg-card);
+    animation: fileFadeIn 0.2s ease-out;
+  }
 
-[data-theme*="dark"] .rejection-alert {
-  background-color: #450a0a30;
-  border-color: #7f1d1d;
-  color: #fca5a5;
+  @keyframes fileFadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .file-item-left {
+    @copy utilities(.flex, .items-center, .gap-3, .overflow-hidden);
+  }
+
+  [data-component="FileField"][data-part="ItemPreviewImage"] {
+    @copy utilities(.size-11, .rounded-md, .border, .border-subtle, .bg-sunken, .shrink-0);
+    object-fit: cover;
+  }
+
+  .file-item-meta {
+    @copy utilities(.flex, .flex-col, .overflow-hidden);
+  }
+
+  [data-component="FileField"][data-part="ItemName"] {
+    @copy utilities(.text-sm, .font-medium, .text-canvas, .truncate);
+  }
+
+  [data-component="FileField"][data-part="ItemSize"] {
+    @copy utilities(.text-xs, .text-muted);
+  }
+
+  [data-component="FileField"][data-part="ItemDeleteTrigger"] {
+    @copy theme(.ui-close-btn&);
+    @copy utilities(.text-sm, .shrink-0);
+
+    &:hover:not(:disabled) {
+      @copy utilities(.bg-error-subtle, .text-error);
+    }
+  }
+
+  /* Badges and Rejection Notices */
+  .file-status-badge {
+    @copy utilities(.inline-flex, .items-center, .py-1, .px-2\.5, .rounded-full, .text-xs, .font-medium, .bg-sunken, .text-muted, .w-fit);
+
+    &[data-active="true"] {
+      @copy utilities(.bg-accent-subtle);
+    }
+  }
+
+  .rejection-alert {
+    @copy utilities(.flex, .flex-col, .gap-1, .py-3, .px-4, .rounded-lg, .bg-error-subtle, .border, .border-error, .text-xs);
+  }
 }

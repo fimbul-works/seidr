@@ -1,58 +1,49 @@
-/* Component Styles: Button */
-[data-component="Button"] {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.625rem 1.25rem;
-  font-size: 0.9rem;
-  font-weight: 500;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  user-select: none;
-  border: 1px solid transparent;
-}
+@layer app {
+  /* Component Styles: Button */
+  [data-component="Button"] {
+    @copy components(button&);
+    @copy utilities(.py-2\.5, .px-5, .text-sm, .rounded-lg, .cursor-pointer, .shadow-none);
+  }
 
-[data-component="Button"].primary,
-[data-component="Button"][data-variant="primary"] {
-  background: var(--accent);
-  color: #ffffff;
-}
+  [data-component="Button"].primary,
+  [data-component="Button"][data-variant="primary"] {
+    @copy utilities(.bg-accent, .border-transparent);
 
-[data-component="Button"].primary:hover:not([data-disabled]),
-[data-component="Button"][data-variant="primary"]:hover:not([data-disabled]) {
-  background: var(--accent-light);
-  box-shadow: 0 4px 14px var(--accent-glow);
-}
+    &:hover:not([data-disabled], :disabled) {
+      @copy utilities(.bg-accent-hover);
+      box-shadow: 0 4px 14px var(--fegrir-focus-ring-halo);
+    }
+  }
 
-[data-component="Button"].secondary,
-[data-component="Button"][data-variant="secondary"] {
-  background: var(--bg-card);
-  color: var(--fg);
-  border-color: var(--border);
-}
+  [data-component="Button"].secondary,
+  [data-component="Button"][data-variant="secondary"] {
+    @copy components([type="reset"]&);
+    @copy utilities(.bg-card);
+    border-color: var(--fegrir-border-subtle);
 
-[data-component="Button"].secondary:hover:not([data-disabled]),
-[data-component="Button"][data-variant="secondary"]:hover:not([data-disabled]) {
-  background: var(--bg-card-hover);
-  border-color: var(--border-focus);
-}
+    &:hover:not([data-disabled], :disabled) {
+      @copy utilities(.border-accent);
+      @copy utilities(.bg-hover);
+    }
+  }
 
-[data-component="Button"].destructive,
-[data-component="Button"][data-variant="destructive"] {
-  background: rgba(239, 68, 68, 0.15);
-  color: #f87171;
-  border-color: rgba(239, 68, 68, 0.3);
-}
+  [data-component="Button"].destructive,
+  [data-component="Button"][data-variant="destructive"] {
+    @copy utilities(.bg-error-subtle, .border-error);
 
-[data-component="Button"].destructive:hover:not([data-disabled]),
-[data-component="Button"][data-variant="destructive"]:hover:not([data-disabled]) {
-  background: rgba(239, 68, 68, 0.25);
-  border-color: #ef4444;
-}
+    &:hover:not([data-disabled], :disabled) {
+      background-color: color-mix(in oklab, var(--fegrir-error-solid) 25%, transparent);
+      border-color: var(--fegrir-error-solid);
+      color: var(--fegrir-error-text);
+    }
 
-[data-component="Button"][data-disabled] {
-  opacity: 0.5;
-  cursor: not-allowed;
+    &:active:not([data-disabled], :disabled) {
+      background-color: color-mix(in oklab, var(--fegrir-error-solid) 32%, transparent);
+      color: var(--fegrir-error-text);
+    }
+  }
+
+  [data-component="Button"][data-disabled] {
+    @copy utilities(.opacity-50, .cursor-not-allowed, .shadow-none);
+  }
 }

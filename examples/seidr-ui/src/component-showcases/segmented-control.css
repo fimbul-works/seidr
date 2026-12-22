@@ -1,149 +1,95 @@
-.segmented-control-showcase {
-  display: flex;
-  flex-direction: column;
-  gap: 2rem;
-  width: 100%;
-}
+@layer app {
+  .segmented-control-showcase {
+    @copy utilities(.flex, .flex-col, .gap-8, .w-full);
+  }
 
-.segmented-control-demo {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  padding: 1.25rem;
-  border-radius: 8px;
-  background: var(--bg-surface, rgba(255, 255, 255, 0.03));
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
-}
+  .segmented-control-demo {
+    @copy theme(.ui-surface);
+    @copy utilities(.flex, .flex-col, .gap-4, .p-5);
+  }
 
-.segmented-control-section-title {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--fg-muted, #94a3b8);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: 0.25rem;
-}
+  .segmented-control-section-title {
+    @copy utilities(.text-sm, .font-semibold, .text-muted, .uppercase, .tracking-wider, .mb-1);
+  }
 
-/* Segmented Control Root */
-[data-component="SegmentedControl"][data-part="Root"] {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  padding: 4px;
-  border-radius: 9999px;
-  background: var(--bg-surface-2, rgba(255, 255, 255, 0.06));
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
-  user-select: none;
-  width: fit-content;
-}
+  /* Segmented Control Root */
+  [data-component="SegmentedControl"][data-part="Root"] {
+    @copy utilities(.relative, .inline-flex, .items-center, .p-1, .rounded-full, .bg-sunken, .border, .select-none, .w-fit);
 
-[data-component="SegmentedControl"][data-part="Root"][data-orientation="vertical"] {
-  flex-direction: column;
-  align-items: stretch;
-  border-radius: 12px;
-}
+    &[data-orientation="vertical"] {
+      @copy utilities(.flex-col, .items-stretch, .rounded-xl);
 
-[data-component="SegmentedControl"][data-part="Root"][data-disabled] {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
+      [data-component="SegmentedControl"][data-part="Indicator"] {
+        @copy utilities(.top-0, .left-1, .rounded-lg);
+      }
 
-/* Sliding Background Indicator */
-[data-component="SegmentedControl"][data-part="Indicator"] {
-  position: absolute;
-  top: 4px;
-  left: 0;
-  border-radius: 9999px;
-  background: var(--accent, #6366f1);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-  transition:
-    transform 220ms cubic-bezier(0.4, 0, 0.2, 1),
-    width 220ms cubic-bezier(0.4, 0, 0.2, 1),
-    height 220ms cubic-bezier(0.4, 0, 0.2, 1);
-  pointer-events: none;
-  z-index: 0;
-}
+      [data-component="SegmentedControl"][data-part="Item"] {
+        @copy utilities(.rounded-lg, .justify-start, .py-2, .px-4);
+      }
+    }
 
-[data-component="SegmentedControl"][data-part="Indicator"][data-resizing] {
-  transition: none;
-}
+    &[data-disabled] {
+      @copy utilities(.opacity-50, .cursor-not-allowed);
+    }
+  }
 
-[data-component="SegmentedControl"][data-part="Indicator"][data-state="inactive"] {
-  opacity: 0;
-}
-
-[data-component="SegmentedControl"][data-part="Root"][data-orientation="vertical"]
+  /* Sliding Background Indicator */
   [data-component="SegmentedControl"][data-part="Indicator"] {
-  top: 0;
-  left: 4px;
-  border-radius: 8px;
-}
+    @copy utilities(.absolute, .top-1, .left-0, .rounded-full, .bg-accent, .shadow-sm, .pointer-events-none, .z-0);
+    transition:
+      transform 220ms var(--fegrir-ease-standard),
+      width 220ms var(--fegrir-ease-standard),
+      height 220ms var(--fegrir-ease-standard);
 
-/* Segmented Control Item */
-[data-component="SegmentedControl"][data-part="Item"] {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 6px 16px;
-  border-radius: 9999px;
-  cursor: pointer;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--fg-muted, #94a3b8);
-  transition: color 150ms ease;
-  white-space: nowrap;
-}
+    &[data-resizing] {
+      @copy utilities(.transition-none);
+    }
 
-[data-component="SegmentedControl"][data-part="Root"][data-orientation="vertical"]
+    &[data-state="inactive"] {
+      @copy utilities(.opacity-0);
+    }
+  }
+
+  /* Segmented Control Item */
   [data-component="SegmentedControl"][data-part="Item"] {
-  border-radius: 8px;
-  justify-content: flex-start;
-  padding: 8px 16px;
-}
+    @copy utilities(.relative, .z-1, .inline-flex, .items-center, .justify-center, .py-1\.5, .px-4, .rounded-full, .cursor-pointer, .text-sm, .font-medium, .text-muted, .transition-colors, .whitespace-nowrap);
 
-[data-component="SegmentedControl"][data-part="Item"]:hover:not([data-disabled]) {
-  color: var(--fg, #f3f4f6);
-}
+    &:hover:not([data-disabled]) {
+      @copy utilities(.text-canvas);
+    }
 
-[data-component="SegmentedControl"][data-part="Item"][data-checked] {
-  color: #ffffff;
-  font-weight: 600;
-}
+    &[data-checked] {
+      @copy utilities(.font-semibold);
+      @copy utilities(.text-on-accent);
+    }
 
-[data-component="SegmentedControl"][data-part="Item"][data-disabled] {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
+    &[data-disabled] {
+      @copy utilities(.opacity-40, .cursor-not-allowed);
+    }
 
-[data-component="SegmentedControl"][data-part="Item"]:has(input:focus-visible) {
-  outline: 2px solid var(--accent, #6366f1);
-  outline-offset: 2px;
-}
+    &:has(input:focus-visible) {
+      @copy utilities(.outline-focus);
+    }
+  }
 
-/* Item Control & Indicator (optional bullet/circle inside segment) */
-[data-component="SegmentedControl"][data-part="ItemControl"] {
-  display: none;
-}
+  /* Item Control */
+  [data-component="SegmentedControl"][data-part="ItemControl"] {
+    @copy utilities(.hidden);
+  }
 
-/* Labels and Descriptions */
-[data-component="SegmentedControl"][data-part="Label"] {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--fg, #f3f4f6);
-  margin-bottom: 0.25rem;
-}
+  /* Labels and Descriptions */
+  [data-component="SegmentedControl"][data-part="Label"] {
+    @copy theme(.ui-field-label&);
+    @copy utilities(.text-base, .font-semibold, .mb-1);
+  }
 
-[data-component="SegmentedControl"][data-part="Description"] {
-  font-size: 0.825rem;
-  color: var(--fg-muted, #9ca3af);
-  margin-bottom: 0.5rem;
-}
+  [data-component="SegmentedControl"][data-part="Description"] {
+    @copy theme(.ui-field-description);
+    @copy utilities(.mb-2);
+  }
 
-[data-component="SegmentedControl"][data-part="ErrorMessage"] {
-  font-size: 0.825rem;
-  color: #f87171;
-  font-weight: 500;
-  margin-top: 0.25rem;
+  [data-component="SegmentedControl"][data-part="ErrorMessage"] {
+    @copy theme(.ui-field-error);
+    @copy utilities(.mt-1);
+  }
 }

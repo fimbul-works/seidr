@@ -1,6 +1,7 @@
 {
   "extends": "../../packages/typescript-config/vite.json",
   "compilerOptions": {
+    "allowImportingTsExtensions": true,
     "types": ["node"]
   },
   "include": ["**/*.ts", "**/*.tsx", "**/*.d.ts"]

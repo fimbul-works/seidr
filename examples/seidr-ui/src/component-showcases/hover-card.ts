@@ -2,7 +2,6 @@ import { createComponent, getDocument } from "@fimbul-works/seidr";
 import { $button, $div, $h2, $h3, $p, $section, $span } from "@fimbul-works/seidr/html";
 import { createHoverCard, HoverCard } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
-import "./hover-card.css";
 
 export const HoverCardShowcase = createComponent(() => {
   const tier2Card = createHoverCard({

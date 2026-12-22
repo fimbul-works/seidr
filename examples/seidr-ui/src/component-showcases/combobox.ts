@@ -2,7 +2,6 @@ import { createComponent, createValue, getDocument } from "@fimbul-works/seidr";
 import { $button, $div, $h2, $h3, $p, $section, $span } from "@fimbul-works/seidr/html";
 import { Combobox, createCombobox } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
-import "./combobox.css";
 
 export const ComboboxShowcase = createComponent(() => {
   // Reactive state for single selection

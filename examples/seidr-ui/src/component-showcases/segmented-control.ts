@@ -2,7 +2,6 @@ import { createComponent, createValue } from "@fimbul-works/seidr";
 import { $button, $div, $h2, $p, $section, $span } from "@fimbul-works/seidr/html";
 import { createSegmentedControl, SegmentedControl, type SegmentedControlItemDescriptor } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
-import "./segmented-control.css";
 
 export const SegmentedControlShowcase = createComponent(() => {
   // Global interactive controls

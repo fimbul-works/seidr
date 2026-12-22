@@ -1,75 +1,43 @@
-/* Component Styles: SpinButton (Atom) */
-.spin-button-showcase {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  width: 100%;
-}
+@layer app {
+  /* Component Styles: SpinButton (Atom) */
+  .spin-button-showcase {
+    @copy utilities(.flex, .flex-col, .gap-6, .w-full);
+  }
 
-.spin-button-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 1rem;
-  background: var(--bg-surface, rgba(255, 255, 255, 0.03));
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
-  border-radius: 8px;
-}
+  .spin-button-card {
+    @copy theme(.ui-surface);
+    @copy utilities(.flex, .flex-col, .gap-2, .p-4);
+  }
 
-.spin-button-heading {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--fg, #f3f4f6);
-}
+  .spin-button-heading {
+    @copy utilities(.text-sm, .font-semibold, .text-canvas);
+  }
 
-.spin-button-hint {
-  font-size: 0.8rem;
-  color: var(--fg-muted, #9ca3af);
-  margin-bottom: 0.5rem;
-}
+  .spin-button-hint {
+    @copy utilities(.text-xs, .text-muted, .mb-2);
+  }
 
-[data-component="SpinButton"] {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 6rem;
-  height: 2.5rem;
-  padding: 0 1rem;
-  font-size: 1.1rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  border-radius: 8px;
-  background: var(--bg-card, #1f2937);
-  color: var(--fg, #f3f4f6);
-  border: 1px solid var(--border, #374151);
-  cursor: pointer;
-  user-select: none;
-  outline: none;
-  width: fit-content;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
-  transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease,
-    background 0.15s ease;
-}
+  [data-component="SpinButton"] {
+    @copy utilities(.inline-flex, .items-center, .justify-center, .h-10, .w-fit, .px-4, .text-lg, .font-semibold, .tabular-nums, .rounded-lg, .border, .text-canvas, .cursor-pointer, .select-none, .outline-0, .shadow-sm, .transition);
+    min-width: 6rem;
+    @copy utilities(.bg-card);
 
-[data-component="SpinButton"]:hover:not([data-disabled]) {
-  background: var(--bg-card-hover, #283548);
-  border-color: var(--border-hover, #4b5563);
-}
+    &:hover:not([data-disabled]) {
+      @copy utilities(.border-hover);
+      @copy utilities(.bg-hover);
+    }
 
-[data-component="SpinButton"]:focus-visible {
-  border-color: var(--accent, #6366f1);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
-}
+    &:focus-visible {
+      @copy utilities(.border-accent);
+      @copy utilities(.ring-focus);
+    }
 
-[data-component="SpinButton"][data-disabled] {
-  opacity: 0.45;
-  cursor: not-allowed;
-  border-style: dashed;
-}
+    &[data-disabled] {
+      @copy utilities(.opacity-45, .cursor-not-allowed, .border-dashed);
+    }
 
-[data-component="SpinButton"][data-readonly] {
-  color: var(--fg-muted, #9ca3af);
-  cursor: default;
+    &[data-readonly] {
+      @copy utilities(.text-muted, .cursor-default);
+    }
+  }
 }

@@ -1,98 +1,76 @@
-.progress-showcase {
-  display: flex;
-  flex-direction: column;
-  gap: 2rem;
-  width: 100%;
-}
-
-.progress-showcase-section {
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-}
-
-.progress-showcase-heading {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--fg, #f3f4f6);
-}
-
-/* Progress Header */
-[data-component="Progress"][data-part="Header"] {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-}
-
-/* Progress Root */
-[data-component="Progress"][data-part="Root"] {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  width: 100%;
-  max-width: 440px;
-}
-
-/* Progress Label */
-[data-component="Progress"][data-part="Label"] {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--fg, #e5e7eb);
-}
-
-/* Progress Value Label */
-[data-component="Progress"][data-part="ValueLabel"] {
-  font-size: 0.8125rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-weight: 600;
-  color: hsl(217, 91%, 65%);
-}
-
-/* Progress Track */
-[data-component="Progress"][data-part="Track"] {
-  position: relative;
-  height: 8px;
-  width: 100%;
-  background: rgba(255, 255, 255, 0.12);
-  border-radius: 9999px;
-  overflow: hidden;
-}
-
-/* Progress Fill */
-[data-component="Progress"][data-part="Fill"] {
-  height: 100%;
-  background: linear-gradient(135deg, hsl(217, 91%, 60%), hsl(224, 76%, 50%));
-  border-radius: 9999px;
-  transition:
-    width 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-    background 0.3s ease;
-  box-shadow: 0 0 10px hsla(217, 91%, 60%, 0.35);
-}
-
-/* Complete state */
-[data-component="Progress"][data-progress="complete"] [data-part="Fill"],
-[data-component="Progress"][data-part="Fill"][data-progress="complete"] {
-  background: linear-gradient(135deg, hsl(142, 71%, 45%), hsl(160, 84%, 39%));
-  box-shadow: 0 0 12px hsla(142, 71%, 45%, 0.45);
-}
-
-[data-component="Progress"][data-progress="complete"] [data-part="ValueLabel"] {
-  color: hsl(142, 71%, 50%);
-}
-
-/* Indeterminate animation */
-[data-component="Progress"][data-indeterminate] [data-part="Fill"],
-[data-component="Progress"][data-part="Fill"][data-indeterminate] {
-  width: 40% !important;
-  animation: progress-indeterminate-slide 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-
-@keyframes progress-indeterminate-slide {
-  0% {
-    transform: translateX(-100%);
+@layer app {
+  .progress-showcase {
+    @copy utilities(.flex, .flex-col, .gap-8, .w-full);
   }
-  100% {
-    transform: translateX(350%);
+
+  .progress-showcase-section {
+    @copy utilities(.flex, .flex-col, .gap-3\.5);
+  }
+
+  .progress-showcase-heading {
+    @copy utilities(.text-sm, .font-semibold, .text-canvas);
+  }
+
+  /* Progress Header */
+  [data-component="Progress"][data-part="Header"] {
+    @copy utilities(.flex, .justify-between, .items-center, .w-full);
+  }
+
+  /* Progress Root */
+  [data-component="Progress"][data-part="Root"] {
+    @copy utilities(.flex, .flex-col, .gap-2, .w-full);
+    max-width: 440px;
+  }
+
+  /* Progress Label */
+  [data-component="Progress"][data-part="Label"] {
+    @copy theme(.ui-field-label&);
+  }
+
+  /* Progress Value Label */
+  [data-component="Progress"][data-part="ValueLabel"] {
+    @copy utilities(.text-xs, .font-mono, .font-semibold, .text-accent);
+  }
+
+  /* Progress Track */
+  [data-component="Progress"][data-part="Track"] {
+    @copy utilities(.relative, .h-2, .w-full, .rounded-full, .overflow-hidden);
+    background-color: var(--fegrir-border-subtle);
+  }
+
+  /* Progress Fill */
+  [data-component="Progress"][data-part="Fill"] {
+    @copy utilities(.h-full, .rounded-full, .bg-accent);
+    transition:
+      width var(--fegrir-duration-slow) var(--fegrir-ease-out-expo),
+      background-color var(--fegrir-duration-slow) var(--fegrir-ease-standard);
+    box-shadow: 0 0 10px var(--fegrir-focus-ring-halo);
+  }
+
+  /* Complete state */
+  [data-component="Progress"][data-progress="complete"] [data-part="Fill"],
+  [data-component="Progress"][data-part="Fill"][data-progress="complete"] {
+    @copy utilities(.bg-success);
+    box-shadow: 0 0 12px var(--fegrir-success-halo);
+  }
+
+  [data-component="Progress"][data-progress="complete"] [data-part="ValueLabel"] {
+    @copy utilities(.text-success);
+  }
+
+  /* Indeterminate animation */
+  [data-component="Progress"][data-indeterminate] [data-part="Fill"],
+  [data-component="Progress"][data-part="Fill"][data-indeterminate] {
+    width: 40% !important;
+    animation: progress-indeterminate-slide 1.6s var(--fegrir-ease-standard) infinite;
+  }
+
+  @keyframes progress-indeterminate-slide {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(350%);
+    }
   }
 }

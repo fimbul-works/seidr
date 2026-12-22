@@ -1,259 +1,100 @@
-.menu-showcase {
-  display: flex;
-  flex-direction: column;
-  gap: 2.5rem;
-  width: 100%;
-}
+@layer app {
+  .menu-showcase {
+    @copy utilities(.flex, .flex-col, .gap-10, .w-full);
+  }
 
-.menu-section {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
+  .menu-section {
+    @copy utilities(.flex, .flex-col, .gap-4);
+  }
 
-.menu-section-title {
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: var(--fg, #f3f4f6);
-  margin-bottom: 0.25rem;
-}
+  .menu-section-title {
+    @copy utilities(.text-lg, .font-semibold, .text-canvas, .mb-1);
+  }
 
-.menu-row {
-  display: flex;
-  align-items: center;
-  gap: 1.5rem;
-  flex-wrap: wrap;
-}
+  .menu-row {
+    @copy utilities(.flex, .items-center, .gap-6, .flex-wrap);
+  }
 
-/* ---------------------------------------------------------------------------
- * Semantic CSS Styles: Menu Component
- * Target via [data-component="Menu"] and [data-part="..."]
- * --------------------------------------------------------------------------- */
+  /* Trigger button */
+  [data-component="Menu"][data-part="Trigger"] {
+    @copy components([type="reset"]&);
+    @copy utilities(.gap-2, .py-2, .px-4, .text-sm, .rounded-md);
+    @copy utilities(.bg-card);
+    border-color: var(--fegrir-border-control);
 
-/* Trigger button */
-[data-component="Menu"][data-part="Trigger"] {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.55rem 1rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  border-radius: 6px;
-  background-color: hsl(222, 24%, 13%);
-  color: hsl(220, 20%, 94%);
-  border: 1px solid hsl(222, 16%, 26%);
-  cursor: pointer;
-  transition: all 0.15s ease;
-  user-select: none;
-}
+    &:hover:not(:disabled, [data-disabled]) {
+      @copy utilities(.border-hover);
+      @copy utilities(.bg-hover);
+    }
 
-[data-component="Menu"][data-part="Trigger"]:hover {
-  background-color: hsl(222, 24%, 18%);
-  border-color: hsl(222, 16%, 38%);
-}
+    &[data-expanded] {
+      @copy utilities(.border-accent);
+      box-shadow: 0 0 0 2px var(--fegrir-focus-ring-halo);
+    }
+  }
 
-[data-component="Menu"][data-part="Trigger"][data-expanded] {
-  border-color: hsl(217, 91%, 60%);
-  box-shadow: 0 0 0 2px hsla(217, 91%, 60%, 0.25);
-}
+  /* Floating content dropdown */
+  [data-component="Menu"][data-part="Content"],
+  [data-component="Menu"][data-part="SubContent"] {
+    @copy theme(.ui-floating);
+    @copy utilities(.flex, .flex-col);
+    min-width: 14rem;
+  }
 
-:root[data-theme="light"] [data-component="Menu"][data-part="Trigger"] {
-  background-color: #ffffff;
-  color: #0f172a;
-  border-color: rgba(0, 0, 0, 0.12);
-}
+  /* Menu Items */
+  [data-component="Menu"][data-part="Item"],
+  [data-component="Menu"][data-part="CheckboxItem"],
+  [data-component="Menu"][data-part="RadioItem"],
+  [data-component="Menu"][data-part="SubTrigger"] {
+    @copy theme(.ui-menu-item&);
+  }
 
-:root[data-theme="light"] [data-component="Menu"][data-part="Trigger"]:hover {
-  background-color: #f1f5f9;
-  border-color: rgba(0, 0, 0, 0.2);
-}
+  /* Sub-trigger chevron arrow indicator */
+  [data-component="Menu"][data-part="SubTrigger"]::after {
+    content: "›";
+    @copy utilities(.ml-auto, .text-lg, .leading-none);
+  }
 
-/* Floating content dropdown */
-[data-component="Menu"][data-part="Content"],
-[data-component="Menu"][data-part="SubContent"] {
-  min-width: 14rem;
-  padding: 0.35rem;
-  background-color: hsl(222, 24%, 13%);
-  border: 1px solid hsl(222, 16%, 26%);
-  border-radius: 8px;
-  box-shadow:
-    0 10px 25px -5px rgba(0, 0, 0, 0.5),
-    0 8px 10px -6px rgba(0, 0, 0, 0.4);
-  z-index: 50;
-  display: flex;
-  flex-direction: column;
-  outline: none;
-  box-sizing: border-box;
-}
+  /* Indicators */
+  [data-component="Menu"][data-part="ItemIndicator"] {
+    @copy utilities(.inline-flex, .items-center, .justify-center, .size-4, .text-xs, .font-semibold, .mr-1);
+  }
 
-:root[data-theme="light"] [data-component="Menu"][data-part="Content"],
-:root[data-theme="light"] [data-component="Menu"][data-part="SubContent"] {
-  background-color: #ffffff;
-  border-color: rgba(0, 0, 0, 0.12);
-  box-shadow:
-    0 10px 25px -5px rgba(0, 0, 0, 0.12),
-    0 8px 10px -6px rgba(0, 0, 0, 0.08);
-}
+  /* Labels and descriptions */
+  [data-component="Menu"][data-part="ItemLabel"] {
+    @copy utilities(.flex-1, .font-medium);
+  }
 
-/* Menu Items (standard, checkbox, radio, sub-trigger) */
-[data-component="Menu"][data-part="Item"],
-[data-component="Menu"][data-part="CheckboxItem"],
-[data-component="Menu"][data-part="RadioItem"],
-[data-component="Menu"][data-part="SubTrigger"] {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.45rem 0.65rem;
-  font-size: 0.875rem;
-  color: hsl(220, 15%, 85%);
-  border-radius: 5px;
-  cursor: pointer;
-  user-select: none;
-  outline: none;
-  transition:
-    background-color 0.1s ease,
-    color 0.1s ease;
-}
+  [data-component="Menu"][data-part="ItemDescription"] {
+    @copy utilities(.text-xs, .text-muted, .ml-auto);
+  }
 
-:root[data-theme="light"] [data-component="Menu"][data-part="Item"],
-:root[data-theme="light"] [data-component="Menu"][data-part="CheckboxItem"],
-:root[data-theme="light"] [data-component="Menu"][data-part="RadioItem"],
-:root[data-theme="light"] [data-component="Menu"][data-part="SubTrigger"] {
-  color: #1e293b;
-}
+  [data-component="Menu"][data-part="Item"][data-highlighted] [data-component="Menu"][data-part="ItemDescription"] {
+    @copy utilities(.text-current, .opacity-80);
+  }
 
-/* Hover and Highlighted State */
-[data-component="Menu"][data-part="Item"]:hover:not([data-disabled]),
-[data-component="Menu"][data-part="CheckboxItem"]:hover:not([data-disabled]),
-[data-component="Menu"][data-part="RadioItem"]:hover:not([data-disabled]),
-[data-component="Menu"][data-part="SubTrigger"]:hover:not([data-disabled]),
-[data-component="Menu"][data-part="Item"][data-highlighted],
-[data-component="Menu"][data-part="CheckboxItem"][data-highlighted],
-[data-component="Menu"][data-part="RadioItem"][data-highlighted],
-[data-component="Menu"][data-part="SubTrigger"][data-highlighted] {
-  background-color: hsl(217, 91%, 60%);
-  color: #ffffff;
-}
+  /* Icons */
+  [data-component="Menu"][data-part="Icon"] {
+    @copy utilities(.inline-flex, .justify-center, .w-5, .text-base);
+  }
 
-/* Selected / Checked State (distinct non-transparent background when checked) */
-[data-component="Menu"][data-part="CheckboxItem"][data-checked]:not([data-highlighted]),
-[data-component="Menu"][data-part="RadioItem"][data-checked]:not([data-highlighted]),
-[data-component="Menu"][data-part="Item"][data-checked]:not([data-highlighted]) {
-  background-color: hsla(217, 91%, 60%, 0.15);
-  color: hsl(217, 91%, 70%);
-  font-weight: 500;
-}
+  /* Separator */
+  [data-component="Menu"][data-part="Separator"] {
+    @copy base(hr);
+    @copy utilities(.my-1\.5, .mx-0);
+  }
 
-:root[data-theme="light"] [data-component="Menu"][data-part="CheckboxItem"][data-checked]:not([data-highlighted]),
-:root[data-theme="light"] [data-component="Menu"][data-part="RadioItem"][data-checked]:not([data-highlighted]),
-:root[data-theme="light"] [data-component="Menu"][data-part="Item"][data-checked]:not([data-highlighted]) {
-  background-color: rgba(79, 70, 229, 0.1);
-  color: #4338ca;
-  font-weight: 500;
-}
+  /* Group Label */
+  [data-component="Menu"][data-part="GroupLabel"] {
+    @copy utilities(.pt-1\.5, .px-2\.5, .pb-1, .text-xs, .font-bold, .uppercase, .tracking-wider, .text-muted);
+  }
 
-[data-component="Menu"][data-part="CheckboxItem"][data-checked][data-highlighted],
-[data-component="Menu"][data-part="RadioItem"][data-checked][data-highlighted],
-[data-component="Menu"][data-part="Item"][data-checked][data-highlighted] {
-  background-color: hsl(217, 91%, 60%);
-  color: #ffffff;
-}
+  /* Dynamic Controls & Status Bar */
+  .menu-status-badge {
+    @copy utilities(.text-xs, .py-1\.5, .px-3, .rounded-md, .bg-sunken, .border, .border-subtle, .text-canvas);
 
-[data-component="Menu"][data-part="Item"][data-disabled],
-[data-component="Menu"][data-part="CheckboxItem"][data-disabled],
-[data-component="Menu"][data-part="RadioItem"][data-disabled],
-[data-component="Menu"][data-part="SubTrigger"][data-disabled] {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-/* Sub-trigger chevron arrow indicator */
-[data-component="Menu"][data-part="SubTrigger"]::after {
-  content: "›";
-  margin-left: auto;
-  font-size: 1.1rem;
-  line-height: 1;
-}
-
-/* Indicators */
-[data-component="Menu"][data-part="ItemIndicator"] {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1rem;
-  height: 1rem;
-  font-size: 0.8rem;
-  font-weight: 600;
-  margin-right: 0.25rem;
-}
-
-/* Labels and descriptions */
-[data-component="Menu"][data-part="ItemLabel"] {
-  flex: 1;
-  font-weight: 500;
-}
-
-[data-component="Menu"][data-part="ItemDescription"] {
-  font-size: 0.75rem;
-  color: var(--fg-muted, #94a3b8);
-  margin-left: auto;
-}
-
-[data-component="Menu"][data-part="Item"][data-highlighted] [data-component="Menu"][data-part="ItemDescription"] {
-  color: rgba(255, 255, 255, 0.8);
-}
-
-/* Icons */
-[data-component="Menu"][data-part="Icon"] {
-  display: inline-flex;
-  font-size: 1rem;
-  width: 1.25rem;
-  justify-content: center;
-}
-
-/* Separator */
-[data-component="Menu"][data-part="Separator"] {
-  height: 1px;
-  background-color: hsl(222, 16%, 26%);
-  margin: 0.35rem 0;
-  border: none;
-}
-
-:root[data-theme="light"] [data-component="Menu"][data-part="Separator"] {
-  background-color: rgba(0, 0, 0, 0.08);
-}
-
-/* Group Label */
-[data-component="Menu"][data-part="GroupLabel"] {
-  padding: 0.4rem 0.65rem 0.2rem;
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--fg-muted, #94a3b8);
-}
-
-:root[data-theme="light"] [data-component="Menu"][data-part="GroupLabel"] {
-  color: #64748b;
-}
-
-/* Dynamic Controls & Status Bar */
-.menu-status-badge {
-  font-size: 0.8125rem;
-  padding: 0.35rem 0.75rem;
-  background: hsl(222, 24%, 13%);
-  border-radius: 6px;
-  border: 1px solid hsl(222, 16%, 26%);
-  color: hsl(220, 15%, 85%);
-}
-
-:root[data-theme="light"] .menu-status-badge {
-  background: #f8fafc;
-  border-color: rgba(0, 0, 0, 0.1);
-  color: #334155;
-}
-
-.menu-status-badge strong {
-  color: hsl(217, 91%, 60%);
+    strong {
+      @copy utilities(.text-accent);
+    }
+  }
 }

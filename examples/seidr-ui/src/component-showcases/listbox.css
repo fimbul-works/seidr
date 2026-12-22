@@ -1,135 +1,83 @@
-.listbox-showcase {
-  display: flex;
-  flex-direction: column;
-  gap: 2rem;
-  width: 100%;
-}
+@layer app {
+  .listbox-showcase {
+    @copy utilities(.flex, .flex-col, .gap-8, .w-full);
+  }
 
-.listbox-section-box {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
+  .listbox-section-box {
+    @copy utilities(.flex, .flex-col, .gap-3);
+  }
 
-.listbox-heading {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--fg, #f3f4f6);
-}
+  .listbox-heading {
+    @copy utilities(.text-sm, .font-semibold, .text-canvas);
+  }
 
-.listbox-value-text {
-  font-size: 0.8125rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  color: var(--fg-muted, #9ca3af);
-}
+  .listbox-value-text {
+    @copy utilities(.text-xs, .font-mono, .text-muted);
 
-.listbox-value-text strong {
-  color: hsl(217, 91%, 65%);
-}
+    strong {
+      @copy utilities(.text-accent);
+    }
+  }
 
-/* Listbox Root */
-[data-component="Listbox"][data-part="Root"] {
-  display: flex;
-  flex-direction: column;
-  list-style: none;
-  margin: 0;
-  padding: 6px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
-  max-width: 320px;
-  width: 100%;
-  gap: 2px;
-  user-select: none;
-  outline: none;
-  box-sizing: border-box;
-}
+  /* Listbox Root */
+  [data-component="Listbox"][data-part="Root"] {
+    @copy theme(.ui-surface);
+    @copy utilities(.flex, .flex-col, .list-none, .m-0, .p-1\.5, .max-w-xs, .w-full, .select-none, .outline-0, .box-border);
+    gap: 2px;
 
-[data-component="Listbox"][data-part="Root"]:focus-visible {
-  border-color: hsl(217, 91%, 60%);
-  box-shadow: 0 0 0 2px hsla(217, 91%, 60%, 0.2);
-}
+    &:focus-visible {
+      @copy utilities(.border-accent);
+      @copy utilities(.ring-focus);
+    }
 
-[data-component="Listbox"][data-part="Root"][data-orientation="horizontal"] {
-  flex-direction: row;
-  max-width: fit-content;
-}
+    &[data-orientation="horizontal"] {
+      @copy utilities(.flex-row, .max-w-fit);
+    }
+  }
 
-/* Listbox Item */
-[data-component="Listbox"][data-part="Item"] {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.875rem;
-  font-weight: 400;
-  color: var(--fg, #f3f4f6);
-  background: transparent;
-  border-radius: 6px;
-  cursor: pointer;
-  outline: none;
-  transition:
-    background-color 0.15s ease,
-    color 0.15s ease;
-  box-sizing: border-box;
-}
+  /* Listbox Item */
+  [data-component="Listbox"][data-part="Item"] {
+    @copy utilities(.flex, .items-center, .justify-between, .py-2, .px-3, .text-sm, .font-normal, .text-canvas, .bg-transparent, .rounded-md, .cursor-pointer, .outline-0, .transition-colors, .box-border);
 
-[data-component="Listbox"][data-part="Item"]:hover,
-[data-component="Listbox"][data-part="Item"][data-highlighted] {
-  background: rgba(255, 255, 255, 0.08);
-}
+    &:hover:not([data-disabled]),
+    &[data-highlighted] {
+      @copy utilities(.bg-hover);
+    }
 
-[data-component="Listbox"][data-part="Item"][data-selected] {
-  background: hsla(217, 91%, 60%, 0.15);
-  color: hsl(217, 91%, 70%);
-  font-weight: 500;
-}
+    &[data-selected] {
+      @copy utilities(.bg-accent-subtle, .font-medium);
 
-[data-component="Listbox"][data-part="Item"][data-selected][data-highlighted] {
-  background: hsla(217, 91%, 60%, 0.25);
-}
+      &[data-highlighted] {
+        background-color: color-mix(in oklab, var(--fegrir-accent-solid) 25%, transparent);
+      }
+    }
 
-[data-component="Listbox"][data-part="Item"][data-disabled] {
-  opacity: 0.45;
-  cursor: not-allowed;
-  pointer-events: none;
-}
+    &[data-disabled] {
+      @copy utilities(.opacity-45, .cursor-not-allowed, .pointer-events-none);
+    }
+  }
 
-/* Sub-parts */
-[data-component="Listbox"][data-part="ItemLabel"] {
-  flex: 1;
-}
+  /* Sub-parts */
+  [data-component="Listbox"][data-part="ItemLabel"] {
+    @copy utilities(.flex-1);
+  }
 
-[data-component="Listbox"][data-part="ItemDescription"] {
-  font-size: 0.75rem;
-  color: var(--fg-muted, #9ca3af);
-  margin-top: 2px;
-}
+  [data-component="Listbox"][data-part="ItemDescription"] {
+    @copy utilities(.text-xs, .text-muted);
+    margin-top: 2px;
+  }
 
-[data-component="Listbox"][data-part="ItemIndicator"] {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: hsl(217, 91%, 65%);
-  font-weight: bold;
-  font-size: 0.9rem;
-  margin-left: 0.5rem;
-}
+  [data-component="Listbox"][data-part="ItemIndicator"] {
+    @copy utilities(.inline-flex, .items-center, .justify-center, .text-accent, .font-bold, .text-sm, .ml-2);
+  }
 
-/* Sections */
-[data-component="Listbox"][data-part="Section"] {
-  display: flex;
-  flex-direction: column;
-  list-style: none;
-  gap: 2px;
-  padding: 4px 0;
-}
+  /* Sections */
+  [data-component="Listbox"][data-part="Section"] {
+    @copy utilities(.flex, .flex-col, .list-none, .py-1, .px-0);
+    gap: 2px;
+  }
 
-[data-component="Listbox"][data-part="SectionLabel"] {
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--fg-muted, #9ca3af);
-  padding: 0.25rem 0.75rem;
+  [data-component="Listbox"][data-part="SectionLabel"] {
+    @copy utilities(.text-xs, .font-semibold, .uppercase, .tracking-wider, .text-muted, .py-1, .px-3);
+  }
 }

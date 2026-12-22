@@ -2,7 +2,6 @@ import { createComponent } from "@fimbul-works/seidr";
 import { $div, $h2, $h3, $p, $section, $span } from "@fimbul-works/seidr/html";
 import { createMeter, Meter } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
-import "./meter.css";
 
 export const MeterShowcase = createComponent(() => {
   // Fine-grained coordinator for Section 4

@@ -2,7 +2,6 @@ import { createComponent, createValue } from "@fimbul-works/seidr";
 import { $div, $h2, $h3, $p, $section, $span } from "@fimbul-works/seidr/html";
 import { createSearch, Search, type SearchItemData } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
-import "./search.css";
 
 const ALL_PACKAGES: SearchItemData[] = [
   { value: "seidr-core", label: "@fimbul-works/seidr", description: "Fine-grained reactive UI library" },

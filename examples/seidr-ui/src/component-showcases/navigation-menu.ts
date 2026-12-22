@@ -7,7 +7,6 @@ import {
   RadioGroup,
 } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
-import "./navigation-menu.css";
 
 interface DynamicAction {
   id: string;

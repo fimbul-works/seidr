@@ -2,7 +2,6 @@ import { createComponent, createValue, List, Show } from "@fimbul-works/seidr";
 import { $div, $h2, $h3, $p, $section, $span } from "@fimbul-works/seidr/html";
 import { createFileField, FileField, type FileRejection } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
-import "./file-field.css";
 
 export const FileFieldShowcase = createComponent(() => {
   // Live states for demo feedback

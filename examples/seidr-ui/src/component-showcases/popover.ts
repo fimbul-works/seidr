@@ -2,7 +2,6 @@ import { createComponent, createValue } from "@fimbul-works/seidr";
 import { $button, $div, $form, $h2, $h3, $input, $label, $p, $section, $span } from "@fimbul-works/seidr/html";
 import { createPopover, Popover } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
-import "./popover.css";
 
 export const PopoverShowcase = createComponent(() => {
   // Tier 2 Popover with separate custom Anchor element

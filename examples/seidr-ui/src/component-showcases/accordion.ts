@@ -2,7 +2,6 @@ import { createComponent, createValue } from "@fimbul-works/seidr";
 import { $div, $h2, $h3, $p, $section, $span } from "@fimbul-works/seidr/html";
 import { Accordion, createAccordion } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
-import "./accordion.css";
 
 export const AccordionShowcase = createComponent(() => {
   const controlledKeys = createValue<string[]>(["faq-1"]);
@@ -177,28 +176,6 @@ export const AccordionShowcase = createComponent(() => {
                 value: "faq-2",
                 trigger: [$span("Controlled Item 2"), $span({ className: "accordion-chevron" }, "▼")],
                 content: $p("State mutations automatically update trigger aria-expanded and panel visibility."),
-              },
-            ],
-          }),
-        ]),
-
-        // 6. Custom CSS Spring Easing (duration: 400ms, cubic-bezier(0.34, 1.56, 0.64, 1))
-        $div({ className: "accordion-example-group" }, [
-          $h3({ className: "accordion-example-title" }, "6. Custom CSS Spring Easing (400ms)"),
-          $p(
-            { className: "accordion-example-desc" },
-            "Demonstrates custom spring-like timing via CSS transitions targeting --seidr-accordion-content-height with mid-animation reversal.",
-          ),
-          Accordion({
-            collapsible: true,
-            className: "spring-accordion",
-            items: [
-              {
-                value: "spring-1",
-                trigger: [$span("CSS Spring Animation (cubic-bezier)"), $span({ className: "accordion-chevron" }, "▼")],
-                content: $p(
-                  "Element-scoped CSS variables (--seidr-accordion-content-height) let pure CSS animate height and padding cleanly using @starting-style and Web Animations tracking.",
-                ),
               },
             ],
           }),

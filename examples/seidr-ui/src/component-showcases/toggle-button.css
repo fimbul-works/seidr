@@ -1,34 +1,31 @@
-/* Component Styles: ToggleButton */
-[data-component="ToggleButton"] {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.625rem 1.25rem;
-  font-size: 0.9rem;
-  font-weight: 500;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  user-select: none;
-  background: var(--bg-card);
-  color: var(--fg-muted);
-  border: 1px solid var(--border);
-}
+@layer app {
+  /* Component Styles: ToggleButton */
+  [data-component="ToggleButton"] {
+    @copy components([type="reset"]&);
+    @copy utilities(.py-2\.5, .px-5, .text-sm, .rounded-lg, .text-muted, .cursor-pointer);
+    @copy utilities(.bg-card);
+    border-color: var(--fegrir-border-subtle);
 
-[data-component="ToggleButton"]:hover:not([data-disabled]) {
-  background: var(--bg-card-hover);
-  color: var(--fg);
-}
+    &:hover:not([data-disabled], :disabled) {
+      @copy utilities(.text-canvas);
+      @copy utilities(.bg-hover);
+    }
 
-[data-component="ToggleButton"][data-pressed] {
-  background: var(--accent);
-  color: #ffffff;
-  border-color: var(--accent-light);
-  box-shadow: 0 4px 14px var(--accent-glow);
-}
+    &[data-pressed] {
+      @copy utilities(.bg-accent, .border-accent);
+      box-shadow: 0 4px 14px var(--fegrir-focus-ring-halo);
 
-[data-component="ToggleButton"][data-disabled] {
-  opacity: 0.5;
-  cursor: not-allowed;
+      &:hover:not([data-disabled], :disabled) {
+        @copy utilities(.bg-accent-hover);
+      }
+
+      &:active:not([data-disabled], :disabled) {
+        @copy utilities(.bg-accent-active);
+      }
+    }
+
+    &[data-disabled] {
+      @copy utilities(.opacity-50, .cursor-not-allowed, .shadow-none);
+    }
+  }
 }

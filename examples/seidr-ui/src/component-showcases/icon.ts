@@ -7,7 +7,6 @@ import CheckIcon from "../icons/check.svg";
 import GearIcon from "../icons/gear.svg";
 import HeartIcon from "../icons/heart.svg";
 import SparkleIcon from "../icons/sparkle.svg";
-import "./icon.css";
 
 export const IconShowcase = createComponent(() => {
   const isLiked = createValue(false);

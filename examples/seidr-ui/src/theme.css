@@ -1,0 +1,134 @@
+@layer theme {
+  /* Subtle surface container used by showcase demo boxes */
+  .ui-surface {
+    @copy utilities(.rounded-lg, .border, .bg-sunken);
+  }
+
+  /* Floating popup / popover / menu panel */
+  .ui-floating {
+    @copy components(article);
+    @copy utilities(.p-1\.5, .m-0, .rounded-lg, .shadow-lg, .z-50, .outline-0, .box-border);
+  }
+
+  /* Interactive option / menu item row */
+  .ui-menu-item {
+    @copy utilities(.flex, .items-center, .gap-2, .py-2, .px-2\.5, .text-sm, .text-canvas, .rounded-sm, .cursor-pointer, .select-none, .outline-0, .transition-colors, .duration-fast);
+
+    &:hover:not([data-disabled]),
+    &[data-highlighted] {
+      @copy utilities(.bg-accent);
+    }
+
+    &[data-checked]:not([data-highlighted]),
+    &[data-selected]:not([data-highlighted]) {
+      @copy utilities(.bg-accent-subtle, .font-medium);
+    }
+
+    &[data-disabled] {
+      @copy utilities(.opacity-40, .cursor-not-allowed);
+    }
+  }
+
+  /* Transparent reset button neutralizing semantic button hover/active/shadow */
+  .ui-ghost-btn {
+    @copy utilities(.inline-flex, .items-center, .justify-center, .bg-transparent, .border-0, .shadow-none, .text-canvas, .cursor-pointer, .transition-colors);
+
+    &:hover:not(:disabled, [aria-disabled="true"], [data-disabled]) {
+      @copy utilities(.bg-hover);
+      color: var(--fegrir-text-base);
+    }
+
+    &:active:not(:disabled, [aria-disabled="true"], [data-disabled]) {
+      @copy utilities(.bg-active);
+      color: var(--fegrir-text-base);
+    }
+
+    &:focus-visible {
+      @copy utilities(.outline, .outline-2, .outline-accent);
+      outline-offset: -1px;
+      box-shadow: none;
+    }
+
+    &:disabled,
+    &[aria-disabled="true"],
+    &[data-disabled] {
+      @copy utilities(.opacity-50, .cursor-not-allowed);
+      box-shadow: none;
+    }
+  }
+
+  /* Compact icon close button */
+  .ui-close-btn {
+    @copy theme(.ui-ghost-btn&);
+    @copy utilities(.size-7, .p-0, .rounded-md, .text-muted, .leading-none);
+
+    &:hover:not(:disabled, [aria-disabled="true"], [data-disabled]) {
+      @copy utilities(.text-canvas);
+    }
+  }
+
+  /* Fixed modal backdrop overlay */
+  .ui-overlay {
+    @copy utilities(.fixed, .inset-0, .z-40, .backdrop-blur-sm);
+    background-color: color-mix(in oklab, #000000 60%, transparent);
+  }
+
+  /* Pill badge */
+  .ui-badge {
+    @copy utilities(.inline-flex, .items-center, .justify-center, .text-xs, .font-medium, .py-1, .px-3, .rounded-full, .border, .bg-accent-subtle, .border-accent);
+  }
+
+  /* Form field label */
+  .ui-field-label {
+    @copy components(label);
+    @copy utilities(.mb-0);
+
+    &[data-required]::after {
+      content: " *";
+      color: var(--fegrir-error-text);
+    }
+  }
+
+  /* Form field helper description */
+  .ui-field-description {
+    @copy utilities(.text-xs, .text-muted, .leading-snug);
+  }
+
+  /* Form field validation error message */
+  .ui-field-error {
+    @copy utilities(.text-xs, .font-medium, .text-error, .leading-snug);
+  }
+
+  /* Styled text input control */
+  .ui-input {
+    @copy components(select&);
+
+    &[data-invalid] {
+      @copy utilities(.border-error);
+
+      &:focus,
+      &:focus-visible {
+        border-color: var(--fegrir-error-solid);
+        @copy utilities(.ring-error);
+      }
+    }
+
+    &[data-valid] {
+      @copy utilities(.border-success);
+
+      &:focus,
+      &:focus-visible {
+        border-color: var(--fegrir-success-solid);
+        @copy utilities(.ring-success);
+      }
+    }
+
+    &[data-disabled] {
+      @copy utilities(.opacity-50, .cursor-not-allowed, .bg-sunken);
+    }
+
+    &[data-readonly] {
+      @copy utilities(.bg-sunken, .border-dashed, .cursor-default);
+    }
+  }
+}

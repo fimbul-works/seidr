@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { seidrVitePlugin } from "@fimbul-works/seidr-build-tools/vite";
 import { defineConfig, type UserConfig } from "vite";
+import postcss from "./postcss.config.ts";
 
 const isDev = process.env.NODE_ENV !== "production";
 
@@ -8,6 +9,7 @@ export default defineConfig(({ isSsrBuild }) => {
   const ssrBuild = Boolean(isSsrBuild);
 
   return {
+    css: { postcss },
     publicDir: ssrBuild ? false : resolve(import.meta.dirname, "../../public"),
     plugins: [seidrVitePlugin({ baseURL: "https://fimbul.works" })],
     ssr: {

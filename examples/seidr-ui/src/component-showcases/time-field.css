@@ -1,187 +1,113 @@
-/* TimeField Showcase Styling */
-.time-field-showcase {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  width: 100%;
-}
+@layer app {
+  /* TimeField Showcase Styling */
+  .time-field-showcase {
+    @copy utilities(.flex, .flex-col, .gap-6, .w-full);
+  }
 
-.time-field-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 1.25rem;
-  background: var(--surface-2, rgba(255, 255, 255, 0.03));
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
-  border-radius: 0.75rem;
-}
+  .time-field-card {
+    @copy theme(.ui-surface);
+    @copy utilities(.flex, .flex-col, .gap-3, .p-5, .rounded-xl);
+  }
 
-.time-field-heading {
-  font-weight: 600;
-  font-size: 0.95rem;
-  color: var(--text-primary, #f1f5f9);
-}
+  .time-field-heading {
+    @copy utilities(.font-semibold, .text-sm, .text-canvas);
+  }
 
-.time-field-hint {
-  font-size: 0.85rem;
-  color: var(--text-muted, #94a3b8);
-  line-height: 1.4;
-}
+  .time-field-hint {
+    @copy utilities(.text-sm, .text-muted, .leading-snug);
+  }
 
-.time-field-readout {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.85rem;
-  color: var(--text-secondary, #cbd5e1);
-  background: var(--surface-3, rgba(255, 255, 255, 0.06));
-  padding: 0.35rem 0.75rem;
-  border-radius: 0.375rem;
-  width: fit-content;
-}
+  .time-field-readout {
+    @copy utilities(.inline-flex, .items-center, .gap-2, .text-sm, .text-muted, .bg-sunken, .border, .py-1\.5, .px-3, .rounded-md, .w-fit);
+  }
 
-/* TimeField Component Styling */
-[data-component="TimeField"][data-part="Root"] {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-  width: 100%;
-  max-width: 18rem;
-}
+  /* TimeField Component Styling */
+  [data-component="TimeField"][data-part="Root"] {
+    @copy utilities(.flex, .flex-col, .gap-1\.5, .w-full);
+    max-width: 18rem;
+  }
 
-[data-component="TimeField"][data-part="Label"] {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--text-primary, #f1f5f9);
-}
+  [data-component="TimeField"][data-part="Label"] {
+    @copy theme(.ui-field-label&);
+  }
 
-[data-component="TimeField"][data-part="Input"] {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.5rem 0.75rem;
-  background: var(--surface-1, #1e293b);
-  border: 1px solid var(--border-color, #334155);
-  border-radius: 0.5rem;
-  font-size: 0.95rem;
-  font-variant-numeric: tabular-nums;
-  box-sizing: border-box;
-  width: fit-content;
-  transition:
-    border-color 150ms ease,
-    box-shadow 150ms ease;
-}
+  [data-component="TimeField"][data-part="Input"] {
+    @copy utilities(.inline-flex, .items-center, .gap-1, .py-2, .px-3, .border, .border-control, .rounded-lg, .text-base, .tabular-nums, .box-border, .w-fit, .transition-colors);
+    @copy utilities(.bg-input);
 
-[data-component="TimeField"][data-part="Input"]:focus-within {
-  border-color: #38bdf8;
-  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
-}
+    &:focus-within {
+      @copy utilities(.border-accent);
+      @copy utilities(.ring-focus);
+    }
+  }
 
-[data-component="TimeField"][data-part="Root"][data-invalid] [data-component="TimeField"][data-part="Input"] {
-  border-color: #f87171;
-  box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.2);
-}
+  [data-component="TimeField"][data-part="Root"][data-invalid] [data-component="TimeField"][data-part="Input"] {
+    @copy utilities(.border-error);
+    @copy utilities(.ring-error);
+  }
 
-[data-component="TimeField"][data-part="Root"][data-disabled] [data-component="TimeField"][data-part="Input"] {
-  opacity: 0.5;
-  cursor: not-allowed;
-  background: rgba(255, 255, 255, 0.02);
-}
+  [data-component="TimeField"][data-part="Root"][data-disabled] [data-component="TimeField"][data-part="Input"] {
+    @copy utilities(.opacity-50, .cursor-not-allowed, .bg-sunken);
+  }
 
-[data-component="TimeField"][data-part="Segment"] {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  min-width: 1.5rem;
-  padding: 0.125rem 0.25rem;
-  border-radius: 0.25rem;
-  text-align: center;
-  color: var(--text-primary, #f1f5f9);
-  user-select: none;
-  cursor: default;
-  transition:
-    background-color 120ms ease,
-    color 120ms ease;
-}
+  [data-component="TimeField"][data-part="Segment"] {
+    @copy utilities(.inline-flex, .justify-center, .items-center, .py-0\.5, .px-1, .rounded-sm, .text-center, .text-canvas, .select-none, .cursor-default, .transition-colors, .duration-fast);
+    @copy utilities(.min-w-6);
 
-[data-component="TimeField"][data-part="Segment"]:focus {
-  background-color: #0284c7;
-  color: #ffffff;
-  outline: none;
-}
+    &:focus {
+      @copy utilities(.bg-accent, .outline-0);
+    }
 
-[data-component="TimeField"][data-part="Segment"][data-placeholder] {
-  color: var(--text-muted, #94a3b8);
-}
+    &[data-placeholder] {
+      @copy utilities(.text-muted);
+    }
 
-[data-component="TimeField"][data-part="Segment"][data-type="dayPeriod"] {
-  min-width: 2rem;
-  font-weight: 500;
-  text-transform: uppercase;
-  font-size: 0.85rem;
-}
+    &[data-type="dayPeriod"] {
+      @copy utilities(.font-medium, .uppercase, .text-sm);
+      @copy utilities(.min-w-8);
+    }
+  }
 
-[data-component="TimeField"][data-part="Separator"] {
-  color: var(--text-muted, #64748b);
-  font-weight: 600;
-  user-select: none;
-  margin: 0 -0.05rem;
-}
+  [data-component="TimeField"][data-part="Separator"] {
+    @copy utilities(.text-subtle, .font-semibold, .select-none);
+    margin: 0 -0.05rem;
+  }
 
-[data-component="TimeField"][data-part="Description"] {
-  font-size: 0.75rem;
-  color: var(--text-muted, #94a3b8);
-  line-height: 1.3;
-}
+  [data-component="TimeField"][data-part="Description"] {
+    @copy theme(.ui-field-description);
+  }
 
-[data-component="TimeField"][data-part="ErrorMessage"] {
-  font-size: 0.75rem;
-  color: #f87171;
-  line-height: 1.3;
-  margin-top: 0.125rem;
-}
+  [data-component="TimeField"][data-part="ErrorMessage"] {
+    @copy theme(.ui-field-error);
+    margin-top: 0.125rem;
+  }
 
-/* Tier 2 Fine-Grained Sculpted Showcase */
-.sculpted-time-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
+  /* Tier 2 Fine-Grained Sculpted Showcase */
+  .sculpted-time-field {
+    @copy utilities(.flex, .flex-col, .gap-2);
+  }
 
-.sculpted-time-container {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  background: linear-gradient(135deg, rgba(30, 41, 59, 0.9) 0%, rgba(15, 23, 42, 0.95) 100%);
-  border: 1px solid rgba(56, 189, 248, 0.3);
-  box-shadow:
-    0 4px 12px -2px rgba(0, 0, 0, 0.3),
-    0 0 16px -4px rgba(56, 189, 248, 0.15);
-  border-radius: 0.75rem;
-  padding: 0.625rem 1rem;
-  width: fit-content;
-}
+  .sculpted-time-container {
+    @copy utilities(.inline-flex, .items-center, .gap-2, .border, .border-accent, .rounded-xl, .py-2\.5, .px-4, .w-fit, .shadow-md);
+    background: linear-gradient(
+      135deg,
+      color-mix(in oklab, var(--fegrir-accent-solid) 12%, var(--fegrir-card-bg)) 0%,
+      var(--fegrir-card-bg) 100%
+    );
+  }
 
-.sculpted-time-icon {
-  font-size: 1.25rem;
-  color: #38bdf8;
-  display: flex;
-  align-items: center;
-}
+  .sculpted-time-icon {
+    @copy utilities(.text-xl, .text-accent, .flex, .items-center);
+  }
 
-.sculpted-time-clear {
-  margin-left: 0.5rem;
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  color: var(--text-muted, #94a3b8);
-  border-radius: 0.375rem;
-  padding: 0.25rem 0.5rem;
-  font-size: 0.75rem;
-  cursor: pointer;
-  transition: all 150ms ease;
-}
+  .sculpted-time-clear {
+    @copy components([type="reset"]&);
+    @copy utilities(.ml-2, .py-1, .px-2, .text-xs, .text-muted, .rounded-md);
+    border-color: var(--fegrir-border-control);
 
-.sculpted-time-clear:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text-primary, #f1f5f9);
+    &:hover:not(:disabled) {
+      @copy utilities(.text-canvas);
+      @copy utilities(.bg-hover);
+    }
+  }
 }

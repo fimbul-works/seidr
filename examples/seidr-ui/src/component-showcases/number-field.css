@@ -1,190 +1,104 @@
-/* NumberField Showcase Styling */
-.number-field-showcase {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  width: 100%;
-}
+@layer app {
+  /* NumberField Showcase Styling */
+  .number-field-showcase {
+    @copy utilities(.flex, .flex-col, .gap-6, .w-full);
+  }
 
-.number-field-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 1.25rem;
-  background: var(--surface-2, rgba(255, 255, 255, 0.03));
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
-  border-radius: 0.75rem;
-}
+  .number-field-card {
+    @copy theme(.ui-surface);
+    @copy utilities(.flex, .flex-col, .gap-3, .p-5, .rounded-xl);
+  }
 
-.number-field-heading {
-  font-weight: 600;
-  font-size: 0.95rem;
-  color: var(--text-primary, #f1f5f9);
-}
+  .number-field-heading {
+    @copy utilities(.font-semibold, .text-sm, .text-canvas);
+  }
 
-.number-field-hint {
-  font-size: 0.85rem;
-  color: var(--text-muted, #94a3b8);
-  line-height: 1.4;
-}
+  .number-field-hint {
+    @copy utilities(.text-sm, .text-muted, .leading-snug);
+  }
 
-.number-field-readout {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.85rem;
-  color: var(--text-secondary, #cbd5e1);
-  background: var(--surface-3, rgba(255, 255, 255, 0.06));
-  padding: 0.35rem 0.75rem;
-  border-radius: 0.375rem;
-  width: fit-content;
-}
+  .number-field-readout {
+    @copy utilities(.inline-flex, .items-center, .gap-2, .text-sm, .text-muted, .bg-sunken, .border, .py-1\.5, .px-3, .rounded-md, .w-fit);
+  }
 
-/* NumberField Component Styling */
-[data-component="NumberField"][data-part="Root"] {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-  width: 100%;
-  max-width: 20rem;
-}
+  /* NumberField Component Styling */
+  [data-component="NumberField"][data-part="Root"] {
+    @copy utilities(.flex, .flex-col, .gap-1\.5, .w-full, .max-w-xs);
+  }
 
-[data-component="NumberField"][data-part="Label"] {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--text-primary, #f1f5f9);
-}
+  [data-component="NumberField"][data-part="Label"] {
+    @copy theme(.ui-field-label&);
+  }
 
-[data-component="NumberField"][data-part="Group"] {
-  display: flex;
-  align-items: center;
-  position: relative;
-  background: var(--surface-1, #0f172a);
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.15));
-  border-radius: 0.5rem;
-  overflow: hidden;
-  transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
-}
+  [data-component="NumberField"][data-part="Group"] {
+    @copy utilities(.flex, .items-center, .relative, .border, .border-control, .rounded-lg, .overflow-hidden, .transition-colors);
+    @copy utilities(.bg-input);
 
-[data-component="NumberField"][data-part="Group"]:focus-within {
-  border-color: var(--primary, #38bdf8);
-  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
-}
+    &:focus-within {
+      @copy utilities(.border-accent);
+      @copy utilities(.ring-focus);
+    }
+  }
 
-[data-component="NumberField"][data-part="Input"] {
-  flex: 1;
-  width: 100%;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.9rem;
-  font-family: inherit;
-  color: var(--text-primary, #f1f5f9);
-  background: transparent;
-  border: none;
-  outline: none;
-}
+  [data-component="NumberField"][data-part="Input"] {
+    @copy utilities(.flex-1, .w-full, .py-2, .px-3, .text-sm, .font-inherit, .text-canvas, .bg-transparent, .border-0, .outline-0, .shadow-none);
 
-[data-component="NumberField"][data-part="Input"]::placeholder {
-  color: var(--text-muted, #64748b);
-}
+    &::placeholder {
+      @copy utilities(.text-placeholder);
+      opacity: 1;
+    }
 
-[data-component="NumberField"][data-part="Controls"] {
-  display: flex;
-  flex-direction: column;
-  border-left: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
-}
+    &:focus-visible {
+      outline: none;
+      box-shadow: none;
+    }
+  }
 
-[data-component="NumberField"][data-part="IncrementTrigger"],
-[data-component="NumberField"][data-part="DecrementTrigger"] {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.75rem;
-  height: 1.15rem;
-  padding: 0;
-  background: var(--surface-2, rgba(255, 255, 255, 0.05));
-  border: none;
-  color: var(--text-secondary, #cbd5e1);
-  font-size: 0.75rem;
-  cursor: pointer;
-  transition:
-    background-color 0.15s ease,
-    color 0.15s ease;
-  user-select: none;
-}
+  [data-component="NumberField"][data-part="Controls"] {
+    @copy utilities(.flex, .flex-col, .border-l);
+  }
 
-[data-component="NumberField"][data-part="IncrementTrigger"]:hover:not(:disabled),
-[data-component="NumberField"][data-part="DecrementTrigger"]:hover:not(:disabled) {
-  background: var(--surface-3, rgba(255, 255, 255, 0.12));
-  color: var(--text-primary, #ffffff);
-}
+  [data-component="NumberField"][data-part="IncrementTrigger"],
+  [data-component="NumberField"][data-part="DecrementTrigger"] {
+    @copy theme(.ui-ghost-btn&);
+    @copy utilities(.w-7, .p-0, .text-xs, .text-muted, .rounded-none, .bg-sunken, .select-none);
+    height: 1.15rem;
 
-[data-component="NumberField"][data-part="IncrementTrigger"]:disabled,
-[data-component="NumberField"][data-part="DecrementTrigger"]:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
+    &:disabled {
+      @copy utilities(.opacity-35, .cursor-not-allowed);
+    }
+  }
 
-[data-component="NumberField"][data-part="Description"] {
-  font-size: 0.8rem;
-  color: var(--text-muted, #94a3b8);
-}
+  [data-component="NumberField"][data-part="Description"] {
+    @copy theme(.ui-field-description);
+  }
 
-[data-component="NumberField"][data-part="ErrorMessage"] {
-  font-size: 0.8rem;
-  color: var(--error, #f87171);
-}
+  [data-component="NumberField"][data-part="ErrorMessage"] {
+    @copy theme(.ui-field-error);
+  }
 
-/* Custom sculpted flanking steppers */
-.number-field-flanked-group {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  max-width: 14rem;
-}
+  /* Custom sculpted flanking steppers */
+  .number-field-flanked-group {
+    @copy utilities(.flex, .items-center, .gap-2);
+    max-width: 14rem;
+  }
 
-.flanked-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 0.5rem;
-  background: var(--surface-2, rgba(255, 255, 255, 0.06));
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.15));
-  color: var(--text-primary, #f1f5f9);
-  font-size: 1.1rem;
-  cursor: pointer;
-  transition:
-    background 0.15s ease,
-    border-color 0.15s ease;
-}
+  .flanked-btn {
+    @copy components([type="reset"]&);
+    @copy utilities(.flex, .items-center, .justify-center, .size-9, .p-0, .rounded-lg, .bg-sunken, .border, .border-control, .text-lg);
 
-.flanked-btn:hover:not(:disabled) {
-  background: var(--surface-3, rgba(255, 255, 255, 0.12));
-  border-color: var(--primary, #38bdf8);
-}
+    &:hover:not(:disabled) {
+      @copy utilities(.border-accent);
+      @copy utilities(.bg-hover);
+    }
 
-.flanked-btn:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
+    &:disabled {
+      @copy utilities(.opacity-35, .cursor-not-allowed);
+    }
+  }
 
-.flanked-input {
-  flex: 1;
-  text-align: center;
-  padding: 0.5rem;
-  border-radius: 0.5rem;
-  background: var(--surface-1, #0f172a);
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.15));
-  color: var(--text-primary, #f1f5f9);
-  font-size: 0.95rem;
-  font-weight: 600;
-  outline: none;
-}
-
-.flanked-input:focus {
-  border-color: var(--primary, #38bdf8);
-  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+  .flanked-input {
+    @copy theme(.ui-input&);
+    @copy utilities(.flex-1, .text-center, .p-2, .rounded-lg, .text-base, .font-semibold);
+  }
 }

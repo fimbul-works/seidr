@@ -4,7 +4,6 @@ import { Breadcrumbs, createBreadcrumbs } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
 import CaretRightIcon from "../icons/caret-right.svg";
 import HouseIcon from "../icons/house.svg";
-import "./breadcrumbs.css";
 
 export const BreadcrumbsShowcase = createComponent(() => {
   // Demo 3: Interactive dynamic path state

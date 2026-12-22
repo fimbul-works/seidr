@@ -2,7 +2,6 @@ import { createComponent, getDocument } from "@fimbul-works/seidr";
 import { $div, $h2, $p, $section, $span } from "@fimbul-works/seidr/html";
 import { Button, createToast, Toast, ToastRegion, toaster } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
-import "./toast.css";
 
 export const ToastShowcase = createComponent(() => {
   let updatableToastId: number | undefined;

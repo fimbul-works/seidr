@@ -2,7 +2,6 @@ import { createComponent, createValue } from "@fimbul-works/seidr";
 import { $button, $div, $h2, $h3, $p, $section, $span } from "@fimbul-works/seidr/html";
 import { ContextMenu, type ContextMenuItemDescriptor, createContextMenu } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
-import "./context-menu.css";
 
 export const ContextMenuShowcase = createComponent(() => {
   const lastAction = createValue<string>("None");

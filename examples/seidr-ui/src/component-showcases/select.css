@@ -1,208 +1,123 @@
-.select-showcase {
-  display: flex;
-  flex-direction: column;
-  gap: 2rem;
-  width: 100%;
-}
+@layer app {
+  .select-showcase {
+    @copy utilities(.flex, .flex-col, .gap-8, .w-full);
+  }
 
-.select-section-box {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  max-width: 380px;
-}
+  .select-section-box {
+    @copy utilities(.flex, .flex-col, .gap-3);
+    max-width: 380px;
+  }
 
-.select-heading {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: hsl(220, 15%, 85%);
-  margin: 0;
-}
+  .select-heading {
+    @copy utilities(.text-sm, .font-semibold, .text-canvas, .m-0);
+  }
 
-.select-value-text {
-  font-size: 0.85rem;
-  color: hsl(220, 10%, 65%);
-  margin: 0;
-}
+  .select-value-text {
+    @copy utilities(.text-sm, .text-muted, .m-0);
+  }
 
-/* ---------------------------------------------------------------------------
-   Select Component Semantic Styles
-   --------------------------------------------------------------------------- */
+  /* Select Component Semantic Styles */
+  [data-component="Select"][data-part="Root"] {
+    @copy utilities(.flex, .flex-col, .gap-1\.5, .w-full, .relative);
+  }
 
-[data-component="Select"][data-part="Root"] {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  width: 100%;
-  position: relative;
-}
+  [data-component="Select"][data-part="Label"] {
+    @copy theme(.ui-field-label&);
+    @copy utilities(.select-none, .cursor-pointer);
+  }
 
-[data-component="Select"][data-part="Label"] {
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: hsl(220, 15%, 80%);
-  user-select: none;
-  cursor: pointer;
-}
+  [data-component="Select"][data-part="Trigger"] {
+    @copy components([type="reset"]&);
+    @copy utilities(.inline-flex, .items-center, .justify-between, .w-full, .py-2, .px-3\.5, .rounded-md, .text-sm, .leading-snug, .cursor-pointer, .outline-0, .shadow-sm);
+    @copy utilities(.bg-input);
+    border-color: var(--fegrir-input-border);
 
-[data-component="Select"][data-part="Trigger"] {
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  padding: 0.55rem 0.85rem;
-  background-color: hsl(222, 24%, 13%);
-  border: 1px solid hsl(222, 16%, 26%);
-  border-radius: 6px;
-  color: hsl(220, 20%, 94%);
-  font-size: 0.9rem;
-  line-height: 1.4;
-  cursor: pointer;
-  outline: none;
-  transition:
-    border-color 150ms ease,
-    box-shadow 150ms ease,
-    background-color 150ms ease;
-}
+    &:hover:not([data-disabled], :disabled) {
+      @copy utilities(.border-hover);
+      @copy utilities(.bg-hover);
+    }
 
-[data-component="Select"][data-part="Trigger"]:hover:not([data-disabled]) {
-  background-color: hsl(222, 24%, 16%);
-  border-color: hsl(222, 16%, 35%);
-}
+    &:focus-visible {
+      @copy utilities(.border-accent);
+      @copy utilities(.ring-focus);
+    }
 
-[data-component="Select"][data-part="Trigger"]:focus-visible {
-  border-color: hsl(217, 91%, 60%);
-  box-shadow: 0 0 0 2px hsl(217, 91%, 60%, 0.25);
-}
+    &[data-expanded] {
+      @copy utilities(.border-accent);
 
-[data-component="Select"][data-part="Trigger"][data-expanded] {
-  border-color: hsl(217, 91%, 60%);
-}
+      [data-part="Icon"] {
+        @copy utilities(.rotate-180);
+      }
+    }
 
-[data-component="Select"][data-part="Trigger"][data-invalid] {
-  border-color: hsl(0, 84%, 60%);
-}
+    &[data-invalid] {
+      @copy utilities(.border-error);
+    }
 
-[data-component="Select"][data-part="Trigger"][data-disabled] {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
+    &[data-disabled] {
+      @copy utilities(.opacity-50, .cursor-not-allowed);
+    }
+  }
 
-[data-component="Select"][data-part="Value"] {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+  [data-component="Select"][data-part="Value"] {
+    @copy utilities(.truncate);
 
-[data-component="Select"][data-part="Value"][data-placeholder-shown] {
-  color: hsl(220, 10%, 50%);
-}
+    &[data-placeholder-shown] {
+      @copy utilities(.text-placeholder);
+    }
+  }
 
-[data-component="Select"][data-part="Icon"] {
-  font-size: 0.75rem;
-  color: hsl(220, 10%, 60%);
-  transition: transform 150ms ease;
-  margin-left: 0.5rem;
-}
+  [data-component="Select"][data-part="Icon"] {
+    @copy utilities(.text-xs, .text-muted, .transition-transform, .ml-2);
+  }
 
-[data-component="Select"][data-part="Trigger"][data-expanded] [data-part="Icon"] {
-  transform: rotate(180deg);
-}
+  [data-component="Select"][data-part="Description"] {
+    @copy theme(.ui-field-description);
+  }
 
-[data-component="Select"][data-part="Description"] {
-  font-size: 0.8rem;
-  color: hsl(220, 10%, 60%);
-}
+  [data-component="Select"][data-part="ErrorMessage"] {
+    @copy theme(.ui-field-error);
+  }
 
-[data-component="Select"][data-part="ErrorMessage"] {
-  font-size: 0.8rem;
-  color: hsl(0, 84%, 65%);
-}
+  /* Floating Content */
+  [data-component="Select"][data-part="Content"] {
+    @copy theme(.ui-floating);
+  }
 
-/* Floating Content */
-[data-component="Select"][data-part="Content"] {
-  background-color: hsl(222, 24%, 14%);
-  border: 1px solid hsl(222, 16%, 26%);
-  border-radius: 8px;
-  box-shadow:
-    0 10px 25px -5px rgba(0, 0, 0, 0.5),
-    0 8px 10px -6px rgba(0, 0, 0, 0.4);
-  padding: 0.35rem;
-  z-index: 50;
-  box-sizing: border-box;
-}
+  [data-component="Select"][data-part="Listbox"] {
+    @copy utilities(.list-none, .m-0, .p-0, .outline-0, .overflow-y-auto, .flex, .flex-col);
+    max-height: 240px;
+    gap: 2px;
+  }
 
-[data-component="Select"][data-part="Listbox"] {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  outline: none;
-  max-height: 240px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
+  /* Options */
+  [data-component="Select"][data-part="Item"] {
+    @copy theme(.ui-menu-item&);
+    @copy utilities(.justify-between);
+  }
 
-/* Options */
-[data-component="Select"][data-part="Item"] {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.5rem 0.65rem;
-  border-radius: 5px;
-  font-size: 0.875rem;
-  color: hsl(220, 15%, 85%);
-  cursor: pointer;
-  user-select: none;
-  outline: none;
-  transition:
-    background-color 100ms ease,
-    color 100ms ease;
-}
+  [data-component="Select"][data-part="ItemLabel"] {
+    @copy utilities(.font-medium);
+  }
 
-[data-component="Select"][data-part="Item"][data-highlighted] {
-  background-color: hsl(217, 91%, 60%);
-  color: #ffffff;
-}
+  [data-component="Select"][data-part="ItemDescription"] {
+    @copy utilities(.text-xs, .text-muted);
+  }
 
-[data-component="Select"][data-part="Item"][data-selected]:not([data-highlighted]) {
-  background-color: hsl(217, 91%, 60%, 0.15);
-  color: hsl(217, 91%, 65%);
-}
+  [data-component="Select"][data-part="Item"][data-highlighted] [data-component="Select"][data-part="ItemDescription"] {
+    @copy utilities(.text-current, .opacity-80);
+  }
 
-[data-component="Select"][data-part="Item"][data-disabled] {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
+  [data-component="Select"][data-part="ItemIndicator"] {
+    @copy utilities(.text-sm, .font-bold, .ml-2);
+  }
 
-[data-component="Select"][data-part="ItemLabel"] {
-  font-weight: 500;
-}
+  /* Sections */
+  [data-component="Select"][data-part="Section"] {
+    @copy utilities(.list-none, .my-1, .mx-0);
+  }
 
-[data-component="Select"][data-part="ItemDescription"] {
-  font-size: 0.75rem;
-  color: hsl(220, 10%, 60%);
-}
-
-[data-component="Select"][data-part="ItemIndicator"] {
-  font-size: 0.85rem;
-  font-weight: 700;
-  margin-left: 0.5rem;
-}
-
-/* Sections */
-[data-component="Select"][data-part="Section"] {
-  list-style: none;
-  margin: 0.25rem 0;
-}
-
-[data-component="Select"][data-part="SectionLabel"] {
-  display: block;
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: hsl(220, 10%, 55%);
-  padding: 0.4rem 0.65rem 0.2rem;
+  [data-component="Select"][data-part="SectionLabel"] {
+    @copy utilities(.block, .text-xs, .font-bold, .uppercase, .tracking-wider, .text-muted, .pt-1\.5, .px-2\.5, .pb-1);
+  }
 }

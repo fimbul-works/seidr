@@ -2,7 +2,6 @@ import { createComponent, createRef, createValue } from "@fimbul-works/seidr";
 import { $button, $div, $h2, $h3, $p, $section, $span } from "@fimbul-works/seidr/html";
 import { createPopper, type Placement, Popper } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
-import "./popper.css";
 
 export const PopperShowcase = createComponent(() => {
   const selectedPlacement = createValue<Placement>("bottom");

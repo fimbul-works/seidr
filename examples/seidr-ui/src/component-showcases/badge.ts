@@ -2,7 +2,6 @@ import { createComponent } from "@fimbul-works/seidr";
 import { $div, $h2, $p, $section, $span } from "@fimbul-works/seidr/html";
 import { Badge } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
-import "./badge.css";
 
 export const BadgeShowcase = createComponent(() => {
   return $section({ className: "card" }, [

@@ -1,93 +1,71 @@
-.meter-showcase {
-  display: flex;
-  flex-direction: column;
-  gap: 2rem;
-  width: 100%;
-}
+@layer app {
+  .meter-showcase {
+    @copy utilities(.flex, .flex-col, .gap-8, .w-full);
+  }
 
-.meter-showcase-section {
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-}
+  .meter-showcase-section {
+    @copy utilities(.flex, .flex-col, .gap-3\.5);
+  }
 
-.meter-showcase-heading {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--fg, #f3f4f6);
-}
+  .meter-showcase-heading {
+    @copy utilities(.text-sm, .font-semibold, .text-canvas);
+  }
 
-/* Meter Header */
-[data-component="Meter"][data-part="Header"] {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-}
+  /* Meter Header */
+  [data-component="Meter"][data-part="Header"] {
+    @copy utilities(.flex, .justify-between, .items-center, .w-full);
+  }
 
-/* Meter Root */
-[data-component="Meter"][data-part="Root"] {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  width: 100%;
-  max-width: 440px;
-}
+  /* Meter Root */
+  [data-component="Meter"][data-part="Root"] {
+    @copy utilities(.flex, .flex-col, .gap-2, .w-full);
+    max-width: 440px;
+  }
 
-/* Meter Label */
-[data-component="Meter"][data-part="Label"] {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--fg, #e5e7eb);
-}
+  /* Meter Label */
+  [data-component="Meter"][data-part="Label"] {
+    @copy theme(.ui-field-label&);
+  }
 
-/* Meter Value Label */
-[data-component="Meter"][data-part="ValueLabel"] {
-  font-size: 0.8125rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-weight: 600;
-  color: hsl(173, 80%, 55%);
-}
+  /* Meter Value Label */
+  [data-component="Meter"][data-part="ValueLabel"] {
+    @copy utilities(.text-xs, .font-mono, .font-semibold, .text-success);
+  }
 
-/* Meter Track */
-[data-component="Meter"][data-part="Track"] {
-  position: relative;
-  height: 10px;
-  width: 100%;
-  background: rgba(255, 255, 255, 0.12);
-  border-radius: 9999px;
-  overflow: hidden;
-}
+  /* Meter Track */
+  [data-component="Meter"][data-part="Track"] {
+    @copy utilities(.relative, .h-2\.5, .w-full, .rounded-full, .overflow-hidden);
+    background-color: var(--fegrir-border-subtle);
+  }
 
-/* Meter Fill */
-[data-component="Meter"][data-part="Fill"] {
-  height: 100%;
-  background: linear-gradient(135deg, hsl(173, 80%, 45%), hsl(190, 90%, 40%));
-  border-radius: 9999px;
-  transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 0 10px hsla(173, 80%, 45%, 0.35);
-}
+  /* Meter Fill */
+  [data-component="Meter"][data-part="Fill"] {
+    @copy utilities(.h-full, .rounded-full, .bg-success);
+    transition: width var(--fegrir-duration-slow) var(--fegrir-ease-out-expo);
+    box-shadow: 0 0 10px var(--fegrir-success-halo);
+  }
 
-/* Warning Gauge Fill */
-.meter-warning [data-component="Meter"][data-part="Fill"],
-.meter-warning[data-component="Meter"] [data-part="Fill"] {
-  background: linear-gradient(135deg, hsl(38, 92%, 50%), hsl(25, 95%, 48%));
-  box-shadow: 0 0 10px hsla(38, 92%, 50%, 0.4);
-}
+  /* Warning Gauge Fill */
+  .meter-warning [data-component="Meter"][data-part="Fill"],
+  .meter-warning[data-component="Meter"] [data-part="Fill"] {
+    @copy utilities(.bg-warning);
+    box-shadow: 0 0 10px var(--fegrir-warning-halo);
+  }
 
-.meter-warning [data-component="Meter"][data-part="ValueLabel"],
-.meter-warning[data-component="Meter"] [data-part="ValueLabel"] {
-  color: hsl(38, 92%, 60%);
-}
+  .meter-warning [data-component="Meter"][data-part="ValueLabel"],
+  .meter-warning[data-component="Meter"] [data-part="ValueLabel"] {
+    @copy utilities(.text-warning);
+  }
 
-/* Critical Gauge Fill */
-.meter-danger [data-component="Meter"][data-part="Fill"],
-.meter-danger[data-component="Meter"] [data-part="Fill"] {
-  background: linear-gradient(135deg, hsl(0, 84%, 60%), hsl(340, 82%, 52%));
-  box-shadow: 0 0 12px hsla(0, 84%, 60%, 0.45);
-}
+  /* Critical Gauge Fill */
+  .meter-danger [data-component="Meter"][data-part="Fill"],
+  .meter-danger[data-component="Meter"] [data-part="Fill"] {
+    @copy utilities(.bg-error);
+    box-shadow: 0 0 12px var(--fegrir-error-halo);
+  }
 
-.meter-danger [data-component="Meter"][data-part="ValueLabel"],
-.meter-danger[data-component="Meter"] [data-part="ValueLabel"] {
-  color: hsl(0, 84%, 65%);
+  .meter-danger [data-component="Meter"][data-part="ValueLabel"],
+  .meter-danger[data-component="Meter"] [data-part="ValueLabel"] {
+    @copy utilities(.text-error);
+  }
 }

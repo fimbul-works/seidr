@@ -16,7 +16,6 @@ import {
 } from "@fimbul-works/seidr/html";
 import { createDrawer, Drawer, type DrawerDirection } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
-import "./drawer.css";
 
 const DIRECTIONS: DrawerDirection[] = ["bottom", "top", "left", "right"];
 

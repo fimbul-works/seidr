@@ -2,7 +2,6 @@ import { createComponent } from "@fimbul-works/seidr";
 import { $div, $h2, $h3, $p, $section, $span } from "@fimbul-works/seidr/html";
 import { createSlider, Slider } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
-import "./slider.css";
 
 export const SliderShowcase = createComponent(() => {
   // Fine-grained coordinator for Section 4

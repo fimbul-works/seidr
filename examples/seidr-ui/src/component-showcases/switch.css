@@ -1,173 +1,112 @@
-.switch-showcase {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  width: 100%;
-}
+@layer app {
+  .switch-showcase {
+    @copy utilities(.flex, .flex-col, .gap-6, .w-full);
+  }
 
-.switch-group {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  padding: 1.25rem;
-  border-radius: 8px;
-  background: var(--bg-surface, rgba(255, 255, 255, 0.03));
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
-}
+  .switch-group {
+    @copy theme(.ui-surface);
+    @copy utilities(.flex, .flex-col, .gap-4, .p-5);
+  }
 
-.switch-section-title {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--fg-muted, #94a3b8);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: 0.25rem;
-}
+  .switch-section-title {
+    @copy utilities(.text-sm, .font-semibold, .text-muted, .uppercase, .tracking-wider, .mb-1);
+  }
 
-/* Base Switch Root Container */
-[data-component="Switch"][data-part="Root"] {
-  display: inline-grid;
-  grid-template-columns: auto 1fr;
-  column-gap: 0.875rem;
-  row-gap: 0.2rem;
-  align-items: start;
-  position: relative;
-  user-select: none;
-}
+  /* Base Switch Root Container */
+  [data-component="Switch"][data-part="Root"] {
+    @copy utilities(.inline-grid, .items-start, .relative, .select-none);
+    grid-template-columns: auto 1fr;
+    column-gap: var(--fegrir-space-3_5);
+    row-gap: 0.2rem;
 
-[data-component="Switch"][data-part="Root"][data-disabled] {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
+    &[data-disabled] {
+      @copy utilities(.opacity-50, .cursor-not-allowed);
+    }
+  }
 
-/* Hidden Accessible Native Input */
-[data-component="Switch"][data-part="Input"] {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border-width: 0;
-}
+  /* Hidden Accessible Native Input */
+  [data-component="Switch"][data-part="Input"] {
+    @copy utilities(.sr-only);
+  }
 
-/* Visual Switch Track / Control */
-[data-component="Switch"][data-part="Control"] {
-  grid-column: 1;
-  grid-row: 1;
-  position: relative;
-  width: 2.75rem;
-  height: 1.5rem;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.15);
-  display: flex;
-  align-items: center;
-  padding: 2px;
-  box-sizing: border-box;
-  flex-shrink: 0;
-  margin-top: 0.15rem;
-  cursor: pointer;
-  transition:
-    background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
+  /* Visual Switch Track / Control */
+  [data-component="Switch"][data-part="Control"] {
+    @copy utilities(.relative, .w-11, .h-6, .rounded-full, .flex, .items-center, .p-0\.5, .box-border, .shrink-0, .cursor-pointer, .transition-colors, .duration-200, .ease-out-expo);
+    @copy utilities(.col-start-1);
+    @copy utilities(.row-start-1);
+    margin-top: 0.15rem;
+    background-color: var(--fegrir-border-control);
 
-[data-component="Switch"][data-part="Root"][data-disabled] [data-component="Switch"][data-part="Control"] {
-  cursor: not-allowed;
-}
+    &[data-checked] {
+      @copy utilities(.bg-accent);
+      box-shadow: 0 2px 8px var(--fegrir-focus-ring-halo);
+    }
 
-/* Checked State */
-[data-component="Switch"][data-part="Control"][data-checked] {
-  background: var(--accent, #6366f1);
-  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.35);
-}
+    &:focus-visible {
+      @copy utilities(.outline-0);
+      @copy utilities(.ring-focus);
+    }
 
-/* Hover & Focus States */
-[data-component="Switch"][data-part="Control"]:focus-visible,
-[data-component="Switch"][data-part="Input"]:focus-visible + [data-component="Switch"][data-part="Control"] {
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.4);
-}
+    &[data-invalid] {
+      box-shadow: 0 0 0 2px var(--fegrir-error-solid);
 
-[data-component="Switch"][data-part="Root"]:hover:not([data-disabled]) [data-component="Switch"][data-part="Control"] {
-  background: rgba(255, 255, 255, 0.22);
-}
+      &[data-checked] {
+        @copy utilities(.bg-error);
+        box-shadow: 0 2px 8px var(--fegrir-error-halo);
+      }
+    }
+  }
 
-[data-component="Switch"][data-part="Root"]:hover:not([data-disabled])
-  [data-component="Switch"][data-part="Control"][data-checked] {
-  background: var(--accent-light, #818cf8);
-}
+  [data-component="Switch"][data-part="Input"]:focus-visible + [data-component="Switch"][data-part="Control"] {
+    @copy utilities(.outline-0);
+    @copy utilities(.ring-focus);
+  }
 
-/* Validation Invalid State */
-[data-component="Switch"][data-part="Control"][data-invalid] {
-  box-shadow: 0 0 0 2px #ef4444;
-}
+  [data-component="Switch"][data-part="Root"]:hover:not([data-disabled]) [data-component="Switch"][data-part="Control"] {
+    background-color: var(--fegrir-border-hover);
 
-[data-component="Switch"][data-part="Control"][data-invalid][data-checked] {
-  background: #ef4444;
-  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.4);
-}
+    &[data-checked] {
+      background-color: var(--fegrir-accent-hover);
+    }
+  }
 
-/* Sliding Switch Thumb */
-[data-component="Switch"][data-part="Thumb"] {
-  width: 1.25rem;
-  height: 1.25rem;
-  border-radius: 9999px;
-  background: #ffffff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-  transition:
-    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  transform: translateX(0);
-}
+  [data-component="Switch"][data-part="Root"][data-disabled] [data-component="Switch"][data-part="Control"],
+  [data-component="Switch"][data-part="Root"][data-disabled] [data-component="Switch"][data-part="Label"] {
+    @copy utilities(.cursor-not-allowed);
+  }
 
-[data-component="Switch"][data-part="Thumb"][data-checked] {
-  transform: translateX(1.25rem);
-}
+  /* Sliding Switch Thumb */
+  [data-component="Switch"][data-part="Thumb"] {
+    @copy utilities(.size-5, .rounded-full, .bg-white, .shadow-sm, .transition-all, .duration-200, .ease-out-expo, .translate-x-0);
 
-/* Label */
-[data-component="Switch"][data-part="Label"] {
-  grid-column: 2;
-  grid-row: 1;
-  font-size: 0.925rem;
-  font-weight: 500;
-  color: var(--fg, #f8fafc);
-  cursor: pointer;
-  line-height: 1.4;
-}
+    &[data-checked] {
+      transform: translateX(1.25rem);
+    }
+  }
 
-[data-component="Switch"][data-part="Root"][data-disabled] [data-component="Switch"][data-part="Label"] {
-  cursor: not-allowed;
-}
+  /* Label */
+  [data-component="Switch"][data-part="Label"] {
+    @copy theme(.ui-field-label&);
+    @copy utilities(.text-sm, .font-medium, .text-canvas, .cursor-pointer, .leading-snug);
+    @copy utilities(.col-start-2);
+    @copy utilities(.row-start-1);
+  }
 
-[data-component="Switch"][data-part="Label"][data-required]::after {
-  content: " *";
-  color: #ef4444;
-}
+  /* Description */
+  [data-component="Switch"][data-part="Description"] {
+    @copy theme(.ui-field-description);
+    @copy utilities(.col-start-2);
+  }
 
-/* Description */
-[data-component="Switch"][data-part="Description"] {
-  grid-column: 2;
-  font-size: 0.8rem;
-  color: var(--fg-muted, #94a3b8);
-  line-height: 1.4;
-}
+  /* Error Message */
+  [data-component="Switch"][data-part="ErrorMessage"] {
+    @copy theme(.ui-field-error);
+    @copy utilities(.col-start-2);
+  }
 
-/* Error Message */
-[data-component="Switch"][data-part="ErrorMessage"] {
-  grid-column: 2;
-  font-size: 0.8rem;
-  color: #f87171;
-  font-weight: 500;
-  line-height: 1.4;
-}
-
-/* Text Content Container (used in compound layout when grouping label + desc + error) */
-.switch-content {
-  grid-column: 2;
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
+  /* Text Content Container */
+  .switch-content {
+    @copy utilities(.flex, .flex-col, .gap-0\.5);
+    @copy utilities(.col-start-2);
+  }
 }

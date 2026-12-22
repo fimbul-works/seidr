@@ -2,7 +2,6 @@ import { createComponent, createValue } from "@fimbul-works/seidr";
 import { $button, $div, $h2, $p, $section, $span } from "@fimbul-works/seidr/html";
 import { createSwitch, Switch } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../components/code-block.js";
-import "./switch.css";
 
 export const SwitchShowcase = createComponent(() => {
   // --- Section 2: Controlled Switch ---
