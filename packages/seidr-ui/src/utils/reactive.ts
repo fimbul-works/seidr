@@ -24,11 +24,8 @@ export type ReactiveBoolean = ReactiveValue<boolean> | ObservableValue<boolean |
  * @returns {R | DerivedValue<R>} Transformed static value or derived observable
  */
 export function mapReactive<T, R>(val: T | Observable<T>, fn: (v: T) => R): R | DerivedValue<R> {
-  if (isValue<T>(val)) {
-    return val.as(fn);
-  }
   if (isObservable<T>(val)) {
-    return mergeValues(() => fn(val()), { parents: [val] });
+    return mergeValues(() => fn(val()));
   }
   return fn(val);
 }
@@ -46,9 +43,6 @@ export function combineReactive<R>(sources: readonly unknown[], fn: () => R): R 
   const parents = sources.filter((source): source is Observable => isObservable(source));
   if (parents.length === 0) {
     return fn();
-  }
-  if (parents.length === 1 && isValue(parents[0])) {
-    return parents[0].as(() => fn());
   }
   return mergeValues(fn, { parents });
 }
@@ -84,10 +78,6 @@ export function orReactive(...values: ReactiveBoolean[]): boolean | DerivedValue
 
   if (observables.length === 0) {
     return false;
-  }
-
-  if (observables.length === 1) {
-    return observables[0].as(Boolean);
   }
 
   return mergeValues(() => observables.some((obs) => Boolean(obs())), { parents: observables });
