@@ -18,7 +18,8 @@
       "!!**/node_modules",
       "!!**/build",
       "!!**/bundles",
-      "!!**/*.tsbuildinfo"
+      "!!**/*.tsbuildinfo",
+      "!!**/kobalte"
     ]
   },
   "css": {

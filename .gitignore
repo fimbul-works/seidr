@@ -13,3 +13,5 @@ coverage/
 public/particles.js
 *.tsbuildinfo
 /.agents/skills/fegrir
+/kobalte
+/tools

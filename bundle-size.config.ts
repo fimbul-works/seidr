@@ -14,7 +14,6 @@ const config: BundleSizeOptions = {
     {
       name: "SPA Examples",
       include: "examples/spa/dist/assets/*.js",
-      exclude: "examples/spa/dist/particles.js",
     },
     // {
     //   name: "Loiske Particle Shader",
@@ -23,7 +22,7 @@ const config: BundleSizeOptions = {
     {
       name: "SSR Examples",
       include: ["examples/ssr/dist/**/*.js", "examples/seidr-ui/dist/client/**/*.js"],
-      exclude: "**/particles.js",
+      exclude: ["**/particles.js", "**/theme-toggle.js"],
     },
   ],
   json: "bundle-sizes/@date-@time.json",
