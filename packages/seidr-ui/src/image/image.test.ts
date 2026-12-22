@@ -1,8 +1,8 @@
 import { createComponent, createValue, hydrate, mount, type SeidrChild, type Value } from "@fimbul-works/seidr";
 import { renderToString } from "@fimbul-works/seidr/ssr";
 import { describeDualMode, enableClientMode, enableSSRMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
 import { createImage, Image } from "./index.js";
 
 const FALLBACK_TEXT = "AB";

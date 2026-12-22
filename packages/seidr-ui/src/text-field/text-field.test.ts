@@ -1,7 +1,7 @@
 import { $, createRef, createValue, isValue, mount, type SeidrChild } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
 import { createTextField, TextField } from "./index.js";
 
 describeDualMode("TextField", ({ getDocument, isSSR }) => {
@@ -72,7 +72,7 @@ describeDualMode("TextField", ({ getDocument, isSSR }) => {
 
   it("value can be controlled with reactive Value", () => {
     const reactiveVal = createValue("dog");
-    const onChangeSpy = vi.fn();
+    const onChangeSpy = vi.fn((next: string) => reactiveVal(next));
 
     const root = setup(() =>
       TextField({
@@ -337,7 +337,6 @@ describeDualMode("TextField", ({ getDocument, isSSR }) => {
       }),
     );
 
-    // @ts-expect-error vitest-axe types
     expect(await axe(root)).toHaveNoViolations();
   });
 

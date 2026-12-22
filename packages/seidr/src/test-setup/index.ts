@@ -12,3 +12,5 @@ export { setupTestLifecycle } from "./lifecycle.js";
 export { mockComponentScope, mockNavigator } from "./mock.js";
 export { performDefaultSetup } from "./setup.js";
 export { clearHydrationData, enableSSRMode, resetRequestIdCounter, runWithAppState } from "./ssr-mode.js";
+
+import "vi-axe/extend-expect";

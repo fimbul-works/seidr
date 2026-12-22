@@ -1,8 +1,8 @@
 import { createComponent, createRef, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
 import { $button } from "@fimbul-works/seidr/html";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
 import * as DialogExports from "./index.js";
 import { createDialog, Dialog } from "./index.js";
 
@@ -319,7 +319,7 @@ describeDualMode("Dialog", ({ getDocument, isSSR }) => {
       it("handles controlled open with writable Value, read-only DerivedValue, and static boolean without desync", () => {
         // 1. Writable Value<boolean>
         const writableOpen = createValue(false);
-        const onChangeWritable = vi.fn();
+        const onChangeWritable = vi.fn((next: boolean) => writableOpen(next));
         const root1 = setup(() =>
           Dialog({
             id: "controlled-writable",
@@ -499,8 +499,7 @@ describeDualMode("Dialog", ({ getDocument, isSSR }) => {
           }),
         );
 
-        const results = await axe(root);
-        expect(results).toHaveNoViolations();
+        expect(await axe(root)).toHaveNoViolations();
       });
 
       it("evaluates renderContent lazily on open and exposes closeDialog even with closeButton: false", () => {

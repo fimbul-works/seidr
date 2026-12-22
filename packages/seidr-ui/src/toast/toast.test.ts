@@ -1,7 +1,14 @@
-import { createComponent, createRef, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
+import {
+  createComponent,
+  createRef,
+  createValue,
+  mount,
+  type ObservableValue,
+  type SeidrChild,
+} from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
 import { createToast, createToastRegion, Toast, ToastRegion, toaster, type UseToastOptions } from "./index.js";
 
 describeDualMode("Toast", ({ getDocument, isSSR }) => {
@@ -440,7 +447,7 @@ describeDualMode("Toast", ({ getDocument, isSSR }) => {
   it("should update --seidr-toast-progress-fill-width, preserve user styles, and reset on duration change", () => {
     if (isSSR) return;
 
-    const duration = createValue(1000);
+    const duration = createValue(1000) as ObservableValue<number | undefined>;
     const root = setup(() => ToastRegion({}));
 
     toaster.show(({ toastId, region }) =>
@@ -511,14 +518,15 @@ describeDualMode("Toast", ({ getDocument, isSSR }) => {
     const root = setup(() => ToastRegion({ id: "axe-toast-region" }));
     showTestToast({ persistent: true });
 
-    const results = await axe(root, {
-      rules: {
-        // Kobalte specifies <ol> for Toast.List and <li role="status"> for Toast.Root
-        "aria-allowed-role": { enabled: false },
-        list: { enabled: false },
-      },
-    });
-    expect(results).toHaveNoViolations();
+    expect(
+      await axe(root, {
+        rules: {
+          // Kobalte specifies <ol> for Toast.List and <li role="status"> for Toast.Root
+          "aria-allowed-role": { enabled: false },
+          list: { enabled: false },
+        },
+      }),
+    ).toHaveNoViolations();
   });
 
   it("should respect static limit and reactive Value<number> limit", () => {

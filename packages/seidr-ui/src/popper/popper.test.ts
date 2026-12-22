@@ -8,8 +8,8 @@ import {
   type SeidrChild,
 } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
 import { type Direction, resetDirection, useDirection } from "../hooks/use-direction.js";
 import * as popperExports from "./index.js";
 import { createPopper, type Placement, Popper } from "./index.js";
@@ -449,7 +449,6 @@ describeDualMode("Popper", ({ getDocument, isSSR }) => {
       }),
     );
 
-    const results = await axe(root);
-    expect(results).toHaveNoViolations();
+    expect(await axe(root)).toHaveNoViolations();
   });
 });

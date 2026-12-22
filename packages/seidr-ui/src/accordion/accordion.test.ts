@@ -1,8 +1,8 @@
 import { createComponent, createValue, mount } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
-import { Accordion, createAccordion } from "./index.js";
+import { Accordion, type AccordionItemDescriptor, createAccordion } from "./index.js";
 
 const DEFAULT_ITEMS = [
   { value: "one", trigger: "Trigger One", content: "Content One" },
@@ -320,7 +320,6 @@ describeDualMode("Accordion", ({ getDocument, isSSR }) => {
         }),
       );
 
-      // @ts-expect-error vitest-axe types
       expect(await axe(root)).toHaveNoViolations();
     });
 
@@ -438,7 +437,7 @@ describeDualMode("Accordion", ({ getDocument, isSSR }) => {
     });
 
     it("should reactively update List items in-place when observable items change", () => {
-      const items = createValue([
+      const items = createValue<AccordionItemDescriptor[]>([
         { value: "one", trigger: "Initial Title", content: "Initial Content", disabled: false },
         { value: "two", trigger: "Second Title", content: "Second Content", disabled: false },
       ]);

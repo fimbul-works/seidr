@@ -76,6 +76,7 @@
     "@repo/typescript-config": "workspace:*",
     "@repo/vitest-config": "workspace:*",
     "csstype": "^3.2.4",
-    "superjson": "^2.2.7"
+    "superjson": "^2.2.7",
+    "vi-axe": "^1.2.1"
   }
 }

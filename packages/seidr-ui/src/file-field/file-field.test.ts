@@ -1,7 +1,7 @@
 import { $, createComponent, createValue, mount, type SeidrChild, SeidrError, unwrapValue } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
 import { FileFieldItemDeleteTrigger } from "./file-field-item-delete-trigger.js";
 import { FileFieldItemName } from "./file-field-item-name.js";
 import { FileFieldItemPreview } from "./file-field-item-preview.js";
@@ -375,8 +375,7 @@ describeDualMode("FileField", ({ getDocument, isSSR }) => {
           }),
         );
 
-        const results = await axe(root);
-        expect(results).toHaveNoViolations();
+        expect(await axe(root)).toHaveNoViolations();
       });
 
       it("forwards name and strips 'as' attribute on HiddenInput", () => {

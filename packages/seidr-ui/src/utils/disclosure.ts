@@ -2,7 +2,7 @@ import { isUndef } from "@fimbul-works/hvat";
 import { type ReactiveValue, unwrapValue } from "@fimbul-works/seidr";
 import { createControlledValue } from "./controlled.js";
 import { createDisclosureDataSet, type DisclosureDataSet } from "./dataset.js";
-import { type ReactiveBoolean, toReadOnlyReactive } from "./reactive.js";
+import type { ReactiveBoolean } from "./reactive.js";
 
 /**
  * Configuration options for {@link createDisclosureState}.
@@ -58,7 +58,7 @@ export function createDisclosureState(options: DisclosureStateOptions = {}): Dis
     isBlocked,
   });
 
-  const isOpen: ReactiveValue<boolean> = toReadOnlyReactive(controlled.value);
+  const isOpen: ReactiveValue<boolean> = controlled.value;
 
   const setIsOpen = (next: boolean | ((prev: boolean) => boolean)): void => {
     controlled.setValue(next);

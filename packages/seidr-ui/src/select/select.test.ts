@@ -1,7 +1,7 @@
 import { $, createComponent, createRef, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
 import type { ValidationState } from "../form-control/types.js";
 import * as SelectExports from "./index.js";
 import { createSelect, Select } from "./index.js";
@@ -521,8 +521,7 @@ describeDualMode("Select", ({ getDocument, isSSR }) => {
       }),
     );
 
-    const results = await axe(root);
-    expect(results).toHaveNoViolations();
+    expect(await axe(root)).toHaveNoViolations();
   });
 
   it("composes FormControl for description, errorMessage, and reactive validationState", async () => {
@@ -567,8 +566,7 @@ describeDualMode("Select", ({ getDocument, isSSR }) => {
       expect(errEl.textContent).toBe("Country is required.");
       expect(triggerEl.getAttribute("aria-describedby")).toBe("fc-select-description fc-select-error-message");
 
-      const axeResults = await axe(root);
-      expect(axeResults).toHaveNoViolations();
+      expect(await axe(root)).toHaveNoViolations();
 
       // Flip reactively to valid
       validationState("valid");

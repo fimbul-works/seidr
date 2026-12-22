@@ -1,7 +1,7 @@
 import { $, createComponent, createRef, createValue, isValue, mount, type SeidrChild } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
 import { createNumberField, NumberField } from "./index.js";
 
 describeDualMode("NumberField", ({ getDocument, isSSR }) => {
@@ -114,7 +114,6 @@ describeDualMode("NumberField", ({ getDocument, isSSR }) => {
 
     if (isSSR) return;
 
-    // @ts-expect-error vitest-axe types
     expect(await axe(root)).toHaveNoViolations();
   });
 
@@ -266,7 +265,7 @@ describeDualMode("NumberField", ({ getDocument, isSSR }) => {
   });
 
   it("supports controlled rawValue with reactive Value", () => {
-    const rawVal = createValue(25, { id: "test-controlled-raw-value" });
+    const rawVal = createValue<number | undefined>(25, { id: "test-controlled-raw-value" });
     const onRawChange = vi.fn();
 
     const root = setup(() =>
@@ -437,7 +436,7 @@ describeDualMode("NumberField", ({ getDocument, isSSR }) => {
     if (isSSR) return;
 
     const val = createValue<string | number>("15");
-    const onChangeSpy = vi.fn();
+    const onChangeSpy = vi.fn((next: string) => val(next));
 
     const root = setup(() =>
       NumberField({

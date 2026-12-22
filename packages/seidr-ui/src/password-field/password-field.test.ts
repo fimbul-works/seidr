@@ -1,7 +1,7 @@
 import { $, createRef, createValue, isValue, mount, type SeidrChild, unwrapValue } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
 import { createPasswordField, PasswordField } from "./index.js";
 
 describeDualMode("PasswordField", ({ getDocument, isSSR }) => {
@@ -92,7 +92,7 @@ describeDualMode("PasswordField", ({ getDocument, isSSR }) => {
     target.remove();
 
     let reactiveVal!: ReturnType<typeof createValue<string>>;
-    const onReactiveChange = vi.fn();
+    const onReactiveChange = vi.fn((next: string) => reactiveVal(next));
     const root2 = setup(() => {
       reactiveVal = createValue("hunter2");
       return PasswordField({
@@ -257,7 +257,7 @@ describeDualMode("PasswordField", ({ getDocument, isSSR }) => {
 
   it("supports controlled visibility, showToggle=false, and custom indicator content", () => {
     let visible!: ReturnType<typeof createValue<boolean>>;
-    const onVisibilityChange = vi.fn();
+    const onVisibilityChange = vi.fn((next: boolean) => visible(next));
 
     const root = setup(() => {
       visible = createValue(true);

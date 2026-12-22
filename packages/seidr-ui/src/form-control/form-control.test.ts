@@ -1,8 +1,8 @@
-import { createComponent, createValue, isValue, mount } from "@fimbul-works/seidr";
+import { createComponent, createValue, isValue, mount, SeidrComponent } from "@fimbul-works/seidr";
 import { $input } from "@fimbul-works/seidr/html";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, expect, it } from "vitest";
-import { axe } from "vitest-axe";
 import { createFormControl, FormControl, type ValidationState } from "./index.js";
 
 const LABEL_TEXT = "Email Address";
@@ -18,7 +18,7 @@ describeDualMode("FormControl", ({ getDocument, isSSR }) => {
     target?.remove();
   });
 
-  const setup = (factory: () => HTMLElement) => {
+  const setup = (factory: () => HTMLElement | SeidrComponent) => {
     target = getDocument().createElement("div");
     getDocument().body.appendChild(target);
     const App = createComponent(factory);
@@ -148,7 +148,7 @@ describeDualMode("FormControl", ({ getDocument, isSSR }) => {
   });
 
   it("should allow FormControl() with default empty props", () => {
-    const root = setup(() => FormControl());
+    const root = setup(() => FormControl({}));
     const rootEl = root.querySelector("[data-component='FormControl'][data-part='Root']");
     expect(rootEl).not.toBeNull();
   });
@@ -315,7 +315,6 @@ describeDualMode("FormControl", ({ getDocument, isSSR }) => {
         ]);
       });
 
-      // @ts-expect-error vitest-axe types
       expect(await axe(root)).toHaveNoViolations();
     });
   }

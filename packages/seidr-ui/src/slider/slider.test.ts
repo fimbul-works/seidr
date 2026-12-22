@@ -4,13 +4,14 @@ import {
   createValue,
   isValue,
   mount,
+  type ReactiveValue,
   type SeidrChild,
   unwrapValue,
 } from "@fimbul-works/seidr";
 import { $div, $form } from "@fimbul-works/seidr/html";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
 import type { ValidationState } from "../form-control/types.js";
 import { resetDirection, useDirection } from "../hooks/use-direction.js";
 import { createSlider, Slider, type SliderInstance, type SliderOrientation } from "./index.js";
@@ -575,7 +576,7 @@ describeDualMode("Slider", ({ getDocument, isSSR }) => {
         id: "aio-slider",
         label: "Brightness",
         valueLabel: true,
-        value: val,
+        value: val as ReactiveValue<number | number[]>,
         description: "Adjust screen brightness",
         labelProps: { className: "custom-label" },
         descriptionProps: { className: "custom-desc" },
@@ -642,7 +643,6 @@ describeDualMode("Slider", ({ getDocument, isSSR }) => {
       }),
     );
 
-    // @ts-expect-error vitest-axe types
     expect(await axe(root)).toHaveNoViolations();
   });
 
@@ -657,7 +657,7 @@ describeDualMode("Slider", ({ getDocument, isSSR }) => {
       staticArrSlider = createSlider({ value: [40] });
       staticNumSlider = createSlider({ value: 40 });
       uncontrolledSlider = createSlider({ defaultValue: [10] });
-      writableSlider = createSlider({ value: source });
+      writableSlider = createSlider({ value: source as ReactiveValue<number | number[]> });
       return staticArrSlider.Root({}, [staticArrSlider.Track({}, [staticArrSlider.Fill({})])]);
     });
 

@@ -1,7 +1,7 @@
 import { $, createComponent, createValue, mount } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
 import { SpinButton } from "./spin-button.js";
 
 describeDualMode("SpinButton", ({ getDocument, isSSR }) => {
@@ -103,7 +103,6 @@ describeDualMode("SpinButton", ({ getDocument, isSSR }) => {
       });
     });
 
-    // @ts-expect-error vitest-axe types
     expect(await axe(root)).toHaveNoViolations();
   });
 

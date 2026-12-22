@@ -1,7 +1,7 @@
-import { createComponent, createRef, createValue, mount } from "@fimbul-works/seidr";
+import { createComponent, createRef, createValue, mount, type SeidrComponent } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
 import { Checkbox, createCheckbox } from "./index.js";
 
 describeDualMode("Checkbox", ({ getDocument, isSSR }) => {
@@ -13,7 +13,7 @@ describeDualMode("Checkbox", ({ getDocument, isSSR }) => {
     target?.remove();
   });
 
-  const setup = (factory: () => HTMLElement) => {
+  const setup = (factory: () => HTMLElement | SeidrComponent) => {
     target = getDocument().createElement("div");
     getDocument().body.appendChild(target);
     const App = createComponent(factory);
@@ -445,7 +445,6 @@ describeDualMode("Checkbox", ({ getDocument, isSSR }) => {
         }),
       );
 
-      // @ts-expect-error vitest-axe types
       expect(await axe(root)).toHaveNoViolations();
     });
   }

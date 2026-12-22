@@ -1,12 +1,6 @@
 import { isFn, isUndef } from "@fimbul-works/hvat";
-import {
-  createValue,
-  isValue,
-  type ObservableValue,
-  type ReactiveValue,
-  unwrapValue,
-  type Value,
-} from "@fimbul-works/seidr";
+import { createValue, type DerivedValue, type ReactiveValue, unwrapValue, type Value } from "@fimbul-works/seidr";
+import { toReadOnlyReactive } from "./reactive.js";
 
 /**
  * Options for {@link createControlledValue}.
@@ -18,7 +12,7 @@ export interface ControlledValueOptions<T> {
   value?: ReactiveValue<T>;
   /** Initial value when uncontrolled, and default value used by `reset()`. */
   defaultValue: T;
-  /** Called with the next value when `setValue` or `reset` produces a new value. */
+  /** Called with the proposed next value when `setValue` or `reset` requests a change. */
   onChange?: (value: T) => void;
   /** Optional guard checked by `setValue` (bypassed by `reset`). */
   isBlocked?: () => boolean;
@@ -30,22 +24,26 @@ export interface ControlledValueOptions<T> {
  * @template T - Underlying state value type
  */
 export interface ControlledValueResult<T> {
-  /** Observable value (or static scalar when controlled by a static scalar). */
-  value: T | ObservableValue<T>;
+  /** Read-only derived observable (`DerivedValue<T>`), or static scalar `T` when controlled by a static value. */
+  value: T | DerivedValue<T>;
   /** Synchronously reads the current value. */
   get: () => T;
-  /** Updates the value if unblocked and changed (`!Object.is`), then notifies `onChange`. */
+  /** Proposes a new value if unblocked and changed (`!Object.is`). Mutates internal state only when uncontrolled; always notifies `onChange`. */
   setValue: (next: T | ((prev: T) => T)) => void;
-  /** Resets to `next` (defaults to `defaultValue`), bypassing `isBlocked`, and notifies `onChange` if changed. */
+  /** Resets to `next` (defaults to `defaultValue`), bypassing `isBlocked`. Mutates internal state only when uncontrolled; always notifies `onChange` if changed. */
   reset: (next?: T) => void;
 }
 
 /**
- * Creates a controlled or uncontrolled state coordinator fixed at creation time across four modes:
- * 1. Uncontrolled (`value === undefined`): allocates an internal `Value<T>(defaultValue, { hydrate: false })`.
- * 2. Writable `Value<T>`: mutates the caller's `Value<T>` directly and calls `onChange`.
- * 3. Read-only `DerivedValue<T>`: never mutates the derived value; calls `onChange` on proposed changes.
- * 4. Static scalar `T`: keeps `value` static (zero observable allocation) and calls `onChange` on proposed changes.
+ * Creates an uncontrolled or strictly one-way controlled state coordinator matching
+ * Kobalte's `@solid-primitives/controlled-signal` contract:
+ *
+ * 1. **Uncontrolled** (`value === undefined`): allocates an internal `Value<T>(defaultValue, { hydrate: false })`,
+ *    exposes a read-only `DerivedValue<T>`, mutates internal state on `setValue`/`reset`, and calls `onChange`.
+ * 2. **Controlled** (`value !== undefined`, including `null`): never mutates the caller's `Value<T>` directly.
+ *    Exposes a read-only view (`toReadOnlyReactive(value)` — `DerivedValue<T>` for observables, raw `T` for static
+ *    scalars) and only invokes `onChange(next)` so the parent can accept, transform, or reject updates.
+ *    For explicit zero-boilerplate two-way binding, callers pass `onChange: myValue`.
  *
  * @template T - Underlying state value type
  * @param {ControlledValueOptions<T>} options - Configuration options
@@ -55,18 +53,13 @@ export function createControlledValue<T>(options: ControlledValueOptions<T>): Co
   const { value: externalValue, defaultValue, onChange, isBlocked } = options;
 
   let writableState: Value<T> | undefined;
-  let exposedValue: T | ObservableValue<T>;
+  let exposedValue: T | DerivedValue<T>;
 
   if (isUndef(externalValue)) {
     writableState = createValue<T>(defaultValue, { hydrate: false });
-    exposedValue = writableState;
-  } else if (isValue<T>(externalValue)) {
-    if (!externalValue.isDerived) {
-      writableState = externalValue;
-    }
-    exposedValue = externalValue;
+    exposedValue = writableState.as((v) => v);
   } else {
-    exposedValue = externalValue as T;
+    exposedValue = toReadOnlyReactive<T>(externalValue);
   }
 
   const get = (): T => unwrapValue(exposedValue) as T;

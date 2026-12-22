@@ -279,6 +279,10 @@ export interface UseToastOptions {
    * @default "Toast"
    */
   dataComponent?: string;
+  /**
+   * Optional title for the toast. Used to determine `aria-label` value when not provided.
+   */
+  title?: string;
 }
 
 export interface UseToastResult {

@@ -1,8 +1,8 @@
 import { createComponent, createValue, mount, type SeidrChild, unwrapValue } from "@fimbul-works/seidr";
 import { $input } from "@fimbul-works/seidr/html";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
 import * as DrawerExports from "./index.js";
 import { createDrawer, Drawer, type DrawerDirection } from "./index.js";
 

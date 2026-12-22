@@ -2,7 +2,7 @@ import { createRef, type ReactiveARIAMixin, type ReactiveValue, unwrapValue, use
 import { useFormControl } from "../form-control/use-form-control.js";
 import { useFormResetListener } from "../hooks/use-form-reset-listener.js";
 import { createControlledValue } from "../utils/controlled.js";
-import { toARIABool, toReadOnlyReactive } from "../utils/reactive.js";
+import { toARIABool } from "../utils/reactive.js";
 import type { RadioGroupDataSet, RadioGroupOrientation, UseRadioGroupOptions, UseRadioGroupResult } from "./types.js";
 
 /**
@@ -83,7 +83,7 @@ export function useRadioGroup(options: UseRadioGroupOptions = {}): UseRadioGroup
   return {
     id: formControl.id,
     name: formControl.name,
-    value: toReadOnlyReactive(valueControl.value),
+    value: valueControl.value,
     selectedValue: valueControl.get,
     orientation,
     setSelectedValue,

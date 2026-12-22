@@ -23,7 +23,7 @@ import { flattenNodes } from "../utils/collection.js";
 import { createControlledValue } from "../utils/controlled.js";
 import { createDisclosureDataSet } from "../utils/dataset.js";
 import { contains } from "../utils/dom.js";
-import { mapReactive, toReadOnlyReactive } from "../utils/reactive.js";
+import { mapReactive } from "../utils/reactive.js";
 import { createSlotIdRegistrar } from "../utils/slot-id.js";
 import type {
   SelectItemData,
@@ -570,7 +570,7 @@ export function useSelect<Option = unknown, OptGroup = unknown>(
     triggerRef,
     contentRef,
     listboxRef,
-    isOpen: toReadOnlyReactive(controlledOpen.value),
+    isOpen: controlledOpen.value,
     open,
     close,
     toggle,

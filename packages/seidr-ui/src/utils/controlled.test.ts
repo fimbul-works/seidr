@@ -4,7 +4,7 @@ import { createControlledValue } from "./controlled.js";
 
 describe("createControlledValue", () => {
   describe("uncontrolled mode (value === undefined)", () => {
-    it("allocates internal Value initialized to defaultValue and updates it via setValue", () => {
+    it("allocates internal Value, exposes read-only DerivedValue, and updates via setValue", () => {
       const onChange = vi.fn();
       const ctrl = createControlledValue({
         defaultValue: 10,
@@ -12,6 +12,9 @@ describe("createControlledValue", () => {
       });
 
       expect(isValue(ctrl.value)).toBe(true);
+      if (isValue(ctrl.value)) {
+        expect(ctrl.value.isDerived).toBe(true);
+      }
       expect(ctrl.get()).toBe(10);
 
       ctrl.setValue(20);
@@ -61,8 +64,8 @@ describe("createControlledValue", () => {
     });
   });
 
-  describe("writable Value mode", () => {
-    it("uses caller Value directly and invokes onChange only on setValue/reset", () => {
+  describe("writable Value mode (strict one-way controlled)", () => {
+    it("exposes a read-only DerivedValue, never mutates caller Value directly, and supports rejection", () => {
       const external = createValue("a");
       const onChange = vi.fn();
       const ctrl = createControlledValue({
@@ -71,30 +74,51 @@ describe("createControlledValue", () => {
         onChange,
       });
 
-      expect(ctrl.value).toBe(external);
+      expect(ctrl.value).not.toBe(external);
+      expect(isValue(ctrl.value)).toBe(true);
+      if (isValue(ctrl.value)) {
+        expect(ctrl.value.isDerived).toBe(true);
+      }
       expect(ctrl.get()).toBe("a");
 
-      // External update does not spuriously fire onChange
+      // External update reflects through ctrl.get() without spuriously firing onChange
       external("b");
       expect(ctrl.get()).toBe("b");
       expect(onChange).not.toHaveBeenCalled();
 
-      // setValue mutates external Value and fires onChange
+      // setValue does NOT mutate external directly — parent can reject/block the update
       ctrl.setValue("c");
-      expect(external()).toBe("c");
-      expect(ctrl.get()).toBe("c");
+      expect(external()).toBe("b");
+      expect(ctrl.get()).toBe("b");
       expect(onChange).toHaveBeenCalledTimes(1);
       expect(onChange).toHaveBeenCalledWith("c");
 
-      // No-op if equal
-      ctrl.setValue("c");
+      // No-op if equal to current external value
+      ctrl.setValue("b");
       expect(onChange).toHaveBeenCalledTimes(1);
 
-      // reset updates external Value to defaultValue and fires onChange
+      // reset proposes defaultValue via onChange without mutating external directly
       ctrl.reset();
-      expect(external()).toBe("default");
+      expect(external()).toBe("b");
       expect(onChange).toHaveBeenCalledTimes(2);
       expect(onChange).toHaveBeenLastCalledWith("default");
+    });
+
+    it("supports explicit zero-boilerplate two-way binding via onChange: external", () => {
+      const external = createValue("a");
+      const ctrl = createControlledValue({
+        value: external,
+        defaultValue: "default",
+        onChange: external,
+      });
+
+      ctrl.setValue("c");
+      expect(external()).toBe("c");
+      expect(ctrl.get()).toBe("c");
+
+      ctrl.reset();
+      expect(external()).toBe("default");
+      expect(ctrl.get()).toBe("default");
     });
 
     it("respects isBlocked in setValue and bypasses in reset", () => {
@@ -112,7 +136,8 @@ describe("createControlledValue", () => {
       expect(onChange).not.toHaveBeenCalled();
 
       ctrl.reset();
-      expect(external()).toBe(0);
+      expect(external()).toBe(1);
+      expect(onChange).toHaveBeenCalledTimes(1);
       expect(onChange).toHaveBeenCalledWith(0);
     });
   });
@@ -216,6 +241,24 @@ describe("createControlledValue", () => {
       blockedCtrl.reset();
       expect(onChange).toHaveBeenCalledTimes(3);
       expect(onChange).toHaveBeenLastCalledWith("initial");
+    });
+  });
+
+  describe("null as a valid controlled value", () => {
+    it("treats null as controlled instead of falling back to defaultValue", () => {
+      const onChange = vi.fn();
+      const ctrl = createControlledValue<string | null>({
+        value: null,
+        defaultValue: "fallback",
+        onChange,
+      });
+
+      expect(ctrl.value).toBeNull();
+      expect(ctrl.get()).toBeNull();
+
+      ctrl.setValue("a");
+      expect(ctrl.get()).toBeNull();
+      expect(onChange).toHaveBeenCalledWith("a");
     });
   });
 });

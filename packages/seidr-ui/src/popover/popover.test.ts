@@ -1,7 +1,7 @@
 import { createComponent, createRef, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
 import * as PopoverExports from "./index.js";
 import { createPopover, Popover } from "./index.js";
 
@@ -566,8 +566,7 @@ describeDualMode("Popover", ({ getDocument, isSSR }) => {
           }),
         );
 
-        const results = await axe(root);
-        expect(results).toHaveNoViolations();
+        expect(await axe(root)).toHaveNoViolations();
       });
     });
   }

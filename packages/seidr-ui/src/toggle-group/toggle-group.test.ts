@@ -1,8 +1,8 @@
 import { createComponent, createRef, createValue, isValue, mount, type SeidrChild } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
-import { createToggleGroup, ToggleGroup } from "./index.js";
+import { createToggleGroup, ToggleGroup, type ToggleGroupItemData } from "./index.js";
 
 describeDualMode("ToggleGroup", ({ getDocument, isSSR }) => {
   let target: HTMLElement;
@@ -296,7 +296,6 @@ describeDualMode("ToggleGroup", ({ getDocument, isSSR }) => {
       }),
     );
 
-    // @ts-expect-error vitest-axe types
     expect(await axe(root)).toHaveNoViolations();
   });
 
@@ -304,7 +303,7 @@ describeDualMode("ToggleGroup", ({ getDocument, isSSR }) => {
     let setItems!: (items: { value: string; label: string }[]) => void;
 
     const root = setup(() => {
-      const itemsValue = createValue([
+      const itemsValue = createValue<ToggleGroupItemData[]>([
         { value: "bold", label: "Bold" },
         { value: "italic", label: "Italic" },
       ]);
@@ -340,7 +339,7 @@ describeDualMode("ToggleGroup", ({ getDocument, isSSR }) => {
   it("supports group.List helper in Tier 2 coordinator with custom renderItem", () => {
     const root = setup(() => {
       const group = createToggleGroup({ id: "tg-tier2-list", defaultValue: "opt-1" });
-      const dynamicItems = createValue([
+      const dynamicItems = createValue<ToggleGroupItemData[]>([
         { value: "opt-1", label: "Option 1" },
         { value: "opt-2", label: "Option 2" },
       ]);
@@ -547,7 +546,7 @@ describeDualMode("ToggleGroup", ({ getDocument, isSSR }) => {
     const itemLabel = createValue("Initial");
     const itemAriaLabel = createValue<string | undefined>("Initial aria");
 
-    const itemsValue = createValue([
+    const itemsValue = createValue<ToggleGroupItemData[]>([
       {
         value: "dyn",
         label: itemLabel,

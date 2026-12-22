@@ -1,7 +1,7 @@
 import { $, createComponent, createRef, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
 import type { ValidationState } from "../form-control/types.js";
 import { createSegmentedControl, SegmentedControl } from "./index.js";
 import { SegmentedControlIndicator } from "./segmented-control-indicator.js";

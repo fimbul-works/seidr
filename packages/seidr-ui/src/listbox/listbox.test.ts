@@ -1,7 +1,7 @@
 import { $, createComponent, createRef, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
 import { flattenNodes, isCollectionSection } from "../utils/collection.js";
 import { createOverlayPortal } from "../utils/portal.js";
 import { createListbox, Listbox, type ListboxNode } from "./index.js";
@@ -388,8 +388,7 @@ describeDualMode("Listbox", ({ getDocument, isSSR }) => {
       }),
     );
 
-    const results = await axe(root);
-    expect(results).toHaveNoViolations();
+    expect(await axe(root)).toHaveNoViolations();
   });
 
   it("supports dynamic runtime additions and removals with reactive items", () => {

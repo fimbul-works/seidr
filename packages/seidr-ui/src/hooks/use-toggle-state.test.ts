@@ -16,8 +16,8 @@ describe("useToggleState", () => {
   });
 
   it("can be controlled", () => {
-    const onChange = vi.fn();
     const isSelected = createValue(true);
+    const onChange = vi.fn((next: boolean) => isSelected(next));
     const state = useToggleState({
       isSelected,
       onSelectedChange: onChange,

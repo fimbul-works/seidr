@@ -14,7 +14,8 @@ export default mergeConfig(
       },
     },
     test: {
-      setupFiles: ["./src/test-setup/setup.ts"],
+      environment: "jsdom",
+      setupFiles: ["./src/test-setup/setup.ts", "vi-axe/extend-expect"],
     },
   }),
 );

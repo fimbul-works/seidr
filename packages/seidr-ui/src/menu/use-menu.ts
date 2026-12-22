@@ -19,7 +19,7 @@ import { createControlledValue } from "../utils/controlled.js";
 import { createDisclosureState } from "../utils/disclosure.js";
 import { containsComposed, getEventTarget } from "../utils/dom.js";
 import { focusWithoutScrolling } from "../utils/focus-without-scrolling.js";
-import { combineReactive, deriveId, mapReactive, toReadOnlyReactive } from "../utils/reactive.js";
+import { combineReactive, deriveId, mapReactive } from "../utils/reactive.js";
 import { createSlotIdRegistrar } from "../utils/slot-id.js";
 import type {
   MenuItemRegistration,
@@ -478,7 +478,7 @@ export function useMenuRadioGroup(options: UseMenuRadioGroupOptions = {}): UseMe
     isBlocked: () => Boolean(unwrapValue(isDisabled)),
   });
 
-  const value: ReactiveValue<string> = toReadOnlyReactive(valueControl.value);
+  const value: ReactiveValue<string> = valueControl.value;
 
   const setSelectedValue = (newVal: string) => {
     valueControl.setValue(newVal);

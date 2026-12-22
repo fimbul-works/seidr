@@ -1,7 +1,7 @@
 import { createComponent, createValue, mount, registerNavigationHandler, type SeidrChild } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
 import { type BreadcrumbItemDescriptor, Breadcrumbs, createBreadcrumbs } from "./index.js";
 
 describeDualMode("Breadcrumbs", ({ getDocument, isSSR }) => {
@@ -423,7 +423,6 @@ describeDualMode("Breadcrumbs", ({ getDocument, isSSR }) => {
       }),
     );
 
-    // @ts-expect-error vitest-axe types
     expect(await axe(root)).toHaveNoViolations();
   });
 });

@@ -8,8 +8,8 @@ import {
   unwrapValue,
 } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, expect, it } from "vitest";
-import { axe } from "vitest-axe";
 import { createProgress, Progress } from "./index.js";
 import { ProgressHeader } from "./progress-header.js";
 
@@ -187,7 +187,6 @@ describeDualMode("Progress", ({ getDocument, isSSR }) => {
       }),
     );
 
-    // @ts-expect-error vitest-axe types
     expect(await axe(root)).toHaveNoViolations();
   });
 

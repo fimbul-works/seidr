@@ -3,7 +3,7 @@ import { createRef, isValue, type ReactiveValue, unwrapValue, useId } from "@fim
 import { useFormControl } from "../form-control/use-form-control.js";
 import { useFormResetListener } from "../hooks/use-form-reset-listener.js";
 import { createControlledValue } from "../utils/controlled.js";
-import { combineReactive, mapReactive, toReadOnlyReactive } from "../utils/reactive.js";
+import { combineReactive, mapReactive } from "../utils/reactive.js";
 import type { NumberFieldDataSet, UseNumberFieldOptions, UseNumberFieldResult } from "./types.js";
 import { handleDecimalOperation, isValidPartialNumber, parseNumberString, snapValueToStep } from "./utils.js";
 
@@ -93,7 +93,7 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
       onChange: options.onChange,
       isBlocked,
     });
-    exposedValue = toReadOnlyReactive(vc.value);
+    exposedValue = vc.value;
     getFormatted = vc.get;
     setFormatted = vc.setValue;
     resetFormatted = vc.reset;
@@ -133,7 +133,7 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
       onChange: options.onRawValueChange,
       isBlocked,
     });
-    exposedRawValue = toReadOnlyReactive(rc.value);
+    exposedRawValue = rc.value;
     getRaw = rc.get;
     setRaw = rc.setValue;
     resetRaw = rc.reset;

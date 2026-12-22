@@ -4,12 +4,13 @@ import {
   createValue,
   isValue,
   mount,
+  type ReactiveValue,
   type SeidrChild,
   unwrapValue,
 } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
 import type { ValidationState } from "../form-control/types.js";
 import { Combobox, type ComboboxInstance, createCombobox } from "./index.js";
 
@@ -526,7 +527,7 @@ describeDualMode("Combobox", ({ getDocument, isSSR }) => {
   it("supports form reset listener (including while readOnly)", () => {
     if (isSSR) return;
 
-    let cbInstance: ComboboxInstance | undefined;
+    let cbInstance: ComboboxInstance<any> | undefined;
     const readOnly = createValue(false);
     const form = getDocument().createElement("form");
     getDocument().body.appendChild(form);
@@ -684,8 +685,7 @@ describeDualMode("Combobox", ({ getDocument, isSSR }) => {
       }),
     );
 
-    const results = await axe(root);
-    expect(results).toHaveNoViolations();
+    expect(await axe(root)).toHaveNoViolations();
   });
 
   it("supports static controlled value in single and multiple modes without throwing", () => {
@@ -706,7 +706,7 @@ describeDualMode("Combobox", ({ getDocument, isSSR }) => {
     unmount();
     target.remove();
 
-    let multiInst!: ComboboxInstance;
+    let multiInst!: ComboboxInstance<any>;
     setup(() => {
       multiInst = createCombobox({
         id: "static-multi-cb",
@@ -726,13 +726,13 @@ describeDualMode("Combobox", ({ getDocument, isSSR }) => {
 
   it("updates selection when controlled by a reactive Value", () => {
     let val!: ReturnType<typeof createValue<string | null>>;
-    let inst!: ComboboxInstance;
+    let inst!: ComboboxInstance<any>;
 
     setup(() => {
       val = createValue<string | null>("apple");
       inst = createCombobox({
         id: "reactive-cb",
-        value: val,
+        value: val as ReactiveValue<string | null>,
         options: [
           { value: "apple", label: "Apple" },
           { value: "banana", label: "Banana" },

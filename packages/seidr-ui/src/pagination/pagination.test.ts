@@ -1,7 +1,7 @@
 import { createComponent, createRef, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
 import { createPagination, Pagination } from "./index.js";
 
 describeDualMode("Pagination", ({ getDocument, isSSR }) => {
@@ -71,7 +71,6 @@ describeDualMode("Pagination", ({ getDocument, isSSR }) => {
 
     if (isSSR) return;
 
-    // @ts-expect-error vitest-axe types
     expect(await axe(root)).toHaveNoViolations();
   });
 

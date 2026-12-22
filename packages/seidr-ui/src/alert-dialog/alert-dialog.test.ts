@@ -1,8 +1,8 @@
 import { createComponent, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
 import { $button } from "@fimbul-works/seidr/html";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
 import * as AlertDialogExports from "./index.js";
 import { AlertDialog, createAlertDialog } from "./index.js";
 
@@ -337,8 +337,7 @@ describeDualMode("AlertDialog", ({ getDocument, isSSR }) => {
           }),
         );
 
-        const results = await axe(root);
-        expect(results).toHaveNoViolations();
+        expect(await axe(root)).toHaveNoViolations();
       });
 
       it("evaluates renderContent lazily on open and exposes closeDialog even with closeButton: false", () => {

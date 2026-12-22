@@ -49,7 +49,7 @@ export const FormControl = createComponent(
     TDescription extends keyof SeidrElementTagNameMap = "div",
     TErrorMessage extends keyof SeidrElementTagNameMap = "div",
   >(
-    props: FormControlProps<TRoot, TLabel, TDescription, TErrorMessage> = {},
+    props?: FormControlProps<TRoot, TLabel, TDescription, TErrorMessage>,
   ): SeidrElementTagNameMap[TRoot] => {
     const {
       id,
@@ -70,7 +70,7 @@ export const FormControl = createComponent(
       errorMessageProps = {},
       children,
       ...restProps
-    } = props;
+    } = props ?? {};
 
     const form = createFormControl({
       id,

@@ -1,7 +1,7 @@
 import { createComponent, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
 import { createDropdownMenu, DropdownMenu, type DropdownMenuItemDescriptor } from "./index.js";
 
 describeDualMode("DropdownMenu", ({ getDocument, isSSR }) => {
@@ -548,7 +548,6 @@ describeDualMode("DropdownMenu", ({ getDocument, isSSR }) => {
       }),
     );
 
-    const results = await axe(root);
-    expect(results).toHaveNoViolations();
+    expect(await axe(root)).toHaveNoViolations();
   });
 });

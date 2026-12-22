@@ -21,7 +21,7 @@ describe("createDisclosureState", () => {
 
   it("supports writable Value<boolean> controlled state exposed as read-only DerivedValue", () => {
     const open = createValue(false);
-    const onOpenChange = vi.fn();
+    const onOpenChange = vi.fn((next: boolean) => open(next));
     const state = createDisclosureState({ open, onOpenChange });
 
     expect(isValue(state.isOpen)).toBe(true);
@@ -31,6 +31,20 @@ describe("createDisclosureState", () => {
     state.open();
     expect(open()).toBe(true);
     expect(unwrapValue(state.isOpen)).toBe(true);
+    expect(onOpenChange).toHaveBeenCalledWith(true);
+  });
+
+  it("allows rejecting writable Value<boolean> updates inside onOpenChange", () => {
+    const open = createValue(false);
+    const onOpenChange = vi.fn((next: boolean) => {
+      if (next) return;
+      open(next);
+    });
+    const state = createDisclosureState({ open, onOpenChange });
+
+    state.open();
+    expect(open()).toBe(false);
+    expect(unwrapValue(state.isOpen)).toBe(false);
     expect(onOpenChange).toHaveBeenCalledWith(true);
   });
 

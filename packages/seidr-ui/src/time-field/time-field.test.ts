@@ -10,8 +10,8 @@ import {
   type Value,
 } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
 import { createTimeField, type Time, TimeField, type TimeFieldGranularity, type TimeFieldHourCycle } from "./index.js";
 import { TimeFieldSeparator } from "./time-field-separator.js";
 
@@ -424,9 +424,7 @@ describeDualMode("TimeField", ({ getDocument, isSSR }) => {
         }),
       );
 
-      const results = await axe(target);
-      // @ts-expect-error
-      expect(results).toHaveNoViolations();
+      expect(await axe(target)).toHaveNoViolations();
     });
   }
 

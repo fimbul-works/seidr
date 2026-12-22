@@ -22,7 +22,7 @@ import { flattenNodes, isCollectionSection } from "../utils/collection.js";
 import { createControlledValue } from "../utils/controlled.js";
 import { createDisclosureDataSet } from "../utils/dataset.js";
 import { containsComposed } from "../utils/dom.js";
-import { combineReactive, mapReactive, toReadOnlyReactive } from "../utils/reactive.js";
+import { combineReactive, mapReactive } from "../utils/reactive.js";
 import type {
   ComboboxDataSet,
   ComboboxFilter,
@@ -227,7 +227,7 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
     },
   });
 
-  const inputValue: ReactiveValue<string> = toReadOnlyReactive(inputControl.value);
+  const inputValue: ReactiveValue<string> = inputControl.value;
 
   const syncDomInputValue = (val: string) => {
     const inputEl = inputRef();
@@ -309,7 +309,7 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
     },
   });
 
-  const isOpen: ReactiveValue<boolean> = toReadOnlyReactive(openControl.value);
+  const isOpen: ReactiveValue<boolean> = openControl.value;
 
   const disclosureDataSet = createDisclosureDataSet(isOpen, formControl.isDisabled);
   const dataset: ComboboxDataSet = {

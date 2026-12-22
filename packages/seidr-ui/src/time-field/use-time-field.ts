@@ -14,7 +14,7 @@ import type { ValidationState } from "../form-control/types.js";
 import { useFormControl } from "../form-control/use-form-control.js";
 import { useFormResetListener } from "../hooks/use-form-reset-listener.js";
 import { createControlledValue } from "../utils/controlled.js";
-import { combineReactive, mapReactive, toReadOnlyReactive } from "../utils/reactive.js";
+import { combineReactive, mapReactive } from "../utils/reactive.js";
 import type {
   SegmentType,
   Time,
@@ -70,7 +70,7 @@ export function useTimeField(options: UseTimeFieldOptions = {}): UseTimeFieldRes
     isBlocked: () => unwrapValue(formControl.isDisabled) || unwrapValue(formControl.isReadOnly),
   });
 
-  const exposedValue: ReactiveValue<Time | undefined> = toReadOnlyReactive(controlled.value);
+  const exposedValue: ReactiveValue<Time | undefined> = controlled.value;
 
   const computedValidationState = combineReactive<ValidationState | undefined>(
     [controlled.value, userValidationState],

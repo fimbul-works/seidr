@@ -1,7 +1,7 @@
 import { createComponent, createValue, isValue, mount } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
 import { ToggleButton } from "./toggle-button.js";
 
 describeDualMode("ToggleButton", ({ getDocument, isSSR }) => {
@@ -147,7 +147,6 @@ describeDualMode("ToggleButton", ({ getDocument, isSSR }) => {
       container = ToggleButton({ id: "accessible-toggle" }, "Accessible Toggle");
       getDocument().body.appendChild(container);
 
-      // @ts-expect-error vitest-axe types
       expect(await axe(container)).toHaveNoViolations();
     });
 

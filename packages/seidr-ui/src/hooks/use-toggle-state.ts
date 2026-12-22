@@ -1,6 +1,5 @@
 import { type ReactiveValue, unwrapValue } from "@fimbul-works/seidr";
 import { createControlledValue } from "../utils/controlled.js";
-import { toReadOnlyReactive } from "../utils/reactive.js";
 
 export interface UseToggleStateProps {
   /** The controlled selected state. */
@@ -51,7 +50,7 @@ export function useToggleState({
     isBlocked,
   });
 
-  const exposedIsSelected: ReactiveValue<boolean> = toReadOnlyReactive(controlled.value);
+  const exposedIsSelected: ReactiveValue<boolean> = controlled.value;
 
   return {
     isSelected: exposedIsSelected,

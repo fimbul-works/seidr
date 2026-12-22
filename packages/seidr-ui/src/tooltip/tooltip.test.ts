@@ -1,14 +1,21 @@
-import { createComponent, createRef, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
+import {
+  type CleanupFunction,
+  createComponent,
+  createRef,
+  createValue,
+  mount,
+  type SeidrChild,
+} from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
 import * as TooltipExports from "./index.js";
 import { createTooltip, Tooltip } from "./index.js";
 import { resetTooltipGlobalState } from "./use-tooltip.js";
 
 describeDualMode("Tooltip", ({ getDocument, isSSR }) => {
   let target: HTMLElement;
-  let unmount: (() => void) | undefined;
+  let unmount: CleanupFunction | undefined;
 
   const setup = (factory: () => SeidrChild) => {
     const doc = getDocument();
@@ -352,7 +359,7 @@ describeDualMode("Tooltip", ({ getDocument, isSSR }) => {
           triggerEl2.dispatchEvent(new PointerEvent("pointerleave", { bubbles: true, pointerType: "mouse" }));
           expect(vi.getTimerCount()).toBeGreaterThan(0);
 
-          unmount?.();
+          (unmount as CleanupFunction | undefined)?.();
           unmount = undefined;
           target.remove();
 
@@ -525,7 +532,6 @@ describeDualMode("Tooltip", ({ getDocument, isSSR }) => {
           }),
         );
 
-        // @ts-expect-error vitest-axe
         expect(await axe(root)).toHaveNoViolations();
       });
     });

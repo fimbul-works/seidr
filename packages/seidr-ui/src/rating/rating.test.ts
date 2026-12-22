@@ -8,8 +8,8 @@ import {
   unwrapValue,
 } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
 import type { ValidationState } from "../form-control/types.js";
 import { useDirection } from "../hooks/use-direction.js";
 import { createRating, Rating } from "./index.js";
@@ -676,8 +676,7 @@ describeDualMode("Rating", ({ getDocument, isSSR }) => {
           }),
         );
 
-        const results = await axe(root);
-        expect(results).toHaveNoViolations();
+        expect(await axe(root)).toHaveNoViolations();
       });
 
       it("supports static controlled value with hover preview updating displayValue without mutating value", () => {

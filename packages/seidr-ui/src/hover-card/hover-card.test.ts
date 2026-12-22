@@ -1,7 +1,7 @@
 import { createComponent, createRef, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
 import { createHoverCard, HoverCard } from "./index.js";
 
 describeDualMode("HoverCard", ({ getDocument, isSSR }) => {
@@ -290,7 +290,7 @@ describeDualMode("HoverCard", ({ getDocument, isSSR }) => {
           // 2. Writable Value controlled open
           unmount?.();
           const writableOpen = createValue(false);
-          const onWritableChange = vi.fn();
+          const onWritableChange = vi.fn((next: boolean) => writableOpen(next));
           const writableRoot = setup(() =>
             HoverCard({
               id: "controlled-writable-hc",
@@ -465,8 +465,7 @@ describeDualMode("HoverCard", ({ getDocument, isSSR }) => {
           }),
         );
 
-        const results = await axe(root);
-        expect(results).toHaveNoViolations();
+        expect(await axe(root)).toHaveNoViolations();
       });
     });
   }

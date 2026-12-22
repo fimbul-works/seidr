@@ -10,9 +10,8 @@ import {
   unwrapValue,
 } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
-import "vitest-axe/extend-expect";
 import { createNavigationMenu, NavigationMenu, type NavigationMenuItemDescriptor } from "./index.js";
 import { NavigationMenuMenu } from "./navigation-menu-menu.js";
 import { NavigationMenuViewport } from "./navigation-menu-viewport.js";
@@ -421,7 +420,10 @@ describeDualMode("NavigationMenu", ({ getDocument, isSSR }) => {
           navInstance = createNavigationMenu({
             id: "controlled-nav",
             value: controlledVal,
-            onValueChange: changeSpy,
+            onValueChange: (next) => {
+              changeSpy(next);
+              controlledVal(next);
+            },
           });
           const menuA = navInstance.createMenu("menuA");
           const menuB = navInstance.createMenu("menuB");
@@ -929,8 +931,7 @@ describeDualMode("NavigationMenu", ({ getDocument, isSSR }) => {
           }),
         );
 
-        const results = await axe(root);
-        expect(results).toHaveNoViolations();
+        expect(await axe(root)).toHaveNoViolations();
       });
     });
   }

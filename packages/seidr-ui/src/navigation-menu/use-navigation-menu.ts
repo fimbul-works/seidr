@@ -15,7 +15,7 @@ import { DATA_COMPONENT_NAVIGATION_MENU } from "../constants.js";
 import { useInteractOutside } from "../hooks/use-interact-outside.js";
 import { createControlledValue } from "../utils/controlled.js";
 import { contains } from "../utils/dom.js";
-import { mapReactive, toReadOnlyReactive } from "../utils/reactive.js";
+import { mapReactive } from "../utils/reactive.js";
 import type {
   NavigationMenuOrientation,
   NavigationMenuRegistration,
@@ -40,7 +40,7 @@ export function useNavigationMenu(options: UseNavigationMenuOptions = {}): UseNa
     onChange: options.onValueChange,
   });
 
-  const value: ReactiveValue<string | null> = toReadOnlyReactive(valueControl.value);
+  const value: ReactiveValue<string | null> = valueControl.value;
 
   const activeTriggerState = createValue<string | null>(valueControl.get(), { hydrate: false });
   const activeTrigger: ObservableValue<string | null> = activeTriggerState.as((v) => v);

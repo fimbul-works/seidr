@@ -2,7 +2,6 @@ import { createRef, type ReactiveValue, type SeidrElementProps, unwrapValue, use
 import { useFormControl } from "../form-control/use-form-control.js";
 import { useFormResetListener } from "../hooks/use-form-reset-listener.js";
 import { createControlledValue } from "../utils/controlled.js";
-import { toReadOnlyReactive } from "../utils/reactive.js";
 import type { UseTextFieldOptions, UseTextFieldResult } from "./types.js";
 
 /**
@@ -31,7 +30,7 @@ export function useTextField(options: UseTextFieldOptions = {}): UseTextFieldRes
     isBlocked,
   });
 
-  const exposedValue: ReactiveValue<string> = toReadOnlyReactive(controlled.value);
+  const exposedValue: ReactiveValue<string> = controlled.value;
 
   const inputRef = createRef<HTMLInputElement>();
   const textAreaRef = createRef<HTMLTextAreaElement>();

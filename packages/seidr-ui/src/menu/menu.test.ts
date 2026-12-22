@@ -1,7 +1,7 @@
 import { createComponent, createValue, isValue, mount, type SeidrChild, unwrapValue } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
 import { createMenu, Menu, type MenuItemDescriptor } from "./index.js";
 
 describeDualMode("Menu", ({ getDocument, isSSR }) => {
@@ -545,8 +545,7 @@ describeDualMode("Menu", ({ getDocument, isSSR }) => {
       }),
     );
 
-    const results = await axe(root);
-    expect(results).toHaveNoViolations();
+    expect(await axe(root)).toHaveNoViolations();
   });
 
   it("hides declarative ItemIndicator until checkbox or radio item is checked (including mixed)", () => {

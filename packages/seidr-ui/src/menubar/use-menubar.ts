@@ -15,7 +15,7 @@ import { DATA_COMPONENT_MENUBAR } from "../constants.js";
 import { useInteractOutside } from "../hooks/use-interact-outside.js";
 import { createControlledValue } from "../utils/controlled.js";
 import { containsComposed, getEventTarget } from "../utils/dom.js";
-import { mapReactive, toReadOnlyReactive } from "../utils/reactive.js";
+import { mapReactive } from "../utils/reactive.js";
 import type {
   MenubarFocusTarget,
   MenubarMenuRegistration,
@@ -40,7 +40,7 @@ export function useMenubar(options: UseMenubarOptions = {}): UseMenubarResult {
     onChange: options.onValueChange,
   });
 
-  const value: ReactiveValue<string | null> = toReadOnlyReactive(valueControl.value);
+  const value: ReactiveValue<string | null> = valueControl.value;
 
   const activeTriggerState = createValue<string | null>(valueControl.get(), { hydrate: false });
   const activeTrigger: ObservableValue<string | null> = activeTriggerState.as((v) => v);

@@ -1,7 +1,7 @@
 import { createComponent, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
 import { createTabs, Tabs, type TabsItemDescriptor } from "./index.js";
 
 describeDualMode("Tabs", ({ getDocument, isSSR }) => {

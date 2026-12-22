@@ -5,7 +5,6 @@ import {
   type DerivedValue,
   inClient,
   isValue,
-  type ObservableValue,
   onUnmounted,
   type ReactiveValue,
   unwrapValue,
@@ -16,7 +15,7 @@ import { useFormControl } from "../form-control/use-form-control.js";
 import { type Direction, useDirection } from "../hooks/use-direction.js";
 import { useFormResetListener } from "../hooks/use-form-reset-listener.js";
 import { createControlledValue } from "../utils/controlled.js";
-import { combineReactive, deriveId, toReadOnlyReactive } from "../utils/reactive.js";
+import { combineReactive, deriveId } from "../utils/reactive.js";
 import type { SliderDataSet, UseSliderOptions, UseSliderResult } from "./types.js";
 import { clamp, getClosestValueIndex, snapValueToStep } from "./utils.js";
 
@@ -92,7 +91,7 @@ export function useSlider(options: UseSliderOptions = {}): UseSliderResult {
   const values: ReactiveValue<number[]> = isValue<number[] | number>(controlled.value)
     ? isSingleNumberMode
       ? controlled.value.as(normalizeValues)
-      : toReadOnlyReactive(controlled.value as ObservableValue<number[]>)
+      : (controlled.value as DerivedValue<number[]>)
     : normalizeValues(controlled.value);
 
   const getValues = (): number[] => normalizeValues(controlled.get());

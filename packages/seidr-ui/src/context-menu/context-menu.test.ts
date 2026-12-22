@@ -1,7 +1,7 @@
 import { createComponent, createRef, createValue, mount, type SeidrChild, unwrapValue } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
 import { ContextMenu, type ContextMenuItemDescriptor, createContextMenu } from "./index.js";
 
 describeDualMode("ContextMenu", ({ getDocument, isSSR }) => {
@@ -472,8 +472,7 @@ describeDualMode("ContextMenu", ({ getDocument, isSSR }) => {
       }),
     );
 
-    const results = await axe(root);
-    expect(results).toHaveNoViolations();
+    expect(await axe(root)).toHaveNoViolations();
   });
 
   it("safely handles items with props.children or children descriptor without throwing TypeError", () => {

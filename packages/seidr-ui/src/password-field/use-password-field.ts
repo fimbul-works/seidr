@@ -11,7 +11,7 @@ import {
 import { useFormControl } from "../form-control/use-form-control.js";
 import { useFormResetListener } from "../hooks/use-form-reset-listener.js";
 import { createControlledValue } from "../utils/controlled.js";
-import { combineReactive, mapReactive, toDataAttr, toReadOnlyReactive } from "../utils/reactive.js";
+import { combineReactive, mapReactive, toDataAttr } from "../utils/reactive.js";
 import type { PasswordFieldDataSet, UsePasswordFieldOptions, UsePasswordFieldResult } from "./types.js";
 
 /**
@@ -47,7 +47,7 @@ export function usePasswordField(options: UsePasswordFieldOptions = {}): UsePass
   });
 
   // Never expose raw writable state directly so disabled/readOnly guards cannot be bypassed.
-  const exposedValue: ReactiveValue<string> = toReadOnlyReactive(valueControlled.value);
+  const exposedValue: ReactiveValue<string> = valueControlled.value;
 
   const effectiveDefaultVisible = options.defaultVisible ?? false;
 
@@ -67,7 +67,7 @@ export function usePasswordField(options: UsePasswordFieldOptions = {}): UsePass
     });
   }
 
-  const rawVisible: ReactiveValue<boolean> = toReadOnlyReactive(visibleControlled.value);
+  const rawVisible: ReactiveValue<boolean> = visibleControlled.value;
 
   const isVisible: ReactiveValue<boolean> = combineReactive([formControl.isReadOnly, rawVisible], () =>
     unwrapValue(formControl.isReadOnly) ? false : unwrapValue(rawVisible),

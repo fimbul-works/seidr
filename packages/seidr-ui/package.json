@@ -51,6 +51,6 @@
     "@repo/biome-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@repo/vitest-config": "workspace:*",
-    "vitest-axe": "^1.0.0-pre.5"
+    "vi-axe": "^1.2.1"
   }
 }

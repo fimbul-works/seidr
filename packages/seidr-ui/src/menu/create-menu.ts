@@ -305,17 +305,23 @@ export function createMenu(options: UseMenuOptions = {}): MenuInstance {
     if (initialDesc.type === "checkbox") {
       const cbDesc = initialDesc as MenuCheckboxItemData;
       const { children: descChildren, ...descProps } = cbDesc.props ?? {};
-      const reactiveChecked: ReactiveValue<boolean | "mixed"> = isUndef(cbDesc.checked)
+      const localChecked = isUndef(cbDesc.checked)
         ? createValue<boolean | "mixed">(cbDesc.defaultChecked ?? false, { hydrate: false })
-        : cbDesc.checked;
+        : undefined;
+      const reactiveChecked: ReactiveValue<boolean | "mixed"> = localChecked ?? cbDesc.checked!;
       const reactiveTextValue = !isUndef(cbDesc.textValue) ? mapReactive(cbDesc.textValue, (v) => v) : undefined;
 
       return CheckboxItem(
         {
           value: cbDesc.value,
-          checked: reactiveChecked,
+          checked: localChecked ? undefined : reactiveChecked,
           defaultChecked: cbDesc.defaultChecked,
-          onChange: cbDesc.onChange,
+          onChange: localChecked
+            ? (next) => {
+                localChecked(next);
+                cbDesc.onChange?.(next);
+              }
+            : cbDesc.onChange,
           disabled: cbDesc.disabled,
           textValue: reactiveTextValue,
           closeOnSelect: cbDesc.closeOnSelect,
@@ -520,8 +526,11 @@ export function createMenu(options: UseMenuOptions = {}): MenuInstance {
         const cbDesc = initialDesc as MenuCheckboxItemData;
         const { children: descChildren, ...descProps } = cbDesc.props ?? {};
 
-        const reactiveChecked: ReactiveValue<boolean | "mixed"> = isUndef(cbDesc.checked)
+        const localChecked = isUndef(cbDesc.checked)
           ? createValue<boolean | "mixed">(cbDesc.defaultChecked ?? false, { hydrate: false })
+          : undefined;
+        const reactiveChecked: ReactiveValue<boolean | "mixed"> = localChecked
+          ? localChecked
           : isValue<boolean | "mixed">(cbDesc.checked)
             ? cbDesc.checked
             : itemVal.as((d) => (d.type === "checkbox" ? (unwrapValue(d.checked) ?? false) : false));
@@ -552,9 +561,10 @@ export function createMenu(options: UseMenuOptions = {}): MenuInstance {
         return CheckboxItem(
           {
             value: cbDesc.value,
-            checked: reactiveChecked,
+            checked: localChecked ? undefined : reactiveChecked,
             defaultChecked: cbDesc.defaultChecked,
             onChange: (next) => {
+              localChecked?.(next);
               const current = itemVal();
               if (current.type === "checkbox") {
                 current.onChange?.(next);

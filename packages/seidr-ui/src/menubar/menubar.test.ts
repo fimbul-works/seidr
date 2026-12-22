@@ -9,8 +9,8 @@ import {
   unwrapValue,
 } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
 import { createMenubar, Menubar, type MenubarMenuDescriptor } from "./index.js";
 import { MenubarMenu } from "./menubar-menu.js";
 
@@ -392,7 +392,7 @@ describeDualMode("Menubar", ({ getDocument, isSSR }) => {
   it("supports CheckboxItem, RadioGroup, and Submenus in Menubar", () => {
     if (isSSR) return;
 
-    const checkedVal = createValue<boolean>(false);
+    const checkedVal = createValue<boolean | "mixed">(false);
     const radioVal = createValue<string>("1");
     let menubarInstance!: ReturnType<typeof createMenubar>;
 
@@ -468,8 +468,7 @@ describeDualMode("Menubar", ({ getDocument, isSSR }) => {
       }),
     );
 
-    const results = await axe(root);
-    expect(results).toHaveNoViolations();
+    expect(await axe(root)).toHaveNoViolations();
   });
 
   it("opens submenu on ArrowRight when SubTrigger is highlighted and closes submenu on ArrowLeft without switching top-level menu", () => {

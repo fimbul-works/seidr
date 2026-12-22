@@ -1,7 +1,7 @@
 import { createComponent, createValue, mount } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
+import { axe } from "vi-axe";
 import { afterEach, expect, it, vi } from "vitest";
-import { axe } from "vitest-axe";
 import { Collapsible, createCollapsible } from "./index.js";
 
 const TRIGGER_TEXT = "Toggle Trigger";
@@ -165,6 +165,31 @@ describeDualMode("Collapsible", ({ getDocument, isSSR }) => {
       expect(content.hasAttribute("hidden")).toBe(false);
 
       open(false);
+      expect(trigger.getAttribute("aria-expanded")).toBe("false");
+      expect(content.hasAttribute("hidden")).toBe(true);
+    });
+
+    it("should allow rejecting controlled Value<boolean> updates inside onOpenChange", () => {
+      const open = createValue(false);
+      const onOpenChange = vi.fn((next: boolean) => {
+        if (next) return; // block opening
+        open(next);
+      });
+      const root = setup(() =>
+        Collapsible({
+          open,
+          onOpenChange,
+          trigger: TRIGGER_TEXT,
+          children: CONTENT_TEXT,
+        }),
+      );
+
+      const trigger = root.querySelector("button")!;
+      const content = root.querySelector('[data-part="Content"]') as HTMLElement;
+
+      trigger.click();
+      expect(onOpenChange).toHaveBeenCalledWith(true);
+      expect(open()).toBe(false);
       expect(trigger.getAttribute("aria-expanded")).toBe("false");
       expect(content.hasAttribute("hidden")).toBe(true);
     });

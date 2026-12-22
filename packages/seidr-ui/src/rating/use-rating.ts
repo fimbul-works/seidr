@@ -14,7 +14,6 @@ import { useFormControl } from "../form-control/use-form-control.js";
 import { useDirection } from "../hooks/use-direction.js";
 import { useFormResetListener } from "../hooks/use-form-reset-listener.js";
 import { createControlledValue } from "../utils/controlled.js";
-import { toReadOnlyReactive } from "../utils/reactive.js";
 import type { RatingDataSet, RatingItemState, UseRatingOptions, UseRatingResult } from "./types.js";
 
 /**
@@ -52,7 +51,7 @@ export function useRating(options: UseRatingOptions = {}): UseRatingResult {
     isBlocked,
   });
 
-  const value: ReactiveValue<number> = toReadOnlyReactive(controlled.value);
+  const value: ReactiveValue<number> = controlled.value;
 
   const hoveredValueState = createValue<number | null>(null, { hydrate: false });
   const hoveredValue = hoveredValueState.as((v) => v);
