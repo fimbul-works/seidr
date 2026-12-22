@@ -62,12 +62,9 @@ export function createValue<T>(initialValue?: T, options: ValueOptions = {}): Va
   const { id = nextUniqueId(), isEqual: eq = Object.is, parents: p = [], hydrate = true, readOnly = false } = options;
 
   // Register in AppState if available
-  let appState!: AppState;
   let states!: Map<string, Value>;
-
   try {
-    appState = getAppState();
-    states = appState.getData<Map<string, Value>>(DATA_KEY_STATE, new Map<string, Value>());
+    states = getAppState().getData<Map<string, Value>>(DATA_KEY_STATE, new Map<string, Value>());
 
     // Check for existing Value instance with same ID when an ID is explicitly specified
     if (options.id && states.has(id)) {
@@ -173,18 +170,14 @@ export function createValue<T>(initialValue?: T, options: ValueOptions = {}): Va
     }
     handlers.add(handler);
     const cleanup = () => cleanupHandler(handler);
-    getComponentScope()?.onUnmounted(cleanup); // Clean up automatically when component unmounts
+    // Clean up automatically when component unmounts
+    getComponentScope()?.onUnmounted(cleanup);
     return cleanup;
   });
 
   defineValueProp(fn, "bind", (handler: ValueChangeHandler<T>): CleanupFunction => {
-    if (!process.env.SEIDR_DISABLE_SSR) {
-      registerValueForSSR?.(fn);
-    }
-    handlers.add(handler);
+    const cleanup = fn.watch(handler);
     runHandler(handler, currentValue, currentValue);
-    const cleanup = () => cleanupHandler(handler);
-    getComponentScope()?.onUnmounted(cleanup); // Clean up automatically when component unmounts
     return cleanup;
   });
 
@@ -204,6 +197,11 @@ export function createValue<T>(initialValue?: T, options: ValueOptions = {}): Va
     handlers.clear();
     cleanups.forEach((fn) => fn());
     cleanups.clear();
+
+    // Delete from AppState
+    if (states) {
+      states.delete(id);
+    }
   });
 
   defineValueProp(fn, "as", <D>(transformFn: (value: T) => D, options: DerivedValueOptions = {}) =>
@@ -215,9 +213,8 @@ export function createValue<T>(initialValue?: T, options: ValueOptions = {}): Va
   defineGetProp(fn, "observerCount", () => handlers.size);
 
   // Register instance in AppState
-  if (appState && states) {
+  if (states) {
     states.set(id, fn);
-    appState.setData(DATA_KEY_STATE, states);
   }
 
   // Restore from hydration data if applicable
