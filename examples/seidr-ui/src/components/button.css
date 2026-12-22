@@ -1,0 +1,55 @@
+@layer app {
+  /* Component Styles: Button */
+  [data-component="Button"] {
+    @copy components(button&);
+    /* @copy utilities(.py-2\.5, .px-5, .text-sm, .rounded-lg, .cursor-pointer, .shadow-none); */
+  }
+
+  [data-component="Button"][data-variant="primary"] {
+    @copy utilities(.bg-accent, .border-transparent);
+
+    &:hover:not([data-disabled], :disabled) {
+      @copy utilities(.bg-accent-hover);
+    }
+  }
+
+  [data-component="Button"][data-variant="success"] {
+    @copy utilities(.bg-success);
+
+    &:hover:not([data-disabled], :disabled) {
+      @copy utilities(.bg-success-hover);
+    }
+
+    &:active:not([data-disabled], :disabled) {
+      @copy utilities(.bg-success-active);
+    }
+  }
+
+  [data-component="Button"][data-variant="caution"] {
+    @copy utilities(.bg-warning);
+
+    &:hover:not([data-disabled], :disabled) {
+      @copy utilities(.bg-warning-hover);
+    }
+
+    &:active:not([data-disabled], :disabled) {
+      @copy utilities(.bg-warning-active);
+    }
+  }
+
+  [data-component="Button"][data-variant="destructive"] {
+    @copy utilities(.bg-error);
+
+    &:hover:not([data-disabled], :disabled) {
+      @copy utilities(.bg-error-hover);
+    }
+
+    &:active:not([data-disabled], :disabled) {
+      @copy utilities(.bg-error-active);
+    }
+  }
+
+  [data-component="Button"][data-disabled] {
+    @copy utilities(.opacity-50, .cursor-not-allowed, .shadow-none);
+  }
+}

@@ -2,8 +2,8 @@ import { createComponent, createRef } from "@fimbul-works/seidr";
 import { $button, $div, $h1, $header, $img, $link, $main, $p } from "@fimbul-works/seidr/html";
 import { type Route, Router } from "@fimbul-works/seidr-router";
 import { Link, useColorMode } from "@fimbul-works/seidr-ui";
-import { componentShowcases } from "./component-showcases/index.js";
-import { Navigation } from "./components/navigation.js";
+import { Navigation } from "./app-components/navigation.js";
+import { componentShowcases } from "./components/index.js";
 
 export const App = createComponent(() => {
   const { mode, resolvedMode } = useColorMode({

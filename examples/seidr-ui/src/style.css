@@ -1,52 +1,52 @@
 @import "@fimbul-works/fegrir/source";
 @import "./theme.css";
-@import "./component-showcases/accordion.css";
-@import "./component-showcases/alert.css";
-@import "./component-showcases/alert-dialog.css";
-@import "./component-showcases/badge.css";
-@import "./component-showcases/breadcrumbs.css";
-@import "./component-showcases/button.css";
-@import "./component-showcases/checkbox.css";
-@import "./component-showcases/collapsible.css";
-@import "./component-showcases/combobox.css";
-@import "./component-showcases/context-menu.css";
-@import "./component-showcases/dialog.css";
-@import "./component-showcases/drawer.css";
-@import "./component-showcases/dropdown-menu.css";
-@import "./component-showcases/file-field.css";
-@import "./component-showcases/form-control.css";
-@import "./component-showcases/hover-card.css";
-@import "./component-showcases/icon.css";
-@import "./component-showcases/image.css";
-@import "./component-showcases/link.css";
-@import "./component-showcases/listbox.css";
-@import "./component-showcases/menu.css";
-@import "./component-showcases/menubar.css";
-@import "./component-showcases/meter.css";
-@import "./component-showcases/navigation-menu.css";
-@import "./component-showcases/number-field.css";
-@import "./component-showcases/pagination.css";
-@import "./component-showcases/password-field.css";
-@import "./component-showcases/popover.css";
-@import "./component-showcases/popper.css";
-@import "./component-showcases/progress.css";
-@import "./component-showcases/radio-group.css";
-@import "./component-showcases/rating.css";
-@import "./component-showcases/search.css";
-@import "./component-showcases/segmented-control.css";
-@import "./component-showcases/select.css";
-@import "./component-showcases/separator.css";
-@import "./component-showcases/skeleton.css";
-@import "./component-showcases/slider.css";
-@import "./component-showcases/spin-button.css";
-@import "./component-showcases/switch.css";
-@import "./component-showcases/tabs.css";
-@import "./component-showcases/text-field.css";
-@import "./component-showcases/time-field.css";
-@import "./component-showcases/toast.css";
-@import "./component-showcases/toggle-button.css";
-@import "./component-showcases/toggle-group.css";
-@import "./component-showcases/tooltip.css";
+@import "./components/accordion.css";
+@import "./components/alert.css";
+@import "./components/alert-dialog.css";
+@import "./components/badge.css";
+@import "./components/breadcrumbs.css";
+@import "./components/button.css";
+@import "./components/checkbox.css";
+@import "./components/collapsible.css";
+@import "./components/combobox.css";
+@import "./components/context-menu.css";
+@import "./components/dialog.css";
+@import "./components/drawer.css";
+@import "./components/dropdown-menu.css";
+@import "./components/file-field.css";
+@import "./components/form-control.css";
+@import "./components/hover-card.css";
+@import "./components/icon.css";
+@import "./components/image.css";
+@import "./components/link.css";
+@import "./components/listbox.css";
+@import "./components/menu.css";
+@import "./components/menubar.css";
+@import "./components/meter.css";
+@import "./components/navigation-menu.css";
+@import "./components/number-field.css";
+@import "./components/pagination.css";
+@import "./components/password-field.css";
+@import "./components/popover.css";
+@import "./components/popper.css";
+@import "./components/progress.css";
+@import "./components/radio-group.css";
+@import "./components/rating.css";
+@import "./components/search.css";
+@import "./components/segmented-control.css";
+@import "./components/select.css";
+@import "./components/separator.css";
+@import "./components/skeleton.css";
+@import "./components/slider.css";
+@import "./components/spin-button.css";
+@import "./components/switch.css";
+@import "./components/tabs.css";
+@import "./components/text-field.css";
+@import "./components/time-field.css";
+@import "./components/toast.css";
+@import "./components/toggle-button.css";
+@import "./components/toggle-group.css";
+@import "./components/tooltip.css";
 
 @layer app {
   :root {
@@ -132,7 +132,7 @@
   }
 
   main {
-    @copy utilities(.flex, .flex-col, .gap-8, .overflow-y-auto, .pr-8, .pb-8, .pl-0);
+    @copy utilities(.flex, .flex-col, .gap-8, .overflow-y-auto, .pr-8, .pl-0);
   }
 
   .header-subtitle {
@@ -157,7 +157,7 @@
 
   /* Showcase Section */
   .section-content {
-    @copy utilities(.flex, .flex-col, .gap-8, .grow, .py-2);
+    @copy utilities(.flex, .flex-col, .gap-8, .grow, .pt-4);
   }
 
   .card {
@@ -184,7 +184,7 @@
 
   /* Interactive Preview Box */
   .preview-box {
-    /* @copy utilities(.flex, .flex-col, .gap-4, .p-6, .bg-sunken, .border, .border-dashed, .border-control, .rounded-lg); */
+    @copy utilities(.flex, .flex-col, .gap-4);
   }
 
   /* Controls */

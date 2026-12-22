@@ -32,7 +32,6 @@ const config = defineConfig({
       accordion: false,
       progress: false,
     },
-    icons: false,
     utilities: {
       extras: true,
     },

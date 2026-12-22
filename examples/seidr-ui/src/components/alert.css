@@ -1,0 +1,6 @@
+@layer app {
+  /* Component Styles: Alert */
+  [data-component="Alert"] {
+    @copy components([role="status"]:not(small, span, output)&);
+  }
+}
