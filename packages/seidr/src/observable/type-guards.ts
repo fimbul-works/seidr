@@ -25,6 +25,9 @@ export const isRef = <T = any>(v: any): v is Ref<T> => isFn<Ref>(v) && TYPE_PROP
 /**
  * Checks if the value is an observable Value or a Ref.
  *
+ * Returns `true` for both `Value` and `Ref`. When narrowing a `ReactiveValue<T>`
+ * or deriving via `.as()`, use `isValue()` instead (since `Ref` cannot be derived directly).
+ *
  * @template T - The type of the value
  * @param {any} v - Value to check
  * @returns {boolean} `true` if the value is an observable value or a Ref, `false` otherwise

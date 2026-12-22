@@ -26,7 +26,7 @@ export function mergeStyleProps(
   newStyle?: ReactiveStyleDeclaration | ReactiveValue<string>,
 ): ReactiveStyleDeclaration {
   if (isStr(unwrapValue(oldStyle)) || isStr(unwrapValue(newStyle))) {
-    console.warn("mergeStyleProps cannot be used to merge strings!");
+    throw new SeidrError("mergeStyleProps cannot be used to merge strings!");
   }
 
   oldStyle = (isObj(oldStyle) ? oldStyle : {}) as ReactiveStyleDeclaration;
@@ -41,11 +41,17 @@ export function mergeStyleProps(
   for (const key of allKeys) {
     const oldProp = oldStyle[key];
     const newProp = newStyle[key];
+    const oldIsVal = isValue(oldProp);
+    const newIsVal = isValue(newProp);
     // Cast to any due to the merged union being too complex for the type system
     merged[key] = (
-      isValue(oldProp) || isValue(newProp)
-        ? mergeValues(() => unwrapValue(newProp) ?? unwrapValue(oldProp), { parents: [oldProp, newProp] })
-        : (newProp ?? oldProp)
+      oldIsVal && newIsVal
+        ? mergeValues(() => newProp() ?? oldProp(), { parents: [oldProp, newProp] })
+        : newIsVal
+          ? newProp.as((v) => v ?? oldProp)
+          : oldIsVal
+            ? oldProp.as((v) => newProp ?? v)
+            : (newProp ?? oldProp)
     ) as any;
   }
 

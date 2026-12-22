@@ -66,6 +66,29 @@ describe("useEffect", () => {
     root.remove();
   });
 
+  it("executes effect once on mount and calls cleanup on unmount when dependencies are omitted", () => {
+    const cleanupFn = vi.fn();
+    const effectFn = vi.fn(() => cleanupFn);
+
+    const Comp = createComponent(() => {
+      useEffect(effectFn);
+      return $div({}, "Hello");
+    });
+
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+
+    expect(effectFn).not.toHaveBeenCalled();
+
+    const unmount = mount(Comp, root);
+    expect(effectFn).toHaveBeenCalledTimes(1);
+    expect(cleanupFn).not.toHaveBeenCalled();
+
+    unmount();
+    expect(cleanupFn).toHaveBeenCalledTimes(1);
+    root.remove();
+  });
+
   it("re-runs effect when observed Value dependency changes", () => {
     const count = createValue(0);
     const executionValues: number[] = [];

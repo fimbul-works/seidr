@@ -1,6 +1,6 @@
 import { isTruthy, isUndef } from "@fimbul-works/hvat";
-import type { Observable, ReactiveValue, SeidrChild, SeidrElementProps } from "@fimbul-works/seidr";
-import { $, isObservable, mergeValues, unwrapValue, type Value, wrapValue } from "@fimbul-works/seidr";
+import type { ReactiveValue, SeidrChild, SeidrElementProps } from "@fimbul-works/seidr";
+import { $, isValue, mergeValues, unwrapValue, type Value, wrapValue } from "@fimbul-works/seidr";
 import { NO_HYDRATE } from "../constants.js";
 import { getRouterState } from "../get-router-state.js";
 import { useNavigate } from "../hooks/use-navigate.js";
@@ -95,37 +95,36 @@ export const Link = <T extends keyof HTMLElementTagNameMap = "a">(
 
   // Determine link active status
   const hasDynamicClass = !isUndef(activeClassName) || !isUndef(inactiveClassName);
-  const classNameParents = [isActive, activeClassName, inactiveClassName, rawClassName].filter(isObservable);
+  const classNameParents = [isActive, activeClassName, inactiveClassName, rawClassName].filter(isValue);
 
   // Determine className based on active/inactive states
+  const computeClassName = (active: boolean) => {
+    const classes = [
+      unwrapValue(rawClassName),
+      active ? unwrapValue(activeClassName) : unwrapValue(inactiveClassName),
+    ].filter(isTruthy);
+    return classes.length > 0 ? classes.join(" ") : undefined;
+  };
+
   const className = hasDynamicClass
-    ? mergeValues(
-        () => {
-          const classes = [
-            unwrapValue(rawClassName),
-            isActive() ? unwrapValue(activeClassName) : unwrapValue(inactiveClassName),
-          ].filter(isTruthy);
-          return classes.length > 0 ? classes.join(" ") : undefined;
-        },
-        { parents: classNameParents },
-      )
+    ? classNameParents.length === 1
+      ? isActive.as(computeClassName)
+      : mergeValues(() => computeClassName(isActive()), { parents: classNameParents })
     : rawClassName;
 
   // Determine aria-current when active
-  const ariaCurrentParents = [isActive, ariaCurrent].filter(isObservable) as Observable[];
-  const resolvedARIACurrent =
-    ariaCurrentParents.length > 0
-      ? mergeValues(
-          () => {
-            if (!isActive()) {
-              return null;
-            }
-            const val = unwrapValue(ariaCurrent);
-            return val === false ? undefined : val === true || isUndef(val) ? "page" : val;
-          },
-          { parents: ariaCurrentParents },
-        )
-      : undefined;
+  const resolveAriaCurrentValue = (active: boolean, val: string | boolean | undefined | null) => {
+    if (!active) {
+      return null;
+    }
+    return val === false ? undefined : val === true || isUndef(val) ? "page" : val;
+  };
+
+  const resolvedARIACurrent = isValue<string | boolean | undefined | null>(ariaCurrent)
+    ? mergeValues(() => resolveAriaCurrentValue(isActive(), ariaCurrent()), {
+        parents: [isActive, ariaCurrent],
+      })
+    : isActive.as((active) => resolveAriaCurrentValue(active, ariaCurrent));
 
   // Disabled state
   const isDisabled = wrapValue(disabled ?? false, NO_HYDRATE);

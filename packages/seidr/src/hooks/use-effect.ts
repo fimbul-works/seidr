@@ -1,5 +1,5 @@
 import { isArr, isFn } from "@fimbul-works/hvat";
-import { isObservable } from "../observable/type-guards.js";
+import { isObservable, isValue } from "../observable/type-guards.js";
 import type { DerivedValue, Observable } from "../observable/types.js";
 import { mergeValues } from "../observable/value.js";
 import { type CleanupFunction, SeidrError } from "../types.js";
@@ -15,10 +15,10 @@ export type EffectDependency = Observable;
  * and re-runs whenever any of the observed dependencies change.
  *
  * @param {EffectCallback} effect - Callback function to execute. Can optionally return a cleanup function.
- * @param {EffectDependency[]} deps - Array of Observable dependencies.
+ * @param {EffectDependency[]} [deps=[]] - Array of Observable dependencies. Defaults to `[]` (runs once on mount).
  * @throws {SeidrError} If effect is not a function, deps is not an array, or any dependency is not an Observable.
  */
-export function useEffect(effect: EffectCallback, deps: EffectDependency[]): void {
+export function useEffect(effect: EffectCallback, deps: EffectDependency[] = []): void {
   // Run only on client
   if (isServer()) return;
 
@@ -51,7 +51,10 @@ export function useEffect(effect: EffectCallback, deps: EffectDependency[]): voi
       return;
     }
 
-    derived = mergeValues(() => deps.map((d) => d()));
+    derived =
+      deps.length === 1 && isValue(deps[0])
+        ? deps[0].as((v) => [v])
+        : mergeValues(() => deps.map((d) => d()));
     unbind = derived.bind(effect);
   });
 

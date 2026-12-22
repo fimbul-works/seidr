@@ -3,6 +3,7 @@ import type { CSSProperties } from "../element/types.js";
 import { $div } from "../elements/div.js";
 import { createValue } from "../observable/index.js";
 import { describeDualMode, itHasParity } from "../test-setup/dual-mode.js";
+import { SeidrError } from "../types.js";
 import { mergeStyleProps } from "./merge-style-props.js";
 
 describeDualMode("mergeStyleProps", () => {
@@ -67,5 +68,28 @@ describeDualMode("mergeStyleProps", () => {
     // Setting to undefined falls back to old style
     color(undefined);
     expect(el.style.color).toBe("red");
+  });
+
+  it("should merge two reactive Value observables on the same CSS property", () => {
+    const baseColor = createValue<CSSProperties["color"]>("red", { id: "test-base-color" });
+    const overrideColor = createValue<CSSProperties["color"]>("blue", { id: "test-override-color" });
+    const merged = mergeStyleProps({ color: baseColor }, { color: overrideColor });
+    const el = $div({ style: merged });
+
+    expect(el.style.color).toBe("blue");
+
+    overrideColor("green");
+    expect(el.style.color).toBe("green");
+
+    overrideColor(undefined);
+    expect(el.style.color).toBe("red");
+
+    baseColor("purple");
+    expect(el.style.color).toBe("purple");
+  });
+
+  it("should throw SeidrError when passed string style values", () => {
+    expect(() => mergeStyleProps("color: red", { color: "blue" })).toThrow(SeidrError);
+    expect(() => mergeStyleProps({ color: "red" }, "color: blue")).toThrow(SeidrError);
   });
 });

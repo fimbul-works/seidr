@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { TYPE_PROP } from "../constants.js";
 import { describeDualMode } from "../test-setup/dual-mode.js";
+import { SeidrError } from "../types.js";
 import { TYPE_VALUE } from "./constants.js";
 import { createValue, mergeValues } from "./value.js";
 
@@ -1104,6 +1105,44 @@ describeDualMode("Reactive value", () => {
       const derived = mergeValues(() => 100, { parents: [a, b] });
 
       expect(derived.parents).toEqual([a, b]);
+    });
+
+    it("should throw SeidrError when no observable parents are discovered or provided", () => {
+      expect(() => mergeValues(() => 42)).toThrow(SeidrError);
+      expect(() => mergeValues(() => 42)).toThrow("Derived Value must have at least one parent");
+
+      expect(() => mergeValues(() => 42, { parents: [] })).toThrow(SeidrError);
+      expect(() => mergeValues(() => 42, { parents: [] })).toThrow("Derived Value must have at least one parent");
+
+      expect(() =>
+        mergeValues(() => 42, { parents: ["static", 123, null, undefined, () => 1] }),
+      ).toThrow(SeidrError);
+      expect(() =>
+        mergeValues(() => 42, { parents: ["static", 123, null, undefined, () => 1] }),
+      ).toThrow("Derived Value must have at least one parent");
+    });
+
+    it("should restore parent tracking stack after throwing zero-parent SeidrError", () => {
+      expect(() => mergeValues(() => 42, { parents: [] })).toThrow("Derived Value must have at least one parent");
+
+      const nextVal = createValue(1);
+      expect(nextVal.parents).toEqual([]);
+
+      const derived = mergeValues(() => nextVal() * 2);
+      expect(derived()).toBe(2);
+      nextVal(5);
+      expect(derived()).toBe(10);
+    });
+
+    it("should filter non-observable entries out of options.parents", () => {
+      const a = createValue(3);
+      const derived = mergeValues(() => a() * 2, { parents: [a, "static", undefined, null] });
+
+      expect(derived.parents).toEqual([a]);
+      expect(derived()).toBe(6);
+
+      a(7);
+      expect(derived()).toBe(14);
     });
 
     it("should safely restore parentValues tracking stack if mergeFn throws an error", () => {
