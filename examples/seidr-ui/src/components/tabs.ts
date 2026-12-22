@@ -1,11 +1,70 @@
-import { createComponent } from "@fimbul-works/seidr";
+import { createComponent, createValue, mergeValues } from "@fimbul-works/seidr";
 import { $div, $h2, $h3, $p, $section, $span } from "@fimbul-works/seidr/html";
-import { createTabs, Tabs } from "@fimbul-works/seidr-ui";
+import { Button, createTabs, Tabs, type TabsItemDescriptor } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../app-components/code-block.js";
 
 export const TabsShowcase = createComponent(() => {
   // Fine-grained coordinator instance for example 2
   const customTabs = createTabs({ defaultValue: "preview" });
+
+  // Dynamic reactive items state for example 5
+  let nextPanelNumber = 4;
+  const activeDynamicTab = createValue("panel-1");
+  const dynamicItems = createValue<TabsItemDescriptor[]>([]);
+
+  const removePanel = (key: string) => {
+    dynamicItems((current) => current.filter((item) => item.value !== key));
+  };
+
+  const createPanelItem = (value: string, title: string, description: string): TabsItemDescriptor => ({
+    value,
+    trigger: title,
+    content: $div({ className: "tabs-dynamic-panel" }, [
+      $p(description),
+      Button(
+        {
+          dataVariant: "destructive",
+          onclick: () => removePanel(value),
+        },
+        "Remove This Panel",
+      ),
+    ]),
+  });
+
+  const initialPanels = (): TabsItemDescriptor[] => [
+    createPanelItem("panel-1", "Overview", "Summary metrics and status indicators for the active workspace."),
+    createPanelItem("panel-2", "Inspector", "Inspect live node properties, attributes, and reactive bindings."),
+    createPanelItem("panel-3", "Console", "Diagnostic output, events, and runtime logs for active panels."),
+  ];
+
+  dynamicItems(initialPanels());
+
+  const addPanel = () => {
+    const num = nextPanelNumber++;
+    const value = `panel-${num}`;
+    dynamicItems((current) => [
+      ...current,
+      createPanelItem(value, `Panel ${num}`, `Dynamically added control panel #${num}.`),
+    ]);
+  };
+
+  const removeActivePanel = () => {
+    const key = activeDynamicTab();
+    if (!key) return;
+    removePanel(key);
+  };
+
+  const removeLastPanel = () => {
+    dynamicItems((current) => current.slice(0, -1));
+  };
+
+  const resetPanels = () => {
+    nextPanelNumber = 4;
+    dynamicItems(initialPanels());
+    activeDynamicTab("panel-1");
+  };
+
+  const isEmpty = dynamicItems.as((arr) => arr.length === 0);
 
   return $section({ className: "card" }, [
     $div({ className: "card-header" }, [
@@ -134,6 +193,27 @@ export const TabsShowcase = createComponent(() => {
             ],
           }),
         ]),
+
+        // 5. Dynamic Reactive Tab Items (Add / Remove Control Panels)
+        $div({ className: "tabs-showcase-section" }, [
+          $h3({ className: "tabs-showcase-heading" }, "5. Dynamic Reactive Tabs (Add / Remove Control Panels)"),
+          $div({ className: "tabs-dynamic-toolbar" }, [
+            Button({ dataVariant: "primary", onclick: addPanel }, "+ Add Panel"),
+            Button({ disabled: isEmpty, onclick: removeActivePanel }, "Remove Active"),
+            Button({ disabled: isEmpty, onclick: removeLastPanel }, "Remove Last"),
+            Button({ onclick: resetPanels }, "Reset"),
+            $span(
+              { className: "tabs-dynamic-status" },
+              mergeValues(() => `${dynamicItems().length} panels · active: ${activeDynamicTab() || "none"}`),
+            ),
+          ]),
+          Tabs({
+            defaultValue: "panel-1",
+            indicator: true,
+            onChange: (val) => activeDynamicTab(val),
+            items: dynamicItems,
+          }),
+        ]),
       ]),
     ]),
 
@@ -171,7 +251,24 @@ Tabs({
   defaultValue: "general",
   indicator: true,
   items: [ ... ],
-});`,
+});
+
+// 4. Dynamic Reactive Items (add / remove panels)
+const items = createValue<TabsItemDescriptor[]>([
+  { value: "panel-1", trigger: "Overview", content: $p("Overview panel...") },
+]);
+
+Tabs({
+  defaultValue: "panel-1",
+  indicator: true,
+  items,
+});
+
+// Append a new panel dynamically
+items((current) => [
+  ...current,
+  { value: "panel-2", trigger: "Panel 2", content: $p("New panel...") },
+]);`,
     }),
   ]);
 }, "TabsShowcase");

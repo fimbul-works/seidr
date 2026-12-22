@@ -68,4 +68,17 @@
       outline-offset: -2px;
     }
   }
+
+  /* Dynamic reactive tabs demo */
+  .tabs-dynamic-toolbar {
+    @copy utilities(.flex, .flex-wrap, .items-center, .gap-2);
+  }
+
+  .tabs-dynamic-status {
+    @copy utilities(.text-xs, .text-muted, .font-mono, .ml-auto);
+  }
+
+  .tabs-dynamic-panel {
+    @copy utilities(.flex, .flex-col, .items-start, .gap-3);
+  }
 }
