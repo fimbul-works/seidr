@@ -12,6 +12,7 @@ import {
   SeidrError,
   Show,
   waitForAnimations,
+  wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_DIALOG, DATA_PART_OVERLAY } from "../constants.js";
 import { composeEventHandlers } from "../utils/events.js";
@@ -84,5 +85,5 @@ export function DialogOverlay<T extends keyof SeidrElementTagNameMap = "div">(
     );
   };
 
-  return Show(dialog.isOpen, renderOverlay) as DerivedValue<SeidrElementTagNameMap[T] | null>;
+  return Show(wrapValue(dialog.isOpen), renderOverlay) as DerivedValue<SeidrElementTagNameMap[T] | null>;
 }

@@ -1,6 +1,5 @@
 import type {
   DerivedValue,
-  ObservableValue,
   ReactiveValue,
   Ref,
   SeidrChild,
@@ -55,8 +54,8 @@ export interface UseCheckboxResult {
   /** The form submission value (defaults to "on"). */
   value: ReactiveValue<string>;
 
-  /** The reactive checked boolean state. */
-  checked: ObservableValue<boolean>;
+  /** The static or read-only reactive checked boolean state. */
+  checked: ReactiveValue<boolean>;
 
   /** The indeterminate boolean state (static or reactive). */
   indeterminate: ReactiveValue<boolean>;

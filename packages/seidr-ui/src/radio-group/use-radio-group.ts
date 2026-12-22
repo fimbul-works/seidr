@@ -1,8 +1,8 @@
-import { createRef, type ReactiveARIAMixin, type ReactiveValue, useId } from "@fimbul-works/seidr";
+import { createRef, type ReactiveARIAMixin, type ReactiveValue, unwrapValue, useId } from "@fimbul-works/seidr";
 import { useFormControl } from "../form-control/use-form-control.js";
 import { useFormResetListener } from "../hooks/use-form-reset-listener.js";
 import { createControlledValue } from "../utils/controlled.js";
-import { toARIABool } from "../utils/reactive.js";
+import { toARIABool, toReadOnlyReactive } from "../utils/reactive.js";
 import type { RadioGroupDataSet, RadioGroupOrientation, UseRadioGroupOptions, UseRadioGroupResult } from "./types.js";
 
 /**
@@ -24,7 +24,7 @@ export function useRadioGroup(options: UseRadioGroupOptions = {}): UseRadioGroup
     readOnly: options.readOnly,
   });
 
-  const isBlocked = () => formControl.isReadOnly() || formControl.isDisabled();
+  const isBlocked = () => unwrapValue(formControl.isReadOnly) || unwrapValue(formControl.isDisabled);
 
   const valueControl = createControlledValue<string>({
     value: options.value,
@@ -83,7 +83,7 @@ export function useRadioGroup(options: UseRadioGroupOptions = {}): UseRadioGroup
   return {
     id: formControl.id,
     name: formControl.name,
-    value: valueControl.value,
+    value: toReadOnlyReactive(valueControl.value),
     selectedValue: valueControl.get,
     orientation,
     setSelectedValue,

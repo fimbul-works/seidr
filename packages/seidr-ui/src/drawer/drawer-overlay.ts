@@ -89,7 +89,7 @@ export function DrawerOverlay<T extends keyof SeidrElementTagNameMap = "div">(
   });
 
   const handlePointerDown = composeEventHandlers<PointerEvent>(userOnPointerDown, (e) => {
-    if (!drawer.isOpen() || !unwrapValue(drawer.closeOnSwipe)) {
+    if (!unwrapValue(drawer.isOpen) || !unwrapValue(drawer.closeOnSwipe)) {
       return;
     }
 

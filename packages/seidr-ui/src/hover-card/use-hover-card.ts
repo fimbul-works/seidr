@@ -1,5 +1,5 @@
 import { isUndef } from "@fimbul-works/hvat";
-import { createRef, getDocument, inClient, onUnmounted, useId } from "@fimbul-works/seidr";
+import { createRef, getDocument, inClient, isValue, onUnmounted, unwrapValue, useId } from "@fimbul-works/seidr";
 import { getEventPoint, getSafePolygon, isPointInPolygon } from "../popper/polygon.js";
 import type { Placement } from "../popper/types.js";
 import { usePopper } from "../popper/use-popper.js";
@@ -146,7 +146,7 @@ export function useHoverCard(options: UseHoverCardOptions = {}): UseHoverCardRes
   inClient(() => {
     let cleanupOpenListeners: (() => void) | undefined;
 
-    disclosure.isOpen.bind((isOpen) => {
+    const syncOpenListeners = (isOpen: boolean) => {
       cleanupOpenListeners?.();
       cleanupOpenListeners = undefined;
 
@@ -158,7 +158,13 @@ export function useHoverCard(options: UseHoverCardOptions = {}): UseHoverCardRes
       cleanupOpenListeners = () => {
         doc.removeEventListener("pointermove", onHoverOutside, true);
       };
-    });
+    };
+
+    if (isValue(disclosure.isOpen)) {
+      disclosure.isOpen.bind(syncOpenListeners);
+    } else {
+      syncOpenListeners(unwrapValue(disclosure.isOpen));
+    }
 
     onUnmounted(() => {
       cleanupOpenListeners?.();

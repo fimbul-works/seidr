@@ -1,4 +1,4 @@
-import { $, createRef, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
+import { $, createRef, createValue, isValue, mount, type SeidrChild } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -480,5 +480,25 @@ describeDualMode("TextField", ({ getDocument, isSSR }) => {
     readOnly(true);
     formEl.reset();
     expect(input.value).toBe("initial");
+  });
+
+  it("keeps static controlled value unwrapped and exposes uncontrolled/writable as read-only derived", () => {
+    let staticTf!: ReturnType<typeof createTextField>;
+    let uncontrolledTf!: ReturnType<typeof createTextField>;
+    let writableTf!: ReturnType<typeof createTextField>;
+    const source = createValue("hello");
+
+    setup(() => {
+      staticTf = createTextField({ value: "hello" });
+      uncontrolledTf = createTextField({ defaultValue: "init" });
+      writableTf = createTextField({ value: source });
+      return staticTf.Root({}, [staticTf.Input({})]);
+    });
+
+    expect(isValue(staticTf.value)).toBe(false);
+    expect(staticTf.value).toBe("hello");
+
+    expect(isValue(uncontrolledTf.value) && uncontrolledTf.value.isDerived).toBe(true);
+    expect(isValue(writableTf.value) && writableTf.value.isDerived).toBe(true);
   });
 });

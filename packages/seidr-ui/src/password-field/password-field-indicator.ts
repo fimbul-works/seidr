@@ -6,6 +6,7 @@ import {
   type SeidrElementTagNameMap,
   SeidrError,
   Show,
+  wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_PASSWORD_FIELD, DATA_PART_INDICATOR } from "../constants.js";
 import type { PasswordFieldIndicatorProps } from "./types.js";
@@ -34,7 +35,7 @@ export function PasswordFieldIndicator<T extends keyof SeidrElementTagNameMap = 
   const content: SeidrChild = !isUndef(children)
     ? children
     : Show(
-        pf.isVisible,
+        wrapValue(pf.isVisible),
         () => visibleContent ?? "Hide",
         () => hiddenContent ?? "Show",
       );

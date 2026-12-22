@@ -1,4 +1,4 @@
-import { createValue } from "@fimbul-works/seidr";
+import { createValue, isValue, unwrapValue } from "@fimbul-works/seidr";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useTransition } from "./use-transition.js";
 
@@ -18,24 +18,28 @@ describe("useTransition", () => {
     vi.useRealTimers();
   });
 
-  it("initializes with keepMounted false when shouldMount starts false", () => {
+  it("returns static values with zero allocation when shouldMount is static false", () => {
     const { keepMounted, style } = useTransition(false, {
       transition: testTransition,
       duration: 100,
     });
 
-    expect(keepMounted()).toBe(false);
-    expect(style().opacity).toBe(0);
+    expect(isValue(keepMounted)).toBe(false);
+    expect(isValue(style)).toBe(false);
+    expect(unwrapValue(keepMounted)).toBe(false);
+    expect(unwrapValue(style).opacity).toBe(0);
   });
 
-  it("initializes with keepMounted true when shouldMount starts true", () => {
+  it("returns static values with zero allocation when shouldMount is static true", () => {
     const { keepMounted, style } = useTransition(true, {
       transition: testTransition,
       duration: 100,
     });
 
-    expect(keepMounted()).toBe(true);
-    expect(style().opacity).toBe(1);
+    expect(isValue(keepMounted)).toBe(false);
+    expect(isValue(style)).toBe(false);
+    expect(unwrapValue(keepMounted)).toBe(true);
+    expect(unwrapValue(style).opacity).toBe(1);
   });
 
   it("transitions through phases when shouldMount changes to true", () => {
@@ -51,22 +55,24 @@ describe("useTransition", () => {
       onAfterEnter,
     });
 
-    expect(keepMounted()).toBe(false);
+    expect(isValue(keepMounted) && keepMounted.isDerived).toBe(true);
+    expect(isValue(style) && style.isDerived).toBe(true);
+    expect(unwrapValue(keepMounted)).toBe(false);
 
     // Trigger enter
     shouldMount(true);
-    expect(keepMounted()).toBe(true); // mounted immediately in beforeEnter
-    expect(style().opacity).toBe(0); // beforeEnter phase maps to "out"
+    expect(unwrapValue(keepMounted)).toBe(true); // mounted immediately in beforeEnter
+    expect(unwrapValue(style).opacity).toBe(0); // beforeEnter phase maps to "out"
 
     // Advance to enter phase (after delay)
     vi.advanceTimersByTime(20);
     expect(onBeforeEnter).toHaveBeenCalledTimes(1);
-    expect(style().opacity).toBe(1); // enter phase maps to "in"
+    expect(unwrapValue(style).opacity).toBe(1); // enter phase maps to "in"
 
     // Advance to afterEnter phase (after delay + duration)
     vi.advanceTimersByTime(200);
     expect(onAfterEnter).toHaveBeenCalledTimes(1);
-    expect(keepMounted()).toBe(true);
+    expect(unwrapValue(keepMounted)).toBe(true);
   });
 
   it("keeps mounted during exit transition until duration completes", () => {
@@ -82,23 +88,39 @@ describe("useTransition", () => {
       onAfterExit,
     });
 
-    expect(keepMounted()).toBe(true);
+    expect(unwrapValue(keepMounted)).toBe(true);
 
     // Trigger exit
     shouldMount(false);
 
     // Keep mounted during beforeExit
-    expect(keepMounted()).toBe(true);
+    expect(unwrapValue(keepMounted)).toBe(true);
 
     // Advance delay
     vi.advanceTimersByTime(10);
     expect(onBeforeExit).toHaveBeenCalledTimes(1);
-    expect(keepMounted()).toBe(true);
-    expect(style().opacity).toBe(0); // exit phase maps to "out"
+    expect(unwrapValue(keepMounted)).toBe(true);
+    expect(unwrapValue(style).opacity).toBe(0); // exit phase maps to "out"
 
     // Advance duration
     vi.advanceTimersByTime(150);
     expect(onAfterExit).toHaveBeenCalledTimes(1);
-    expect(keepMounted()).toBe(false); // Finally unmounted afterExit
+    expect(unwrapValue(keepMounted)).toBe(false); // Finally unmounted afterExit
+  });
+
+  it("supports read-only DerivedValue<boolean> without mutating it", () => {
+    const source = createValue(false);
+    const derived = source.as((v) => v);
+    const { keepMounted, style } = useTransition(derived, {
+      transition: testTransition,
+      duration: 100,
+      delay: 10,
+    });
+
+    expect(unwrapValue(keepMounted)).toBe(false);
+    source(true);
+    expect(unwrapValue(keepMounted)).toBe(true);
+    vi.advanceTimersByTime(110);
+    expect(unwrapValue(style).opacity).toBe(1);
   });
 });

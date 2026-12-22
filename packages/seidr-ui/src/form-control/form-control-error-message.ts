@@ -2,6 +2,7 @@ import {
   $,
   type CleanupFunction,
   type DerivedValue,
+  isValue,
   onUnmounted,
   type ReactiveValue,
   type SeidrChild,
@@ -73,13 +74,19 @@ export function FormControlErrorMessage<T extends keyof SeidrElementTagNameMap =
 
   return Show(shouldMount, () => {
     let unregister: CleanupFunction | undefined;
-    const unbind = form.isInvalid.bind((inv) => {
-      unregister?.();
-      unregister = inv ? form.registerErrorMessage(errorMessageId) : undefined;
-    });
+    let unbind: CleanupFunction | undefined;
+
+    if (isValue(form.isInvalid)) {
+      unbind = form.isInvalid.bind((inv) => {
+        unregister?.();
+        unregister = inv ? form.registerErrorMessage(errorMessageId) : undefined;
+      });
+    } else if (form.isInvalid) {
+      unregister = form.registerErrorMessage(errorMessageId);
+    }
 
     onUnmounted(() => {
-      unbind();
+      unbind?.();
       unregister?.();
     });
 

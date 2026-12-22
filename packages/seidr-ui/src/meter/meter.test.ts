@@ -1,4 +1,4 @@
-import { createComponent, createValue, isObservable, mount, type SeidrChild, unwrapValue } from "@fimbul-works/seidr";
+import { createComponent, createValue, isValue, mount, type SeidrChild, unwrapValue } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, expect, it } from "vitest";
 import { axe } from "vitest-axe";
@@ -71,7 +71,7 @@ describeDualMode("Meter", ({ getDocument, isSSR }) => {
       const staticMeter = createMeter({ value: 35, minValue: 0, maxValue: 100 });
       staticVal = unwrapValue(staticMeter.value);
       staticPercent = unwrapValue(staticMeter.valuePercent);
-      wasStaticObservable = isObservable(staticMeter.value);
+      wasStaticObservable = isValue(staticMeter.value);
 
       const reactiveSource = createValue(35, { id: "meter-getter-val" });
       const reactiveMeter = createMeter({ value: reactiveSource, minValue: 0, maxValue: 100 });

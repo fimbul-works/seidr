@@ -1,4 +1,14 @@
-import { createComponent, createRef, createValue, mount, type SeidrChild, SeidrError, Show } from "@fimbul-works/seidr";
+import {
+  createComponent,
+  createRef,
+  createValue,
+  isValue,
+  mount,
+  type SeidrChild,
+  SeidrError,
+  Show,
+  unwrapValue,
+} from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -141,28 +151,28 @@ describeDualMode("NavigationMenu", ({ getDocument, isSSR }) => {
 
           // 1. Pointer enters trigger -> starts hover timer
           trigger.dispatchEvent(new PointerEvent("pointerenter", { bubbles: true }));
-          expect(navInstance.isOpen()).toBe(false);
+          expect(unwrapValue(navInstance.isOpen)).toBe(false);
 
           // Advance 100ms: still closed
           vi.advanceTimersByTime(100);
-          expect(navInstance.isOpen()).toBe(false);
+          expect(unwrapValue(navInstance.isOpen)).toBe(false);
 
           // Advance remaining 50ms: opens!
           vi.advanceTimersByTime(50);
-          expect(navInstance.isOpen()).toBe(true);
+          expect(unwrapValue(navInstance.isOpen)).toBe(true);
           expect(root.querySelector("[data-part='Content']")).not.toBeNull();
 
           // 2. Pointer leaves trigger -> starts leave timer (250ms)
           trigger.dispatchEvent(new PointerEvent("pointerleave", { bubbles: true }));
-          expect(navInstance.isOpen()).toBe(true);
+          expect(unwrapValue(navInstance.isOpen)).toBe(true);
 
           // Advance 200ms: still open
           vi.advanceTimersByTime(200);
-          expect(navInstance.isOpen()).toBe(true);
+          expect(unwrapValue(navInstance.isOpen)).toBe(true);
 
           // Advance remaining 50ms: closes!
           vi.advanceTimersByTime(50);
-          expect(navInstance.isOpen()).toBe(false);
+          expect(unwrapValue(navInstance.isOpen)).toBe(false);
         } finally {
           vi.useRealTimers();
         }
@@ -202,11 +212,11 @@ describeDualMode("NavigationMenu", ({ getDocument, isSSR }) => {
           // Hover menu 1 and open it
           trigger1.dispatchEvent(new PointerEvent("pointerenter", { bubbles: true }));
           vi.advanceTimersByTime(200);
-          expect(navInstance.value()).toBe("menu1");
+          expect(unwrapValue(navInstance.value)).toBe("menu1");
 
           // Hover menu 2 while menu 1 is open -> instant switch (0ms delay)!
           trigger2.dispatchEvent(new PointerEvent("pointerenter", { bubbles: true }));
-          expect(navInstance.value()).toBe("menu2");
+          expect(unwrapValue(navInstance.value)).toBe("menu2");
         } finally {
           vi.useRealTimers();
         }
@@ -238,7 +248,7 @@ describeDualMode("NavigationMenu", ({ getDocument, isSSR }) => {
           const trigger = root.querySelector("[data-part='Trigger']") as HTMLElement;
           trigger.dispatchEvent(new PointerEvent("pointerenter", { bubbles: true }));
           vi.advanceTimersByTime(100);
-          expect(navInstance.isOpen()).toBe(true);
+          expect(unwrapValue(navInstance.isOpen)).toBe(true);
 
           // Leave trigger -> starts 200ms timer
           trigger.dispatchEvent(new PointerEvent("pointerleave", { bubbles: true }));
@@ -250,12 +260,12 @@ describeDualMode("NavigationMenu", ({ getDocument, isSSR }) => {
 
           // Advance 200ms: still open because timer was cancelled!
           vi.advanceTimersByTime(200);
-          expect(navInstance.isOpen()).toBe(true);
+          expect(unwrapValue(navInstance.isOpen)).toBe(true);
 
           // Leave Content -> starts 200ms timer
           content.dispatchEvent(new PointerEvent("pointerleave", { bubbles: true }));
           vi.advanceTimersByTime(200);
-          expect(navInstance.isOpen()).toBe(false);
+          expect(unwrapValue(navInstance.isOpen)).toBe(false);
         } finally {
           vi.useRealTimers();
         }
@@ -279,13 +289,13 @@ describeDualMode("NavigationMenu", ({ getDocument, isSSR }) => {
         });
 
         const trigger = root.querySelector("[data-part='Trigger']") as HTMLElement;
-        expect(navInstance.isOpen()).toBe(false);
+        expect(unwrapValue(navInstance.isOpen)).toBe(false);
 
         trigger.click();
-        expect(navInstance.isOpen()).toBe(true);
+        expect(unwrapValue(navInstance.isOpen)).toBe(true);
 
         trigger.click();
-        expect(navInstance.isOpen()).toBe(false);
+        expect(unwrapValue(navInstance.isOpen)).toBe(false);
       });
 
       it("supports roving tabindex and keyboard navigation across triggers and links", () => {
@@ -362,11 +372,11 @@ describeDualMode("NavigationMenu", ({ getDocument, isSSR }) => {
 
         const trigger = root.querySelector("[data-part='Trigger']") as HTMLElement;
         trigger.click();
-        expect(navInstance.isOpen()).toBe(true);
+        expect(unwrapValue(navInstance.isOpen)).toBe(true);
 
         const list = root.querySelector("[data-part='List']") as HTMLElement;
         list.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-        expect(navInstance.isOpen()).toBe(false);
+        expect(unwrapValue(navInstance.isOpen)).toBe(false);
       });
 
       it("dismisses open menu on outside pointer interaction", async () => {
@@ -388,7 +398,7 @@ describeDualMode("NavigationMenu", ({ getDocument, isSSR }) => {
 
         const trigger = root.querySelector("[data-part='Trigger']") as HTMLElement;
         trigger.click();
-        expect(navInstance.isOpen()).toBe(true);
+        expect(unwrapValue(navInstance.isOpen)).toBe(true);
 
         // Outside interaction requires ticking beyond the internal listener registration delay
         await new Promise((resolve) => setTimeout(resolve, 20));
@@ -397,7 +407,7 @@ describeDualMode("NavigationMenu", ({ getDocument, isSSR }) => {
         getDocument().body.appendChild(outsideEl);
 
         outsideEl.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
-        expect(navInstance.isOpen()).toBe(false);
+        expect(unwrapValue(navInstance.isOpen)).toBe(false);
 
         outsideEl.remove();
       });
@@ -430,8 +440,8 @@ describeDualMode("NavigationMenu", ({ getDocument, isSSR }) => {
           ]);
         });
 
-        expect(navInstance.value()).toBe("menuA");
-        expect(navInstance.isOpen()).toBe(true);
+        expect(unwrapValue(navInstance.value)).toBe("menuA");
+        expect(unwrapValue(navInstance.isOpen)).toBe(true);
 
         // User interaction triggers onValueChange and updates writable controlled value
         const triggers = root.querySelectorAll("[data-part='Trigger']");
@@ -447,13 +457,13 @@ describeDualMode("NavigationMenu", ({ getDocument, isSSR }) => {
         // External parent mutations sync state cleanly without redundantly firing onValueChange
         changeSpy.mockClear();
         controlledVal("menuA");
-        expect(navInstance.value()).toBe("menuA");
-        expect(navInstance.isOpen()).toBe(true);
+        expect(unwrapValue(navInstance.value)).toBe("menuA");
+        expect(unwrapValue(navInstance.isOpen)).toBe(true);
         expect(changeSpy).not.toHaveBeenCalled();
 
         controlledVal(null);
-        expect(navInstance.value()).toBeNull();
-        expect(navInstance.isOpen()).toBe(false);
+        expect(unwrapValue(navInstance.value)).toBeNull();
+        expect(unwrapValue(navInstance.isOpen)).toBe(false);
         expect(changeSpy).not.toHaveBeenCalled();
       });
 
@@ -483,18 +493,18 @@ describeDualMode("NavigationMenu", ({ getDocument, isSSR }) => {
         });
 
         // Controlled null must NOT fall back to defaultValue
-        expect(navDerived.value()).toBeNull();
-        expect(navDerived.isOpen()).toBe(false);
+        expect(unwrapValue(navDerived.value)).toBeNull();
+        expect(unwrapValue(navDerived.isOpen)).toBe(false);
 
         // Clicking trigger notifies onValueChange without crashing on DerivedValue
         const trigger = root.querySelector("[data-part='Trigger']") as HTMLElement;
         trigger.click();
         expect(changeSpy).toHaveBeenCalledWith("m1");
-        expect(navDerived.value()).toBeNull();
+        expect(unwrapValue(navDerived.value)).toBeNull();
 
         // Parent updates source -> opens cleanly
         source("m1");
-        expect(navDerived.isOpen()).toBe(true);
+        expect(unwrapValue(navDerived.isOpen)).toBe(true);
       });
 
       it("handles reactive disabled on NavigationMenuLink without treating ObservableValue<false> as truthy", () => {
@@ -587,7 +597,7 @@ describeDualMode("NavigationMenu", ({ getDocument, isSSR }) => {
 
         // Disabled menu cannot be opened and is skipped by ArrowRight
         navInstance.openMenu("m2");
-        expect(navInstance.isOpen()).toBe(false);
+        expect(unwrapValue(navInstance.isOpen)).toBe(false);
 
         const list = root.querySelector("[data-part='List']") as HTMLElement;
         list.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
@@ -599,7 +609,7 @@ describeDualMode("NavigationMenu", ({ getDocument, isSSR }) => {
         expect(trigger2.hasAttribute("data-disabled")).toBe(false);
 
         navInstance.openMenu("m2");
-        expect(navInstance.value()).toBe("m2");
+        expect(unwrapValue(navInstance.value)).toBe("m2");
       });
 
       it("unregisters NavigationMenuLink and createMenu cleanly on dynamic unmount", () => {
@@ -734,7 +744,7 @@ describeDualMode("NavigationMenu", ({ getDocument, isSSR }) => {
 
           // Advancing past delayDuration must not open after unmount
           vi.advanceTimersByTime(300);
-          expect(navInstance.isOpen()).toBe(false);
+          expect(unwrapValue(navInstance.isOpen)).toBe(false);
         } finally {
           vi.useRealTimers();
         }
@@ -778,7 +788,7 @@ describeDualMode("NavigationMenu", ({ getDocument, isSSR }) => {
 
         const trigger = root.querySelector("[data-part='Trigger']") as HTMLElement;
         trigger.click();
-        expect(navInstance.isOpen()).toBe(true);
+        expect(unwrapValue(navInstance.isOpen)).toBe(true);
 
         const chk = root.querySelector("[data-part='CheckboxItem']") as HTMLElement;
         expect(chk.getAttribute("aria-checked")).toBe("false");
@@ -851,7 +861,7 @@ describeDualMode("NavigationMenu", ({ getDocument, isSSR }) => {
         expect(viewport.querySelector("[data-part='Content']")).toBeNull();
 
         trigger.click();
-        expect(navInstance.isOpen()).toBe(true);
+        expect(unwrapValue(navInstance.isOpen)).toBe(true);
         expect(viewport.querySelector("[data-part='Content']")).not.toBeNull();
       });
 
@@ -924,4 +934,31 @@ describeDualMode("NavigationMenu", ({ getDocument, isSSR }) => {
       });
     });
   }
+
+  it("keeps static controlled value and isOpen unwrapped while writable Value stays derived", () => {
+    let staticOpen!: ReturnType<typeof createNavigationMenu>;
+    let staticClosed!: ReturnType<typeof createNavigationMenu>;
+    let writable!: ReturnType<typeof createNavigationMenu>;
+    const source = createValue<string | null>("menu1");
+
+    setup(() => {
+      staticOpen = createNavigationMenu({ value: "menu1" });
+      staticClosed = createNavigationMenu({ value: null });
+      writable = createNavigationMenu({ value: source });
+      return staticOpen.Root({}, []);
+    });
+
+    expect(isValue(staticOpen.value)).toBe(false);
+    expect(staticOpen.value).toBe("menu1");
+    expect(isValue(staticOpen.isOpen)).toBe(false);
+    expect(staticOpen.isOpen).toBe(true);
+
+    expect(isValue(staticClosed.value)).toBe(false);
+    expect(staticClosed.value).toBeNull();
+    expect(isValue(staticClosed.isOpen)).toBe(false);
+    expect(staticClosed.isOpen).toBe(false);
+
+    expect(isValue(writable.value) && writable.value.isDerived).toBe(true);
+    expect(isValue(writable.isOpen) && writable.isOpen.isDerived).toBe(true);
+  });
 });

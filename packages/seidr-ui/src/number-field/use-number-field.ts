@@ -1,18 +1,9 @@
 import { isUndef } from "@fimbul-works/hvat";
-import {
-  createRef,
-  createValue,
-  type DerivedValue,
-  isValue,
-  type ObservableValue,
-  type ReactiveValue,
-  unwrapValue,
-  useId,
-} from "@fimbul-works/seidr";
+import { createRef, isValue, type ReactiveValue, unwrapValue, useId } from "@fimbul-works/seidr";
 import { useFormControl } from "../form-control/use-form-control.js";
 import { useFormResetListener } from "../hooks/use-form-reset-listener.js";
 import { createControlledValue } from "../utils/controlled.js";
-import { combineReactive, mapReactive } from "../utils/reactive.js";
+import { combineReactive, mapReactive, toReadOnlyReactive } from "../utils/reactive.js";
 import type { NumberFieldDataSet, UseNumberFieldOptions, UseNumberFieldResult } from "./types.js";
 import { handleDecimalOperation, isValidPartialNumber, parseNumberString, snapValueToStep } from "./utils.js";
 
@@ -88,10 +79,10 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
         ? formatNumber(initialRaw)
         : "";
 
-  const isBlocked = () => formControl.isReadOnly() || formControl.isDisabled();
+  const isBlocked = () => unwrapValue(formControl.isReadOnly) || unwrapValue(formControl.isDisabled);
 
   // Formatted value coordinator
-  let exposedValue: ObservableValue<string>;
+  let exposedValue: ReactiveValue<string>;
   let getFormatted: () => string;
   let setFormatted: (next: string) => void;
   let resetFormatted: (next: string) => void;
@@ -102,9 +93,7 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
       onChange: options.onChange,
       isBlocked,
     });
-    exposedValue = isValue<string>(vc.value)
-      ? vc.value
-      : createValue(vc.value, { hydrate: false, readOnly: true });
+    exposedValue = toReadOnlyReactive(vc.value);
     getFormatted = vc.get;
     setFormatted = vc.setValue;
     resetFormatted = vc.reset;
@@ -121,23 +110,21 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
       const v = vc.get();
       return v != null ? String(v) : "";
     };
-    exposedValue = isValue<string | number>(vc.value)
-      ? (mapReactive(vc.value, (v) => (v != null ? String(v) : "")) as DerivedValue<string>)
-      : createValue(getFormatted(), { hydrate: false, readOnly: true });
+    exposedValue = mapReactive(vc.value, (v) => (v != null ? String(v) : ""));
     setFormatted = (next: string) => vc.setValue(next);
     resetFormatted = (next: string) => vc.reset(next);
   }
 
   // Raw numeric value coordinator
-  let exposedRawValue: ObservableValue<number>;
+  let exposedRawValue: ReactiveValue<number>;
   let getRaw: () => number;
   let setRaw: (next: number) => void;
   let resetRaw: (next: number) => void;
 
   if (hasControlledValue && !hasControlledRawValue) {
-    const derivedRaw = mapReactive(exposedValue, (v) => parseRawValue(v)) as DerivedValue<number>;
+    const derivedRaw = mapReactive(exposedValue, (v) => parseRawValue(v));
     exposedRawValue = derivedRaw;
-    getRaw = () => derivedRaw();
+    getRaw = () => unwrapValue(derivedRaw);
     setRaw = () => {};
     resetRaw = () => {};
   } else if (!hasControlledRawValue) {
@@ -146,9 +133,7 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
       onChange: options.onRawValueChange,
       isBlocked,
     });
-    exposedRawValue = isValue<number>(rc.value)
-      ? rc.value
-      : createValue(rc.value, { hydrate: false, readOnly: true });
+    exposedRawValue = toReadOnlyReactive(rc.value);
     getRaw = rc.get;
     setRaw = rc.setValue;
     resetRaw = rc.reset;
@@ -164,9 +149,7 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
       isBlocked,
     });
     getRaw = () => rc.get() ?? Number.NaN;
-    exposedRawValue = isValue<number | undefined>(rc.value)
-      ? rc.value.as((v) => v ?? Number.NaN)
-      : createValue(getRaw(), { hydrate: false, readOnly: true });
+    exposedRawValue = mapReactive(rc.value, (v) => v ?? Number.NaN);
     setRaw = (next: number) => rc.setValue(next);
     resetRaw = (next: number) => rc.reset(next);
   }
@@ -442,14 +425,12 @@ export function useNumberField(options: UseNumberFieldOptions = {}): UseNumberFi
     }
   };
 
-  const textValue = (
-    !isUndef(options.textValue)
-      ? combineReactive([options.textValue, exposedValue], () => {
-          const custom = unwrapValue(options.textValue);
-          return custom ?? exposedValue().replace("-", "\u2212");
-        })
-      : mapReactive(exposedValue, (v) => v.replace("-", "\u2212"))
-  ) as DerivedValue<string>;
+  const textValue: ReactiveValue<string> = !isUndef(options.textValue)
+    ? combineReactive([options.textValue, exposedValue], () => {
+        const custom = unwrapValue(options.textValue);
+        return custom ?? unwrapValue(exposedValue).replace("-", "\u2212");
+      })
+    : mapReactive(exposedValue, (v) => v.replace("-", "\u2212"));
 
   const dataset: NumberFieldDataSet = {
     ...formControl.dataset,

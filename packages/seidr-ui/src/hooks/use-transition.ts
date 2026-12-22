@@ -4,10 +4,9 @@ import {
   isClient,
   isServer,
   isValue,
-  type Observable,
   onUnmounted,
+  type ReactiveValue,
   unwrapValue,
-  type Value,
 } from "@fimbul-works/seidr";
 
 export interface TransitionStyles {
@@ -69,10 +68,10 @@ export interface UseTransitionOptions {
 
 export interface UseTransitionResult {
   /** Whether the element should be kept in the DOM. */
-  keepMounted: Observable<boolean>;
+  keepMounted: ReactiveValue<boolean>;
 
   /** The transition style to apply on the element. */
-  style: Value<Record<string, string | number>>;
+  style: ReactiveValue<Record<string, string | number>>;
 }
 
 const DEFAULT_DURATION = 250;
@@ -112,45 +111,41 @@ export function getTransitionStyles(params: {
  *
  * Ported from Kobalte's createTransition primitive.
  */
-export function useTransition(
-  shouldMount: boolean | Value<boolean>,
-  options: UseTransitionOptions,
-): UseTransitionResult {
-  const initialMount = !!unwrapValue(shouldMount);
+export function useTransition(shouldMount: ReactiveValue<boolean>, options: UseTransitionOptions): UseTransitionResult {
+  const initialMount = Boolean(unwrapValue(shouldMount));
   const initialPhase: TransitionPhase = initialMount ? "afterEnter" : "afterExit";
+
+  let currentDuration = initialMount
+    ? (options.duration ?? DEFAULT_DURATION)
+    : (options.exitDuration ?? options.duration ?? DEFAULT_DURATION);
+  let currentEasing = initialMount
+    ? (options.easing ?? DEFAULT_EASING)
+    : (options.exitEasing ?? options.easing ?? DEFAULT_EASING);
+
+  const initialStyle = getTransitionStyles({
+    transition: options.transition,
+    phase: initialPhase,
+    duration: currentDuration,
+    easing: currentEasing,
+  });
+
+  if (!isValue(shouldMount)) {
+    return { keepMounted: initialMount, style: initialStyle };
+  }
 
   const phase = createValue<TransitionPhase>(initialPhase, { hydrate: false });
   const keepMounted = phase.as((p) => p !== "afterExit");
 
-  const durationVal = createValue<number>(
-    initialMount
-      ? (options.duration ?? DEFAULT_DURATION)
-      : (options.exitDuration ?? options.duration ?? DEFAULT_DURATION),
-    { hydrate: false },
-  );
-
-  const easingVal = createValue<string>(
-    initialMount ? (options.easing ?? DEFAULT_EASING) : (options.exitEasing ?? options.easing ?? DEFAULT_EASING),
-    { hydrate: false },
-  );
-
-  const style = createValue<Record<string, string | number>>(
-    getTransitionStyles({
-      transition: options.transition,
-      phase: initialPhase,
-      duration: durationVal(),
-      easing: easingVal(),
-    }),
-    { hydrate: false },
-  );
+  const styleState = createValue<Record<string, string | number>>(initialStyle, { hydrate: false });
+  const style = styleState.as((s) => s);
 
   const updateStyle = () => {
-    style(
+    styleState(
       getTransitionStyles({
         transition: options.transition,
         phase: phase(),
-        duration: durationVal(),
-        easing: easingVal(),
+        duration: currentDuration,
+        easing: currentEasing,
       }),
     );
   };
@@ -173,13 +168,15 @@ export function useTransition(
     const prefersReducedMotion =
       isClient() && window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)").matches : false;
 
-    const dur = prefersReducedMotion
+    currentDuration = prefersReducedMotion
       ? 0
       : mount
         ? (options.duration ?? DEFAULT_DURATION)
         : (options.exitDuration ?? options.duration ?? DEFAULT_DURATION);
 
-    const eas = mount ? (options.easing ?? DEFAULT_EASING) : (options.exitEasing ?? options.easing ?? DEFAULT_EASING);
+    currentEasing = mount
+      ? (options.easing ?? DEFAULT_EASING)
+      : (options.exitEasing ?? options.easing ?? DEFAULT_EASING);
 
     const del = prefersReducedMotion
       ? 0
@@ -187,16 +184,13 @@ export function useTransition(
         ? (options.delay ?? DEFAULT_DELAY)
         : (options.exitDelay ?? options.delay ?? DEFAULT_DELAY);
 
-    durationVal(dur);
-    easingVal(eas);
-
     const preHandler = mount ? options.onBeforeEnter : options.onBeforeExit;
     const postHandler = mount ? options.onAfterEnter : options.onAfterExit;
 
     phase(mount ? "beforeEnter" : "beforeExit");
     updateStyle();
 
-    if (dur === 0) {
+    if (currentDuration === 0) {
       preHandler?.();
       postHandler?.();
       phase(mount ? "afterEnter" : "afterExit");
@@ -214,13 +208,11 @@ export function useTransition(
       postHandler?.();
       phase(mount ? "afterEnter" : "afterExit");
       updateStyle();
-    }, del + dur);
+    }, del + currentDuration);
   };
 
   inClient(() => {
-    if (isValue(shouldMount)) {
-      shouldMount.watch((next) => handleStateChange(!!next));
-    }
+    shouldMount.watch((next) => handleStateChange(Boolean(next)));
   });
 
   onUnmounted(clearTimers);

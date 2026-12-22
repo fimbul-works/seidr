@@ -7,6 +7,7 @@ import {
   isValue,
   type ObservableValue,
   onUnmounted,
+  type ReactiveValue,
   unwrapValue,
   useId,
   type Value,
@@ -15,7 +16,7 @@ import { useFormControl } from "../form-control/use-form-control.js";
 import { type Direction, useDirection } from "../hooks/use-direction.js";
 import { useFormResetListener } from "../hooks/use-form-reset-listener.js";
 import { createControlledValue } from "../utils/controlled.js";
-import { combineReactive, deriveId, mapReactive } from "../utils/reactive.js";
+import { combineReactive, deriveId, toReadOnlyReactive } from "../utils/reactive.js";
 import type { SliderDataSet, UseSliderOptions, UseSliderResult } from "./types.js";
 import { clamp, getClosestValueIndex, snapValueToStep } from "./utils.js";
 
@@ -63,7 +64,7 @@ export function useSlider(options: UseSliderOptions = {}): UseSliderResult {
         return closestDir;
       }
     }
-    return direction();
+    return unwrapValue(direction);
   };
 
   const isSlidingFromLeft = (): boolean => {
@@ -79,7 +80,7 @@ export function useSlider(options: UseSliderOptions = {}): UseSliderResult {
 
   const initialDefault = normalizeValues(options.defaultValue);
   const isSingleNumberMode = !isUndef(options.value) && !isArr(unwrapValue(options.value));
-  const isBlocked = (): boolean => formControl.isDisabled() || formControl.isReadOnly();
+  const isBlocked = (): boolean => unwrapValue(formControl.isDisabled) || unwrapValue(formControl.isReadOnly);
 
   const controlled = createControlledValue<number[] | number>({
     value: options.value,
@@ -88,16 +89,11 @@ export function useSlider(options: UseSliderOptions = {}): UseSliderResult {
     isBlocked,
   });
 
-  let values: ObservableValue<number[]>;
-  if (isUndef(options.value)) {
-    values = controlled.value as ObservableValue<number[]>;
-  } else if (isValue<number[] | number>(controlled.value)) {
-    values = isSingleNumberMode
-      ? (mapReactive(controlled.value, normalizeValues) as DerivedValue<number[]>)
-      : (controlled.value as ObservableValue<number[]>);
-  } else {
-    values = createValue<number[]>(normalizeValues(controlled.value), { hydrate: false, readOnly: true });
-  }
+  const values: ReactiveValue<number[]> = isValue<number[] | number>(controlled.value)
+    ? isSingleNumberMode
+      ? controlled.value.as(normalizeValues)
+      : toReadOnlyReactive(controlled.value as ObservableValue<number[]>)
+    : normalizeValues(controlled.value);
 
   const getValues = (): number[] => normalizeValues(controlled.get());
 

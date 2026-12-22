@@ -1,11 +1,13 @@
 import { isUndef } from "@fimbul-works/hvat";
 import {
+  type CleanupFunction,
   createRef,
   createValue,
   getAppState,
   getDocument,
   inClient,
   isServer,
+  isValue,
   onUnmounted,
   type ReactiveValue,
   unwrapValue,
@@ -256,7 +258,7 @@ export function useTooltip(options: UseTooltipOptions = {}): UseTooltipResult {
     closeOtherTooltips();
     ensureTooltipEntry();
 
-    if (!disclosure.isOpen() && isUndef(groupState.warmUpTimeout) && !groupState.warmedUp) {
+    if (!unwrapValue(disclosure.isOpen) && isUndef(groupState.warmUpTimeout) && !groupState.warmedUp) {
       groupState.warmUpOwner = tooltipInternalKey;
       groupState.warmUpTimeout = setTimeout(() => {
         groupState.warmUpTimeout = undefined;
@@ -264,7 +266,7 @@ export function useTooltip(options: UseTooltipOptions = {}): UseTooltipResult {
         groupState.warmedUp = true;
         showTooltip();
       }, openDelay);
-    } else if (!disclosure.isOpen()) {
+    } else if (!unwrapValue(disclosure.isOpen)) {
       showTooltip();
     }
   };
@@ -315,7 +317,7 @@ export function useTooltip(options: UseTooltipOptions = {}): UseTooltipResult {
 
   const handleScroll = (event: Event) => {
     const triggerEl = triggerRef();
-    if (!triggerEl || !disclosure.isOpen()) return;
+    if (!triggerEl || !unwrapValue(disclosure.isOpen)) return;
     const target = event.target instanceof Node ? event.target : null;
     if (target && contains(target, triggerEl)) {
       hideTooltip(true);
@@ -326,7 +328,7 @@ export function useTooltip(options: UseTooltipOptions = {}): UseTooltipResult {
     groupState.mountedTooltips.add(tooltipInternalKey);
     let cleanupOpenListeners: (() => void) | undefined;
 
-    const unbindOpen = disclosure.isOpen.bind((open) => {
+    const syncOpenListeners = (open: boolean) => {
       cleanupOpenListeners?.();
       cleanupOpenListeners = undefined;
 
@@ -342,10 +344,18 @@ export function useTooltip(options: UseTooltipOptions = {}): UseTooltipResult {
         doc.removeEventListener("pointermove", onHoverOutside, true);
         win.removeEventListener("scroll", handleScroll, { capture: true });
       };
-    });
+    };
+
+    const unbindOpen: CleanupFunction | undefined = isValue(disclosure.isOpen)
+      ? disclosure.isOpen.bind(syncOpenListeners)
+      : undefined;
+
+    if (!unbindOpen) {
+      syncOpenListeners(unwrapValue(disclosure.isOpen));
+    }
 
     onUnmounted(() => {
-      unbindOpen();
+      unbindOpen?.();
       cleanupOpenListeners?.();
       cleanupOpenListeners = undefined;
       cancelClosing();

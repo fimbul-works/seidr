@@ -60,7 +60,7 @@ export function TimeFieldSegment<T extends keyof SeidrElementTagNameMap = "div">
     userOnKeyDown,
     (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (instance.isDisabled() || instance.isReadOnly()) return;
+      if (unwrapValue(instance.isDisabled) || unwrapValue(instance.isReadOnly)) return;
 
       switch (e.key) {
         case "ArrowUp":
@@ -109,7 +109,7 @@ export function TimeFieldSegment<T extends keyof SeidrElementTagNameMap = "div">
     userOnBeforeInput,
     (e: InputEvent) => {
       e.preventDefault();
-      if (instance.isDisabled() || instance.isReadOnly()) return;
+      if (unwrapValue(instance.isDisabled) || unwrapValue(instance.isReadOnly)) return;
       if (e.data != null) {
         instance.handleSegmentKeyInput(segment, e.data);
       }
@@ -156,8 +156,8 @@ export function TimeFieldSegment<T extends keyof SeidrElementTagNameMap = "div">
   const ariaDescribedBy = combineReactive(
     [instance.segments, instance.formControl.isInvalid, instance.ariaDescribedBy, ariaProps.ariaDescribedBy],
     () => {
-      const firstSeg = instance.segments()[0];
-      const includeFieldDesc = segment === firstSeg || instance.formControl.isInvalid();
+      const firstSeg = unwrapValue(instance.segments)[0];
+      const includeFieldDesc = segment === firstSeg || unwrapValue(instance.formControl.isInvalid);
       const fieldDesc = includeFieldDesc ? instance.ariaDescribedBy() : undefined;
       const userDesc = unwrapValue(ariaProps.ariaDescribedBy);
       const parts = [fieldDesc, userDesc].filter(Boolean);

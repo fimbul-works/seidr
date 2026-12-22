@@ -1,4 +1,4 @@
-import { createValue, isObservable, isValue } from "@fimbul-works/seidr";
+import { createValue, isValue } from "@fimbul-works/seidr";
 import { describe, expect, it, vi } from "vitest";
 import { createControlledValue } from "./controlled.js";
 
@@ -184,7 +184,7 @@ describe("createControlledValue", () => {
       });
 
       expect(ctrl.value).toBe(false);
-      expect(isObservable(ctrl.value)).toBe(false);
+      expect(isValue(ctrl.value)).toBe(false);
       expect(ctrl.get()).toBe(false);
 
       // Same value does not call onChange

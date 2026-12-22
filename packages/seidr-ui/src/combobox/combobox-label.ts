@@ -1,4 +1,4 @@
-import { type SeidrChild, type SeidrElementTagNameMap, SeidrError } from "@fimbul-works/seidr";
+import { type SeidrChild, type SeidrElementTagNameMap, SeidrError, unwrapValue } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_COMBOBOX } from "../constants.js";
 import { FormControlLabel, type FormControlLabelProps } from "../form-control/form-control-label.js";
 import { composeEventHandlers } from "../utils/events.js";
@@ -27,7 +27,7 @@ export function ComboboxLabel<T extends keyof SeidrElementTagNameMap = "label">(
   const handleClick = composeEventHandlers<PointerEvent>(
     userOnClick,
     () => {
-      if (!combobox.isDisabled()) {
+      if (!unwrapValue(combobox.isDisabled)) {
         combobox.inputRef()?.focus();
       }
     },

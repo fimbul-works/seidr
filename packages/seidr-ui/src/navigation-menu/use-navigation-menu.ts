@@ -3,7 +3,6 @@ import {
   type CleanupFunction,
   createRef,
   createValue,
-  type DerivedValue,
   inClient,
   isValue,
   type ObservableValue,
@@ -16,6 +15,7 @@ import { DATA_COMPONENT_NAVIGATION_MENU } from "../constants.js";
 import { useInteractOutside } from "../hooks/use-interact-outside.js";
 import { createControlledValue } from "../utils/controlled.js";
 import { contains } from "../utils/dom.js";
+import { mapReactive, toReadOnlyReactive } from "../utils/reactive.js";
 import type {
   NavigationMenuOrientation,
   NavigationMenuRegistration,
@@ -40,22 +40,23 @@ export function useNavigationMenu(options: UseNavigationMenuOptions = {}): UseNa
     onChange: options.onValueChange,
   });
 
-  const value: ObservableValue<string | null> = isValue<string | null>(valueControl.value)
-    ? valueControl.value
-    : createValue<string | null>(valueControl.value, { hydrate: false, readOnly: true });
+  const value: ReactiveValue<string | null> = toReadOnlyReactive(valueControl.value);
 
   const activeTriggerState = createValue<string | null>(valueControl.get(), { hydrate: false });
+  const activeTrigger: ObservableValue<string | null> = activeTriggerState.as((v) => v);
   const setActiveTrigger = (next: string | null) => {
     activeTriggerState(next);
   };
 
-  value.watch((next) => {
-    if (!isNullish(next)) {
-      activeTriggerState(next);
-    }
-  });
+  if (isValue(value)) {
+    value.watch((next) => {
+      if (!isNullish(next)) {
+        activeTriggerState(next);
+      }
+    });
+  }
 
-  const isOpen: DerivedValue<boolean> = value.as((v) => !isNullish(v));
+  const isOpen: ReactiveValue<boolean> = mapReactive(value, (v) => !isNullish(v));
 
   const rootRef = createRef<HTMLElement>();
   const viewportRef = createRef<HTMLElement>();
@@ -142,7 +143,7 @@ export function useNavigationMenu(options: UseNavigationMenuOptions = {}): UseNa
     if (!reg || reg.isDisabled()) return;
 
     // Grace period / skip delay: if already open, switch immediately without waiting delayDuration
-    if (isOpen()) {
+    if (unwrapValue(isOpen)) {
       openMenu(menuValue);
       return;
     }
@@ -175,7 +176,7 @@ export function useNavigationMenu(options: UseNavigationMenuOptions = {}): UseNa
     }
   };
 
-  const nextMenu = (shouldOpen: boolean = isOpen()) => {
+  const nextMenu = (shouldOpen: boolean = unwrapValue(isOpen)) => {
     const enabled = getEnabledRegistrations();
     if (enabled.length === 0) return;
 
@@ -191,7 +192,7 @@ export function useNavigationMenu(options: UseNavigationMenuOptions = {}): UseNa
     navigateToMenu(enabled[nextIndex], shouldOpen);
   };
 
-  const prevMenu = (shouldOpen: boolean = isOpen()) => {
+  const prevMenu = (shouldOpen: boolean = unwrapValue(isOpen)) => {
     const enabled = getEnabledRegistrations();
     if (enabled.length === 0) return;
 
@@ -210,14 +211,14 @@ export function useNavigationMenu(options: UseNavigationMenuOptions = {}): UseNa
   const firstMenu = () => {
     const enabled = getEnabledRegistrations();
     if (enabled.length > 0) {
-      navigateToMenu(enabled[0], isOpen());
+      navigateToMenu(enabled[0], unwrapValue(isOpen));
     }
   };
 
   const lastMenu = () => {
     const enabled = getEnabledRegistrations();
     if (enabled.length > 0) {
-      navigateToMenu(enabled[enabled.length - 1], isOpen());
+      navigateToMenu(enabled[enabled.length - 1], unwrapValue(isOpen));
     }
   };
 
@@ -230,12 +231,12 @@ export function useNavigationMenu(options: UseNavigationMenuOptions = {}): UseNa
       case nextKey:
         e.preventDefault();
         e.stopPropagation();
-        nextMenu(isOpen());
+        nextMenu(unwrapValue(isOpen));
         break;
       case prevKey:
         e.preventDefault();
         e.stopPropagation();
-        prevMenu(isOpen());
+        prevMenu(unwrapValue(isOpen));
         break;
       case "Home":
         e.preventDefault();
@@ -248,7 +249,7 @@ export function useNavigationMenu(options: UseNavigationMenuOptions = {}): UseNa
         lastMenu();
         break;
       case "Escape":
-        if (isOpen()) {
+        if (unwrapValue(isOpen)) {
           e.preventDefault();
           e.stopPropagation();
           const currentKey = valueControl.get();
@@ -263,9 +264,9 @@ export function useNavigationMenu(options: UseNavigationMenuOptions = {}): UseNa
 
   // Outside click dismissal
   useInteractOutside(rootRef, {
-    isDisabled: isOpen.as((open) => !open),
+    isDisabled: mapReactive(isOpen, (open) => !open),
     onInteractOutside: () => {
-      if (isOpen()) {
+      if (unwrapValue(isOpen)) {
         closeMenu();
       }
     },
@@ -287,7 +288,7 @@ export function useNavigationMenu(options: UseNavigationMenuOptions = {}): UseNa
     id,
     dataComponent,
     value,
-    activeTrigger: activeTriggerState,
+    activeTrigger,
     setActiveTrigger,
     orientation,
     portalTarget: options.portalTarget,

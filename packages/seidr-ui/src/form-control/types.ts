@@ -48,22 +48,22 @@ export interface UseFormControlResult {
   name: ReactiveValue<string | undefined>;
 
   /** The current validation state ("valid" | "invalid" | undefined). */
-  validationState: ObservableValue<ValidationState | undefined>;
+  validationState: ReactiveValue<ValidationState | undefined>;
 
   /** Whether the form control is currently invalid. */
-  isInvalid: ObservableValue<boolean>;
+  isInvalid: ReactiveValue<boolean>;
 
   /** Whether the form control is currently valid. */
-  isValid: ObservableValue<boolean>;
+  isValid: ReactiveValue<boolean>;
 
   /** Whether the form control is required. */
-  isRequired: ObservableValue<boolean>;
+  isRequired: ReactiveValue<boolean>;
 
   /** Whether the form control is disabled. */
-  isDisabled: ObservableValue<boolean>;
+  isDisabled: ReactiveValue<boolean>;
 
   /** Whether the form control is read-only. */
-  isReadOnly: ObservableValue<boolean>;
+  isReadOnly: ReactiveValue<boolean>;
 
   /** The reactive field element ID. */
   fieldId: DerivedValue<string>;

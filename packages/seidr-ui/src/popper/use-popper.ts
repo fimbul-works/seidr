@@ -25,7 +25,7 @@ import {
   shift,
   size,
 } from "@floating-ui/dom";
-import { useDirection } from "../hooks/use-direction.js";
+import { type Direction, useDirection } from "../hooks/use-direction.js";
 import type { BasePlacement, Placement, UsePopperOptions, UsePopperResult } from "./types.js";
 import { getAnchorElement, getTransformOrigin, isValidPlacement } from "./utils.js";
 
@@ -195,7 +195,7 @@ export function usePopper(options: UsePopperOptions = {}): UsePopperResult {
       middleware: middlewareList,
       platform: {
         ...platform,
-        isRTL: () => direction() === "rtl",
+        isRTL: () => unwrapValue(direction) === "rtl",
       },
     });
 
@@ -210,7 +210,7 @@ export function usePopper(options: UsePopperOptions = {}): UsePopperResult {
 
     floatingEl.style.setProperty(
       "--seidr-popper-content-transform-origin",
-      getTransformOrigin(pos.placement, direction()),
+      getTransformOrigin(pos.placement, unwrapValue(direction)),
     );
 
     const x = Math.round(pos.x);
@@ -269,7 +269,9 @@ export function usePopper(options: UsePopperOptions = {}): UsePopperResult {
       preferredPlacement.watch(updatePosition);
     }
 
-    direction.watch(updatePosition);
+    if (isValue<Direction>(direction)) {
+      direction.watch(updatePosition);
+    }
 
     positionerRef.bind((el) => {
       if (el) {
@@ -313,7 +315,7 @@ export function usePopper(options: UsePopperOptions = {}): UsePopperResult {
   return {
     id,
     placement: preferredPlacement,
-    currentPlacement: currentPlacementState,
+    currentPlacement: currentPlacementState.as((p) => p),
     anchorRef,
     positionerRef,
     arrowRef,

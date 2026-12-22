@@ -7,6 +7,7 @@ import {
   onUnmounted,
   type SeidrElementProps,
   SeidrError,
+  unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_SWITCH, DATA_PART_INPUT, VISUALLY_HIDDEN_STYLES } from "../constants.js";
 import { combineARIADescribedBy, combineARIALabelledBy, extractARIAProps } from "../utils/aria.js";
@@ -79,7 +80,7 @@ export function SwitchInput(props: SwitchInputProps = {}): HTMLInputElement {
       sw.setChecked(target.checked);
 
       // Keep DOM input synchronized with guarded or controlled state
-      target.checked = sw.checked();
+      target.checked = unwrapValue(sw.checked);
     },
     { checkDefaultPrevented: true },
   );

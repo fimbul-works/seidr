@@ -11,7 +11,7 @@ import {
   type Value,
 } from "@fimbul-works/seidr";
 import { createControlledValue } from "../utils/controlled.js";
-import { mapReactive, toDataAttr } from "../utils/reactive.js";
+import { mapReactive, toDataAttr, toReadOnlyReactive } from "../utils/reactive.js";
 import type { TabsDataSet, UseTabsOptions, UseTabsResult } from "./types.js";
 
 interface TriggerEntry {
@@ -266,7 +266,7 @@ export function useTabs(options: UseTabsOptions = {}): UseTabsResult {
 
   return {
     id,
-    value: valueControl.value,
+    value: toReadOnlyReactive(valueControl.value),
     selectedValue: valueControl.get,
     setSelectedValue,
     orientation,

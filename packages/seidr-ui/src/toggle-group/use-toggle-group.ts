@@ -9,10 +9,9 @@ import {
   unwrapValue,
   useId,
   type Value,
-  wrapValue,
 } from "@fimbul-works/seidr";
 import { createControlledValue } from "../utils/controlled.js";
-import { combineReactive, mapReactive } from "../utils/reactive.js";
+import { combineReactive, mapReactive, toReadOnlyReactive } from "../utils/reactive.js";
 import type { UseToggleGroupOptions, UseToggleGroupResult } from "./types.js";
 
 interface ItemEntry {
@@ -256,9 +255,8 @@ export function useToggleGroup(options: UseToggleGroupOptions = {}): UseToggleGr
     });
   };
 
-  const exposedValue: ObservableValue<string | null | string[]> = wrapValue(
+  const exposedValue: ReactiveValue<string | null | string[]> = toReadOnlyReactive(
     rawValue as ReactiveValue<string | null | string[]>,
-    { hydrate: false, readOnly: true },
   );
 
   return {

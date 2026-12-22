@@ -48,8 +48,8 @@ export interface UseRatingResult {
   dataComponent: string;
   /** Optional accessible label forwarded to RatingRoot. */
   ariaLabel?: ReactiveValue<string>;
-  /** Read-only observable of the committed rating score. */
-  value: ObservableValue<number>;
+  /** Static or read-only observable of the committed rating score. */
+  value: ReactiveValue<number>;
   /** Read-only observable of the hover preview rating score, or null when not hovering. */
   hoveredValue: ObservableValue<number | null>;
   /** Effective displayed rating score (hoveredValue ?? value). */
@@ -62,12 +62,12 @@ export interface UseRatingResult {
   allowClear: boolean;
   /** Orientation of the rating group. */
   orientation: ReactiveValue<RatingOrientation>;
-  /** Current reactive reading direction from useDirection(). */
-  direction: ObservableValue<Direction>;
+  /** Current static or reactive reading direction from useDirection(). */
+  direction: ReactiveValue<Direction>;
   /** Whether the rating control is disabled. */
-  isDisabled: ObservableValue<boolean>;
+  isDisabled: ReactiveValue<boolean>;
   /** Whether the rating control is read-only. */
-  isReadOnly: ObservableValue<boolean>;
+  isReadOnly: ReactiveValue<boolean>;
   /** Embedded form control manager. */
   formControl: UseFormControlResult;
   /** Reactive semantic dataset attributes shared across parts. */

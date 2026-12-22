@@ -84,7 +84,7 @@ export function PasswordFieldInput<T extends keyof SeidrElementTagNameMap = "inp
 
   const effectiveType = !isUndef(localReadOnly)
     ? combineReactive([pf.inputType, effectiveReadOnly], () =>
-        unwrapValue(effectiveReadOnly) ? "password" : pf.inputType(),
+        unwrapValue(effectiveReadOnly) ? "password" : unwrapValue(pf.inputType),
       )
     : pf.inputType;
 

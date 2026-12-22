@@ -69,7 +69,7 @@ export function PopoverTrigger<T extends keyof SeidrElementTagNameMap = "button"
   };
 
   const ariaControls = combineReactive([popover.isOpen, popover.contentId], () =>
-    popover.isOpen() ? popover.contentId() : undefined,
+    unwrapValue(popover.isOpen) ? popover.contentId() : undefined,
   );
 
   return $(

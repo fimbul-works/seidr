@@ -1,6 +1,6 @@
 import { createRef, isValue, unwrapValue } from "@fimbul-works/seidr";
 import { createControlledValue } from "../utils/controlled.js";
-import { combineReactive, mapReactive } from "../utils/reactive.js";
+import { combineReactive, mapReactive, toReadOnlyReactive } from "../utils/reactive.js";
 import type { UsePaginationOptions, UsePaginationResult } from "./types.js";
 import { calculatePaginationTokens } from "./utils.js";
 
@@ -76,7 +76,7 @@ export function usePagination(options: UsePaginationOptions = {}): UsePagination
   );
 
   return {
-    page: pageControl.value,
+    page: toReadOnlyReactive(pageControl.value),
     count,
     setPage,
     previous,

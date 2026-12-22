@@ -57,12 +57,12 @@ export interface UseTimeFieldOptions extends UseFormControlOptions {
 }
 
 export interface UseTimeFieldResult {
-  /** Read-only reactive current time. */
-  value: ObservableValue<Time | undefined>;
+  /** Static or read-only reactive current time. */
+  value: ReactiveValue<Time | undefined>;
   /** Updates the time value. */
   setValue: (value: Partial<Time> | undefined) => void;
   /** Formatted time string (e.g. "02:30 PM" or "14:30"). */
-  formattedValue: ObservableValue<string>;
+  formattedValue: ReactiveValue<string>;
   /** Hour cycle (12 or 24), static or reactive. */
   hourCycle: ReactiveValue<TimeFieldHourCycle>;
   /** Granularity, static or reactive. */
@@ -77,18 +77,18 @@ export interface UseTimeFieldResult {
   max?: Time;
   /** Localized translations. */
   translations: TimeFieldIntlTranslations;
-  /** Reactive array of active segments based on granularity and hourCycle. */
-  segments: ObservableValue<SegmentType[]>;
+  /** Static or reactive array of active segments based on granularity and hourCycle. */
+  segments: ReactiveValue<SegmentType[]>;
   /** Underlying form control coordinator. */
   formControl: UseFormControlResult;
-  /** Derived disabled state. */
-  isDisabled: ObservableValue<boolean>;
-  /** Derived read-only state. */
-  isReadOnly: ObservableValue<boolean>;
-  /** Derived required state. */
-  isRequired: ObservableValue<boolean>;
-  /** Derived validation state ("valid" | "invalid" | undefined). */
-  validationState: ObservableValue<ValidationState | undefined>;
+  /** Static or derived disabled state. */
+  isDisabled: ReactiveValue<boolean>;
+  /** Static or derived read-only state. */
+  isReadOnly: ReactiveValue<boolean>;
+  /** Static or derived required state. */
+  isRequired: ReactiveValue<boolean>;
+  /** Static or derived validation state ("valid" | "invalid" | undefined). */
+  validationState: ReactiveValue<ValidationState | undefined>;
   /** Registered screen-reader value description element ID. */
   valueDescriptionId: ObservableValue<string | undefined>;
   /** Registers or overrides the value description element ID. Returns a cleanup function. */

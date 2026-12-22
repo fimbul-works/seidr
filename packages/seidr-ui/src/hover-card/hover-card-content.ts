@@ -13,6 +13,7 @@ import {
   type SeidrElementTagNameMap,
   SeidrError,
   Show,
+  unwrapValue,
   wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_HOVER_CARD, DATA_PART_CONTENT } from "../constants.js";
@@ -91,7 +92,7 @@ export function HoverCardContent<T extends keyof SeidrElementTagNameMap = "div">
         return;
       }
 
-      if (hoverCard.isOpen()) {
+      if (unwrapValue(hoverCard.isOpen)) {
         hoverCard.closeWithDelay();
       }
     },

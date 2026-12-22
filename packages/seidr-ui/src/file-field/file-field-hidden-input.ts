@@ -7,6 +7,7 @@ import {
   onUnmounted,
   type SeidrElementProps,
   SeidrError,
+  unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_FILE_FIELD, DATA_PART_HIDDEN_INPUT, VISUALLY_HIDDEN_STYLES } from "../constants.js";
 import { composeEventHandlers } from "../utils/events.js";
@@ -45,7 +46,7 @@ export function FileFieldHiddenInput(
   const handleChange = composeEventHandlers(
     userOnChange,
     (e: Event) => {
-      if (instance.isDisabled() || instance.isReadOnly()) return;
+      if (unwrapValue(instance.isDisabled) || unwrapValue(instance.isReadOnly)) return;
 
       const target = e.currentTarget as HTMLInputElement;
       const files = Array.from(target.files ?? []);

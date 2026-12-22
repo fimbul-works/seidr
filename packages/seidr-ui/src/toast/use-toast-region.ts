@@ -71,7 +71,7 @@ export function useToastRegion(options: UseToastRegionOptions = {}): UseToastReg
     id,
     regionId,
     dataComponent,
-    isPaused: isPausedState,
+    isPaused: isPausedState.as((v) => v),
     toasts,
     hasToasts,
     hotkey,

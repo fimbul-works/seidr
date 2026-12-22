@@ -227,8 +227,8 @@ export interface UseMenuResult {
   registerTriggerId: (id: ReactiveValue<string>) => CleanupFunction;
   /** Registers a mounted content element's ID and returns an unregister cleanup function. */
   registerContentId: (id: ReactiveValue<string>) => CleanupFunction;
-  /** Reactive boolean indicating if the menu is open. */
-  isOpen: ObservableValue<boolean>;
+  /** Static or read-only reactive boolean indicating if the menu is open. */
+  isOpen: ReactiveValue<boolean>;
   /** Semantic disclosure dataset attributes (`dataExpanded`, `dataClosed`). */
   dataset: DisclosureDataSet;
   /** Opens the menu. */
@@ -293,12 +293,12 @@ export interface UseMenuRadioGroupOptions {
 }
 
 export interface UseMenuRadioGroupResult {
-  /** Observable of the currently selected string value. */
-  value: ObservableValue<string>;
+  /** Static or read-only observable of the currently selected string value. */
+  value: ReactiveValue<string>;
   /** Sets the currently selected value. */
   setSelectedValue: (val: string) => void;
-  /** Returns a derived observable boolean indicating if the given value is selected. */
-  isSelected: (val: string) => DerivedValue<boolean>;
+  /** Returns a static or derived observable boolean indicating if the given value is selected. */
+  isSelected: (val: string) => boolean | DerivedValue<boolean>;
   /** Whether the radio group is disabled. */
   isDisabled: ReactiveValue<boolean>;
 }

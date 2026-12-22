@@ -120,11 +120,11 @@ export function MenuSubTrigger<T extends keyof SeidrElementTagNameMap = "div">(
       if (unwrapValue(isDisabled)) return;
       if (e.pointerType !== "mouse") return;
       menu.highlightItem(value);
-      if (!subInstance.isOpen() && isUndef(hoverOpenTimer)) {
+      if (!unwrapValue(subInstance.isOpen) && isUndef(hoverOpenTimer)) {
         inClient(() => {
           hoverOpenTimer = setTimeout(() => {
             hoverOpenTimer = undefined;
-            if (menu.isOpen() && !unwrapValue(isDisabled)) {
+            if (unwrapValue(menu.isOpen) && !unwrapValue(isDisabled)) {
               subInstance.open();
             }
           }, SUBMENU_HOVER_OPEN_DELAY);
@@ -145,7 +145,7 @@ export function MenuSubTrigger<T extends keyof SeidrElementTagNameMap = "div">(
   );
 
   const ariaControls = combineReactive([subInstance.isOpen, subInstance.contentId], () =>
-    subInstance.isOpen() ? subInstance.contentId() : undefined,
+    unwrapValue(subInstance.isOpen) ? subInstance.contentId() : undefined,
   );
 
   return $(

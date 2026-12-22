@@ -1,4 +1,12 @@
-import { createComponent, createRef, createValue, mount, type SeidrChild, unwrapValue } from "@fimbul-works/seidr";
+import {
+  createComponent,
+  createRef,
+  createValue,
+  isValue,
+  mount,
+  type SeidrChild,
+  unwrapValue,
+} from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -739,5 +747,43 @@ describeDualMode("Combobox", ({ getDocument, isSSR }) => {
       val("banana");
       expect(unwrapValue(inst.selectedOptions).map((o) => o.value)).toEqual(["banana"]);
     }
+  });
+
+  it("keeps static options, inputValue, and open unwrapped while writable Values remain read-only derived", () => {
+    let staticInst!: ComboboxInstance;
+    let writableInst!: ComboboxInstance;
+    const optsVal = createValue([{ value: "a", label: "A" }]);
+    const inputVal = createValue("a");
+    const openVal = createValue(true);
+
+    const App = createComponent(() => {
+      staticInst = createCombobox({
+        id: "static-cb",
+        options: [{ value: "a", label: "A" }],
+        inputValue: "a",
+        open: true,
+      });
+      writableInst = createCombobox({
+        id: "writable-cb",
+        options: optsVal,
+        inputValue: inputVal,
+        open: openVal,
+      });
+      return staticInst.Root({}, [staticInst.Control({}, staticInst.Input({})), staticInst.HiddenSelect({})]);
+    });
+
+    target = getDocument().createElement("div");
+    getDocument().body.appendChild(target);
+    unmount = mount(App, target);
+
+    expect(isValue(staticInst.allOptions)).toBe(false);
+    expect(isValue(staticInst.inputValue)).toBe(false);
+    expect(isValue(staticInst.isOpen)).toBe(false);
+    expect(staticInst.inputValue).toBe("a");
+    expect(staticInst.isOpen).toBe(true);
+
+    expect(isValue(writableInst.allOptions) && writableInst.allOptions.isDerived).toBe(true);
+    expect(isValue(writableInst.inputValue) && writableInst.inputValue.isDerived).toBe(true);
+    expect(isValue(writableInst.isOpen) && writableInst.isOpen.isDerived).toBe(true);
   });
 });

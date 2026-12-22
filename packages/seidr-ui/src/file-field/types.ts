@@ -81,12 +81,12 @@ export interface UseFileFieldResult {
   allowDragAndDrop: ReactiveValue<boolean>;
   /** Underlying form control coordinator. */
   formControl: UseFormControlResult;
-  /** Derived disabled state. */
-  isDisabled: ObservableValue<boolean>;
-  /** Derived read-only state. */
-  isReadOnly: ObservableValue<boolean>;
-  /** Derived required state. */
-  isRequired: ObservableValue<boolean>;
+  /** Static or derived disabled state. */
+  isDisabled: ReactiveValue<boolean>;
+  /** Static or derived read-only state. */
+  isReadOnly: ReactiveValue<boolean>;
+  /** Static or derived required state. */
+  isRequired: ReactiveValue<boolean>;
   /** Manually sets the dragging state. */
   setIsDragging: (dragging: boolean) => void;
   /** Invokes the native file picker dialog. */

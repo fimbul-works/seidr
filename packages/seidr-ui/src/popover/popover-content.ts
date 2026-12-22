@@ -106,7 +106,7 @@ export function PopoverContent<T extends keyof SeidrElementTagNameMap = "div">(
       },
       onFocusOutside: (event) => {
         onFocusOutside?.(event);
-        if (popover.isOpen() && unwrapValue(popover.isModal)) {
+        if (unwrapValue(popover.isOpen) && unwrapValue(popover.isModal)) {
           event.preventDefault();
         }
       },
@@ -130,13 +130,13 @@ export function PopoverContent<T extends keyof SeidrElementTagNameMap = "div">(
     });
 
     const shouldTrapFocus = combineReactive([popover.isOpen, popover.isModal], () => {
-      return popover.isOpen() && unwrapValue(popover.isModal);
+      return unwrapValue(popover.isOpen) && unwrapValue(popover.isModal);
     });
 
     useFocusScope(internalRef, {
       trapFocus: shouldTrapFocus,
       onMountAutoFocus: (event) => {
-        if (!popover.isOpen()) {
+        if (!unwrapValue(popover.isOpen)) {
           event.preventDefault();
           return;
         }
@@ -158,7 +158,7 @@ export function PopoverContent<T extends keyof SeidrElementTagNameMap = "div">(
     });
 
     const isHideOutsideDisabled = combineReactive([popover.isOpen, popover.isModal], () => {
-      return !(popover.isOpen() && unwrapValue(popover.isModal));
+      return !(unwrapValue(popover.isOpen) && unwrapValue(popover.isModal));
     });
 
     useHideOutside({
@@ -167,7 +167,7 @@ export function PopoverContent<T extends keyof SeidrElementTagNameMap = "div">(
     });
 
     const isPreventScrollDisabled = combineReactive([popover.isOpen, popover.preventScroll], () => {
-      return !(popover.isOpen() && unwrapValue(popover.preventScroll));
+      return !(unwrapValue(popover.isOpen) && unwrapValue(popover.preventScroll));
     });
 
     usePreventScroll({

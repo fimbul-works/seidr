@@ -77,7 +77,7 @@ export function NavigationMenuTrigger<T extends keyof SeidrElementTagNameMap = "
   const composedClick = composeEventHandlers<PointerEvent>(
     userOnClick,
     () => {
-      if (isMenuOpen()) {
+      if (unwrapValue(isMenuOpen)) {
         navMenu.closeMenu();
       } else {
         navMenu.openMenu(value);
@@ -146,7 +146,7 @@ export function NavigationMenuTrigger<T extends keyof SeidrElementTagNameMap = "
         return;
       }
 
-      if (e.key === "Escape" && isMenuOpen()) {
+      if (e.key === "Escape" && unwrapValue(isMenuOpen)) {
         e.preventDefault();
         e.stopPropagation();
         navMenu.closeMenu();
@@ -162,7 +162,7 @@ export function NavigationMenuTrigger<T extends keyof SeidrElementTagNameMap = "
 
   const isButton = as === "button";
   const ariaControls = combineReactive([isMenuOpen, menu.contentId], () =>
-    isMenuOpen() ? menu.contentId() : undefined,
+    unwrapValue(isMenuOpen) ? menu.contentId() : undefined,
   );
   const tabIndex = combineReactive([navMenu.activeTrigger, isDisabled], () =>
     !unwrapValue(isDisabled) && navMenu.activeTrigger() === value ? 0 : -1,

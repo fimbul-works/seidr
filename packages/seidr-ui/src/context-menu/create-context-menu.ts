@@ -3,6 +3,7 @@ import {
   inClient,
   type SeidrChild,
   type SeidrElementTagNameMap,
+  unwrapValue,
   useId,
   type Value,
 } from "@fimbul-works/seidr";
@@ -51,7 +52,7 @@ export function createContextMenu(options: UseContextMenuOptions = {}): ContextM
 
   const setAnchorRect = (rect: AnchorRect) => {
     anchorRectState(rect);
-    if (menu.isOpen()) {
+    if (unwrapValue(menu.isOpen)) {
       inClient(() => {
         menu.popper.updatePosition();
       });
@@ -60,7 +61,7 @@ export function createContextMenu(options: UseContextMenuOptions = {}): ContextM
 
   const instance: ContextMenuInstance = {
     ...menu,
-    anchorRect: anchorRectState,
+    anchorRect: anchorRectState.as((r) => r),
     setAnchorRect,
     Trigger: <T extends keyof SeidrElementTagNameMap = "div">(
       props: Omit<ContextMenuTriggerProps<T>, "instance"> = {} as Omit<ContextMenuTriggerProps<T>, "instance">,

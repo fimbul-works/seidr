@@ -1,15 +1,8 @@
-import {
-  createRef,
-  createValue,
-  isValue,
-  type ObservableValue,
-  type ReactiveValue,
-  type SeidrElementProps,
-  useId,
-} from "@fimbul-works/seidr";
+import { createRef, type ReactiveValue, type SeidrElementProps, unwrapValue, useId } from "@fimbul-works/seidr";
 import { useFormControl } from "../form-control/use-form-control.js";
 import { useFormResetListener } from "../hooks/use-form-reset-listener.js";
 import { createControlledValue } from "../utils/controlled.js";
+import { toReadOnlyReactive } from "../utils/reactive.js";
 import type { UseTextFieldOptions, UseTextFieldResult } from "./types.js";
 
 /**
@@ -29,7 +22,7 @@ export function useTextField(options: UseTextFieldOptions = {}): UseTextFieldRes
     fieldId: options.fieldId,
   });
 
-  const isBlocked = () => formControl.isDisabled() || formControl.isReadOnly();
+  const isBlocked = () => unwrapValue(formControl.isDisabled) || unwrapValue(formControl.isReadOnly);
 
   const controlled = createControlledValue<string>({
     value: options.value,
@@ -38,9 +31,7 @@ export function useTextField(options: UseTextFieldOptions = {}): UseTextFieldRes
     isBlocked,
   });
 
-  const exposedValue: ObservableValue<string> = isValue<string>(controlled.value)
-    ? controlled.value
-    : createValue(controlled.value, { hydrate: false, readOnly: true });
+  const exposedValue: ReactiveValue<string> = toReadOnlyReactive(controlled.value);
 
   const inputRef = createRef<HTMLInputElement>();
   const textAreaRef = createRef<HTMLTextAreaElement>();

@@ -1,4 +1,4 @@
-import { createComponent, createRef, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
+import { createComponent, createRef, createValue, isValue, mount, type SeidrChild } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -585,5 +585,29 @@ describeDualMode("ToggleGroup", ({ getDocument, isSSR }) => {
     expect(dynBtn.hasAttribute("data-disabled")).toBe(true);
     expect(dynBtn.tabIndex).toBe(-1);
     expect(otherBtn.tabIndex).toBe(0);
+  });
+
+  it("keeps static controlled value unwrapped for single and multiple modes", () => {
+    let staticSingle!: ReturnType<typeof createToggleGroup>;
+    let staticMulti!: ReturnType<typeof createToggleGroup>;
+    let uncontrolled!: ReturnType<typeof createToggleGroup>;
+    let writable!: ReturnType<typeof createToggleGroup>;
+    const source = createValue<string | null>("a");
+
+    setup(() => {
+      staticSingle = createToggleGroup({ value: "a" });
+      staticMulti = createToggleGroup({ multiple: true, value: ["a"] });
+      uncontrolled = createToggleGroup({ defaultValue: "b" });
+      writable = createToggleGroup({ value: source });
+      return staticSingle.Root({}, [staticSingle.Item({ value: "a" }, "A")]);
+    });
+
+    expect(isValue(staticSingle.value)).toBe(false);
+    expect(staticSingle.value).toBe("a");
+    expect(isValue(staticMulti.value)).toBe(false);
+    expect(staticMulti.value).toEqual(["a"]);
+
+    expect(isValue(uncontrolled.value) && uncontrolled.value.isDerived).toBe(true);
+    expect(isValue(writable.value) && writable.value.isDerived).toBe(true);
   });
 });

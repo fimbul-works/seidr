@@ -71,11 +71,13 @@ export function useDrawer(props: UseDrawerProps = {}): UseDrawerResult {
     if (_swipeProgress() !== 0) _swipeProgress(0);
   };
 
-  dialog.isOpen.watch((open) => {
-    if (open) {
-      resetSwipeState();
-    }
-  });
+  if (isValue(dialog.isOpen)) {
+    dialog.isOpen.watch((open) => {
+      if (open) {
+        resetSwipeState();
+      }
+    });
+  }
 
   const preventedOutsideEvents = new WeakSet<Event>();
 

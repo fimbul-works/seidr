@@ -175,7 +175,7 @@ export function useToast(options: UseToastOptions): UseToastResult {
     dataComponent,
     translations,
     region,
-    isOpen: isOpenState,
+    isOpen: isOpenState.as((v) => v),
     priority,
     duration,
     isPersistent,

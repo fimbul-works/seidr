@@ -1,15 +1,13 @@
 import { isNullish } from "@fimbul-works/hvat";
 import {
   type CleanupFunction,
-  createValue,
   getAppState,
-  type ObservableValue,
   onUnmounted,
   type ReactiveValue,
   SeidrError,
   unwrapValue,
-  wrapValue,
 } from "@fimbul-works/seidr";
+import { toReadOnlyReactive } from "../utils/reactive.js";
 
 /**
  * Text reading direction constant mapping.
@@ -25,9 +23,10 @@ export const Direction = {
 export type Direction = (typeof Direction)[keyof typeof Direction];
 
 const DIRECTION_STACK_KEY = "seidr-ui.direction:stack";
-const DEFAULT_DIRECTION_ID = "seidr-ui.direction:default";
 
-type StackEntry = ObservableValue<Direction>;
+interface StackEntry {
+  value: ReactiveValue<Direction>;
+}
 
 const getDirectionStack = (): StackEntry[] => getAppState().getData<StackEntry[]>(DIRECTION_STACK_KEY, []);
 
@@ -39,31 +38,29 @@ const getDirectionStack = (): StackEntry[] => getAppState().getData<StackEntry[]
  * when the component unmounts.
  *
  * If called without arguments or with a nullish value, it returns the current direction
- * from the top of the stack.
+ * from the top of the stack (or static `"ltr"` when the stack is empty).
  *
  * @param {ReactiveValue<Direction> | null} [dir] - Optional direction override.
- * @returns {ObservableValue<Direction>} Reactive direction observable.
+ * @returns {ReactiveValue<Direction>} Static or read-only reactive direction.
  * @throws {SeidrError} If an invalid non-nullish direction is provided.
  *
  * Ported from https://github.com/radix-ui/primitives/blob/main/packages/react/direction/src/direction.tsx
  * MIT License, Copyright (c) WorkOS.
  */
-export function useDirection(dir?: ReactiveValue<Direction> | null): ObservableValue<Direction> {
+export function useDirection(dir?: ReactiveValue<Direction> | null): ReactiveValue<Direction> {
   const stack = getDirectionStack();
   const unwrapped = unwrapValue(dir);
 
   if (isNullish(unwrapped)) {
-    return (
-      stack[stack.length - 1] ??
-      createValue<Direction>(Direction.LTR, { id: DEFAULT_DIRECTION_ID, hydrate: false, readOnly: true })
-    );
+    return stack[stack.length - 1]?.value ?? Direction.LTR;
   }
 
   if (unwrapped !== "ltr" && unwrapped !== "rtl") {
     throw new SeidrError(`Invalid direction "${unwrapped}": must be "ltr" or "rtl"`);
   }
 
-  const entry = wrapValue<Direction>(dir as ReactiveValue<Direction>);
+  const resolved = toReadOnlyReactive(dir as ReactiveValue<Direction>);
+  const entry: StackEntry = { value: resolved };
   stack.push(entry);
 
   const popStack: CleanupFunction = () => {
@@ -73,7 +70,7 @@ export function useDirection(dir?: ReactiveValue<Direction> | null): ObservableV
 
   onUnmounted(popStack);
 
-  return entry;
+  return resolved;
 }
 
 /**
@@ -83,7 +80,7 @@ export function useDirection(dir?: ReactiveValue<Direction> | null): ObservableV
 export const getDirection = (): Direction => {
   const stack = getDirectionStack();
   const top = stack[stack.length - 1];
-  return top ? top() : Direction.LTR;
+  return top ? unwrapValue(top.value) : Direction.LTR;
 };
 
 /**

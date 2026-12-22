@@ -1,4 +1,12 @@
-import { createComponent, createRef, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
+import {
+  createComponent,
+  createRef,
+  createValue,
+  isValue,
+  mount,
+  type SeidrChild,
+  unwrapValue,
+} from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -170,7 +178,7 @@ describeDualMode("Rating", ({ getDocument, isSSR }) => {
         const item4 = items[3] as HTMLElement;
 
         item4.click();
-        expect(ratingInst.value()).toBe(4);
+        expect(unwrapValue(ratingInst.value)).toBe(4);
         expect(changeSpy).toHaveBeenCalledWith(4);
         expect(items[3].getAttribute("data-state")).toBe("checked");
         expect(items[3].getAttribute("aria-checked")).toBe("true");
@@ -201,12 +209,12 @@ describeDualMode("Rating", ({ getDocument, isSSR }) => {
         const items = root.querySelectorAll("[data-part='Item']");
         const item3 = items[2] as HTMLElement;
 
-        expect(ratingInst.value()).toBe(3);
+        expect(unwrapValue(ratingInst.value)).toBe(3);
         expect(item3.getAttribute("tabindex")).toBe("0");
 
         // Clicking the currently active rating resets it to 0
         item3.click();
-        expect(ratingInst.value()).toBe(0);
+        expect(unwrapValue(ratingInst.value)).toBe(0);
         expect(items[0].getAttribute("data-state")).toBe("unchecked");
         expect(items[1].getAttribute("data-state")).toBe("unchecked");
         expect(items[2].getAttribute("data-state")).toBe("unchecked");
@@ -252,7 +260,7 @@ describeDualMode("Rating", ({ getDocument, isSSR }) => {
         // Pointer leaves root container -> restores committed value (1)
         rootEl.dispatchEvent(new PointerEvent("pointerleave", { bubbles: true }));
         expect(ratingInst.hoveredValue()).toBeNull();
-        expect(ratingInst.value()).toBe(1);
+        expect(unwrapValue(ratingInst.value)).toBe(1);
         expect(items[0].getAttribute("data-state")).toBe("checked");
         expect(items[0].getAttribute("data-highlighted")).toBe("");
         expect(items[1].getAttribute("data-state")).toBe("unchecked");
@@ -304,7 +312,7 @@ describeDualMode("Rating", ({ getDocument, isSSR }) => {
 
         // Click commits the half rating (1.5)
         item2.click();
-        expect(ratingInst.value()).toBe(1.5);
+        expect(unwrapValue(ratingInst.value)).toBe(1.5);
         expect(items[1].getAttribute("data-state")).toBe("half");
         expect(items[1].getAttribute("data-half")).toBe("");
         // Only item 2 (Math.ceil(1.5) === 2) has aria-checked="true" and tabindex="0" (no keyboard lockout!)
@@ -340,37 +348,37 @@ describeDualMode("Rating", ({ getDocument, isSSR }) => {
 
         // ArrowRight increments and moves focus to item 3
         rootEl.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-        expect(ratingInst.value()).toBe(3);
+        expect(unwrapValue(ratingInst.value)).toBe(3);
         expect(getDocument().activeElement).toBe(items[2]);
 
         // ArrowUp increments and moves focus to item 4
         rootEl.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
-        expect(ratingInst.value()).toBe(4);
+        expect(unwrapValue(ratingInst.value)).toBe(4);
         expect(getDocument().activeElement).toBe(items[3]);
 
         // ArrowLeft decrements and moves focus to item 3
         rootEl.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
-        expect(ratingInst.value()).toBe(3);
+        expect(unwrapValue(ratingInst.value)).toBe(3);
         expect(getDocument().activeElement).toBe(items[2]);
 
         // ArrowDown decrements and moves focus to item 2
         rootEl.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
-        expect(ratingInst.value()).toBe(2);
+        expect(unwrapValue(ratingInst.value)).toBe(2);
         expect(getDocument().activeElement).toBe(items[1]);
 
         // End sets to max (5) and focuses item 5
         rootEl.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
-        expect(ratingInst.value()).toBe(5);
+        expect(unwrapValue(ratingInst.value)).toBe(5);
         expect(getDocument().activeElement).toBe(items[4]);
 
         // Home sets to 0 and focuses item 1
         rootEl.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true }));
-        expect(ratingInst.value()).toBe(0);
+        expect(unwrapValue(ratingInst.value)).toBe(0);
         expect(getDocument().activeElement).toBe(items[0]);
 
         // Space on item 1 commits value 1
         (items[0] as HTMLElement).dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
-        expect(ratingInst.value()).toBe(1);
+        expect(unwrapValue(ratingInst.value)).toBe(1);
       });
 
       it("supports vertical orientation keyboard navigation (ArrowUp increments, ArrowDown decrements)", () => {
@@ -400,17 +408,17 @@ describeDualMode("Rating", ({ getDocument, isSSR }) => {
 
         // ArrowUp increments from 2 -> 3 and focuses item 3
         rootEl.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
-        expect(ratingInst.value()).toBe(3);
+        expect(unwrapValue(ratingInst.value)).toBe(3);
         expect(getDocument().activeElement).toBe(items[2]);
 
         // ArrowDown decrements from 3 -> 2 and focuses item 2 (previously broken!)
         rootEl.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
-        expect(ratingInst.value()).toBe(2);
+        expect(unwrapValue(ratingInst.value)).toBe(2);
         expect(getDocument().activeElement).toBe(items[1]);
 
         // ArrowDown again decrements from 2 -> 1 and focuses item 1
         rootEl.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
-        expect(ratingInst.value()).toBe(1);
+        expect(unwrapValue(ratingInst.value)).toBe(1);
         expect(getDocument().activeElement).toBe(items[0]);
       });
 
@@ -440,12 +448,12 @@ describeDualMode("Rating", ({ getDocument, isSSR }) => {
 
         // In RTL horizontal, ArrowLeft increments (2 -> 3)
         rootEl.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
-        expect(ratingInst.value()).toBe(3);
+        expect(unwrapValue(ratingInst.value)).toBe(3);
         expect(getDocument().activeElement).toBe(items[2]);
 
         // In RTL horizontal, ArrowRight decrements (3 -> 2)
         rootEl.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-        expect(ratingInst.value()).toBe(2);
+        expect(unwrapValue(ratingInst.value)).toBe(2);
         expect(getDocument().activeElement).toBe(items[1]);
       });
 
@@ -477,7 +485,7 @@ describeDualMode("Rating", ({ getDocument, isSSR }) => {
         }
 
         (items[0] as HTMLElement).click();
-        expect(ratingInst.value()).toBe(3);
+        expect(unwrapValue(ratingInst.value)).toBe(3);
 
         (items[0] as HTMLElement).dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: 10 }));
         expect(ratingInst.hoveredValue()).toBeNull();
@@ -500,10 +508,10 @@ describeDualMode("Rating", ({ getDocument, isSSR }) => {
           ]);
         });
 
-        expect(zeroInst.value()).toBe(0);
+        expect(unwrapValue(zeroInst.value)).toBe(0);
         zeroInst.setValue(2);
         expect(zeroChange).toHaveBeenCalledWith(2);
-        expect(zeroInst.value()).toBe(0);
+        expect(unwrapValue(zeroInst.value)).toBe(0);
         unmount();
         target.remove();
 
@@ -529,7 +537,7 @@ describeDualMode("Rating", ({ getDocument, isSSR }) => {
         const items = root.querySelectorAll("[data-part='Item']");
         expect(() => (items[2] as HTMLElement).click()).not.toThrow();
         expect(derivedChange).toHaveBeenCalledWith(3);
-        expect(derivedInst.value()).toBe(3);
+        expect(unwrapValue(derivedInst.value)).toBe(3);
       });
 
       it("delegates ErrorMessage to FormControlErrorMessage (hidden until invalid, linked via aria-describedby)", () => {
@@ -644,12 +652,12 @@ describeDualMode("Rating", ({ getDocument, isSSR }) => {
 
         // Mutate rating to 3, then disable
         ratingInst.setValue(3);
-        expect(ratingInst.value()).toBe(3);
+        expect(unwrapValue(ratingInst.value)).toBe(3);
         disabled(true);
 
         // Dispatch form reset -> controlled.reset() bypasses disabled guard
         form.reset();
-        expect(ratingInst.value()).toBe(2);
+        expect(unwrapValue(ratingInst.value)).toBe(2);
 
         form.remove();
       });
@@ -689,12 +697,12 @@ describeDualMode("Rating", ({ getDocument, isSSR }) => {
           ]);
         });
 
-        expect(ratingInst.value()).toBe(3);
+        expect(unwrapValue(ratingInst.value)).toBe(3);
         expect(ratingInst.displayValue()).toBe(3);
 
         ratingInst.setHoveredValue(5);
         expect(ratingInst.displayValue()).toBe(5);
-        expect(ratingInst.value()).toBe(3);
+        expect(unwrapValue(ratingInst.value)).toBe(3);
 
         ratingInst.setHoveredValue(null);
         expect(ratingInst.displayValue()).toBe(3);
@@ -721,16 +729,39 @@ describeDualMode("Rating", ({ getDocument, isSSR }) => {
         expect(ratingInst.displayValue()).toBe(2);
 
         val(4);
-        expect(ratingInst.value()).toBe(4);
+        expect(unwrapValue(ratingInst.value)).toBe(4);
         expect(ratingInst.displayValue()).toBe(4);
 
         ratingInst.setHoveredValue(1);
         expect(ratingInst.displayValue()).toBe(1);
-        expect(ratingInst.value()).toBe(4);
+        expect(unwrapValue(ratingInst.value)).toBe(4);
 
         ratingInst.setHoveredValue(null);
         expect(ratingInst.displayValue()).toBe(4);
       });
     });
   }
+
+  it("keeps static controlled value unwrapped and wraps uncontrolled/writable as read-only derived", () => {
+    let staticInst!: ReturnType<typeof createRating>;
+    let uncontrolledInst!: ReturnType<typeof createRating>;
+    let writableInst!: ReturnType<typeof createRating>;
+    const source = createValue(2);
+
+    setup(() => {
+      staticInst = createRating({ value: 3 });
+      uncontrolledInst = createRating({ defaultValue: 1 });
+      writableInst = createRating({ value: source });
+      return staticInst.Root({});
+    });
+
+    expect(isValue(staticInst.value)).toBe(false);
+    expect(staticInst.value).toBe(3);
+
+    expect(isValue(uncontrolledInst.value) && uncontrolledInst.value.isDerived).toBe(true);
+    expect(unwrapValue(uncontrolledInst.value)).toBe(1);
+
+    expect(isValue(writableInst.value) && writableInst.value.isDerived).toBe(true);
+    expect(unwrapValue(writableInst.value)).toBe(2);
+  });
 });

@@ -329,10 +329,7 @@ describeDualMode("FormControl", ({ getDocument, isSSR }) => {
         fieldId: "static-field",
       });
 
-      return form.Root({}, [
-        form.Label({}, LABEL_TEXT),
-        $input({ type: "text", ...form.fieldProps }),
-      ]);
+      return form.Root({}, [form.Label({}, LABEL_TEXT), $input({ type: "text", ...form.fieldProps })]);
     });
 
     const input = root.querySelector("input")!;
@@ -345,6 +342,35 @@ describeDualMode("FormControl", ({ getDocument, isSSR }) => {
     expect(input.getAttribute("name")).toBe("static-name");
     expect(input.id).toBe("static-field");
     expect(label.getAttribute("for")).toBe("static-field");
+  });
+
+  it("should keep static validationState, required, disabled, and readOnly unwrapped", () => {
+    let form!: ReturnType<typeof createFormControl>;
+
+    setup(() => {
+      form = createFormControl({
+        id: "static-flags",
+        validationState: "invalid",
+        required: true,
+        disabled: true,
+        readOnly: false,
+      });
+
+      return form.Root({}, [form.Label({}, LABEL_TEXT), $input({ type: "text", ...form.fieldProps })]);
+    });
+
+    expect(isValue(form.validationState)).toBe(false);
+    expect(form.validationState).toBe("invalid");
+    expect(isValue(form.isInvalid)).toBe(false);
+    expect(form.isInvalid).toBe(true);
+    expect(isValue(form.isValid)).toBe(false);
+    expect(form.isValid).toBe(false);
+    expect(isValue(form.isRequired)).toBe(false);
+    expect(form.isRequired).toBe(true);
+    expect(isValue(form.isDisabled)).toBe(false);
+    expect(form.isDisabled).toBe(true);
+    expect(isValue(form.isReadOnly)).toBe(false);
+    expect(form.isReadOnly).toBe(false);
   });
 
   it("should support reactive Value<string> for id, name, and fieldId", () => {
@@ -364,10 +390,7 @@ describeDualMode("FormControl", ({ getDocument, isSSR }) => {
         fieldId: fieldIdVal,
       });
 
-      return form.Root({}, [
-        form.Label({}, LABEL_TEXT),
-        $input({ type: "text", ...form.fieldProps }),
-      ]);
+      return form.Root({}, [form.Label({}, LABEL_TEXT), $input({ type: "text", ...form.fieldProps })]);
     });
 
     const rootEl = root.querySelector("[data-part='Root']")!;

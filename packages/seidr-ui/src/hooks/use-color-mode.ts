@@ -107,9 +107,6 @@ export function useColorMode(options: UseColorModeOptions = {}): UseColorModeRes
     if (isFn(mediaQuery.addEventListener)) {
       mediaQuery.addEventListener("change", handleMediaChange);
       onUnmounted(() => mediaQuery.removeEventListener("change", handleMediaChange));
-    } else if (isFn(mediaQuery.addListener)) {
-      mediaQuery.addListener(handleMediaChange);
-      onUnmounted(() => mediaQuery.removeListener(handleMediaChange));
     }
   }
 

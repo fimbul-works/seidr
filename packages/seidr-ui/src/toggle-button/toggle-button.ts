@@ -1,5 +1,4 @@
 import {
-  type ObservableValue,
   type ReactiveValue,
   resolvePropsAndChildren,
   type SeidrChild,
@@ -12,8 +11,8 @@ import { composeEventHandlers } from "../utils/events.js";
 import { toARIABoolStrict, toDataAttr } from "../utils/reactive.js";
 
 export interface ToggleButtonState {
-  /** The reactive pressed state Value (derived read-only). */
-  pressed: ObservableValue<boolean>;
+  /** Static or read-only reactive pressed state. */
+  pressed: ReactiveValue<boolean>;
   /** Direct access to the underlying toggle state instance. */
   state: UseToggleStateResult;
 }

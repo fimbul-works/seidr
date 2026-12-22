@@ -58,7 +58,7 @@ export function createNavigationMenu(options: UseNavigationMenuOptions = {}): Na
     let triggerDisabledGetter: () => boolean = () => false;
     const isMenuDisabled = (): boolean => Boolean(unwrapValue(menuDisabled)) || triggerDisabledGetter();
 
-    const isThisMenuOpen = navMenu.value.as((v) => v === menuValue);
+    const isThisMenuOpen = mapReactive(navMenu.value, (v) => v === menuValue);
 
     const underlyingMenu = createMenuCore({
       dataComponent,
@@ -75,7 +75,7 @@ export function createNavigationMenu(options: UseNavigationMenuOptions = {}): Na
       onOpenChange: (open) => {
         if (open) {
           navMenu.openMenu(menuValue);
-        } else if (navMenu.value() === menuValue) {
+        } else if (unwrapValue(navMenu.value) === menuValue) {
           navMenu.closeMenu();
         }
       },

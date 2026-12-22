@@ -1,4 +1,4 @@
-import { $, createValue, isObservable } from "@fimbul-works/seidr";
+import { $, createValue, isValue } from "@fimbul-works/seidr";
 import { describe, expect, it } from "vitest";
 import { createDisclosureDataSet, createSelectionDataSet } from "./dataset.js";
 
@@ -7,8 +7,8 @@ describe("createDisclosureDataSet", () => {
     const open = createDisclosureDataSet(true);
     expect(open).toEqual({ dataExpanded: "", dataClosed: undefined });
     expect("dataDisabled" in open).toBe(false);
-    expect(isObservable(open.dataExpanded)).toBe(false);
-    expect(isObservable(open.dataClosed)).toBe(false);
+    expect(isValue(open.dataExpanded)).toBe(false);
+    expect(isValue(open.dataClosed)).toBe(false);
 
     const closed = createDisclosureDataSet(false);
     expect(closed).toEqual({ dataExpanded: undefined, dataClosed: "" });
@@ -23,7 +23,7 @@ describe("createDisclosureDataSet", () => {
       dataDisabled: undefined,
     });
     expect("dataDisabled" in enabled).toBe(true);
-    expect(isObservable(enabled.dataDisabled)).toBe(false);
+    expect(isValue(enabled.dataDisabled)).toBe(false);
 
     const disabled = createDisclosureDataSet(true, true);
     expect(disabled).toEqual({
@@ -38,9 +38,9 @@ describe("createDisclosureDataSet", () => {
     const isDisabled = createValue(false);
     const dataset = createDisclosureDataSet(isOpen, isDisabled);
 
-    expect(isObservable(dataset.dataExpanded)).toBe(true);
-    expect(isObservable(dataset.dataClosed)).toBe(true);
-    expect(isObservable(dataset.dataDisabled)).toBe(true);
+    expect(isValue(dataset.dataExpanded)).toBe(true);
+    expect(isValue(dataset.dataClosed)).toBe(true);
+    expect(isValue(dataset.dataDisabled)).toBe(true);
 
     const el = $("div", dataset);
     expect(el.hasAttribute("data-expanded")).toBe(false);
@@ -70,7 +70,7 @@ describe("createSelectionDataSet", () => {
     const partial = createSelectionDataSet({ isSelected: true, isDisabled: false });
     expect(partial).toEqual({ dataSelected: "", dataDisabled: undefined });
     expect("dataHighlighted" in partial).toBe(false);
-    expect(isObservable(partial.dataSelected)).toBe(false);
+    expect(isValue(partial.dataSelected)).toBe(false);
   });
 
   it("binds reactive selection states to DOM attributes", () => {

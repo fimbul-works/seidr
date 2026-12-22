@@ -75,8 +75,8 @@ export interface UseTooltipResult {
   /** Registers the mounted tooltip content element's ID and returns a cleanup function. */
   registerContentId: (id: ReactiveValue<string> | ObservableValue<string | undefined>) => CleanupFunction;
 
-  /** Reactive open state. */
-  isOpen: ObservableValue<boolean>;
+  /** Static or read-only reactive open state. */
+  isOpen: ReactiveValue<boolean>;
 
   /** Semantic disclosure dataset attributes (`dataExpanded`, `dataClosed`). */
   dataset: DisclosureDataSet;

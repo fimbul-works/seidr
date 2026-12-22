@@ -38,7 +38,7 @@ export function useRadioGroupItem(
   const isDisabled: ReactiveValue<boolean> = orReactive(group.formControl.isDisabled, options.disabled);
 
   const select = () => {
-    if (unwrapValue(isDisabled) || group.formControl.isReadOnly()) {
+    if (unwrapValue(isDisabled) || unwrapValue(group.formControl.isReadOnly)) {
       return;
     }
     group.setSelectedValue(value);

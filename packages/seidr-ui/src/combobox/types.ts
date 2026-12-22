@@ -191,8 +191,8 @@ export interface UseComboboxResult<Option = unknown> {
   contentRef: Ref<HTMLElement>;
   listboxRef: Ref<HTMLElement>;
 
-  /** Reactive open state (read-only view). */
-  isOpen: ObservableValue<boolean>;
+  /** Static or read-only reactive open state. */
+  isOpen: ReactiveValue<boolean>;
 
   /** Open the dropdown. */
   open: (focusStrategy?: "first" | "last" | boolean, triggerMode?: ComboboxTriggerMode) => void;
@@ -203,8 +203,8 @@ export interface UseComboboxResult<Option = unknown> {
   /** Toggle the dropdown open state. */
   toggle: (focusStrategy?: "first" | "last" | boolean, triggerMode?: ComboboxTriggerMode) => void;
 
-  /** Input value reactive state (read-only view). */
-  inputValue: ObservableValue<string>;
+  /** Input value static or read-only reactive state. */
+  inputValue: ReactiveValue<string>;
 
   /** Set input text value directly. */
   setInputValue: (value: string) => void;
@@ -213,13 +213,13 @@ export interface UseComboboxResult<Option = unknown> {
   resetInputValue: () => void;
 
   /** Whether combobox is disabled. */
-  isDisabled: ObservableValue<boolean>;
+  isDisabled: ReactiveValue<boolean>;
 
   /** Whether combobox is read-only. */
-  isReadOnly: ObservableValue<boolean>;
+  isReadOnly: ReactiveValue<boolean>;
 
   /** Whether combobox is required. */
-  isRequired: ObservableValue<boolean>;
+  isRequired: ReactiveValue<boolean>;
 
   /** Whether multi-selection is enabled. */
   isMultiple: boolean;
@@ -228,7 +228,7 @@ export interface UseComboboxResult<Option = unknown> {
   name: ReactiveValue<string | undefined>;
 
   /** Validation state. */
-  validationState: ObservableValue<ValidationState | undefined>;
+  validationState: ReactiveValue<ValidationState | undefined>;
 
   /** Composed FormControl coordinator for Label, Description, ErrorMessage, and ARIA linkage. */
   formControl: UseFormControlResult;
@@ -246,7 +246,7 @@ export interface UseComboboxResult<Option = unknown> {
   isEmpty: ReactiveValue<boolean>;
 
   /** All available options (unfiltered). */
-  allOptions: ObservableValue<readonly ComboboxNode<Option>[]>;
+  allOptions: ReactiveValue<readonly ComboboxNode<Option>[]>;
 
   /** Currently displayed/filtered options. */
   displayedOptions: DerivedValue<readonly ComboboxNode<Option>[]>;

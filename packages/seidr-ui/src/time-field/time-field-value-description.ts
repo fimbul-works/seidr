@@ -2,6 +2,7 @@ import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   type CleanupFunction,
+  isValue,
   mergeStyleProps,
   onUnmounted,
   type SeidrChild,
@@ -42,13 +43,18 @@ export function TimeFieldValueDescription<T extends keyof SeidrElementTagNameMap
     onUnmounted(instance.registerValueDescription(id));
   } else {
     let unregister: CleanupFunction | undefined;
-    const unbind = instance.formattedValue.bind((fv) => {
-      unregister?.();
-      unregister = fv ? instance.registerValueDescription(id) : undefined;
-    });
+    let unbind: CleanupFunction | undefined;
+    if (isValue(instance.formattedValue)) {
+      unbind = instance.formattedValue.bind((fv) => {
+        unregister?.();
+        unregister = fv ? instance.registerValueDescription(id) : undefined;
+      });
+    } else if (instance.formattedValue) {
+      unregister = instance.registerValueDescription(id);
+    }
 
     onUnmounted(() => {
-      unbind();
+      unbind?.();
       unregister?.();
     });
   }

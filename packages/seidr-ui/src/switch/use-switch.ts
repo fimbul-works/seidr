@@ -1,4 +1,11 @@
-import { createRef, createValue, type ReactiveValue, type SeidrElementProps, useId } from "@fimbul-works/seidr";
+import {
+  createRef,
+  createValue,
+  type ReactiveValue,
+  type SeidrElementProps,
+  unwrapValue,
+  useId,
+} from "@fimbul-works/seidr";
 import { useFormControl } from "../form-control/use-form-control.js";
 import { useFormResetListener } from "../hooks/use-form-reset-listener.js";
 import { useToggleState } from "../hooks/use-toggle-state.js";
@@ -66,7 +73,7 @@ export function useSwitch(options: UseSwitchOptions = {}): UseSwitchResult {
     id: formControl.id,
     value,
     checked: toggleState.isSelected,
-    isChecked: () => toggleState.isSelected(),
+    isChecked: () => unwrapValue(toggleState.isSelected),
     isFocused,
     toggle: () => toggleState.toggle(),
     setChecked: (newChecked: boolean) => toggleState.setIsSelected(newChecked),

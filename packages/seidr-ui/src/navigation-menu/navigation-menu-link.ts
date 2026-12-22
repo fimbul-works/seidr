@@ -96,7 +96,7 @@ export function NavigationMenuLink<T extends keyof SeidrElementTagNameMap = "a">
   const handlePointerEnter = composeEventHandlers<PointerEvent>(
     userOnPointerEnter,
     () => {
-      if (navMenu?.isOpen()) {
+      if (navMenu && unwrapValue(navMenu.isOpen)) {
         navMenu.closeMenu();
       }
     },

@@ -69,7 +69,7 @@ export function DialogTrigger<T extends keyof SeidrElementTagNameMap = "button">
   };
 
   const ariaControls = combineReactive([dialog.isOpen, dialog.contentId], () =>
-    dialog.isOpen() ? dialog.contentId() : undefined,
+    unwrapValue(dialog.isOpen) ? dialog.contentId() : undefined,
   );
 
   return $(

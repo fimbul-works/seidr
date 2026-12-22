@@ -80,7 +80,7 @@ export function MenubarTrigger<T extends keyof SeidrElementTagNameMap = "button"
   const composedClick = composeEventHandlers<PointerEvent>(
     userOnClick,
     () => {
-      if (isMenuOpen()) {
+      if (unwrapValue(isMenuOpen)) {
         menubar.closeMenu();
       } else {
         menubar.openMenu(value);
@@ -116,7 +116,7 @@ export function MenubarTrigger<T extends keyof SeidrElementTagNameMap = "button"
     userOnMouseEnter,
     () => {
       // Desktop menubar behavior: switch to hovered menu immediately if any menu is currently open
-      if (menubar.isOpen() && menubar.value() !== value) {
+      if (unwrapValue(menubar.isOpen) && unwrapValue(menubar.value) !== value) {
         menubar.openMenu(value);
       }
     },
@@ -153,7 +153,7 @@ export function MenubarTrigger<T extends keyof SeidrElementTagNameMap = "button"
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         e.stopPropagation();
-        if (isMenuOpen()) {
+        if (unwrapValue(isMenuOpen)) {
           menubar.closeMenu();
         } else {
           menubar.openMenu(value, "first");
@@ -188,7 +188,7 @@ export function MenubarTrigger<T extends keyof SeidrElementTagNameMap = "button"
     isCurrentActive() && !unwrapValue(isDisabled) ? 0 : -1,
   );
   const ariaControls = combineReactive([isMenuOpen, menu.contentId], () =>
-    isMenuOpen() ? menu.contentId() : undefined,
+    unwrapValue(isMenuOpen) ? menu.contentId() : undefined,
   );
 
   return $(

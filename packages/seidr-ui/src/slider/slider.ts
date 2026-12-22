@@ -69,7 +69,7 @@ export const Slider = createComponent((props: SliderProps = {}) => {
     if (!isUndef(explicit)) {
       return Math.max(0, explicit);
     }
-    return Math.max(1, slider.values().length);
+    return Math.max(1, unwrapValue(slider.values).length);
   };
 
   const makeIndices = (count: number): number[] => Array.from({ length: count }, (_, index) => index);
@@ -82,7 +82,9 @@ export const Slider = createComponent((props: SliderProps = {}) => {
     }
   };
 
-  slider.values.watch(syncThumbCount);
+  if (isValue(slider.values)) {
+    slider.values.watch(syncThumbCount);
+  }
   if (isValue(thumbs)) {
     thumbs.watch(syncThumbCount);
   }

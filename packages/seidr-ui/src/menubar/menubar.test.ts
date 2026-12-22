@@ -1,4 +1,13 @@
-import { createComponent, createRef, createValue, mount, type SeidrChild, SeidrError } from "@fimbul-works/seidr";
+import {
+  createComponent,
+  createRef,
+  createValue,
+  isValue,
+  mount,
+  type SeidrChild,
+  SeidrError,
+  unwrapValue,
+} from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -120,12 +129,12 @@ describeDualMode("Menubar", ({ getDocument, isSSR }) => {
     });
 
     const trigger = root.querySelector("[data-part='Trigger']") as HTMLElement;
-    expect(menubarInstance.isOpen()).toBe(false);
+    expect(unwrapValue(menubarInstance.isOpen)).toBe(false);
 
     // Click to open
     trigger.click();
-    expect(menubarInstance.isOpen()).toBe(true);
-    expect(menubarInstance.value()).toBe("file");
+    expect(unwrapValue(menubarInstance.isOpen)).toBe(true);
+    expect(unwrapValue(menubarInstance.value)).toBe("file");
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
 
     const content = root.querySelector("[data-part='Content']") as HTMLElement;
@@ -134,8 +143,8 @@ describeDualMode("Menubar", ({ getDocument, isSSR }) => {
 
     // Click again to close
     trigger.click();
-    expect(menubarInstance.isOpen()).toBe(false);
-    expect(menubarInstance.value()).toBeNull();
+    expect(unwrapValue(menubarInstance.isOpen)).toBe(false);
+    expect(unwrapValue(menubarInstance.value)).toBeNull();
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
   });
 
@@ -222,8 +231,8 @@ describeDualMode("Menubar", ({ getDocument, isSSR }) => {
 
     // ArrowDown opens menu
     trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
-    expect(menubarInstance.isOpen()).toBe(true);
-    expect(menubarInstance.value()).toBe("file");
+    expect(unwrapValue(menubarInstance.isOpen)).toBe(true);
+    expect(unwrapValue(menubarInstance.value)).toBe("file");
 
     const content = root.querySelector("[data-part='Content']") as HTMLElement;
     expect(content).not.toBeNull();
@@ -257,18 +266,18 @@ describeDualMode("Menubar", ({ getDocument, isSSR }) => {
 
     // When closed, hovering does not open
     tEdit.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
-    expect(menubarInstance.isOpen()).toBe(false);
+    expect(unwrapValue(menubarInstance.isOpen)).toBe(false);
 
     // Open File menu via click
     tFile.click();
-    expect(menubarInstance.isOpen()).toBe(true);
-    expect(menubarInstance.value()).toBe("file");
+    expect(unwrapValue(menubarInstance.isOpen)).toBe(true);
+    expect(unwrapValue(menubarInstance.value)).toBe("file");
     expect(root.textContent).toContain("File Item");
 
     // Hover over Edit menu trigger -> switches immediately to Edit!
     tEdit.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
-    expect(menubarInstance.isOpen()).toBe(true);
-    expect(menubarInstance.value()).toBe("edit");
+    expect(unwrapValue(menubarInstance.isOpen)).toBe(true);
+    expect(unwrapValue(menubarInstance.value)).toBe("edit");
     expect(root.textContent).toContain("Edit Item");
   });
 
@@ -298,17 +307,17 @@ describeDualMode("Menubar", ({ getDocument, isSSR }) => {
     const tFile = triggers[0] as HTMLElement;
 
     tFile.click();
-    expect(menubarInstance.value()).toBe("file");
+    expect(unwrapValue(menubarInstance.value)).toBe("file");
 
     const content = root.querySelector("[data-part='Content']") as HTMLElement;
     content.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
 
-    expect(menubarInstance.value()).toBe("edit");
+    expect(unwrapValue(menubarInstance.value)).toBe("edit");
 
     const editContent = root.querySelector("[data-part='Content']") as HTMLElement;
     editContent.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
 
-    expect(menubarInstance.value()).toBe("file");
+    expect(unwrapValue(menubarInstance.value)).toBe("file");
   });
 
   it("closes menubar on Escape and outside pointer interaction", async () => {
@@ -330,15 +339,15 @@ describeDualMode("Menubar", ({ getDocument, isSSR }) => {
 
     const trigger = root.querySelector("[data-part='Trigger']") as HTMLElement;
     trigger.click();
-    expect(menubarInstance.isOpen()).toBe(true);
+    expect(unwrapValue(menubarInstance.isOpen)).toBe(true);
 
     const content = root.querySelector("[data-part='Content']") as HTMLElement;
     content.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    expect(menubarInstance.isOpen()).toBe(false);
+    expect(unwrapValue(menubarInstance.isOpen)).toBe(false);
 
     // Outside pointer interaction
     trigger.click();
-    expect(menubarInstance.isOpen()).toBe(true);
+    expect(unwrapValue(menubarInstance.isOpen)).toBe(true);
 
     // Wait for pointerdown listener in useInteractOutside
     await new Promise((resolve) => setTimeout(resolve, 10));
@@ -347,7 +356,7 @@ describeDualMode("Menubar", ({ getDocument, isSSR }) => {
     getDocument().body.appendChild(outsideTarget);
 
     outsideTarget.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, cancelable: true }));
-    expect(menubarInstance.isOpen()).toBe(false);
+    expect(unwrapValue(menubarInstance.isOpen)).toBe(false);
 
     outsideTarget.remove();
   });
@@ -377,7 +386,7 @@ describeDualMode("Menubar", ({ getDocument, isSSR }) => {
     item.click();
 
     expect(onSelectAction).toHaveBeenCalled();
-    expect(menubarInstance.isOpen()).toBe(false);
+    expect(unwrapValue(menubarInstance.isOpen)).toBe(false);
   });
 
   it("supports CheckboxItem, RadioGroup, and Submenus in Menubar", () => {
@@ -499,7 +508,7 @@ describeDualMode("Menubar", ({ getDocument, isSSR }) => {
 
     const triggers = root.querySelectorAll("[data-part='Trigger']");
     (triggers[0] as HTMLElement).click();
-    expect(menubarInstance.value()).toBe("file");
+    expect(unwrapValue(menubarInstance.value)).toBe("file");
 
     const fileContent = root.querySelector("[data-part='Content']") as HTMLElement;
     // Highlight the submenu trigger
@@ -509,8 +518,8 @@ describeDualMode("Menubar", ({ getDocument, isSSR }) => {
     // ArrowRight on SubTrigger should open submenu, NOT switch to Edit
     const subTrigger = root.querySelector("[data-part='SubTrigger']") as HTMLElement;
     subTrigger.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-    expect(menubarInstance.value()).toBe("file");
-    expect(sub.isOpen()).toBe(true);
+    expect(unwrapValue(menubarInstance.value)).toBe("file");
+    expect(unwrapValue(sub.isOpen)).toBe(true);
 
     const subContent = root.querySelector("[data-part='SubContent']") as HTMLElement;
     expect(subContent).not.toBeNull();
@@ -518,14 +527,14 @@ describeDualMode("Menubar", ({ getDocument, isSSR }) => {
     // ArrowLeft inside SubContent should close ONLY the submenu, NOT switch to Edit
     const subItem = subContent.querySelector("[data-part='Item']") as HTMLElement;
     subItem.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
-    expect(sub.isOpen()).toBe(false);
-    expect(menubarInstance.value()).toBe("file");
+    expect(unwrapValue(sub.isOpen)).toBe(false);
+    expect(unwrapValue(menubarInstance.value)).toBe("file");
 
     // ArrowRight on a normal item switches to Edit
     fileMenu.highlightItem("new");
     const newItem = fileContent.querySelector("[data-part='Item']") as HTMLElement;
     newItem.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-    expect(menubarInstance.value()).toBe("edit");
+    expect(unwrapValue(menubarInstance.value)).toBe("edit");
   });
 
   it("opens menu with first item focused on ArrowDown and last item focused on ArrowUp", () => {
@@ -554,7 +563,7 @@ describeDualMode("Menubar", ({ getDocument, isSSR }) => {
 
     // ArrowDown -> opens and highlights first item
     trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
-    expect(menubarInstance.value()).toBe("file");
+    expect(unwrapValue(menubarInstance.value)).toBe("file");
     expect(fileMenu.highlightedValue()).toBe("first");
 
     menubarInstance.closeMenu();
@@ -562,7 +571,7 @@ describeDualMode("Menubar", ({ getDocument, isSSR }) => {
 
     // ArrowUp -> opens and highlights last item
     trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
-    expect(menubarInstance.value()).toBe("file");
+    expect(unwrapValue(menubarInstance.value)).toBe("file");
     expect(fileMenu.highlightedValue()).toBe("last");
   });
 
@@ -608,23 +617,23 @@ describeDualMode("Menubar", ({ getDocument, isSSR }) => {
 
     // Clicking disabled Edit does not open it
     tEdit.click();
-    expect(menubarInstance.isOpen()).toBe(false);
+    expect(unwrapValue(menubarInstance.isOpen)).toBe(false);
 
     // Opening File and hovering disabled Edit does NOT switch to Edit
     tFile.click();
-    expect(menubarInstance.value()).toBe("file");
+    expect(unwrapValue(menubarInstance.value)).toBe("file");
     tEdit.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
-    expect(menubarInstance.value()).toBe("file");
+    expect(unwrapValue(menubarInstance.value)).toBe("file");
 
     // Re-enabling Edit reactively allows opening and switching to it
     editDisabled(false);
     expect(tEdit.disabled).toBe(false);
     tEdit.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
-    expect(menubarInstance.value()).toBe("edit");
+    expect(unwrapValue(menubarInstance.value)).toBe("edit");
 
     // Disabling Edit while open closes it and reconciles activeTrigger
     editDisabled(true);
-    expect(menubarInstance.isOpen()).toBe(false);
+    expect(unwrapValue(menubarInstance.isOpen)).toBe(false);
     expect(menubarInstance.activeTrigger()).not.toBe("edit");
     expect(tView.getAttribute("tabindex") === "0" || tFile.getAttribute("tabindex") === "0").toBe(true);
   });
@@ -698,13 +707,13 @@ describeDualMode("Menubar", ({ getDocument, isSSR }) => {
     (triggers[0] as HTMLElement).click();
     fileMenu.highlightItem("recent");
     sub.open();
-    expect(sub.isOpen()).toBe(true);
+    expect(unwrapValue(sub.isOpen)).toBe(true);
 
     // Switch to Edit menu
     menubarInstance.openMenu("edit");
-    expect(menubarInstance.value()).toBe("edit");
+    expect(unwrapValue(menubarInstance.value)).toBe("edit");
     expect(fileMenu.highlightedValue()).toBeNull();
-    expect(sub.isOpen()).toBe(false);
+    expect(unwrapValue(sub.isOpen)).toBe(false);
   });
 
   it("updates Tier-1 List descriptors reactively, cleans up removed menus, and preserves falsy trigger 0", () => {
@@ -834,5 +843,32 @@ describeDualMode("Menubar", ({ getDocument, isSSR }) => {
 
   it("throws SeidrError when MenubarMenu is called without an instance", () => {
     expect(() => MenubarMenu({ value: "file" })).toThrow(SeidrError);
+  });
+
+  it("keeps static controlled value and isOpen unwrapped while writable Value stays derived", () => {
+    let staticOpen!: ReturnType<typeof createMenubar>;
+    let staticClosed!: ReturnType<typeof createMenubar>;
+    let writable!: ReturnType<typeof createMenubar>;
+    const source = createValue<string | null>("file");
+
+    setup(() => {
+      staticOpen = createMenubar({ value: "file" });
+      staticClosed = createMenubar({ value: null });
+      writable = createMenubar({ value: source });
+      return staticOpen.Root({}, []);
+    });
+
+    expect(isValue(staticOpen.value)).toBe(false);
+    expect(staticOpen.value).toBe("file");
+    expect(isValue(staticOpen.isOpen)).toBe(false);
+    expect(staticOpen.isOpen).toBe(true);
+
+    expect(isValue(staticClosed.value)).toBe(false);
+    expect(staticClosed.value).toBeNull();
+    expect(isValue(staticClosed.isOpen)).toBe(false);
+    expect(staticClosed.isOpen).toBe(false);
+
+    expect(isValue(writable.value) && writable.value.isDerived).toBe(true);
+    expect(isValue(writable.isOpen) && writable.isOpen.isDerived).toBe(true);
   });
 });

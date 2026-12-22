@@ -106,8 +106,8 @@ export interface UseSliderResult {
   /** Composed FormControl coordinator for label/description/error ARIA and validation state. */
   formControl: UseFormControlResult;
 
-  /** Read-only observable of current values array. Callable as a getter: values() -> number[]. */
-  values: ObservableValue<number[]>;
+  /** Static or read-only observable of current values array. */
+  values: ReactiveValue<number[]>;
 
   /** Reads the value of a specific thumb. */
   getThumbValue: (index: number) => number;
@@ -166,23 +166,23 @@ export interface UseSliderResult {
   /** Whether progression is visually inverted. */
   inverted: ReactiveValue<boolean>;
 
-  /** Current reactive reading direction from useDirection(). */
-  direction: ObservableValue<Direction>;
+  /** Current static or reactive reading direction from useDirection(). */
+  direction: ReactiveValue<Direction>;
 
   /** Returns true when horizontal progression moves left-to-right (accounting for RTL and inverted). */
   isSlidingFromLeft: () => boolean;
 
-  /** Read-only observable disabled state. */
-  isDisabled: ObservableValue<boolean>;
+  /** Static or read-only observable disabled state. */
+  isDisabled: ReactiveValue<boolean>;
 
-  /** Read-only observable read-only state. */
-  isReadOnly: ObservableValue<boolean>;
+  /** Static or read-only observable read-only state. */
+  isReadOnly: ReactiveValue<boolean>;
 
-  /** Read-only observable required state. */
-  isRequired: ObservableValue<boolean>;
+  /** Static or read-only observable required state. */
+  isRequired: ReactiveValue<boolean>;
 
-  /** Read-only observable invalid state. */
-  isInvalid: ObservableValue<boolean>;
+  /** Static or read-only observable invalid state. */
+  isInvalid: ReactiveValue<boolean>;
 
   /** Ref attached to Slider.Root for form reset listening and direction lookup. */
   rootRef: Ref<HTMLElement>;

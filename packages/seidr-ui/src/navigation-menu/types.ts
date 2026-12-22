@@ -90,8 +90,8 @@ export interface UseNavigationMenuResult {
   id: ReactiveValue<string>;
   /** Custom data-component prefix. */
   dataComponent: string;
-  /** Value of the currently open menu, or null when none are open (read-only). */
-  value: ObservableValue<string | null>;
+  /** Value of the currently open menu, or null when none are open (static or read-only). */
+  value: ReactiveValue<string | null>;
   /** Value of the trigger that currently holds roving tabIndex="0" (read-only). */
   activeTrigger: ObservableValue<string | null>;
   /** Updates the currently active roving-tabIndex trigger key. */
@@ -100,8 +100,8 @@ export interface UseNavigationMenuResult {
   orientation: ReactiveValue<NavigationMenuOrientation>;
   /** Optional target element to portal the navigation menu dropdowns into. */
   portalTarget?: HTMLElement;
-  /** Derived observable indicating whether any menu in the navigation menu is open. */
-  isOpen: DerivedValue<boolean>;
+  /** Static or derived observable indicating whether any menu in the navigation menu is open. */
+  isOpen: ReactiveValue<boolean>;
   /** Delay in milliseconds before opening a menu on hover. */
   delayDuration: number;
   /** Grace period in milliseconds for switching between menus. */

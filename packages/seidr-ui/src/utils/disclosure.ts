@@ -1,8 +1,8 @@
 import { isUndef } from "@fimbul-works/hvat";
-import { createValue, isValue, type ObservableValue, type ReactiveValue, unwrapValue } from "@fimbul-works/seidr";
+import { type ReactiveValue, unwrapValue } from "@fimbul-works/seidr";
 import { createControlledValue } from "./controlled.js";
 import { createDisclosureDataSet, type DisclosureDataSet } from "./dataset.js";
-import type { ReactiveBoolean } from "./reactive.js";
+import { type ReactiveBoolean, toReadOnlyReactive } from "./reactive.js";
 
 /**
  * Configuration options for {@link createDisclosureState}.
@@ -22,8 +22,8 @@ export interface DisclosureStateOptions {
  * Return object from {@link createDisclosureState}.
  */
 export interface DisclosureStateResult {
-  /** Observable boolean reflecting the current open state. */
-  isOpen: ObservableValue<boolean>;
+  /** Static or read-only observable boolean reflecting the current open state. */
+  isOpen: ReactiveValue<boolean>;
   /** Updates the open state (if not disabled and changed), notifying `onOpenChange`. */
   setIsOpen: (next: boolean | ((prev: boolean) => boolean)) => void;
   /** Opens the disclosure. */
@@ -58,9 +58,7 @@ export function createDisclosureState(options: DisclosureStateOptions = {}): Dis
     isBlocked,
   });
 
-  const isOpen: ObservableValue<boolean> = isValue<boolean>(controlled.value)
-    ? controlled.value
-    : createValue<boolean>(controlled.value, { hydrate: false, readOnly: true });
+  const isOpen: ReactiveValue<boolean> = toReadOnlyReactive(controlled.value);
 
   const setIsOpen = (next: boolean | ((prev: boolean) => boolean)): void => {
     controlled.setValue(next);

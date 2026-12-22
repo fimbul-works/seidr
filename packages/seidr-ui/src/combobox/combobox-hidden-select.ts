@@ -1,12 +1,13 @@
 import {
   $,
-  createValue,
+  isValue,
   List,
   mergeStyleProps,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
+  unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_COMBOBOX, DATA_PART_HIDDEN_SELECT, VISUALLY_HIDDEN_STYLES } from "../constants.js";
 import { flattenNodes } from "../utils/collection.js";
@@ -32,14 +33,6 @@ export function ComboboxHiddenSelect(props: ComboboxHiddenSelectProps = {}): Sei
     throw new SeidrError("ComboboxHiddenSelect requires an instance coordinator");
   }
 
-  const allFlattened = combobox.allOptions.as((nodes) =>
-    flattenNodes<ComboboxItemData, ComboboxSectionData>(nodes ?? []),
-  );
-  const optionsState = createValue<readonly ComboboxItemData[]>(allFlattened(), { hydrate: false });
-  allFlattened.watch((next) => {
-    optionsState(next);
-  });
-
   const handleChange = composeEventHandlers<Event>(
     userOnChange,
     (e) => {
@@ -64,24 +57,44 @@ export function ComboboxHiddenSelect(props: ComboboxHiddenSelectProps = {}): Sei
     optionChildren.push($("option", { value: "", selected: combobox.isEmpty }));
   }
 
-  optionChildren.push(
-    List<ComboboxItemData, string>(
-      optionsState,
-      (item) => item.value,
-      (itemVal) => {
-        const itemKey = itemVal().value;
-        return $(
+  if (isValue(combobox.allOptions)) {
+    const allFlattened = combobox.allOptions.as((nodes) =>
+      flattenNodes<ComboboxItemData, ComboboxSectionData>(nodes ?? []),
+    );
+    optionChildren.push(
+      List<ComboboxItemData, string>(
+        allFlattened,
+        (item) => item.value,
+        (itemVal) => {
+          const itemKey = itemVal().value;
+          return $(
+            "option",
+            {
+              value: itemVal.as((i) => i.value),
+              disabled: itemVal.as((i) => Boolean(i.disabled)),
+              selected: combobox.listbox.isSelected(itemKey),
+            },
+            [itemVal.as((i) => i.label ?? i.value)],
+          );
+        },
+      ),
+    );
+  } else {
+    const staticItems = flattenNodes<ComboboxItemData, ComboboxSectionData>(unwrapValue(combobox.allOptions) ?? []);
+    for (const item of staticItems) {
+      optionChildren.push(
+        $(
           "option",
           {
-            value: itemVal.as((i) => i.value),
-            disabled: itemVal.as((i) => Boolean(i.disabled)),
-            selected: combobox.listbox.isSelected(itemKey),
+            value: item.value,
+            disabled: Boolean(item.disabled),
+            selected: combobox.listbox.isSelected(item.value),
           },
-          [itemVal.as((i) => i.label ?? i.value)],
-        );
-      },
-    ),
-  );
+          [item.label ?? item.value],
+        ),
+      );
+    }
+  }
 
   return $(
     "select",

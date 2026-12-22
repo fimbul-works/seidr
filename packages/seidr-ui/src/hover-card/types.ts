@@ -1,6 +1,5 @@
 import type {
   DerivedValue,
-  ObservableValue,
   ReactiveValue,
   Ref,
   SeidrChild,
@@ -53,8 +52,8 @@ export interface UseHoverCardResult {
   /** Unique component ID. */
   id: string;
 
-  /** Reactive open state. */
-  isOpen: ObservableValue<boolean>;
+  /** Static or read-only reactive open state. */
+  isOpen: ReactiveValue<boolean>;
 
   /** Semantic disclosure dataset attributes (`dataExpanded`, `dataClosed`). */
   dataset: DisclosureDataSet;

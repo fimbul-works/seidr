@@ -19,7 +19,7 @@ import { createControlledValue } from "../utils/controlled.js";
 import { createDisclosureState } from "../utils/disclosure.js";
 import { containsComposed, getEventTarget } from "../utils/dom.js";
 import { focusWithoutScrolling } from "../utils/focus-without-scrolling.js";
-import { combineReactive, deriveId, mapReactive } from "../utils/reactive.js";
+import { combineReactive, deriveId, mapReactive, toReadOnlyReactive } from "../utils/reactive.js";
 import { createSlotIdRegistrar } from "../utils/slot-id.js";
 import type {
   MenuItemRegistration,
@@ -213,14 +213,14 @@ export function useMenu(options: UseMenuOptions = {}): UseMenuResult {
   const focusItem = (target: "first" | "last") => {
     clearOpenHighlightTimer();
     const enabled = getEnabledItems();
-    if (disclosure.isOpen() && enabled.length > 0) {
+    if (unwrapValue(disclosure.isOpen) && enabled.length > 0) {
       moveHighlight(target);
       return;
     }
     inClient(() => {
       openHighlightTimer = setTimeout(() => {
         openHighlightTimer = undefined;
-        if (disclosure.isOpen()) {
+        if (unwrapValue(disclosure.isOpen)) {
           moveHighlight(target);
         }
       }, 0);
@@ -247,7 +247,7 @@ export function useMenu(options: UseMenuOptions = {}): UseMenuResult {
   };
 
   const toggleMenu = () => {
-    if (disclosure.isOpen()) {
+    if (unwrapValue(disclosure.isOpen)) {
       closeMenu(false);
     } else {
       openMenu();
@@ -255,19 +255,21 @@ export function useMenu(options: UseMenuOptions = {}): UseMenuResult {
   };
 
   // Sync external controlled open changes
-  disclosure.isOpen.watch((open) => {
-    if (!open) {
-      clearOpenHighlightTimer();
-      highlightedValue(null);
-      for (const sub of submenus) {
-        sub.close(false);
+  if (isValue(disclosure.isOpen)) {
+    disclosure.isOpen.watch((open) => {
+      if (!open) {
+        clearOpenHighlightTimer();
+        highlightedValue(null);
+        for (const sub of submenus) {
+          sub.close(false);
+        }
+      } else {
+        inClient(() => {
+          popper.updatePosition();
+        });
       }
-    } else {
-      inClient(() => {
-        popper.updatePosition();
-      });
-    }
-  });
+    });
+  }
 
   const handleTypeahead = (char: string) => {
     if (char.length !== 1) return;
@@ -476,15 +478,13 @@ export function useMenuRadioGroup(options: UseMenuRadioGroupOptions = {}): UseMe
     isBlocked: () => Boolean(unwrapValue(isDisabled)),
   });
 
-  const value: ObservableValue<string> = isValue<string>(valueControl.value)
-    ? valueControl.value
-    : createValue<string>(valueControl.value, { hydrate: false, readOnly: true });
+  const value: ReactiveValue<string> = toReadOnlyReactive(valueControl.value);
 
   const setSelectedValue = (newVal: string) => {
     valueControl.setValue(newVal);
   };
 
-  const isSelected = (val: string): DerivedValue<boolean> => value.as((curr) => curr === val);
+  const isSelected = (val: string): boolean | DerivedValue<boolean> => mapReactive(value, (curr) => curr === val);
 
   return {
     value,

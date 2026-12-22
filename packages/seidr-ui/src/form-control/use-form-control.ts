@@ -1,20 +1,17 @@
-import { isTruthy } from "@fimbul-works/hvat";
+import { isTruthy, isUndef } from "@fimbul-works/hvat";
 import {
   createValue,
   type DerivedValue,
   isValue,
   mergeValues,
-  type ObservableValue,
   type ReactiveValue,
   type SeidrElementProps,
+  unwrapValue,
   useId,
 } from "@fimbul-works/seidr";
-import { deriveId, toARIABool, toDataAttr } from "../utils/reactive.js";
+import { deriveId, mapReactive, toARIABool, toDataAttr, toReadOnlyReactive } from "../utils/reactive.js";
 import { createSlotIdRegistrar } from "../utils/slot-id.js";
 import type { FormControlDataSet, UseFormControlOptions, UseFormControlResult, ValidationState } from "./types.js";
-
-const toObservableBool = (val: ReactiveValue<boolean> | undefined): ObservableValue<boolean> =>
-  isValue<boolean>(val) ? val : createValue(Boolean(val), { hydrate: false, readOnly: true });
 
 /**
  * Headless hook that provides state management, accessibility coordination,
@@ -32,23 +29,17 @@ export function useFormControl(options: UseFormControlOptions = {}): UseFormCont
   } = options;
 
   const rawId: ReactiveValue<string> = providedId ?? useId("FormControl");
-  const id: ReactiveValue<string> = isValue<string>(rawId) ? rawId.as((v) => v) : rawId;
+  const id: ReactiveValue<string> = toReadOnlyReactive(rawId);
 
-  const name: ReactiveValue<string | undefined> = isValue<string>(providedName)
-    ? providedName.as((v) => v)
-    : providedName;
+  const name: ReactiveValue<string | undefined> = isUndef(providedName) ? undefined : toReadOnlyReactive(providedName);
 
-  const validationState: ObservableValue<ValidationState | undefined> = isValue<ValidationState | undefined>(
-    providedValidationState,
-  )
-    ? providedValidationState
-    : createValue<ValidationState | undefined>(providedValidationState, { hydrate: false, readOnly: true });
-  const isInvalid = validationState.as((s: ValidationState | undefined) => s === "invalid");
-  const isValid = validationState.as((s: ValidationState | undefined) => s === "valid");
+  const validationState: ReactiveValue<ValidationState | undefined> = toReadOnlyReactive(providedValidationState);
+  const isInvalid: ReactiveValue<boolean> = mapReactive(validationState, (s) => s === "invalid");
+  const isValid: ReactiveValue<boolean> = mapReactive(validationState, (s) => s === "valid");
 
-  const isRequired = toObservableBool(required);
-  const isDisabled = toObservableBool(disabled);
-  const isReadOnly = toObservableBool(readOnly);
+  const isRequired: ReactiveValue<boolean> = isUndef(required) ? false : mapReactive(required, Boolean);
+  const isDisabled: ReactiveValue<boolean> = isUndef(disabled) ? false : mapReactive(disabled, Boolean);
+  const isReadOnly: ReactiveValue<boolean> = isUndef(readOnly) ? false : mapReactive(readOnly, Boolean);
 
   const defaultFieldId = providedFieldId ?? deriveId(rawId, "field");
   const customFieldId = createValue<string | undefined>(undefined);
@@ -69,10 +60,10 @@ export function useFormControl(options: UseFormControlOptions = {}): UseFormCont
 
   const ariaDescribedBy = mergeValues(
     () => {
-      const parts = [descriptionId(), isInvalid() && errorMessageId()].filter(isTruthy);
+      const parts = [descriptionId(), unwrapValue(isInvalid) && errorMessageId()].filter(isTruthy);
       return parts.length > 0 ? parts.join(" ") : undefined;
     },
-    { parents: [descriptionId, isInvalid, errorMessageId] },
+    { parents: isValue(isInvalid) ? [descriptionId, isInvalid, errorMessageId] : [descriptionId, errorMessageId] },
   );
 
   const dataset: FormControlDataSet = {

@@ -1,4 +1,4 @@
-import { createComponent, createValue, mount } from "@fimbul-works/seidr";
+import { createComponent, createValue, isValue, mount } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -35,7 +35,8 @@ describeDualMode("ToggleButton", ({ getDocument, isSSR }) => {
     const App = createComponent(() =>
       ToggleButton({
         defaultPressed: true,
-        renderContent: ({ pressed }) => pressed.as((p: boolean) => (p ? "Muted" : "Unmuted")),
+        renderContent: ({ pressed }) =>
+          isValue(pressed) ? pressed.as((p: boolean) => (p ? "Muted" : "Unmuted")) : pressed ? "Muted" : "Unmuted",
       }),
     );
 
@@ -58,6 +59,27 @@ describeDualMode("ToggleButton", ({ getDocument, isSSR }) => {
 
     expect(container.textContent).toBe("⭐ Starred");
     expect(container.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("should keep static pressed boolean unwrapped in renderContent", () => {
+    let wasObservable = true;
+    const App = createComponent(() =>
+      ToggleButton({
+        pressed: true,
+        renderContent: ({ pressed }) => {
+          wasObservable = isValue(pressed);
+          return isValue(pressed) ? pressed.as((p) => (p ? "On" : "Off")) : pressed ? "On" : "Off";
+        },
+      }),
+    );
+
+    const target = getDocument().createElement("div");
+    getDocument().body.appendChild(target);
+    unmount = mount(App, target);
+
+    expect(wasObservable).toBe(false);
+    expect(target.querySelector("button")?.getAttribute("aria-pressed")).toBe("true");
+    expect(target.querySelector("button")?.textContent).toBe("On");
   });
 
   if (!isSSR) {

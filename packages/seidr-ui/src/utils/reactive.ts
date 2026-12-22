@@ -72,7 +72,7 @@ export function deriveId(baseId: ReactiveValue<string>, suffix: string): string 
  * @returns {boolean | DerivedValue<boolean>} Static boolean or derived observable
  */
 export function orReactive(...values: ReactiveBoolean[]): boolean | DerivedValue<boolean> {
-  const observables: Observable<boolean | undefined>[] = [];
+  const observables: ObservableValue<boolean | undefined>[] = [];
 
   for (const val of values) {
     if (isValue<boolean | undefined>(val)) {
@@ -87,10 +87,7 @@ export function orReactive(...values: ReactiveBoolean[]): boolean | DerivedValue
   }
 
   if (observables.length === 1) {
-    const single = observables[0];
-    if (isValue<boolean | undefined>(single)) {
-      return single.as(Boolean);
-    }
+    return observables[0].as(Boolean);
   }
 
   return mergeValues(() => observables.some((obs) => Boolean(obs())), { parents: observables });
@@ -124,6 +121,21 @@ export function toDataAttrInverted(val: ReactiveBoolean): "" | undefined | Deriv
  */
 export function toARIABool(val: ReactiveBoolean): "true" | undefined | DerivedValue<"true" | undefined> {
   return mapReactive<boolean | undefined, "true" | undefined>(val, (v) => (v ? "true" : undefined));
+}
+
+/**
+ * Exposes a static value as-is (zero allocation) and wraps any writable `Value<T>`
+ * in a read-only `DerivedValue<T>` while preserving existing `DerivedValue<T>` instances.
+ *
+ * @template T - Value type
+ * @param {ReactiveValue<T>} val - Static value or reactive observable
+ * @returns {T | DerivedValue<T>} Static value or read-only derived observable
+ */
+export function toReadOnlyReactive<T>(val: ReactiveValue<T>): T | DerivedValue<T> {
+  if (isValue<T>(val)) {
+    return val.isDerived ? (val as DerivedValue<T>) : val.as((v) => v);
+  }
+  return val as T;
 }
 
 /**

@@ -80,7 +80,7 @@ export interface UsePopoverResult {
   registerDescriptionId: (id: ReactiveValue<string> | ObservableValue<string | undefined>) => CleanupFunction;
 
   /** Whether the popover is currently open. */
-  isOpen: ObservableValue<boolean>;
+  isOpen: ReactiveValue<boolean>;
 
   /** Updates the open state of the popover. */
   setIsOpen: (next: boolean | ((prev: boolean) => boolean)) => void;

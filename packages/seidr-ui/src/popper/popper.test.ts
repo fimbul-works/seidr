@@ -2,7 +2,7 @@ import {
   createComponent,
   createRef,
   createValue,
-  isObservable,
+  isValue,
   mergeValues,
   mount,
   type SeidrChild,
@@ -308,7 +308,7 @@ describeDualMode("Popper", ({ getDocument, isSSR }) => {
       return popperInstance.Root({}, [popperInstance.Positioner()]);
     });
 
-    expect(isObservable(popperInstance.placement)).toBe(false);
+    expect(isValue(popperInstance.placement)).toBe(false);
     expect(popperInstance.placement).toBe("right-start");
   });
 

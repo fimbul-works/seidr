@@ -2,7 +2,7 @@ import { isUndef } from "@fimbul-works/hvat";
 import { createValue, type ReactiveValue, unwrapValue, useId } from "@fimbul-works/seidr";
 import { createControlledValue } from "../utils/controlled.js";
 import { createDisclosureDataSet } from "../utils/dataset.js";
-import { mapReactive } from "../utils/reactive.js";
+import { mapReactive, toReadOnlyReactive } from "../utils/reactive.js";
 import { createSlotIdRegistrar } from "../utils/slot-id.js";
 import type { UseCollapsibleOptions, UseCollapsibleResult } from "./types.js";
 
@@ -48,7 +48,7 @@ export function useCollapsible(options: UseCollapsibleOptions = {}): UseCollapsi
   const dataset = createDisclosureDataSet(controlled.value, isDisabled);
 
   return {
-    isOpen: controlled.value,
+    isOpen: toReadOnlyReactive(controlled.value),
     isDisabled,
     id,
     contentId,

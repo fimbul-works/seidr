@@ -137,7 +137,7 @@ export function renderMenuPanel<T extends keyof SeidrElementTagNameMap = "div">(
         },
         onFocusOutside: (event) => {
           onFocusOutside?.(event);
-          if (menu.isOpen() && unwrapValue(menu.modal)) {
+          if (unwrapValue(menu.isOpen) && unwrapValue(menu.modal)) {
             event.preventDefault();
           }
         },
@@ -153,7 +153,7 @@ export function renderMenuPanel<T extends keyof SeidrElementTagNameMap = "div">(
       });
 
       const isHideOutsideDisabled = combineReactive([menu.isOpen, menu.modal], () => {
-        return !(menu.isOpen() && unwrapValue(menu.modal));
+        return !(unwrapValue(menu.isOpen) && unwrapValue(menu.modal));
       });
 
       useHideOutside({
@@ -162,7 +162,7 @@ export function renderMenuPanel<T extends keyof SeidrElementTagNameMap = "div">(
       });
 
       const isPreventScrollDisabled = combineReactive([menu.isOpen, menu.preventScroll], () => {
-        return !(menu.isOpen() && unwrapValue(menu.preventScroll));
+        return !(unwrapValue(menu.isOpen) && unwrapValue(menu.preventScroll));
       });
 
       usePreventScroll({
@@ -171,13 +171,13 @@ export function renderMenuPanel<T extends keyof SeidrElementTagNameMap = "div">(
     }
 
     const shouldTrapFocus = combineReactive([menu.isOpen, menu.modal], () => {
-      return !isSub && menu.isOpen() && unwrapValue(menu.modal);
+      return !isSub && unwrapValue(menu.isOpen) && unwrapValue(menu.modal);
     });
 
     useFocusScope(positionerTargetRef, {
       trapFocus: shouldTrapFocus,
       onMountAutoFocus: (event) => {
-        if (!menu.isOpen()) {
+        if (!unwrapValue(menu.isOpen)) {
           event.preventDefault();
           return;
         }

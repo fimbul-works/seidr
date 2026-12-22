@@ -13,6 +13,7 @@ import {
   Show,
   unwrapValue,
   waitForAnimations,
+  wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_DIALOG, DATA_PART_CONTENT } from "../constants.js";
 import { useEscapeKeyDown } from "../hooks/use-escape-keydown.js";
@@ -172,5 +173,5 @@ export function DialogContent<T extends keyof SeidrElementTagNameMap = "div">(
     );
   };
 
-  return Show(dialog.isOpen, renderContent) as DerivedValue<SeidrElementTagNameMap[T] | null>;
+  return Show(wrapValue(dialog.isOpen), renderContent) as DerivedValue<SeidrElementTagNameMap[T] | null>;
 }

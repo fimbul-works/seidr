@@ -1,6 +1,5 @@
 import type {
   DerivedValue,
-  ObservableValue,
   ReactiveValue,
   Ref,
   SeidrChild,
@@ -49,8 +48,8 @@ export interface UseSwitchResult {
   /** The form submission value (defaults to "on"). */
   value: ReactiveValue<string>;
 
-  /** Reactive boolean indicating whether the switch is checked. */
-  checked: ObservableValue<boolean>;
+  /** Static or read-only reactive boolean indicating whether the switch is checked. */
+  checked: ReactiveValue<boolean>;
 
   /** Helper getter returning current checked state as a boolean. */
   isChecked: () => boolean;

@@ -89,8 +89,8 @@ export interface UseMenubarResult {
   id: ReactiveValue<string>;
   /** Custom data-component prefix. */
   dataComponent: string;
-  /** Read-only observable value of the currently open menu, or null when none are open. */
-  value: ObservableValue<string | null>;
+  /** Static or read-only observable value of the currently open menu, or null when none are open. */
+  value: ReactiveValue<string | null>;
   /** Read-only observable value of the trigger that currently holds roving tabindex="0". */
   activeTrigger: ObservableValue<string | null>;
   /** Updates the currently active roving-tabindex trigger value. */
@@ -103,8 +103,8 @@ export interface UseMenubarResult {
   portal?: boolean;
   /** Optional target element to portal the menu dropdowns into. */
   portalTarget?: HTMLElement;
-  /** Derived observable indicating whether any menu in the menubar is open. */
-  isOpen: DerivedValue<boolean>;
+  /** Static or derived observable indicating whether any menu in the menubar is open. */
+  isOpen: ReactiveValue<boolean>;
   /** Opens the specified menu and optionally focuses its first or last enabled item. */
   openMenu: (menuValue: string, autoFocus?: boolean | MenubarFocusTarget) => void;
   /** Closes any open menu. */

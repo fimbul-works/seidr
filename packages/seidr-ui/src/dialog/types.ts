@@ -42,8 +42,8 @@ export interface UseDialogProps {
 export interface UseDialogResult {
   /** Unique identifier of this dialog instance. */
   id: ReactiveValue<string>;
-  /** Observable indicating whether the dialog is currently open. */
-  isOpen: ObservableValue<boolean>;
+  /** Static or read-only observable indicating whether the dialog is currently open. */
+  isOpen: ReactiveValue<boolean>;
   /** Updates the open state of the dialog. */
   setIsOpen: (next: boolean | ((prev: boolean) => boolean)) => void;
   /** Shared semantic disclosure dataset (`dataExpanded`, `dataClosed`). */

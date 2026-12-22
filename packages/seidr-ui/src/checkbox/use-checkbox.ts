@@ -65,7 +65,9 @@ export function useCheckbox(options: UseCheckboxOptions = {}): UseCheckboxResult
     if (isValue(indeterminate)) {
       indeterminate.watch(() => syncIndeterminate());
     }
-    toggleState.isSelected.watch(() => syncIndeterminate());
+    if (isValue(toggleState.isSelected)) {
+      toggleState.isSelected.watch(() => syncIndeterminate());
+    }
     onMounted(() => syncIndeterminate());
   });
 
@@ -92,7 +94,7 @@ export function useCheckbox(options: UseCheckboxOptions = {}): UseCheckboxResult
     value,
     checked: toggleState.isSelected,
     indeterminate,
-    isChecked: () => toggleState.isSelected(),
+    isChecked: () => unwrapValue(toggleState.isSelected),
     isIndeterminate: () => Boolean(unwrapValue(indeterminate)),
     isFocused,
     toggle: () => toggleState.toggle(),

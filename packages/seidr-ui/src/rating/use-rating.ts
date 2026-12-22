@@ -5,7 +5,7 @@ import {
   type DerivedValue,
   isValue,
   mergeValues,
-  type ObservableValue,
+  type ReactiveValue,
   unwrapValue,
   useId,
 } from "@fimbul-works/seidr";
@@ -14,6 +14,7 @@ import { useFormControl } from "../form-control/use-form-control.js";
 import { useDirection } from "../hooks/use-direction.js";
 import { useFormResetListener } from "../hooks/use-form-reset-listener.js";
 import { createControlledValue } from "../utils/controlled.js";
+import { toReadOnlyReactive } from "../utils/reactive.js";
 import type { RatingDataSet, RatingItemState, UseRatingOptions, UseRatingResult } from "./types.js";
 
 /**
@@ -51,11 +52,10 @@ export function useRating(options: UseRatingOptions = {}): UseRatingResult {
     isBlocked,
   });
 
-  const value: ObservableValue<number> = isValue<number>(controlled.value)
-    ? controlled.value
-    : createValue<number>(controlled.value, { hydrate: false, readOnly: true });
+  const value: ReactiveValue<number> = toReadOnlyReactive(controlled.value);
 
   const hoveredValueState = createValue<number | null>(null, { hydrate: false });
+  const hoveredValue = hoveredValueState.as((v) => v);
 
   const displayValue: DerivedValue<number> = isValue(controlled.value)
     ? mergeValues(() => hoveredValueState() ?? controlled.get(), {
@@ -114,7 +114,7 @@ export function useRating(options: UseRatingOptions = {}): UseRatingResult {
       const isHorizontal = getOrientation() === "horizontal";
 
       if (isHorizontal) {
-        const isRTL = direction() === "rtl";
+        const isRTL = unwrapValue(direction) === "rtl";
         const isFirstHalf = isRTL ? rect.right - e.clientX < rect.width / 2 : e.clientX - rect.left < rect.width / 2;
         if (isFirstHalf) {
           setHoveredValue(Math.max(0.5, itemVal - 0.5));
@@ -157,7 +157,7 @@ export function useRating(options: UseRatingOptions = {}): UseRatingResult {
     if (isBlocked()) return;
 
     const isHorizontal = getOrientation() === "horizontal";
-    const isRTL = direction() === "rtl";
+    const isRTL = unwrapValue(direction) === "rtl";
 
     switch (e.key) {
       case "ArrowRight":
@@ -237,7 +237,7 @@ export function useRating(options: UseRatingOptions = {}): UseRatingResult {
     dataComponent,
     ariaLabel: options.ariaLabel,
     value,
-    hoveredValue: hoveredValueState,
+    hoveredValue,
     displayValue,
     max,
     allowHalf,

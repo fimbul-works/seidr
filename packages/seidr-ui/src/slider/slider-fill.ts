@@ -34,13 +34,13 @@ export function SliderFill<T extends keyof SeidrElementTagNameMap = "div">(
   }
 
   const minPct = combineReactive([slider.values, slider.minValue, slider.maxValue], () => {
-    const vals = slider.values();
+    const vals = unwrapValue(slider.values);
     const percents = vals.map((v) => slider.getValuePercent(v));
     return vals.length > 1 ? Math.min(...percents) : 0;
   });
 
   const maxPct = combineReactive([slider.values, slider.minValue, slider.maxValue], () => {
-    const vals = slider.values();
+    const vals = unwrapValue(slider.values);
     const percents = vals.map((v) => slider.getValuePercent(v));
     return vals.length > 1 ? Math.max(...percents) : (percents[0] ?? 0);
   });

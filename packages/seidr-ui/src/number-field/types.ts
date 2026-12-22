@@ -1,6 +1,5 @@
 import type {
   DerivedValue,
-  ObservableValue,
   ReactiveValue,
   Ref,
   SeidrChild,
@@ -89,13 +88,13 @@ export interface UseNumberFieldResult {
   formControl: UseFormControlResult;
 
   /** Current formatted text value. */
-  value: ObservableValue<string>;
+  value: ReactiveValue<string>;
 
   /** Current raw numeric value. */
-  rawValue: ObservableValue<number>;
+  rawValue: ReactiveValue<number>;
 
   /** Text representation for aria-valuetext. */
-  textValue: ObservableValue<string>;
+  textValue: ReactiveValue<string>;
 
   /** Sets the value (formats and updates raw value). */
   setValue: (val: string | number) => void;

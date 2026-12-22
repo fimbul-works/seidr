@@ -1,8 +1,7 @@
 import { isUndef } from "@fimbul-works/hvat";
-import { createRef, createValue, isValue, type ObservableValue, unwrapValue, useId } from "@fimbul-works/seidr";
+import { createRef, createValue, unwrapValue, useId } from "@fimbul-works/seidr";
 import { useFormControl } from "../form-control/use-form-control.js";
 import { useFormResetListener } from "../hooks/use-form-reset-listener.js";
-import { createControlledValue } from "../utils/controlled.js";
 import { combineReactive, deriveId, mapReactive } from "../utils/reactive.js";
 import type {
   Accept,
@@ -59,23 +58,20 @@ export function useFileField(options: UseFileFieldOptions = {}): UseFileFieldRes
   const isReadOnly = formControl.isReadOnly;
   const isRequired = formControl.isRequired;
 
-  const acceptedFilesControlled = createControlledValue<File[]>({
-    defaultValue: [],
-    isBlocked: () => isDisabled() || isReadOnly(),
-  });
-  const acceptedFiles: ObservableValue<File[]> = isValue<File[]>(acceptedFilesControlled.value)
-    ? acceptedFilesControlled.value
-    : createValue<File[]>(acceptedFilesControlled.value, { hydrate: false, readOnly: true });
+  const acceptedFilesState = createValue<File[]>([], { hydrate: false });
+  const acceptedFiles = acceptedFilesState.as((v) => v);
 
   const rejectedFilesState = createValue<FileRejection[]>([], { hydrate: false });
+  const rejectedFiles = rejectedFilesState.as((v) => v);
   const isDraggingState = createValue(false, { hydrate: false });
+  const isDragging = isDraggingState.as((v) => v);
 
   const fileInputRef = createRef<HTMLInputElement>();
   const dropzoneRef = createRef<HTMLElement>();
 
   useFormResetListener(fileInputRef, () => {
-    const hadFiles = acceptedFilesControlled.get().length > 0 || rejectedFilesState().length > 0;
-    acceptedFilesControlled.reset([]);
+    const hadFiles = acceptedFilesState().length > 0 || rejectedFilesState().length > 0;
+    acceptedFilesState([]);
     rejectedFilesState([]);
     if (hadFiles) {
       onFileChange?.({
@@ -86,7 +82,7 @@ export function useFileField(options: UseFileFieldOptions = {}): UseFileFieldRes
   });
 
   const openFilePicker = () => {
-    if (isDisabled() || isReadOnly()) {
+    if (unwrapValue(isDisabled) || unwrapValue(isReadOnly)) {
       return;
     }
     const input = fileInputRef();
@@ -96,7 +92,7 @@ export function useFileField(options: UseFileFieldOptions = {}): UseFileFieldRes
   };
 
   const processFiles = (newFiles: File[]) => {
-    if (isDisabled() || isReadOnly()) {
+    if (unwrapValue(isDisabled) || unwrapValue(isReadOnly)) {
       return;
     }
 
@@ -120,7 +116,7 @@ export function useFileField(options: UseFileFieldOptions = {}): UseFileFieldRes
     const batchRejections: FileRejection[] = [...initialRejections];
 
     if (isMulti) {
-      const current = acceptedFilesControlled.get();
+      const current = acceptedFilesState();
       const remainingCapacity = Math.max(0, max - current.length);
 
       if (validBatch.length > remainingCapacity) {
@@ -133,12 +129,12 @@ export function useFileField(options: UseFileFieldOptions = {}): UseFileFieldRes
         newlyAccepted = validBatch;
       }
 
-      acceptedFilesControlled.setValue([...current, ...newlyAccepted]);
+      acceptedFilesState([...current, ...newlyAccepted]);
       rejectedFilesState(batchRejections);
     } else {
       if (validBatch.length === 1) {
         newlyAccepted = [validBatch[0]];
-        acceptedFilesControlled.setValue(newlyAccepted);
+        acceptedFilesState(newlyAccepted);
         rejectedFilesState(batchRejections);
       } else if (batchRejections.length > 0) {
         rejectedFilesState(batchRejections);
@@ -153,18 +149,18 @@ export function useFileField(options: UseFileFieldOptions = {}): UseFileFieldRes
     }
 
     onFileChange?.({
-      acceptedFiles: acceptedFilesControlled.get(),
+      acceptedFiles: acceptedFilesState(),
       rejectedFiles: rejectedFilesState(),
     });
   };
 
   const removeFile = (file: File) => {
-    if (isDisabled() || isReadOnly()) {
+    if (unwrapValue(isDisabled) || unwrapValue(isReadOnly)) {
       return;
     }
 
-    const nextFiles = acceptedFilesControlled.get().filter((f) => f !== file);
-    acceptedFilesControlled.setValue(nextFiles);
+    const nextFiles = acceptedFilesState().filter((f) => f !== file);
+    acceptedFilesState(nextFiles);
 
     onFileChange?.({
       acceptedFiles: nextFiles,
@@ -173,11 +169,11 @@ export function useFileField(options: UseFileFieldOptions = {}): UseFileFieldRes
   };
 
   const clearFiles = () => {
-    if (isDisabled() || isReadOnly()) {
+    if (unwrapValue(isDisabled) || unwrapValue(isReadOnly)) {
       return;
     }
 
-    acceptedFilesControlled.setValue([]);
+    acceptedFilesState([]);
     rejectedFilesState([]);
 
     onFileChange?.({
@@ -188,8 +184,8 @@ export function useFileField(options: UseFileFieldOptions = {}): UseFileFieldRes
 
   return {
     files: acceptedFiles,
-    rejectedFiles: rejectedFilesState,
-    isDragging: isDraggingState,
+    rejectedFiles,
+    isDragging,
     inputId: formControl.fieldId,
     fileInputRef,
     dropzoneRef,

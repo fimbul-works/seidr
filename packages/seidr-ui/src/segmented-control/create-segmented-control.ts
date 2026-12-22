@@ -1,6 +1,7 @@
 import { isArr, isUndef } from "@fimbul-works/hvat";
 import {
   $,
+  createValue,
   isValue,
   List,
   type ReactiveValue,
@@ -175,31 +176,41 @@ export function createSegmentedControl(options: UseSegmentedControlOptions = {})
   ): SeidrChild => {
     const { renderItem, itemProps } = listOptions;
 
-    if (!isValue<SegmentedControlItemDescriptor[]>(itemsProp) && !renderItem) {
-      return itemsProp.map((descriptor) =>
-        Item({
-          ...itemProps,
-          ...descriptor,
-          itemProps: { ...itemProps?.itemProps, ...descriptor.itemProps },
-          inputProps: { ...itemProps?.inputProps, ...descriptor.inputProps },
-          controlProps: { ...itemProps?.controlProps, ...descriptor.controlProps },
-          indicatorProps: { ...itemProps?.indicatorProps, ...descriptor.indicatorProps },
-          labelProps: { ...itemProps?.labelProps, ...descriptor.labelProps },
-          descriptionProps: { ...itemProps?.descriptionProps, ...descriptor.descriptionProps },
-          contentProps:
-            itemProps?.contentProps || descriptor.contentProps
-              ? { ...itemProps?.contentProps, ...descriptor.contentProps }
-              : undefined,
-        }),
-      );
+    if (!isValue<SegmentedControlItemDescriptor[]>(itemsProp)) {
+      if (!renderItem) {
+        return itemsProp.map((descriptor) =>
+          Item({
+            ...itemProps,
+            ...descriptor,
+            itemProps: { ...itemProps?.itemProps, ...descriptor.itemProps },
+            inputProps: { ...itemProps?.inputProps, ...descriptor.inputProps },
+            controlProps: { ...itemProps?.controlProps, ...descriptor.controlProps },
+            indicatorProps: { ...itemProps?.indicatorProps, ...descriptor.indicatorProps },
+            labelProps: { ...itemProps?.labelProps, ...descriptor.labelProps },
+            descriptionProps: { ...itemProps?.descriptionProps, ...descriptor.descriptionProps },
+            contentProps:
+              itemProps?.contentProps || descriptor.contentProps
+                ? { ...itemProps?.contentProps, ...descriptor.contentProps }
+                : undefined,
+          }),
+        );
+      }
+
+      return itemsProp.map((descriptor) => {
+        const itemDisabled = combineReactive([descriptor.disabled, itemProps?.disabled], () =>
+          Boolean(unwrapValue(descriptor.disabled ?? itemProps?.disabled)),
+        );
+        const itemInst = createItem({
+          value: descriptor.value,
+          disabled: itemDisabled,
+          id: descriptor.id ?? itemProps?.id,
+        });
+        return renderItem(createValue(descriptor, { hydrate: false }), descriptor.value, itemInst);
+      });
     }
 
-    const itemsObservable = isValue<SegmentedControlItemDescriptor[]>(itemsProp)
-      ? itemsProp
-      : wrapValue(itemsProp);
-
     return List<SegmentedControlItemDescriptor, string>(
-      itemsObservable,
+      itemsProp,
       (item) => item.value,
       (itemVal) => {
         const initial = itemVal();

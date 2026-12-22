@@ -1,4 +1,4 @@
-import { createComponent, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
+import { createComponent, createValue, mount, type SeidrChild, unwrapValue } from "@fimbul-works/seidr";
 import { $input } from "@fimbul-works/seidr/html";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -338,7 +338,7 @@ describeDualMode("Drawer", ({ getDocument, isSSR }) => {
 
         doc.dispatchEvent(makePointerEvent("pointerup", { clientX: 50, clientY: 180 }));
 
-        expect(drawer.isOpen()).toBe(true);
+        expect(unwrapValue(drawer.isOpen)).toBe(true);
         expect(drawer.isSwiping()).toBe(false);
         expect(content.hasAttribute("data-swiping")).toBe(false);
         expect(content.style.getPropertyValue("--drawer-swipe-y")).toBe("0px");
@@ -351,7 +351,7 @@ describeDualMode("Drawer", ({ getDocument, isSSR }) => {
         expect(drawer.isSwiping()).toBe(true);
 
         doc.dispatchEvent(makePointerEvent("pointercancel", { clientX: 50, clientY: 220 }));
-        expect(drawer.isOpen()).toBe(true);
+        expect(unwrapValue(drawer.isOpen)).toBe(true);
         expect(drawer.isSwiping()).toBe(false);
         expect(content.style.getPropertyValue("--drawer-swipe-y")).toBe("0px");
 
@@ -362,7 +362,7 @@ describeDualMode("Drawer", ({ getDocument, isSSR }) => {
         doc.dispatchEvent(makePointerEvent("pointermove", { clientX: 50, clientY: 120 }));
         expect(content.style.getPropertyValue("--drawer-swipe-y")).toBe("20px");
         doc.dispatchEvent(makePointerEvent("pointerup", { clientX: 50, clientY: 120 }));
-        expect(drawer.isOpen()).toBe(true);
+        expect(unwrapValue(drawer.isOpen)).toBe(true);
         expect(drawer.isSwiping()).toBe(false);
         expect(content.style.getPropertyValue("--drawer-swipe-y")).toBe("0px");
       });
@@ -519,7 +519,7 @@ describeDualMode("Drawer", ({ getDocument, isSSR }) => {
         doc.dispatchEvent(makePointerEvent("pointermove", { clientX: 50, clientY: 260 }));
         doc.dispatchEvent(makePointerEvent("pointerup", { clientX: 50, clientY: 260 }));
 
-        expect(drawer.isOpen()).toBe(false);
+        expect(unwrapValue(drawer.isOpen)).toBe(false);
         expect(drawer.isSwiping()).toBe(false);
         expect(content.hasAttribute("data-swiping")).toBe(false);
         expect(overlay.hasAttribute("data-swiping")).toBe(false);

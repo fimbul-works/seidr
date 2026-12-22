@@ -15,7 +15,7 @@ import { closestComposed, containsComposed, getActiveElement, getEventTarget } f
 import { composeEventHandlers } from "../utils/events.js";
 import { focusWithoutScrolling } from "../utils/focus-without-scrolling.js";
 import { createOverlayPortal } from "../utils/portal.js";
-import { orReactive } from "../utils/reactive.js";
+import { mapReactive, orReactive } from "../utils/reactive.js";
 import { MenubarMenu } from "./menubar-menu.js";
 import { MenubarRoot } from "./menubar-root.js";
 import { MenubarTrigger } from "./menubar-trigger.js";
@@ -77,14 +77,14 @@ export function createMenubar(options: UseMenubarOptions = {}): MenubarInstance 
 
   const createMenu = (menuValue: string, menuOptions?: CreateMenubarMenuOptions): MenubarMenuInstance => {
     const { disabled: menuDisabledOption, ...restMenuOptions } = menuOptions ?? {};
-    const isThisMenuOpen = menubar.value.as((v) => v === menuValue);
+    const isThisMenuOpen = mapReactive(menubar.value, (v) => v === menuValue);
 
     let isTriggerDisabled = false;
     const isDisabledFn = (): boolean => Boolean(unwrapValue(menuDisabledOption)) || isTriggerDisabled;
 
     const syncDisabledState = (disabled: boolean) => {
       if (disabled) {
-        if (menubar.value() === menuValue) {
+        if (unwrapValue(menubar.value) === menuValue) {
           menubar.closeMenu();
         }
         menubar.reconcileActiveTrigger();
@@ -113,7 +113,7 @@ export function createMenubar(options: UseMenubarOptions = {}): MenubarInstance 
       onOpenChange: (open) => {
         if (open) {
           menubar.openMenu(menuValue);
-        } else if (menubar.value() === menuValue) {
+        } else if (unwrapValue(menubar.value) === menuValue) {
           menubar.closeMenu();
         }
       },

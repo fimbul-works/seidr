@@ -3,7 +3,6 @@ import {
   type CleanupFunction,
   createRef,
   createValue,
-  type DerivedValue,
   inClient,
   isValue,
   type ObservableValue,
@@ -16,7 +15,7 @@ import { DATA_COMPONENT_MENUBAR } from "../constants.js";
 import { useInteractOutside } from "../hooks/use-interact-outside.js";
 import { createControlledValue } from "../utils/controlled.js";
 import { containsComposed, getEventTarget } from "../utils/dom.js";
-import { mapReactive } from "../utils/reactive.js";
+import { mapReactive, toReadOnlyReactive } from "../utils/reactive.js";
 import type {
   MenubarFocusTarget,
   MenubarMenuRegistration,
@@ -41,13 +40,11 @@ export function useMenubar(options: UseMenubarOptions = {}): UseMenubarResult {
     onChange: options.onValueChange,
   });
 
-  const value: ObservableValue<string | null> = isValue<string | null>(valueControl.value)
-    ? valueControl.value
-    : createValue<string | null>(valueControl.value, { hydrate: false, readOnly: true });
+  const value: ReactiveValue<string | null> = toReadOnlyReactive(valueControl.value);
 
   const activeTriggerState = createValue<string | null>(valueControl.get(), { hydrate: false });
-  const activeTrigger: ObservableValue<string | null> = activeTriggerState;
-  const isOpen: DerivedValue<boolean> = value.as((v) => !isNullish(v));
+  const activeTrigger: ObservableValue<string | null> = activeTriggerState.as((v) => v);
+  const isOpen: ReactiveValue<boolean> = mapReactive(value, (v) => !isNullish(v));
 
   const rootRef = createRef<HTMLElement>();
   const registrations = new Map<string, MenubarMenuRegistration>();
@@ -88,19 +85,21 @@ export function useMenubar(options: UseMenubarOptions = {}): UseMenubarResult {
   };
 
   let lastObservedValue: string | null = valueControl.get();
-  value.watch((nextVal) => {
-    const prevVal = lastObservedValue;
-    lastObservedValue = nextVal;
-    if (!isNullish(prevVal) && prevVal !== nextVal) {
-      registrations.get(prevVal)?.close();
-    }
-    if (!isNullish(nextVal)) {
-      const reg = registrations.get(nextVal);
-      if (!reg?.isDisabled()) {
-        activeTriggerState(nextVal);
+  if (isValue(value)) {
+    value.watch((nextVal) => {
+      const prevVal = lastObservedValue;
+      lastObservedValue = nextVal;
+      if (!isNullish(prevVal) && prevVal !== nextVal) {
+        registrations.get(prevVal)?.close();
       }
-    }
-  });
+      if (!isNullish(nextVal)) {
+        const reg = registrations.get(nextVal);
+        if (!reg?.isDisabled()) {
+          activeTriggerState(nextVal);
+        }
+      }
+    });
+  }
 
   const registerMenu = (reg: MenubarMenuRegistration): CleanupFunction => {
     registrations.set(reg.value, reg);
@@ -165,7 +164,7 @@ export function useMenubar(options: UseMenubarOptions = {}): UseMenubarResult {
     }
   };
 
-  const nextMenu = (shouldOpen: boolean = isOpen(), autoFocus: boolean | MenubarFocusTarget = false) => {
+  const nextMenu = (shouldOpen: boolean = unwrapValue(isOpen), autoFocus: boolean | MenubarFocusTarget = false) => {
     const enabled = getEnabledRegistrations();
     if (enabled.length === 0) return;
 
@@ -181,7 +180,7 @@ export function useMenubar(options: UseMenubarOptions = {}): UseMenubarResult {
     navigateToMenu(enabled[nextIndex], shouldOpen, autoFocus);
   };
 
-  const prevMenu = (shouldOpen: boolean = isOpen(), autoFocus: boolean | MenubarFocusTarget = false) => {
+  const prevMenu = (shouldOpen: boolean = unwrapValue(isOpen), autoFocus: boolean | MenubarFocusTarget = false) => {
     const enabled = getEnabledRegistrations();
     if (enabled.length === 0) return;
 
@@ -200,14 +199,14 @@ export function useMenubar(options: UseMenubarOptions = {}): UseMenubarResult {
   const firstMenu = () => {
     const enabled = getEnabledRegistrations();
     if (enabled.length > 0) {
-      navigateToMenu(enabled[0], isOpen());
+      navigateToMenu(enabled[0], unwrapValue(isOpen));
     }
   };
 
   const lastMenu = () => {
     const enabled = getEnabledRegistrations();
     if (enabled.length > 0) {
-      navigateToMenu(enabled[enabled.length - 1], isOpen());
+      navigateToMenu(enabled[enabled.length - 1], unwrapValue(isOpen));
     }
   };
 
@@ -229,12 +228,12 @@ export function useMenubar(options: UseMenubarOptions = {}): UseMenubarResult {
       case nextKey:
         e.preventDefault();
         e.stopPropagation();
-        nextMenu(isOpen());
+        nextMenu(unwrapValue(isOpen));
         break;
       case prevKey:
         e.preventDefault();
         e.stopPropagation();
-        prevMenu(isOpen());
+        prevMenu(unwrapValue(isOpen));
         break;
       case "Home":
         e.preventDefault();
@@ -247,7 +246,7 @@ export function useMenubar(options: UseMenubarOptions = {}): UseMenubarResult {
         lastMenu();
         break;
       case "Escape":
-        if (isOpen()) {
+        if (unwrapValue(isOpen)) {
           e.preventDefault();
           e.stopPropagation();
           const currentKey = valueControl.get();
@@ -262,9 +261,9 @@ export function useMenubar(options: UseMenubarOptions = {}): UseMenubarResult {
 
   // Outside click dismissal
   useInteractOutside(rootRef, {
-    isDisabled: isOpen.as((open) => !open),
+    isDisabled: mapReactive(isOpen, (open) => !open),
     onInteractOutside: () => {
-      if (isOpen()) {
+      if (unwrapValue(isOpen)) {
         closeMenu();
       }
     },
@@ -289,7 +288,7 @@ export function useMenubar(options: UseMenubarOptions = {}): UseMenubarResult {
       if (e.key === "Alt" && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
         e.preventDefault();
         e.stopPropagation();
-        if (isOpen()) {
+        if (unwrapValue(isOpen)) {
           closeMenu();
         } else {
           const current = activeTriggerState();

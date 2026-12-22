@@ -1,19 +1,17 @@
 import {
   createRef,
-  createValue,
   type DerivedValue,
   isValue,
-  mergeValues,
-  type ObservableValue,
   type ReactiveValue,
   type SeidrElementProps,
+  unwrapValue,
   useEffect,
   useId,
 } from "@fimbul-works/seidr";
 import { useFormControl } from "../form-control/use-form-control.js";
 import { useFormResetListener } from "../hooks/use-form-reset-listener.js";
 import { createControlledValue } from "../utils/controlled.js";
-import { toDataAttr } from "../utils/reactive.js";
+import { combineReactive, mapReactive, toDataAttr, toReadOnlyReactive } from "../utils/reactive.js";
 import type { PasswordFieldDataSet, UsePasswordFieldOptions, UsePasswordFieldResult } from "./types.js";
 
 /**
@@ -38,8 +36,8 @@ export function usePasswordField(options: UsePasswordFieldOptions = {}): UsePass
     hidePassword: options.translations?.hidePassword ?? "Hide password",
   };
 
-  const isValueBlocked = () => formControl.isDisabled() || formControl.isReadOnly();
-  const isVisibilityBlocked = () => formControl.isDisabled() || formControl.isReadOnly();
+  const isValueBlocked = () => unwrapValue(formControl.isDisabled) || unwrapValue(formControl.isReadOnly);
+  const isVisibilityBlocked = () => unwrapValue(formControl.isDisabled) || unwrapValue(formControl.isReadOnly);
 
   const valueControlled = createControlledValue<string>({
     value: options.value,
@@ -49,35 +47,35 @@ export function usePasswordField(options: UsePasswordFieldOptions = {}): UsePass
   });
 
   // Never expose raw writable state directly so disabled/readOnly guards cannot be bypassed.
-  const exposedValue: ObservableValue<string> = isValue<string>(valueControlled.value)
-    ? valueControlled.value.as((v) => v)
-    : createValue(valueControlled.value, { hydrate: false, readOnly: true });
+  const exposedValue: ReactiveValue<string> = toReadOnlyReactive(valueControlled.value);
 
   const effectiveDefaultVisible = options.defaultVisible ?? false;
 
   const visibleControlled = createControlledValue<boolean>({
     value: options.visible,
-    defaultValue: formControl.isReadOnly() ? false : effectiveDefaultVisible,
+    defaultValue: unwrapValue(formControl.isReadOnly) ? false : effectiveDefaultVisible,
     onChange: options.onVisibilityChange,
     isBlocked: isVisibilityBlocked,
   });
 
   // Toggling readOnly to true immediately reverts visibility back to masked password mode.
-  formControl.isReadOnly.bind((ro) => {
-    if (ro) {
-      visibleControlled.reset(false);
-    }
-  });
+  if (isValue(formControl.isReadOnly)) {
+    formControl.isReadOnly.bind((ro) => {
+      if (ro) {
+        visibleControlled.reset(false);
+      }
+    });
+  }
 
-  const rawVisible: ObservableValue<boolean> = isValue<boolean>(visibleControlled.value)
-    ? visibleControlled.value
-    : createValue(visibleControlled.value, { hydrate: false, readOnly: true });
+  const rawVisible: ReactiveValue<boolean> = toReadOnlyReactive(visibleControlled.value);
 
-  const isVisible: DerivedValue<boolean> = mergeValues(() => (formControl.isReadOnly() ? false : rawVisible()), {
-    parents: [formControl.isReadOnly, rawVisible],
-  });
+  const isVisible: ReactiveValue<boolean> = combineReactive([formControl.isReadOnly, rawVisible], () =>
+    unwrapValue(formControl.isReadOnly) ? false : unwrapValue(rawVisible),
+  );
 
-  const inputType: DerivedValue<"text" | "password"> = isVisible.as((visible) => (visible ? "text" : "password"));
+  const inputType: "text" | "password" | DerivedValue<"text" | "password"> = mapReactive(isVisible, (visible) =>
+    visible ? "text" : "password",
+  );
 
   const inputRef = createRef<HTMLInputElement>();
   const rootRef = createRef<HTMLElement>();
@@ -104,7 +102,7 @@ export function usePasswordField(options: UsePasswordFieldOptions = {}): UsePass
   // Form reset restores initial default value and default visibility (masked when readOnly).
   useFormResetListener(rootRef, () => {
     valueControlled.reset();
-    visibleControlled.reset(formControl.isReadOnly() ? false : effectiveDefaultVisible);
+    visibleControlled.reset(unwrapValue(formControl.isReadOnly) ? false : effectiveDefaultVisible);
   });
 
   // Form submit automatically reverts visibility back to masked type="password".
@@ -142,7 +140,7 @@ export function usePasswordField(options: UsePasswordFieldOptions = {}): UsePass
     getValue: valueControlled.get,
     setValue: valueControlled.setValue,
     isVisible,
-    getVisible: () => isVisible(),
+    getVisible: () => unwrapValue(isVisible),
     setVisible: (visible: boolean) => visibleControlled.setValue(visible),
     toggleVisibility: () => visibleControlled.setValue((prev) => !prev),
     inputType,

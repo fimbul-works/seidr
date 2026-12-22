@@ -4,16 +4,16 @@ import {
   type DerivedValue,
   isValue,
   List,
+  mergeValues,
   type ReactiveValue,
   type SeidrChild,
   type SeidrElementTagNameMap,
   Show,
   unwrapValue,
-  wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_MENU, DATA_PART_CONTENT, DATA_PART_SUB_CONTENT } from "../constants.js";
 import { createOverlayPortal } from "../utils/portal.js";
-import { combineReactive } from "../utils/reactive.js";
+import { combineReactive, mapReactive } from "../utils/reactive.js";
 import { MenuArrow } from "./menu-arrow.js";
 import { MenuCheckboxItem } from "./menu-checkbox-item.js";
 import { MenuGroup } from "./menu-group.js";
@@ -287,14 +287,210 @@ export function createMenu(options: UseMenuOptions = {}): MenuInstance {
     props: Omit<MenuArrowProps<T>, "instance"> = {} as Omit<MenuArrowProps<T>, "instance">,
   ): SeidrElementTagNameMap[T] => MenuArrow<T>({ dataComponent, ...props, instance } as MenuArrowProps<T>);
 
+  const renderStaticDescriptor = (initialDesc: MenuItemDescriptor, listOptions: MenuListRenderOptions): SeidrChild => {
+    const { itemProps } = listOptions;
+
+    if (initialDesc.type === "separator") {
+      return Separator({ id: initialDesc.id });
+    }
+
+    if (initialDesc.type === "group") {
+      const groupDesc = initialDesc as MenuGroupData;
+      return Group({ id: groupDesc.id }, [
+        !isUndef(groupDesc.label) ? GroupLabel({}, groupDesc.label) : null,
+        ListHelper(groupDesc.items, listOptions),
+      ]);
+    }
+
+    if (initialDesc.type === "checkbox") {
+      const cbDesc = initialDesc as MenuCheckboxItemData;
+      const { children: descChildren, ...descProps } = cbDesc.props ?? {};
+      const reactiveChecked: ReactiveValue<boolean | "mixed"> = isUndef(cbDesc.checked)
+        ? createValue<boolean | "mixed">(cbDesc.defaultChecked ?? false, { hydrate: false })
+        : cbDesc.checked;
+      const reactiveTextValue = !isUndef(cbDesc.textValue) ? mapReactive(cbDesc.textValue, (v) => v) : undefined;
+
+      return CheckboxItem(
+        {
+          value: cbDesc.value,
+          checked: reactiveChecked,
+          defaultChecked: cbDesc.defaultChecked,
+          onChange: cbDesc.onChange,
+          disabled: cbDesc.disabled,
+          textValue: reactiveTextValue,
+          closeOnSelect: cbDesc.closeOnSelect,
+          onSelect: cbDesc.onSelect,
+          ...descProps,
+        },
+        [
+          !isUndef(cbDesc.indicator) ? ItemIndicator({ checked: reactiveChecked }, cbDesc.indicator) : null,
+          !isUndef(cbDesc.label) ? cbDesc.label : cbDesc.value,
+          !isUndef(cbDesc.description) ? ItemDescription({}, cbDesc.description) : null,
+          cbDesc.children,
+          descChildren,
+        ],
+      );
+    }
+
+    if (initialDesc.type === "radio-group") {
+      const rgDesc = initialDesc as MenuRadioGroupData;
+      const rg = createRadioGroup({
+        value: rgDesc.value,
+        defaultValue: rgDesc.defaultValue,
+        onChange: rgDesc.onChange,
+        disabled: rgDesc.disabled,
+      });
+
+      const renderStaticRadio = (radio: MenuRadioItemDescriptor): SeidrChild => {
+        const { children: radioDescChildren, ...radioDescProps } = radio.props ?? {};
+        const isRadioSelected = rg.isSelected(radio.value);
+        const reactiveTextValue = !isUndef(radio.textValue) ? mapReactive(radio.textValue, (v) => v) : undefined;
+        return rg.RadioItem(
+          {
+            value: radio.value,
+            disabled: radio.disabled,
+            textValue: reactiveTextValue,
+            closeOnSelect: radio.closeOnSelect,
+            onSelect: radio.onSelect,
+            ...radioDescProps,
+          },
+          [
+            !isUndef(radio.indicator) ? ItemIndicator({ checked: isRadioSelected }, radio.indicator) : null,
+            !isUndef(radio.label) ? radio.label : radio.value,
+            !isUndef(radio.description) ? ItemDescription({}, radio.description) : null,
+            radio.children,
+            radioDescChildren,
+          ],
+        );
+      };
+
+      const renderedRadioList: SeidrChild = isValue<MenuRadioItemDescriptor[]>(rgDesc.items)
+        ? List<MenuRadioItemDescriptor, string>(
+            rgDesc.items,
+            (radio) => (!isUndef(radio.key) ? String(radio.key) : radio.value),
+            (radioVal) => {
+              const initialRadio = radioVal();
+              const { children: radioDescChildren, ...radioDescProps } = initialRadio.props ?? {};
+              const radioDisabled = combineReactive(
+                [radioVal, isValue(initialRadio.disabled) ? initialRadio.disabled : undefined],
+                () => Boolean(unwrapValue(radioVal().disabled)),
+              );
+              const radioTextValue = combineReactive(
+                [radioVal, isValue(initialRadio.textValue) ? initialRadio.textValue : undefined],
+                () => {
+                  const tv = radioVal().textValue;
+                  return !isUndef(tv) ? unwrapValue(tv) : undefined;
+                },
+              );
+              const hasIndicator = radioVal.as((r) => !isUndef(r.indicator));
+              const indicatorContent = radioVal.as((r) => r.indicator);
+              const labelContent = radioVal.as((r) => (!isUndef(r.label) ? r.label : r.value));
+              const hasDescription = radioVal.as((r) => !isUndef(r.description));
+              const descriptionContent = radioVal.as((r) => r.description);
+              const trailingChildren = radioVal.as((r) => r.children);
+              const isRadioSelected = rg.isSelected(initialRadio.value);
+
+              return rg.RadioItem(
+                {
+                  value: initialRadio.value,
+                  disabled: radioDisabled,
+                  textValue: radioTextValue,
+                  closeOnSelect: initialRadio.closeOnSelect,
+                  onSelect: () => {
+                    radioVal().onSelect?.();
+                  },
+                  ...radioDescProps,
+                },
+                [
+                  Show(hasIndicator, () => ItemIndicator({ checked: isRadioSelected }, indicatorContent)),
+                  labelContent,
+                  Show(hasDescription, () => ItemDescription({}, descriptionContent)),
+                  trailingChildren,
+                  radioDescChildren,
+                ],
+              );
+            },
+          )
+        : rgDesc.items.map(renderStaticRadio);
+
+      return rg.Root({ id: rgDesc.id }, [
+        !isUndef(rgDesc.label) ? GroupLabel({}, rgDesc.label) : null,
+        renderedRadioList,
+      ]);
+    }
+
+    if (initialDesc.type === "sub") {
+      const subDesc = initialDesc as MenuSubMenuData;
+      const subCoord = createSub();
+      const subContentEl = renderMenuPanel(
+        {
+          menu: subCoord,
+          defaultDataComponent: dataComponent,
+          dataPart: DATA_PART_SUB_CONTENT,
+          isSub: true,
+          renderChildren: () => subCoord.List(subDesc.items, listOptions),
+        },
+        {},
+      );
+      const shouldPortalSub = options.portal ?? Boolean(subCoord.portalTarget);
+      const renderedSubContent = shouldPortalSub
+        ? subCoord.Portal({ target: subCoord.portalTarget, portal: true }, subContentEl)
+        : subContentEl;
+
+      return Sub({ subInstance: subCoord }, [
+        SubTrigger(
+          {
+            subInstance: subCoord,
+            value: subDesc.value,
+            disabled: subDesc.disabled,
+            textValue: !isUndef(subDesc.textValue) ? mapReactive(subDesc.textValue, (v) => v) : undefined,
+          },
+          [!isUndef(subDesc.label) ? subDesc.label : subDesc.value],
+        ),
+        renderedSubContent,
+      ]);
+    }
+
+    const stdDesc = initialDesc as MenuItemData;
+    const { children: descChildren, ...descProps } = stdDesc.props ?? {};
+    const reactiveTextValue = !isUndef(stdDesc.textValue) ? mapReactive(stdDesc.textValue, (v) => v) : undefined;
+
+    return Item(
+      {
+        value: stdDesc.value,
+        disabled: stdDesc.disabled,
+        closeOnSelect: stdDesc.closeOnSelect,
+        onSelect: stdDesc.onSelect,
+        textValue: reactiveTextValue,
+        ...itemProps,
+        ...descProps,
+      },
+      [
+        !isUndef(stdDesc.icon) ? Icon({}, stdDesc.icon) : null,
+        stdDesc.label ?? stdDesc.value ?? "",
+        !isUndef(stdDesc.description) ? ItemDescription({}, stdDesc.description) : null,
+        stdDesc.children,
+        descChildren,
+      ],
+    );
+  };
+
   const ListHelper = (
     itemsProp: ReactiveValue<MenuItemDescriptor[]>,
     listOptions: MenuListRenderOptions = {},
   ): SeidrChild => {
     const { renderItem, itemProps } = listOptions;
-    const itemsObservable = wrapValue(itemsProp, { hydrate: false, readOnly: true });
 
-    return List<MenuItemDescriptor, string>(itemsObservable, getDescriptorKey, (itemVal, itemKey) => {
+    if (!isValue<MenuItemDescriptor[]>(itemsProp)) {
+      if (renderItem) {
+        return itemsProp.map((desc) =>
+          renderItem(createValue(desc, { hydrate: false }), getDescriptorKey(desc), menuInstance),
+        );
+      }
+      return itemsProp.map((desc) => renderStaticDescriptor(desc, listOptions));
+    }
+
+    return List<MenuItemDescriptor, string>(itemsProp, getDescriptorKey, (itemVal, itemKey) => {
       if (renderItem) {
         return renderItem(itemVal, String(itemKey), menuInstance);
       }
@@ -309,13 +505,10 @@ export function createMenu(options: UseMenuOptions = {}): MenuInstance {
         const groupDesc = initialDesc as MenuGroupData;
         const hasLabel = itemVal.as((d) => d.type === "group" && !isUndef(d.label));
         const labelContent = itemVal.as((d) => (d.type === "group" ? d.label : undefined));
-        const nestedItems = combineReactive(
-          [itemVal, isValue(groupDesc.items) ? groupDesc.items : undefined],
-          () => {
-            const current = itemVal();
-            return current.type === "group" ? unwrapValue(current.items) : [];
-          },
-        );
+        const nestedItems = combineReactive([itemVal, isValue(groupDesc.items) ? groupDesc.items : undefined], () => {
+          const current = itemVal();
+          return current.type === "group" ? unwrapValue(current.items) : [];
+        });
 
         return Group({ id: groupDesc.id }, [
           Show(hasLabel, () => GroupLabel({}, labelContent)),
@@ -390,13 +583,10 @@ export function createMenu(options: UseMenuOptions = {}): MenuInstance {
 
       if (initialDesc.type === "radio-group") {
         const rgDesc = initialDesc as MenuRadioGroupData;
-        const rgDisabled = combineReactive(
-          [itemVal, isValue(rgDesc.disabled) ? rgDesc.disabled : undefined],
-          () => {
-            const d = itemVal();
-            return d.type === "radio-group" ? Boolean(unwrapValue(d.disabled)) : false;
-          },
-        );
+        const rgDisabled = combineReactive([itemVal, isValue(rgDesc.disabled) ? rgDesc.disabled : undefined], () => {
+          const d = itemVal();
+          return d.type === "radio-group" ? Boolean(unwrapValue(d.disabled)) : false;
+        });
 
         const rg = createRadioGroup({
           value: rgDesc.value,
@@ -413,13 +603,15 @@ export function createMenu(options: UseMenuOptions = {}): MenuInstance {
         const hasGroupLabel = itemVal.as((d) => d.type === "radio-group" && !isUndef(d.label));
         const groupLabelContent = itemVal.as((d) => (d.type === "radio-group" ? d.label : undefined));
 
-        const radioItemsObservable = wrapValue(
-          combineReactive([itemVal, isValue(rgDesc.items) ? rgDesc.items : undefined], () => {
-            const current = itemVal();
-            return current.type === "radio-group" ? unwrapValue(current.items) : [];
-          }),
-          { hydrate: false, readOnly: true },
-        );
+        const radioItemsObservable: DerivedValue<MenuRadioItemDescriptor[]> = isValue(rgDesc.items)
+          ? mergeValues(
+              () => {
+                const current = itemVal();
+                return current.type === "radio-group" ? unwrapValue(current.items) : [];
+              },
+              { parents: [itemVal, rgDesc.items] },
+            )
+          : itemVal.as((current) => (current.type === "radio-group" ? unwrapValue(current.items) : []));
 
         const renderedRadioList = List<MenuRadioItemDescriptor, string>(
           radioItemsObservable,
@@ -477,13 +669,10 @@ export function createMenu(options: UseMenuOptions = {}): MenuInstance {
       if (initialDesc.type === "sub") {
         const subDesc = initialDesc as MenuSubMenuData;
         const subCoord = createSub();
-        const subDisabled = combineReactive(
-          [itemVal, isValue(subDesc.disabled) ? subDesc.disabled : undefined],
-          () => {
-            const d = itemVal();
-            return d.type === "sub" ? Boolean(unwrapValue(d.disabled)) : false;
-          },
-        );
+        const subDisabled = combineReactive([itemVal, isValue(subDesc.disabled) ? subDesc.disabled : undefined], () => {
+          const d = itemVal();
+          return d.type === "sub" ? Boolean(unwrapValue(d.disabled)) : false;
+        });
         const subTextValue = combineReactive(
           [itemVal, isValue(subDesc.textValue) ? subDesc.textValue : undefined],
           () => {
@@ -523,13 +712,10 @@ export function createMenu(options: UseMenuOptions = {}): MenuInstance {
       // Standard "item"
       const stdDesc = initialDesc as MenuItemData;
       const { children: descChildren, ...descProps } = stdDesc.props ?? {};
-      const itemDisabled = combineReactive(
-        [itemVal, isValue(stdDesc.disabled) ? stdDesc.disabled : undefined],
-        () => {
-          const d = itemVal() as MenuItemData;
-          return isUndef(d.type) || d.type === "item" ? Boolean(unwrapValue(d.disabled)) : false;
-        },
-      );
+      const itemDisabled = combineReactive([itemVal, isValue(stdDesc.disabled) ? stdDesc.disabled : undefined], () => {
+        const d = itemVal() as MenuItemData;
+        return isUndef(d.type) || d.type === "item" ? Boolean(unwrapValue(d.disabled)) : false;
+      });
       const itemTextValue = combineReactive(
         [itemVal, isValue(stdDesc.textValue) ? stdDesc.textValue : undefined],
         () => {

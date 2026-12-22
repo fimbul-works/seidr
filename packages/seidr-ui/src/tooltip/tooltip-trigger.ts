@@ -70,13 +70,13 @@ export function TooltipTrigger<T extends keyof SeidrElementTagNameMap = "button"
   };
 
   const handleShow = () => {
-    if (!tooltip.isOpen() && (isHovered || isFocused)) {
+    if (!unwrapValue(tooltip.isOpen) && (isHovered || isFocused)) {
       tooltip.openTooltip(isFocused);
     }
   };
 
   const handleHide = (immediate?: boolean) => {
-    if (tooltip.isOpen() && !isHovered && !isFocused) {
+    if (unwrapValue(tooltip.isOpen) && !isHovered && !isFocused) {
       tooltip.hideTooltip(immediate);
     }
   };
@@ -102,7 +102,7 @@ export function TooltipTrigger<T extends keyof SeidrElementTagNameMap = "button"
     isHovered = false;
     isFocused = false;
 
-    if (tooltip.isOpen()) {
+    if (unwrapValue(tooltip.isOpen)) {
       handleHide();
     } else {
       tooltip.cancelOpening();
@@ -154,7 +154,7 @@ export function TooltipTrigger<T extends keyof SeidrElementTagNameMap = "button"
   });
 
   const activeContentId = combineReactive([tooltip.isOpen, tooltip.contentId], () =>
-    tooltip.isOpen() ? tooltip.contentId() : undefined,
+    unwrapValue(tooltip.isOpen) ? tooltip.contentId() : undefined,
   );
 
   const computedDescribedBy = combineARIADescribedBy({

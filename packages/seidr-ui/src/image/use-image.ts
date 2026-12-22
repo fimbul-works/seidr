@@ -217,7 +217,7 @@ export function useImage({
     src,
     crossOrigin,
     referrerPolicy,
-    status,
+    status: status.as((s) => s),
     isLoaded: status.as((s) => s === "loaded"),
     isError: status.as((s) => s === "error"),
     canRenderFallback,

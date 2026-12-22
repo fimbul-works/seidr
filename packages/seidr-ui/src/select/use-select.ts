@@ -23,7 +23,7 @@ import { flattenNodes } from "../utils/collection.js";
 import { createControlledValue } from "../utils/controlled.js";
 import { createDisclosureDataSet } from "../utils/dataset.js";
 import { contains } from "../utils/dom.js";
-import { mapReactive } from "../utils/reactive.js";
+import { mapReactive, toReadOnlyReactive } from "../utils/reactive.js";
 import { createSlotIdRegistrar } from "../utils/slot-id.js";
 import type {
   SelectItemData,
@@ -209,7 +209,7 @@ export function useSelect<Option = unknown, OptGroup = unknown>(
   const registeredValueId = createValue<string | undefined>(undefined, { hydrate: false });
   const registerValueId = createSlotIdRegistrar(registeredValueId);
 
-  const isBlocked = () => formControl.isDisabled() || formControl.isReadOnly();
+  const isBlocked = () => unwrapValue(formControl.isDisabled) || unwrapValue(formControl.isReadOnly);
 
   // Controlled or uncontrolled open state
   const controlledOpen = createControlledValue<boolean>({
@@ -570,7 +570,7 @@ export function useSelect<Option = unknown, OptGroup = unknown>(
     triggerRef,
     contentRef,
     listboxRef,
-    isOpen: controlledOpen.value,
+    isOpen: toReadOnlyReactive(controlledOpen.value),
     open,
     close,
     toggle,

@@ -69,8 +69,8 @@ export interface UseToggleGroupResult {
   multiple: boolean;
   /** Group disabled state (static or reactive). */
   isDisabled: ReactiveValue<boolean>;
-  /** Read-only observable of the current selected value(s). */
-  value: ObservableValue<string | null | string[]>;
+  /** Static or read-only observable of the current selected value(s). */
+  value: ReactiveValue<string | null | string[]>;
   /** Returns a static or derived boolean indicating whether an item key is currently pressed/selected. */
   isSelected: (value: string) => ReactiveValue<boolean>;
   /** Returns a static or derived tabIndex (0, -1, or undefined) for roving focus. */

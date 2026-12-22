@@ -45,10 +45,14 @@ export function renderNumberFieldTrigger<T extends keyof SeidrElementTagNameMap 
   const isDisabled = combineReactive(
     [nf.formControl.isDisabled, nf.formControl.isReadOnly, nf.rawValue, localDisabled],
     () => {
-      if (nf.formControl.isDisabled() || nf.formControl.isReadOnly() || unwrapValue(localDisabled)) {
+      if (
+        unwrapValue(nf.formControl.isDisabled) ||
+        unwrapValue(nf.formControl.isReadOnly) ||
+        unwrapValue(localDisabled)
+      ) {
         return true;
       }
-      const raw = nf.rawValue();
+      const raw = unwrapValue(nf.rawValue);
       if (Number.isNaN(raw)) {
         return false;
       }

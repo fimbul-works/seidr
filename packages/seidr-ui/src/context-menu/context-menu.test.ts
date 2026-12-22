@@ -1,4 +1,4 @@
-import { createComponent, createRef, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
+import { createComponent, createRef, createValue, mount, type SeidrChild, unwrapValue } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -131,7 +131,7 @@ describeDualMode("ContextMenu", ({ getDocument, isSSR }) => {
     triggerEl.dispatchEvent(mouseEvent);
 
     expect(mouseEvent.defaultPrevented).toBe(true);
-    expect(cmInstance.isOpen()).toBe(true);
+    expect(unwrapValue(cmInstance.isOpen)).toBe(true);
     expect(cmInstance.anchorRect()).toEqual({
       x: 150,
       y: 275,
@@ -173,11 +173,11 @@ describeDualMode("ContextMenu", ({ getDocument, isSSR }) => {
 
       // Menu should still be closed before 700ms
       vi.advanceTimersByTime(500);
-      expect(cmInstance.isOpen()).toBe(false);
+      expect(unwrapValue(cmInstance.isOpen)).toBe(false);
 
       // After 700ms, menu should open
       vi.advanceTimersByTime(200);
-      expect(cmInstance.isOpen()).toBe(true);
+      expect(unwrapValue(cmInstance.isOpen)).toBe(true);
       expect(cmInstance.anchorRect()).toEqual({
         x: 80,
         y: 120,
@@ -218,7 +218,7 @@ describeDualMode("ContextMenu", ({ getDocument, isSSR }) => {
       triggerEl.dispatchEvent(pointerMoveEvent);
 
       vi.advanceTimersByTime(500);
-      expect(cmInstance.isOpen()).toBe(false);
+      expect(unwrapValue(cmInstance.isOpen)).toBe(false);
     } finally {
       vi.useRealTimers();
     }
@@ -251,7 +251,7 @@ describeDualMode("ContextMenu", ({ getDocument, isSSR }) => {
     triggerEl.dispatchEvent(mouseEvent);
 
     expect(mouseEvent.defaultPrevented).toBe(false);
-    expect(cmInstance.isOpen()).toBe(false);
+    expect(unwrapValue(cmInstance.isOpen)).toBe(false);
   });
 
   it("closes context menu on item selection", () => {
@@ -269,13 +269,13 @@ describeDualMode("ContextMenu", ({ getDocument, isSSR }) => {
       ]);
     });
 
-    expect(cmInstance.isOpen()).toBe(true);
+    expect(unwrapValue(cmInstance.isOpen)).toBe(true);
 
     const itemEl = root.querySelector("[data-part='Item']") as HTMLElement;
     itemEl.click();
 
     expect(onSelect).toHaveBeenCalledTimes(1);
-    expect(cmInstance.isOpen()).toBe(false);
+    expect(unwrapValue(cmInstance.isOpen)).toBe(false);
   });
 
   it("closes context menu on Escape key press", () => {
@@ -292,12 +292,12 @@ describeDualMode("ContextMenu", ({ getDocument, isSSR }) => {
       ]);
     });
 
-    expect(cmInstance.isOpen()).toBe(true);
+    expect(unwrapValue(cmInstance.isOpen)).toBe(true);
 
     const contentEl = root.querySelector("[data-part='Content']") as HTMLElement;
     contentEl.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 
-    expect(cmInstance.isOpen()).toBe(false);
+    expect(unwrapValue(cmInstance.isOpen)).toBe(false);
   });
 
   it("closes context menu on outside pointer interaction", async () => {
@@ -314,14 +314,14 @@ describeDualMode("ContextMenu", ({ getDocument, isSSR }) => {
       ]);
     });
 
-    expect(cmInstance.isOpen()).toBe(true);
+    expect(unwrapValue(cmInstance.isOpen)).toBe(true);
 
     // Allow useInteractOutside listener to be attached
     await new Promise((resolve) => setTimeout(resolve, 10));
 
     getDocument().body.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
 
-    expect(cmInstance.isOpen()).toBe(false);
+    expect(unwrapValue(cmInstance.isOpen)).toBe(false);
   });
 
   it("supports RadioGroup inside ContextMenu", () => {
@@ -542,7 +542,7 @@ describeDualMode("ContextMenu", ({ getDocument, isSSR }) => {
       }),
     );
 
-    expect(cmInstance.isOpen()).toBe(true);
+    expect(unwrapValue(cmInstance.isOpen)).toBe(true);
     expect(cmInstance.anchorRect()).toEqual({ x: 100, y: 120, width: 0, height: 0 });
 
     const updateSpy = vi.spyOn(cmInstance.popper, "updatePosition");
@@ -557,7 +557,7 @@ describeDualMode("ContextMenu", ({ getDocument, isSSR }) => {
       }),
     );
 
-    expect(cmInstance.isOpen()).toBe(true);
+    expect(unwrapValue(cmInstance.isOpen)).toBe(true);
     expect(cmInstance.anchorRect()).toEqual({ x: 340, y: 260, width: 0, height: 0 });
     expect(updateSpy).toHaveBeenCalledTimes(1);
   });
@@ -621,7 +621,7 @@ describeDualMode("ContextMenu", ({ getDocument, isSSR }) => {
     triggerEl.dispatchEvent(
       new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 10, clientY: 10 }),
     );
-    expect(cmInstance.isOpen()).toBe(false);
+    expect(unwrapValue(cmInstance.isOpen)).toBe(false);
 
     // Enable reactively
     isDisabled(false);
@@ -632,7 +632,7 @@ describeDualMode("ContextMenu", ({ getDocument, isSSR }) => {
     triggerEl.dispatchEvent(
       new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 20, clientY: 30 }),
     );
-    expect(cmInstance.isOpen()).toBe(true);
+    expect(unwrapValue(cmInstance.isOpen)).toBe(true);
 
     // Unmount clears forwarded ref to null
     unmount();

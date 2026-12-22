@@ -1,11 +1,8 @@
 import { isUndef } from "@fimbul-works/hvat";
 import {
   createComponent,
-  createValue,
   isValue,
   List,
-  type ObservableValue,
-  type ReactiveValue,
   type SeidrChild,
   type SeidrElementTagNameMap,
   unwrapValue,
@@ -14,9 +11,6 @@ import { DATA_COMPONENT_NAVIGATION_MENU } from "../constants.js";
 import { combineReactive } from "../utils/reactive.js";
 import { createNavigationMenu } from "./create-navigation-menu.js";
 import type { NavigationMenuItemDescriptor, NavigationMenuProps, NavigationMenuRootProps } from "./types.js";
-
-const toArrayObservable = <T>(items: ReactiveValue<T[]>): ObservableValue<T[]> =>
-  isValue<T[]>(items) ? items : createValue<T[]>(items, { hydrate: false, readOnly: true });
 
 /**
  * All-in-One Tier 1 NavigationMenu component.
@@ -85,22 +79,60 @@ export const NavigationMenu = createComponent(
     const renderedItems: SeidrChild[] = [];
 
     if (!isUndef(items)) {
-      const itemsObservable = toArrayObservable(items);
-      renderedItems.push(
-        List<NavigationMenuItemDescriptor, string>(itemsObservable, getItemKey, (itemVal, key) => {
-          const initialDesc = itemVal();
-          const itemKey = initialDesc.value ?? initialDesc.href ?? String(key);
+      if (isValue<NavigationMenuItemDescriptor[]>(items)) {
+        renderedItems.push(
+          List<NavigationMenuItemDescriptor, string>(items, getItemKey, (itemVal, key) => {
+            const initialDesc = itemVal();
+            const itemKey = initialDesc.value ?? initialDesc.href ?? String(key);
 
-          const reactiveDisabled = combineReactive(
-            [itemVal, isValue(initialDesc.disabled) ? initialDesc.disabled : undefined],
-            () => Boolean(unwrapValue(itemVal().disabled)),
-          );
-          const reactiveTrigger = itemVal.as((d) => d.trigger);
+            const reactiveDisabled = combineReactive(
+              [itemVal, isValue(initialDesc.disabled) ? initialDesc.disabled : undefined],
+              () => Boolean(unwrapValue(itemVal().disabled)),
+            );
+            const reactiveTrigger = itemVal.as((d) => d.trigger);
 
-          if (!isUndef(initialDesc.href)) {
-            const reactiveHref = itemVal.as((d) => d.href);
-            const reactiveTarget = itemVal.as((d) => d.target);
-            const reactiveRel = itemVal.as((d) => d.rel);
+            if (!isUndef(initialDesc.href)) {
+              const reactiveHref = itemVal.as((d) => d.href);
+              const reactiveTarget = itemVal.as((d) => d.target);
+              const reactiveRel = itemVal.as((d) => d.rel);
+
+              return navMenu.Menu(
+                {
+                  value: itemKey,
+                  ...initialDesc.menuProps,
+                },
+                [
+                  navMenu.Link(
+                    {
+                      value: itemKey,
+                      href: reactiveHref,
+                      target: reactiveTarget,
+                      rel: reactiveRel,
+                      disabled: reactiveDisabled,
+                      ...initialDesc.linkProps,
+                    },
+                    reactiveTrigger,
+                  ),
+                ],
+              );
+            }
+
+            const menuInst = navMenu.createMenu(itemKey, { disabled: reactiveDisabled });
+            const hasSubItems = !isUndef(initialDesc.items);
+            const reactiveSubItems = hasSubItems
+              ? combineReactive([itemVal, isValue(initialDesc.items) ? initialDesc.items : undefined], () => {
+                  const d = itemVal();
+                  return !isUndef(d.items) ? unwrapValue(d.items) : [];
+                })
+              : undefined;
+            const reactiveChildren = itemVal.as((d) => d.children);
+
+            const contentEl = menuInst.Content(initialDesc.contentProps, [
+              !isUndef(reactiveSubItems) ? menuInst.List(reactiveSubItems) : null,
+              reactiveChildren,
+            ]);
+            const renderedContent =
+              portal || portalTarget ? menuInst.Portal({ target: portalTarget, portal: true }, contentEl) : contentEl;
 
             return navMenu.Menu(
               {
@@ -108,56 +140,57 @@ export const NavigationMenu = createComponent(
                 ...initialDesc.menuProps,
               },
               [
-                navMenu.Link(
+                menuInst.Trigger(
                   {
-                    value: itemKey,
-                    href: reactiveHref,
-                    target: reactiveTarget,
-                    rel: reactiveRel,
                     disabled: reactiveDisabled,
-                    ...initialDesc.linkProps,
+                    ...initialDesc.triggerProps,
                   },
                   reactiveTrigger,
                 ),
+                renderedContent,
               ],
             );
+          }),
+        );
+      } else {
+        for (const desc of items) {
+          const itemKey = desc.value ?? desc.href ?? getItemKey(desc);
+
+          if (!isUndef(desc.href)) {
+            renderedItems.push(
+              navMenu.Menu({ value: itemKey, ...desc.menuProps }, [
+                navMenu.Link(
+                  {
+                    value: itemKey,
+                    href: desc.href,
+                    target: desc.target,
+                    rel: desc.rel,
+                    disabled: desc.disabled,
+                    ...desc.linkProps,
+                  },
+                  desc.trigger,
+                ),
+              ]),
+            );
+            continue;
           }
 
-          const menuInst = navMenu.createMenu(itemKey, { disabled: reactiveDisabled });
-          const hasSubItems = !isUndef(initialDesc.items);
-          const reactiveSubItems = hasSubItems
-            ? combineReactive([itemVal, isValue(initialDesc.items) ? initialDesc.items : undefined], () => {
-                const d = itemVal();
-                return !isUndef(d.items) ? unwrapValue(d.items) : [];
-              })
-            : undefined;
-          const reactiveChildren = itemVal.as((d) => d.children);
-
-          const contentEl = menuInst.Content(initialDesc.contentProps, [
-            !isUndef(reactiveSubItems) ? menuInst.List(reactiveSubItems) : null,
-            reactiveChildren,
+          const menuInst = navMenu.createMenu(itemKey, { disabled: desc.disabled });
+          const contentEl = menuInst.Content(desc.contentProps, [
+            !isUndef(desc.items) ? menuInst.List(desc.items) : null,
+            desc.children,
           ]);
           const renderedContent =
             portal || portalTarget ? menuInst.Portal({ target: portalTarget, portal: true }, contentEl) : contentEl;
 
-          return navMenu.Menu(
-            {
-              value: itemKey,
-              ...initialDesc.menuProps,
-            },
-            [
-              menuInst.Trigger(
-                {
-                  disabled: reactiveDisabled,
-                  ...initialDesc.triggerProps,
-                },
-                reactiveTrigger,
-              ),
+          renderedItems.push(
+            navMenu.Menu({ value: itemKey, ...desc.menuProps }, [
+              menuInst.Trigger({ disabled: desc.disabled, ...desc.triggerProps }, desc.trigger),
               renderedContent,
-            ],
+            ]),
           );
-        }),
-      );
+        }
+      }
     }
 
     const rootChildren: SeidrChild[] = [navMenu.List(listProps ?? {}, renderedItems)];

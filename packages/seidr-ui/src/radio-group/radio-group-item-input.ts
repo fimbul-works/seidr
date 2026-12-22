@@ -75,7 +75,7 @@ export function RadioGroupItemInput(props: RadioGroupItemInputProps = {}): HTMLI
   const handleClick = composeEventHandlers<PointerEvent>(
     onclick,
     (e) => {
-      if (unwrapValue(item.isDisabled) || item.group.formControl.isReadOnly()) {
+      if (unwrapValue(item.isDisabled) || unwrapValue(item.group.formControl.isReadOnly)) {
         e.preventDefault();
       }
     },
@@ -147,7 +147,7 @@ export function RadioGroupItemInput(props: RadioGroupItemInputProps = {}): HTMLI
       const targetInput = inputs[targetIndex];
       if (targetInput) {
         targetInput.focus();
-        if (!item.group.formControl.isReadOnly()) {
+        if (!unwrapValue(item.group.formControl.isReadOnly)) {
           targetInput.click();
         }
       }

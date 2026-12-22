@@ -1,4 +1,4 @@
-import { createComponent, createValue, mount, SeidrError } from "@fimbul-works/seidr";
+import { createComponent, createValue, isValue, mount, SeidrError, unwrapValue } from "@fimbul-works/seidr";
 import { $div } from "@fimbul-works/seidr/html";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -28,21 +28,25 @@ describe("useDirection", () => {
   it("defaults to the global direction when called with no argument without reallocating", () => {
     const dir = useDirection();
     const dir2 = useDirection();
-    expect(dir()).toBe("ltr");
+    expect(isValue(dir)).toBe(false);
+    expect(unwrapValue(dir)).toBe("ltr");
     expect(dir).toBe(dir2);
   });
 
   it("returns global direction when called with nullish value", () => {
     const dirNull = useDirection(null);
-    expect(dirNull()).toBe("ltr");
+    expect(isValue(dirNull)).toBe(false);
+    expect(unwrapValue(dirNull)).toBe("ltr");
 
     const dirUndef = useDirection(undefined);
-    expect(dirUndef()).toBe("ltr");
+    expect(isValue(dirUndef)).toBe(false);
+    expect(unwrapValue(dirUndef)).toBe("ltr");
   });
 
-  it("pushes to stack and returns the direction when called with a valid value", () => {
+  it("pushes to stack and returns static direction when called with a valid static value", () => {
     const dir = useDirection(Direction.RTL);
-    expect(dir()).toBe("rtl");
+    expect(isValue(dir)).toBe(false);
+    expect(unwrapValue(dir)).toBe("rtl");
     expect(getDirection()).toBe("rtl");
   });
 
@@ -70,7 +74,7 @@ describe("useDirection", () => {
 
     const Child = createComponent(() => {
       const dir = useDirection();
-      childObservedDir = dir();
+      childObservedDir = unwrapValue(dir);
       return $div({ dir }, "Child");
     });
 
@@ -87,15 +91,18 @@ describe("useDirection", () => {
     expect(getDirection()).toBe("ltr");
   });
 
-  it("supports reactive Value for direction and restores on unmount", () => {
+  it("supports reactive Value for direction exposed read-only and restores on unmount", () => {
     const dynamicDir = createValue<Direction>(Direction.LTR);
+    let observedDir: ReturnType<typeof useDirection> | undefined;
 
     const Modal = createComponent(() => {
-      useDirection(dynamicDir);
+      observedDir = useDirection(dynamicDir);
       return $div({}, "Modal");
     });
 
     const unmount = mount(Modal, container);
+    expect(isValue(observedDir)).toBe(true);
+    expect(isValue(observedDir) && observedDir.isDerived).toBe(true);
     expect(getDirection()).toBe("ltr");
 
     dynamicDir(Direction.RTL);
@@ -105,6 +112,32 @@ describe("useDirection", () => {
     expect(getDirection()).toBe("ltr");
 
     unmount();
+    expect(getDirection()).toBe("ltr");
+  });
+
+  it("handles nested identical static overrides and pops exact frames on unmount", () => {
+    const Outer = createComponent(() => {
+      useDirection(Direction.RTL);
+      return $div({}, "Outer");
+    });
+
+    const Inner = createComponent(() => {
+      useDirection(Direction.RTL);
+      return $div({}, "Inner");
+    });
+
+    const unmountOuter = mount(Outer, container);
+    expect(getDirection()).toBe("rtl");
+
+    const innerHost = document.createElement("div");
+    container.appendChild(innerHost);
+    const unmountInner = mount(Inner, innerHost);
+    expect(getDirection()).toBe("rtl");
+
+    unmountInner();
+    expect(getDirection()).toBe("rtl");
+
+    unmountOuter();
     expect(getDirection()).toBe("ltr");
   });
 

@@ -1,4 +1,12 @@
-import { createComponent, createRef, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
+import {
+  createComponent,
+  createRef,
+  createValue,
+  isValue,
+  mount,
+  type SeidrChild,
+  unwrapValue,
+} from "@fimbul-works/seidr";
 import { $div, $form } from "@fimbul-works/seidr/html";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, expect, it, vi } from "vitest";
@@ -100,7 +108,7 @@ describeDualMode("Slider", ({ getDocument, isSSR }) => {
 
     setup(() => {
       const slider = createSlider({ id: "callable-slider", defaultValue: [25, 75] });
-      capturedValues = slider.values();
+      capturedValues = unwrapValue(slider.values);
       return slider.Root({}, [
         slider.Track({}, [slider.Fill({}), slider.Thumb({ index: 0 }), slider.Thumb({ index: 1 })]),
       ]);
@@ -124,44 +132,44 @@ describeDualMode("Slider", ({ getDocument, isSSR }) => {
     if (!isSSR) {
       // ArrowRight: 50 -> 55
       thumb.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-      expect(instanceRef?.values()).toEqual([55]);
+      expect(instanceRef ? unwrapValue(instanceRef.values) : undefined).toEqual([55]);
       expect(thumb.getAttribute("aria-valuenow")).toBe("55");
 
       // ArrowUp: 55 -> 60
       thumb.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
-      expect(instanceRef?.values()).toEqual([60]);
+      expect(instanceRef ? unwrapValue(instanceRef.values) : undefined).toEqual([60]);
 
       // ArrowLeft: 60 -> 55
       thumb.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
-      expect(instanceRef?.values()).toEqual([55]);
+      expect(instanceRef ? unwrapValue(instanceRef.values) : undefined).toEqual([55]);
 
       // ArrowDown: 55 -> 50
       thumb.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
-      expect(instanceRef?.values()).toEqual([50]);
+      expect(instanceRef ? unwrapValue(instanceRef.values) : undefined).toEqual([50]);
 
       // Shift+ArrowRight: 50 -> 60 (pageSize = 10)
       thumb.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", shiftKey: true, bubbles: true }));
-      expect(instanceRef?.values()).toEqual([60]);
+      expect(instanceRef ? unwrapValue(instanceRef.values) : undefined).toEqual([60]);
 
       // Shift+ArrowDown: 60 -> 50
       thumb.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", shiftKey: true, bubbles: true }));
-      expect(instanceRef?.values()).toEqual([50]);
+      expect(instanceRef ? unwrapValue(instanceRef.values) : undefined).toEqual([50]);
 
       // PageUp: 50 -> 60
       thumb.dispatchEvent(new KeyboardEvent("keydown", { key: "PageUp", bubbles: true }));
-      expect(instanceRef?.values()).toEqual([60]);
+      expect(instanceRef ? unwrapValue(instanceRef.values) : undefined).toEqual([60]);
 
       // PageDown: 60 -> 50
       thumb.dispatchEvent(new KeyboardEvent("keydown", { key: "PageDown", bubbles: true }));
-      expect(instanceRef?.values()).toEqual([50]);
+      expect(instanceRef ? unwrapValue(instanceRef.values) : undefined).toEqual([50]);
 
       // End: 50 -> 100
       thumb.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
-      expect(instanceRef?.values()).toEqual([100]);
+      expect(instanceRef ? unwrapValue(instanceRef.values) : undefined).toEqual([100]);
 
       // Home: 100 -> 0
       thumb.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true }));
-      expect(instanceRef?.values()).toEqual([0]);
+      expect(instanceRef ? unwrapValue(instanceRef.values) : undefined).toEqual([0]);
 
       expect(onChangeEnd).toHaveBeenCalledTimes(10);
     }
@@ -182,12 +190,12 @@ describeDualMode("Slider", ({ getDocument, isSSR }) => {
     const thumb1 = root1.querySelector("[role='slider']") as HTMLElement;
     // In RTL horizontal, ArrowLeft increments and ArrowRight decrements
     thumb1.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
-    expect(rtlSlider?.values()).toEqual([55]);
+    expect(rtlSlider ? unwrapValue(rtlSlider.values) : undefined).toEqual([55]);
     thumb1.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-    expect(rtlSlider?.values()).toEqual([50]);
+    expect(rtlSlider ? unwrapValue(rtlSlider.values) : undefined).toEqual([50]);
     // ArrowUp still increments, ArrowDown still decrements
     thumb1.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
-    expect(rtlSlider?.values()).toEqual([55]);
+    expect(rtlSlider ? unwrapValue(rtlSlider.values) : undefined).toEqual([55]);
 
     unmount();
     target.remove();
@@ -203,9 +211,9 @@ describeDualMode("Slider", ({ getDocument, isSSR }) => {
 
     const thumb2 = root2.querySelector("[role='slider']") as HTMLElement;
     thumb2.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
-    expect(domRtlSlider?.values()).toEqual([50]);
+    expect(domRtlSlider ? unwrapValue(domRtlSlider.values) : undefined).toEqual([50]);
     thumb2.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-    expect(domRtlSlider?.values()).toEqual([40]);
+    expect(domRtlSlider ? unwrapValue(domRtlSlider.values) : undefined).toEqual([40]);
   });
 
   it("should support vertical orientation", () => {
@@ -255,7 +263,7 @@ describeDualMode("Slider", ({ getDocument, isSSR }) => {
 
     if (!isSSR) {
       thumbEl.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-      expect(instanceRef?.values()).toEqual([50]);
+      expect(instanceRef ? unwrapValue(instanceRef.values) : undefined).toEqual([50]);
 
       // Toggle disabled off, readOnly on, required on, validationState invalid, orientation vertical
       disabled(false);
@@ -282,12 +290,12 @@ describeDualMode("Slider", ({ getDocument, isSSR }) => {
 
       // ReadOnly still blocks mutation
       thumbEl.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-      expect(instanceRef?.values()).toEqual([50]);
+      expect(instanceRef ? unwrapValue(instanceRef.values) : undefined).toEqual([50]);
 
       // Turning off readOnly allows mutation
       readOnly(false);
       thumbEl.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-      expect(instanceRef?.values()).toEqual([51]);
+      expect(instanceRef ? unwrapValue(instanceRef.values) : undefined).toEqual([51]);
     }
   });
 
@@ -423,10 +431,10 @@ describeDualMode("Slider", ({ getDocument, isSSR }) => {
     const thumbEl = root.querySelector("[role='slider']") as HTMLElement;
 
     thumbEl.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-    expect(instanceRef?.values()).toEqual([30]);
+    expect(instanceRef ? unwrapValue(instanceRef.values) : undefined).toEqual([30]);
 
     formEl.reset();
-    expect(instanceRef?.values()).toEqual([25]);
+    expect(instanceRef ? unwrapValue(instanceRef.values) : undefined).toEqual([25]);
     expect(onChange).toHaveBeenLastCalledWith([25]);
   });
 
@@ -636,5 +644,29 @@ describeDualMode("Slider", ({ getDocument, isSSR }) => {
 
     // @ts-expect-error vitest-axe types
     expect(await axe(root)).toHaveNoViolations();
+  });
+
+  it("keeps static controlled values unwrapped for both array and single-number modes", () => {
+    let staticArrSlider!: SliderInstance;
+    let staticNumSlider!: SliderInstance;
+    let uncontrolledSlider!: SliderInstance;
+    let writableSlider!: SliderInstance;
+    const source = createValue([20, 80]);
+
+    setup(() => {
+      staticArrSlider = createSlider({ value: [40] });
+      staticNumSlider = createSlider({ value: 40 });
+      uncontrolledSlider = createSlider({ defaultValue: [10] });
+      writableSlider = createSlider({ value: source });
+      return staticArrSlider.Root({}, [staticArrSlider.Track({}, [staticArrSlider.Fill({})])]);
+    });
+
+    expect(isValue(staticArrSlider.values)).toBe(false);
+    expect(staticArrSlider.values).toEqual([40]);
+    expect(isValue(staticNumSlider.values)).toBe(false);
+    expect(staticNumSlider.values).toEqual([40]);
+
+    expect(isValue(uncontrolledSlider.values) && uncontrolledSlider.values.isDerived).toBe(true);
+    expect(isValue(writableSlider.values) && writableSlider.values.isDerived).toBe(true);
   });
 });

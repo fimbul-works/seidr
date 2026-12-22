@@ -1,4 +1,4 @@
-import { createValue, isObservable, unwrapValue } from "@fimbul-works/seidr";
+import { createValue, isValue, unwrapValue } from "@fimbul-works/seidr";
 import { describe, expect, it } from "vitest";
 import { combineARIADescribedBy, combineARIALabelledBy, extractARIAProp, extractARIAProps } from "./aria.js";
 
@@ -116,7 +116,7 @@ describe("combineARIALabelledBy", () => {
       internalLabelId: "form-label-id",
     });
 
-    expect(isObservable(combined)).toBe(false);
+    expect(isValue(combined)).toBe(false);
     expect(combined).toBe("form-label-id");
     expect(unwrapValue(combined)).toBe("form-label-id");
   });
@@ -127,7 +127,7 @@ describe("combineARIALabelledBy", () => {
       internalLabelId: "form-label-id",
     });
 
-    expect(isObservable(combined)).toBe(false);
+    expect(isValue(combined)).toBe(false);
     expect(combined).toBe("custom-id form-label-id");
   });
 
@@ -139,7 +139,7 @@ describe("combineARIALabelledBy", () => {
       fieldId: "my-input",
     });
 
-    expect(isObservable(combined)).toBe(false);
+    expect(isValue(combined)).toBe(false);
     expect(combined).toBe("custom-id form-label-id my-input");
   });
 
@@ -152,7 +152,7 @@ describe("combineARIALabelledBy", () => {
       internalLabelId: internalLabel,
     });
 
-    expect(isObservable(combined)).toBe(true);
+    expect(isValue(combined)).toBe(true);
     expect(unwrapValue(combined)).toBe("initial-custom label-1");
 
     customLabelledBy(undefined);
@@ -170,7 +170,7 @@ describe("combineARIADescribedBy", () => {
       ariaDescribedBy: "user-desc",
     });
 
-    expect(isObservable(combined)).toBe(false);
+    expect(isValue(combined)).toBe(false);
     expect(combined).toBe("desc-1 err-1 user-desc");
   });
 
@@ -180,7 +180,7 @@ describe("combineARIADescribedBy", () => {
       ariaDescribedBy: null,
     });
 
-    expect(isObservable(combined)).toBe(false);
+    expect(isValue(combined)).toBe(false);
     expect(combined).toBeUndefined();
   });
 
@@ -193,7 +193,7 @@ describe("combineARIADescribedBy", () => {
       ariaDescribedBy: user,
     });
 
-    expect(isObservable(combined)).toBe(true);
+    expect(isValue(combined)).toBe(true);
     expect(unwrapValue(combined)).toBe("internal-desc");
 
     user("custom-desc");

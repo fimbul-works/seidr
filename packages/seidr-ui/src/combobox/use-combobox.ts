@@ -22,7 +22,7 @@ import { flattenNodes, isCollectionSection } from "../utils/collection.js";
 import { createControlledValue } from "../utils/controlled.js";
 import { createDisclosureDataSet } from "../utils/dataset.js";
 import { containsComposed } from "../utils/dom.js";
-import { combineReactive, mapReactive } from "../utils/reactive.js";
+import { combineReactive, mapReactive, toReadOnlyReactive } from "../utils/reactive.js";
 import type {
   ComboboxDataSet,
   ComboboxFilter,
@@ -99,7 +99,7 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
     fieldId: inputId,
   });
 
-  const isBlocked = () => formControl.isDisabled() || formControl.isReadOnly();
+  const isBlocked = () => unwrapValue(formControl.isDisabled) || unwrapValue(formControl.isReadOnly);
 
   const triggerMode: ComboboxTriggerMode = options.triggerMode ?? "input";
   const multiple = Boolean(options.multiple);
@@ -167,13 +167,11 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
     overflowPadding = 8,
   } = options;
 
-  // Options State (reuses existing observable without wrapping; read-only Value when static)
+  // Options State (reuses existing observable via .as(); keeps static arrays unwrapped)
   const rawOptions = options.options;
-  const allOptions: ObservableValue<readonly ComboboxNode<Option>[]> = !isFn(rawOptions)
-    ? createValue<readonly ComboboxNode<Option>[]>(rawOptions ?? [], { hydrate: false, readOnly: true })
-    : isValue<readonly ComboboxNode<Option>[]>(rawOptions)
-      ? rawOptions
-      : rawOptions.as((v) => v ?? []);
+  const allOptions: ReactiveValue<readonly ComboboxNode<Option>[]> = isFn(rawOptions)
+    ? rawOptions.as((v) => v ?? [])
+    : (rawOptions ?? []);
 
   // Controlled / uncontrolled selection state via createControlledValue
   const externalValue = options.value;
@@ -195,7 +193,9 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
     [selectedValues, allOptions],
     () => {
       const vals = getSelectedValues();
-      const allItems = flattenNodes<ComboboxItemData<Option>, ComboboxSectionData<Option>>(allOptions() ?? []);
+      const allItems = flattenNodes<ComboboxItemData<Option>, ComboboxSectionData<Option>>(
+        unwrapValue(allOptions) ?? [],
+      );
       return vals
         .map((v) => allItems.find((i) => i.value === v))
         .filter((i): i is ComboboxItemData<Option> => !isUndef(i));
@@ -205,7 +205,9 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
   // Compute initial uncontrolled input value
   let defaultInputVal = options.defaultInputValue ?? "";
   if (!multiple && isUndef(options.defaultInputValue) && isUndef(options.inputValue)) {
-    const initialItems = flattenNodes<ComboboxItemData<Option>, ComboboxSectionData<Option>>(allOptions() ?? []);
+    const initialItems = flattenNodes<ComboboxItemData<Option>, ComboboxSectionData<Option>>(
+      unwrapValue(allOptions) ?? [],
+    );
     const initialKey = getSelectedValues()[0];
     const matchingFirst = !isUndef(initialKey) ? initialItems.find((i) => i.value === initialKey) : undefined;
     if (matchingFirst) {
@@ -225,9 +227,7 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
     },
   });
 
-  const inputValue: ObservableValue<string> = isValue<string>(inputControl.value)
-    ? inputControl.value
-    : createValue<string>(inputControl.value, { hydrate: false, readOnly: true });
+  const inputValue: ReactiveValue<string> = toReadOnlyReactive(inputControl.value);
 
   const syncDomInputValue = (val: string) => {
     const inputEl = inputRef();
@@ -236,7 +236,9 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
     }
   };
 
-  inputValue.watch(syncDomInputValue);
+  if (isValue(inputValue)) {
+    inputValue.watch(syncDomInputValue);
+  }
   inputRef.bind((el) => {
     if (el) {
       const current = inputControl.get();
@@ -280,17 +282,21 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
   // Filtered display options
   const showAllOptions: Value<boolean> = createValue<boolean>(false, { hydrate: false });
 
+  const displayedOptionsParents: ObservableValue[] = [showAllOptions];
+  if (isValue(allOptions)) displayedOptionsParents.push(allOptions);
+  if (isValue(inputValue)) displayedOptionsParents.push(inputValue);
+
   const displayedOptions: DerivedValue<readonly ComboboxNode<Option>[]> = mergeValues(
     () => {
-      const nodes = allOptions() ?? [];
-      const query = inputValue();
+      const nodes = unwrapValue(allOptions) ?? [];
+      const query = unwrapValue(inputValue);
       const showAll = showAllOptions();
       if (showAll || !query) {
         return nodes;
       }
       return filterNodes(nodes, query);
     },
-    { parents: [allOptions, inputValue, showAllOptions] },
+    { parents: displayedOptionsParents },
   );
 
   // Controlled / uncontrolled open state via createControlledValue
@@ -303,9 +309,7 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
     },
   });
 
-  const isOpen: ObservableValue<boolean> = isValue<boolean>(openControl.value)
-    ? openControl.value
-    : createValue<boolean>(openControl.value, { hydrate: false, readOnly: true });
+  const isOpen: ReactiveValue<boolean> = toReadOnlyReactive(openControl.value);
 
   const disclosureDataSet = createDisclosureDataSet(isOpen, formControl.isDisabled);
   const dataset: ComboboxDataSet = {
@@ -339,7 +343,7 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
   }
 
   const resolveEmitValue = (keys: string[]): Option | string | (Option | string)[] | null => {
-    const allItems = flattenNodes<ComboboxItemData<Option>, ComboboxSectionData<Option>>(allOptions() ?? []);
+    const allItems = flattenNodes<ComboboxItemData<Option>, ComboboxSectionData<Option>>(unwrapValue(allOptions) ?? []);
     if (multiple) {
       return keys.map((k) => {
         const found = allItems.find((i) => i.value === k);
@@ -396,19 +400,21 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
   });
 
   // React to external controlled open changes
-  isOpen.watch((nextOpen) => {
-    if (nextOpen) {
-      inClient(() => {
-        popper.updatePosition();
-      });
-    } else {
-      listbox.highlightValue(null);
-    }
-  });
+  if (isValue(isOpen)) {
+    isOpen.watch((nextOpen) => {
+      if (nextOpen) {
+        inClient(() => {
+          popper.updatePosition();
+        });
+      } else {
+        listbox.highlightValue(null);
+      }
+    });
+  }
 
   const activeDescendantId: DerivedValue<string | undefined> = mergeValues(
-    () => (isOpen() ? listbox.activeDescendantId() : undefined),
-    { parents: [isOpen, listbox.activeDescendantId] },
+    () => (unwrapValue(isOpen) ? listbox.activeDescendantId() : undefined),
+    { parents: isValue(isOpen) ? [isOpen, listbox.activeDescendantId] : [listbox.activeDescendantId] },
   );
 
   const isEmpty: ReactiveValue<boolean> = mapReactive(selectedValues, (vals) => vals.length === 0);

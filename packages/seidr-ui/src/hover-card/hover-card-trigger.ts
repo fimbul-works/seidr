@@ -60,7 +60,7 @@ export function HoverCardTrigger<T extends keyof SeidrElementTagNameMap = "a">(
 
       hoverCard.cancelClosing();
 
-      if (!hoverCard.isOpen()) {
+      if (!unwrapValue(hoverCard.isOpen)) {
         hoverCard.openWithDelay();
       }
     },
@@ -84,7 +84,7 @@ export function HoverCardTrigger<T extends keyof SeidrElementTagNameMap = "a">(
 
       hoverCard.cancelClosing();
 
-      if (!hoverCard.isOpen()) {
+      if (!unwrapValue(hoverCard.isOpen)) {
         hoverCard.openWithDelay();
       }
     },

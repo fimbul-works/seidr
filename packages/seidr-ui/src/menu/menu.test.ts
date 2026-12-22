@@ -1,4 +1,4 @@
-import { createComponent, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
+import { createComponent, createValue, isValue, mount, type SeidrChild, unwrapValue } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -966,5 +966,43 @@ describeDualMode("Menu", ({ getDocument, isSSR }) => {
       expect(itemEl.textContent).toBe("Edit Renamed");
       expect(itemEl.hasAttribute("data-disabled")).toBe(true);
     }
+  });
+
+  it("keeps static radio group value and isSelected unwrapped and renders all static List descriptors", () => {
+    let radioGroup!: ReturnType<ReturnType<typeof createMenu>["createRadioGroup"]>;
+
+    const root = setup(() => {
+      const menu = createMenu({ defaultOpen: true });
+      radioGroup = menu.createRadioGroup({ value: "opt-a" });
+      const staticItems: MenuItemDescriptor[] = [
+        { type: "item", value: "plain", label: "Plain" },
+        { type: "separator" },
+        { type: "group", label: "Group", items: [{ type: "item", value: "g1", label: "Group Item" }] },
+        { type: "checkbox", value: "cb1", label: "Check", defaultChecked: true, indicator: "✓" },
+        {
+          type: "radio-group",
+          label: "Radios",
+          defaultValue: "r1",
+          items: [
+            { value: "r1", label: "Radio 1", indicator: "●" },
+            { value: "r2", label: "Radio 2" },
+          ],
+        },
+        { type: "sub", value: "sub1", label: "Submenu", items: [{ type: "item", value: "s1", label: "Sub Item" }] },
+      ];
+      return menu.Root({}, [menu.Trigger({}, "Open"), menu.Content({}, [menu.List(staticItems)])]);
+    });
+
+    expect(isValue(radioGroup.value)).toBe(false);
+    expect(radioGroup.value).toBe("opt-a");
+    expect(isValue(radioGroup.isSelected("opt-a"))).toBe(false);
+    expect(unwrapValue(radioGroup.isSelected("opt-a"))).toBe(true);
+    expect(unwrapValue(radioGroup.isSelected("opt-b"))).toBe(false);
+
+    expect(root.textContent).toContain("Plain");
+    expect(root.textContent).toContain("Group Item");
+    expect(root.textContent).toContain("Check");
+    expect(root.textContent).toContain("Radio 1");
+    expect(root.textContent).toContain("Submenu");
   });
 });

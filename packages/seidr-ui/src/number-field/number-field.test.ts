@@ -1,4 +1,4 @@
-import { $, createComponent, createRef, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
+import { $, createComponent, createRef, createValue, isValue, mount, type SeidrChild } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -663,5 +663,36 @@ describeDualMode("NumberField", ({ getDocument, isSSR }) => {
     readOnly(true);
     formEl.reset();
     expect(getInputValue(input)).toBe("42");
+  });
+
+  it("keeps static controlled value and rawValue unwrapped without allocating Values", () => {
+    let staticFormatted!: ReturnType<typeof createNumberField>;
+    let staticRaw!: ReturnType<typeof createNumberField>;
+    let uncontrolled!: ReturnType<typeof createNumberField>;
+    let writable!: ReturnType<typeof createNumberField>;
+    const rawSource = createValue<number | undefined>(10);
+
+    setup(() => {
+      staticFormatted = createNumberField({ value: "42" });
+      staticRaw = createNumberField({ rawValue: 42 });
+      uncontrolled = createNumberField({ defaultValue: 5 });
+      writable = createNumberField({ rawValue: rawSource });
+      return staticFormatted.Root({}, [staticFormatted.Input({})]);
+    });
+
+    expect(isValue(staticFormatted.value)).toBe(false);
+    expect(staticFormatted.value).toBe("42");
+    expect(isValue(staticFormatted.rawValue)).toBe(false);
+    expect(staticFormatted.rawValue).toBe(42);
+    expect(isValue(staticFormatted.textValue)).toBe(false);
+    expect(staticFormatted.textValue).toBe("42");
+
+    expect(isValue(staticRaw.rawValue)).toBe(false);
+    expect(staticRaw.rawValue).toBe(42);
+
+    expect(isValue(uncontrolled.value) && uncontrolled.value.isDerived).toBe(true);
+    expect(isValue(uncontrolled.rawValue) && uncontrolled.rawValue.isDerived).toBe(true);
+
+    expect(isValue(writable.rawValue) && writable.rawValue.isDerived).toBe(true);
   });
 });

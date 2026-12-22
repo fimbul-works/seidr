@@ -12,7 +12,7 @@ import { Button, type ButtonProps } from "../button.js";
 import { DATA_COMPONENT_PASSWORD_FIELD, DATA_PART_TRIGGER } from "../constants.js";
 import { extractARIAProp, extractARIAProps } from "../utils/aria.js";
 import { composeEventHandlers } from "../utils/events.js";
-import { orReactive, toARIABoolStrict, toDataAttr } from "../utils/reactive.js";
+import { mapReactive, orReactive, toARIABoolStrict, toDataAttr } from "../utils/reactive.js";
 import { PasswordFieldIndicator } from "./password-field-indicator.js";
 import type { PasswordFieldTriggerProps } from "./types.js";
 
@@ -46,7 +46,7 @@ export function PasswordFieldTrigger<T extends keyof SeidrElementTagNameMap = "b
     ? orReactive(pf.formControl.isDisabled, pf.formControl.isReadOnly, disabled)
     : orReactive(pf.formControl.isDisabled, pf.formControl.isReadOnly);
 
-  const defaultAriaLabel = pf.isVisible.as((visible) =>
+  const defaultAriaLabel = mapReactive(pf.isVisible, (visible) =>
     visible ? pf.translations.hidePassword : pf.translations.showPassword,
   );
 

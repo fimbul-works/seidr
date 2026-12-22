@@ -1,6 +1,5 @@
 import type {
   DerivedValue,
-  ObservableValue,
   ReactiveValue,
   Ref,
   SeidrChild,
@@ -32,8 +31,8 @@ export interface UseTextFieldResult {
   /** The form control name (or undefined). */
   name: ReactiveValue<string | undefined>;
 
-  /** The reactive string value of the text field. */
-  value: ObservableValue<string>;
+  /** The static or read-only reactive string value of the text field. */
+  value: ReactiveValue<string>;
 
   /** Current raw text value getter. */
   getValue: () => string;

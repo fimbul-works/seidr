@@ -2,10 +2,9 @@ import {
   $,
   composeRefs,
   createRef,
-  createValue,
   inClient,
-  isValue,
   isRef,
+  isValue,
   List,
   mergeStyleProps,
   type SeidrChild,
@@ -96,13 +95,8 @@ export function SelectHiddenSelect(props: SelectHiddenSelectProps = {}): SeidrEl
   let optionsChildren: SeidrChild;
 
   if (isValue<SelectItemData[]>(flatOptions)) {
-    const listState = createValue<SelectItemData[]>(flatOptions(), { hydrate: false });
-    flatOptions.watch((next) => {
-      listState(next);
-    });
-
     optionsChildren = List<SelectItemData, string>(
-      listState,
+      flatOptions,
       (item) => item.value,
       (itemVal) => {
         const itemKey = itemVal().value;

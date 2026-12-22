@@ -94,7 +94,7 @@ export function MenuTrigger<T extends keyof SeidrElementTagNameMap = "button">(
 
   const isButton = as === "button";
   const ariaControls = combineReactive([menu.isOpen, menu.contentId], () =>
-    menu.isOpen() ? menu.contentId() : undefined,
+    unwrapValue(menu.isOpen) ? menu.contentId() : undefined,
   );
 
   return $(

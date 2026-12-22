@@ -80,7 +80,11 @@ export function FileFieldDropzone<T extends keyof SeidrElementTagNameMap = "div"
   const handleDragOver = composeEventHandlers(
     userOnDragOver,
     (e: DragEvent) => {
-      if (!unwrapValue(instance.allowDragAndDrop) || instance.isDisabled() || instance.isReadOnly()) {
+      if (
+        !unwrapValue(instance.allowDragAndDrop) ||
+        unwrapValue(instance.isDisabled) ||
+        unwrapValue(instance.isReadOnly)
+      ) {
         return;
       }
 
@@ -102,7 +106,7 @@ export function FileFieldDropzone<T extends keyof SeidrElementTagNameMap = "div"
   const handleDragLeave = composeEventHandlers(
     userOnDragLeave,
     () => {
-      if (!unwrapValue(instance.allowDragAndDrop) || instance.isDisabled()) {
+      if (!unwrapValue(instance.allowDragAndDrop) || unwrapValue(instance.isDisabled)) {
         return;
       }
 
@@ -121,7 +125,7 @@ export function FileFieldDropzone<T extends keyof SeidrElementTagNameMap = "div"
 
       instance.setIsDragging(false);
 
-      if (instance.isDisabled() || instance.isReadOnly() || !isDragEventWithFiles(e)) {
+      if (unwrapValue(instance.isDisabled) || unwrapValue(instance.isReadOnly) || !isDragEventWithFiles(e)) {
         return;
       }
 

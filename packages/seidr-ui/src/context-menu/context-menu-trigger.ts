@@ -100,7 +100,7 @@ export function ContextMenuTrigger<T extends keyof SeidrElementTagNameMap = "div
         height: 0,
       });
 
-      if (instance.isOpen()) {
+      if (unwrapValue(instance.isOpen)) {
         instance.contentRef()?.focus();
       } else {
         instance.open();

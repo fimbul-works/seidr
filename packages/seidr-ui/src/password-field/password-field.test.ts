@@ -1,4 +1,4 @@
-import { $, createRef, createValue, mount, type SeidrChild } from "@fimbul-works/seidr";
+import { $, createRef, createValue, isValue, mount, type SeidrChild, unwrapValue } from "@fimbul-works/seidr";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { afterEach, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -237,7 +237,7 @@ describeDualMode("PasswordField", ({ getDocument, isSSR }) => {
     expect(inputAfter).toBe(inputBefore);
     expect(inputAfter.type).toBe("text");
     expect(inputAfter.value).toBe("secret");
-    expect(instance.isVisible()).toBe(true);
+    expect(unwrapValue(instance.isVisible)).toBe(true);
     expect(onVisibilityChange).toHaveBeenCalledWith(true);
     expect(trigger.getAttribute("aria-pressed")).toBe("true");
     expect(trigger.getAttribute("aria-label")).toBe("Mask secret");
@@ -439,12 +439,12 @@ describeDualMode("PasswordField", ({ getDocument, isSSR }) => {
     input.dispatchEvent(new Event("input", { bubbles: true }));
     trigger.click();
     expect(input.type).toBe("text");
-    expect(instance.isVisible()).toBe(true);
+    expect(unwrapValue(instance.isVisible)).toBe(true);
 
     // Submitting form reverts back to type="password" without clearing value
     form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     expect(input.type).toBe("password");
-    expect(instance.isVisible()).toBe(false);
+    expect(unwrapValue(instance.isVisible)).toBe(false);
     expect(input.value).toBe("updated");
     expect(onVisibilityChange).toHaveBeenLastCalledWith(false);
 
@@ -454,7 +454,7 @@ describeDualMode("PasswordField", ({ getDocument, isSSR }) => {
     form.reset();
     expect(input.value).toBe("initial");
     expect(input.type).toBe("password");
-    expect(instance.isVisible()).toBe(false);
+    expect(unwrapValue(instance.isVisible)).toBe(false);
   });
 
   it("preserves input focus and caret selection on pointer toggle while keeping focus on keyboard trigger activation", () => {
@@ -539,5 +539,33 @@ describeDualMode("PasswordField", ({ getDocument, isSSR }) => {
 
     validationState("invalid");
     expect(await axe(root)).toHaveNoViolations();
+  });
+
+  it("keeps static controlled value and visible unwrapped without allocating Values", () => {
+    let staticInst!: ReturnType<typeof createPasswordField>;
+    let uncontrolledInst!: ReturnType<typeof createPasswordField>;
+    let writableInst!: ReturnType<typeof createPasswordField>;
+    const valSource = createValue("secret");
+    const visSource = createValue(true);
+
+    setup(() => {
+      staticInst = createPasswordField({ value: "fixed", visible: true, readOnly: false });
+      uncontrolledInst = createPasswordField({ defaultValue: "init", defaultVisible: false });
+      writableInst = createPasswordField({ value: valSource, visible: visSource });
+      return staticInst.Root({}, [staticInst.Input({}), staticInst.Trigger({})]);
+    });
+
+    expect(isValue(staticInst.value)).toBe(false);
+    expect(staticInst.value).toBe("fixed");
+    expect(isValue(staticInst.isVisible)).toBe(false);
+    expect(staticInst.isVisible).toBe(true);
+    expect(isValue(staticInst.inputType)).toBe(false);
+    expect(staticInst.inputType).toBe("text");
+
+    expect(isValue(uncontrolledInst.value) && uncontrolledInst.value.isDerived).toBe(true);
+    expect(isValue(uncontrolledInst.isVisible) && uncontrolledInst.isVisible.isDerived).toBe(true);
+
+    expect(isValue(writableInst.value) && writableInst.value.isDerived).toBe(true);
+    expect(isValue(writableInst.isVisible) && writableInst.isVisible.isDerived).toBe(true);
   });
 });

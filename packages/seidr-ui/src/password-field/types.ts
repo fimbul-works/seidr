@@ -1,6 +1,5 @@
 import type {
   DerivedValue,
-  ObservableValue,
   ReactiveValue,
   Ref,
   SeidrChild,
@@ -67,8 +66,8 @@ export interface UsePasswordFieldResult {
   /** The form control name (or undefined). */
   name: ReactiveValue<string | undefined>;
 
-  /** The reactive string value of the password field (read-only observable). */
-  value: ObservableValue<string>;
+  /** The static or read-only reactive string value of the password field. */
+  value: ReactiveValue<string>;
 
   /** Current raw password value getter. */
   getValue: () => string;
@@ -77,7 +76,7 @@ export interface UsePasswordFieldResult {
   setValue: (value: string) => void;
 
   /** Whether the password is currently visible in clear-text mode (forced `false` when read-only). */
-  isVisible: DerivedValue<boolean>;
+  isVisible: ReactiveValue<boolean>;
 
   /** Current visibility getter. */
   getVisible: () => boolean;
@@ -88,8 +87,8 @@ export interface UsePasswordFieldResult {
   /** Toggles visibility state (guarded against disabled and read-only). */
   toggleVisibility: () => void;
 
-  /** Derived native input type (`"text"` when visible, `"password"` when hidden). */
-  inputType: DerivedValue<"text" | "password">;
+  /** Derived or static native input type (`"text"` when visible, `"password"` when hidden). */
+  inputType: ReactiveValue<"text" | "password">;
 
   /** Resolved accessibility translations for the toggle trigger. */
   translations: Required<PasswordFieldTranslations>;

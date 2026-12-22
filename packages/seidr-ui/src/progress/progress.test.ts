@@ -1,7 +1,7 @@
 import {
   createComponent,
   createValue,
-  isObservable,
+  isValue,
   mount,
   type SeidrChild,
   SeidrError,
@@ -81,7 +81,7 @@ describeDualMode("Progress", ({ getDocument, isSSR }) => {
       const staticProgress = createProgress({ value: 45, minValue: 0, maxValue: 100 });
       staticVal = unwrapValue(staticProgress.value);
       staticPercent = unwrapValue(staticProgress.valuePercent);
-      wasStaticObservable = isObservable(staticProgress.value);
+      wasStaticObservable = isValue(staticProgress.value);
 
       const reactiveSource = createValue(45, { id: "progress-getter-val" });
       const reactiveProgress = createProgress({ value: reactiveSource, minValue: 0, maxValue: 100 });

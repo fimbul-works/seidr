@@ -1,4 +1,4 @@
-import { $, mergeStyleProps, type SeidrElementProps, SeidrError } from "@fimbul-works/seidr";
+import { $, mergeStyleProps, type SeidrElementProps, SeidrError, unwrapValue } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_TIME_FIELD, DATA_PART_HIDDEN_INPUT, VISUALLY_HIDDEN_STYLES } from "../constants.js";
 import { composeEventHandlers } from "../utils/events.js";
 import type { TimeFieldHiddenInputProps } from "./types.js";
@@ -26,7 +26,7 @@ export function TimeFieldHiddenInput(
   const handleChange = composeEventHandlers(
     userOnChange,
     (e: Event) => {
-      if (instance.isDisabled() || instance.isReadOnly()) return;
+      if (unwrapValue(instance.isDisabled) || unwrapValue(instance.isReadOnly)) return;
 
       const target = e.currentTarget as HTMLInputElement;
       const parsed = parseTime(target.value);

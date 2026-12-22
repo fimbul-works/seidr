@@ -7,6 +7,7 @@ import {
   onUnmounted,
   type SeidrElementProps,
   SeidrError,
+  unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_CHECKBOX, DATA_PART_INPUT, VISUALLY_HIDDEN_STYLES } from "../constants.js";
 import { combineARIADescribedBy, combineARIALabelledBy, extractARIAProps } from "../utils/aria.js";
@@ -80,7 +81,7 @@ export function CheckboxInput(props: CheckboxInputProps = {}): HTMLInputElement 
       cb.setChecked(target.checked);
 
       // Keep DOM input synchronized with guarded or controlled state
-      target.checked = cb.checked();
+      target.checked = unwrapValue(cb.checked);
       target.indeterminate = cb.isIndeterminate();
     },
     { checkDefaultPrevented: true },

@@ -185,22 +185,22 @@ export interface UseSelectResult<Option = unknown> {
   toggle: (focusStrategy?: "first" | "last" | boolean) => void;
 
   /** Whether select is disabled. */
-  isDisabled: ObservableValue<boolean>;
+  isDisabled: ReactiveValue<boolean>;
 
   /** Whether select is read-only. */
-  isReadOnly: ObservableValue<boolean>;
+  isReadOnly: ReactiveValue<boolean>;
 
   /** Whether select is required. */
-  isRequired: ObservableValue<boolean>;
+  isRequired: ReactiveValue<boolean>;
 
   /** Whether select is currently invalid. */
-  isInvalid: ObservableValue<boolean>;
+  isInvalid: ReactiveValue<boolean>;
 
   /** Whether select is currently valid. */
-  isValid: ObservableValue<boolean>;
+  isValid: ReactiveValue<boolean>;
 
-  /** Reactive validation state (`"valid" | "invalid" | undefined`). */
-  validationState: ObservableValue<ValidationState | undefined>;
+  /** Static or reactive validation state (`"valid" | "invalid" | undefined`). */
+  validationState: ReactiveValue<ValidationState | undefined>;
 
   /** Whether multi-selection is enabled. */
   isMultiple: boolean;

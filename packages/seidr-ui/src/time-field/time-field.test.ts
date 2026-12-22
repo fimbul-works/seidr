@@ -3,6 +3,7 @@ import {
   createComponent,
   createRef,
   createValue,
+  isValue,
   mount,
   type SeidrChild,
   SeidrError,
@@ -588,4 +589,34 @@ describeDualMode("TimeField", ({ getDocument, isSSR }) => {
       expect(hourSeg.textContent).toBe("8");
     });
   }
+
+  it("keeps static value, segments, and formattedValue unwrapped without allocating Values", () => {
+    let staticTf!: ReturnType<typeof createTimeField>;
+    let uncontrolledTf!: ReturnType<typeof createTimeField>;
+    let writableTf!: ReturnType<typeof createTimeField>;
+    const source = createValue<Time | undefined>({ hour: 10, minute: 15 });
+
+    setup(() => {
+      staticTf = createTimeField({
+        value: { hour: 9, minute: 30 },
+        granularity: "minute",
+        hourCycle: 24,
+        forceLeadingZeros: true,
+      });
+      uncontrolledTf = createTimeField({ defaultValue: { hour: 8, minute: 0 } });
+      writableTf = createTimeField({ value: source });
+      return staticTf.Root({}, [staticTf.Input({}), staticTf.ValueDescription({})]);
+    });
+
+    expect(isValue(staticTf.value)).toBe(false);
+    expect(staticTf.value).toEqual({ hour: 9, minute: 30 });
+    expect(isValue(staticTf.segments)).toBe(false);
+    expect(staticTf.segments).toEqual(["hour", "minute"]);
+    expect(isValue(staticTf.formattedValue)).toBe(false);
+    expect(staticTf.formattedValue).toBe("09:30");
+
+    expect(isValue(uncontrolledTf.value) && uncontrolledTf.value.isDerived).toBe(true);
+    expect(isValue(writableTf.value) && writableTf.value.isDerived).toBe(true);
+    expect(isValue(writableTf.formattedValue) && writableTf.formattedValue.isDerived).toBe(true);
+  });
 });
