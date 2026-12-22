@@ -1,10 +1,7 @@
 import {
   $,
-  type CleanupFunction,
   type DerivedValue,
-  isValue,
   onUnmounted,
-  type ReactiveValue,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -13,7 +10,7 @@ import {
   wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_FORM_CONTROL, DATA_PART_ERROR_MESSAGE } from "../constants.js";
-import { deriveId, mapReactive, orReactive } from "../utils/reactive.js";
+import { deriveId } from "../utils/reactive.js";
 import type { UseFormControlResult } from "./types.js";
 
 export interface FormControlErrorMessageOptions<T extends keyof SeidrElementTagNameMap = "div"> {
@@ -27,12 +24,6 @@ export interface FormControlErrorMessageOptions<T extends keyof SeidrElementTagN
    * Explicit instance providing reactive state.
    */
   instance?: UseFormControlResult;
-
-  /**
-   * Used to force mounting when more control is needed.
-   * Useful when controlling animation.
-   */
-  forceMount?: ReactiveValue<boolean>;
 
   /**
    * Component identifier override for delegating components.
@@ -59,7 +50,6 @@ export function FormControlErrorMessage<T extends keyof SeidrElementTagNameMap =
     as = "div" as T,
     instance: form,
     id: customId,
-    forceMount,
     dataComponent = DATA_COMPONENT_FORM_CONTROL,
     dataPart = DATA_PART_ERROR_MESSAGE,
     ...rest
@@ -70,30 +60,18 @@ export function FormControlErrorMessage<T extends keyof SeidrElementTagNameMap =
   }
 
   const errorMessageId = customId ?? deriveId(form.id, "error-message");
-  const shouldMount = wrapValue(orReactive(forceMount, form.isInvalid));
+  const shouldMount = wrapValue(form.isInvalid);
 
   return Show(shouldMount, () => {
-    let unregister: CleanupFunction | undefined;
-    let unbind: CleanupFunction | undefined;
-
-    if (isValue(form.isInvalid)) {
-      unbind = form.isInvalid.bind((inv) => {
-        unregister?.();
-        unregister = inv ? form.registerErrorMessage(errorMessageId) : undefined;
-      });
-    } else if (form.isInvalid) {
-      unregister = form.registerErrorMessage(errorMessageId);
-    }
+    const unregister = form.registerErrorMessage(errorMessageId);
 
     onUnmounted(() => {
-      unbind?.();
-      unregister?.();
+      unregister();
     });
 
     return $(
       as,
       {
-        hidden: mapReactive(form.isInvalid, (inv) => !inv),
         id: errorMessageId,
         dataComponent,
         dataPart,

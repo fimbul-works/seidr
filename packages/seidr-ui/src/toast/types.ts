@@ -397,7 +397,7 @@ export type ToastInstance = UseToastResult & {
   ) => SeidrElementTagNameMap[T];
 };
 
-export interface ToastProps extends UseToastOptions {
+export interface ToastProps extends Omit<UseToastOptions, "title"> {
   /** Polymorphic tag name for the root element. Defaults to "li". */
   as?: keyof SeidrElementTagNameMap;
   /** Accessible title content for the toast. */

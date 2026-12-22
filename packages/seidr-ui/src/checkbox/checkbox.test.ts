@@ -23,10 +23,10 @@ describeDualMode("Checkbox", ({ getDocument, isSSR }) => {
 
   it("should generate default ids and aria attributes", () => {
     const root = setup(() => {
-      const cb = createCheckbox();
+      const cb = createCheckbox({ defaultChecked: true });
       return cb.Root({}, [
         cb.Input({}),
-        cb.Control({}, [cb.Indicator({ forceMount: createValue(true) }, "✓")]),
+        cb.Control({}, [cb.Indicator({}, "✓")]),
         cb.Label({}, "Subscribe to newsletter"),
       ]);
     });
@@ -49,17 +49,13 @@ describeDualMode("Checkbox", ({ getDocument, isSSR }) => {
     expect(label.getAttribute("for")).toBe(input.id);
 
     const isChecked = isSSR ? input.hasAttribute("checked") : input.checked;
-    expect(isChecked).toBe(false);
+    expect(isChecked).toBe(true);
   });
 
   it("should support custom ids", () => {
     const root = setup(() => {
-      const cb = createCheckbox({ id: "my-custom-cb" });
-      return cb.Root({}, [
-        cb.Input({}),
-        cb.Control({}, [cb.Indicator({ forceMount: createValue(true) }, "✓")]),
-        cb.Label({}, "Custom Checkbox"),
-      ]);
+      const cb = createCheckbox({ id: "my-custom-cb", defaultChecked: true });
+      return cb.Root({}, [cb.Input({}), cb.Control({}, [cb.Indicator({}, "✓")]), cb.Label({}, "Custom Checkbox")]);
     });
 
     const group = root.querySelector("#my-custom-cb");
@@ -291,33 +287,6 @@ describeDualMode("Checkbox", ({ getDocument, isSSR }) => {
     expect(label.textContent).toBe("I agree to the Terms of Service");
   });
 
-  it("should support reactive forceMount on CheckboxIndicator", () => {
-    let setForceMount!: (val: boolean) => void;
-
-    const root = setup(() => {
-      const forceMount = createValue(false);
-      setForceMount = (val) => forceMount(val);
-
-      const cb = createCheckbox({ defaultChecked: false });
-      return cb.Root({}, [
-        cb.Input({}),
-        cb.Control({}, [cb.Indicator({ forceMount, id: "cb-indicator" })]),
-        cb.Label({}, "Subscribe"),
-      ]);
-    });
-
-    // Checkbox is unchecked and forceMount is false -> indicator is not in DOM
-    expect(root.querySelector("#cb-indicator")).toBeNull();
-
-    if (!isSSR) {
-      setForceMount(true);
-      expect(root.querySelector("#cb-indicator")).not.toBeNull();
-
-      setForceMount(false);
-      expect(root.querySelector("#cb-indicator")).toBeNull();
-    }
-  });
-
   it("should merge user ARIA props with FormControl ARIA props on CheckboxInput", () => {
     const root = setup(() =>
       Checkbox({
@@ -384,7 +353,7 @@ describeDualMode("Checkbox", ({ getDocument, isSSR }) => {
       cbRef = cb;
       return cb.Root({ ref: userRootRef }, [
         cb.Input({ ref: userInputRef, onfocus: onInputFocus, onblur: onInputBlur }),
-        cb.Control({ ref: userControlRef, onclick: onControlClick }, [cb.Indicator({ forceMount: true }, "✓")]),
+        cb.Control({ ref: userControlRef, onclick: onControlClick }, [cb.Indicator({}, "✓")]),
         cb.Label({}, "Ref test"),
       ]);
     });

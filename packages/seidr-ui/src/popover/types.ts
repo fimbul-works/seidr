@@ -44,9 +44,6 @@ export interface UsePopoverOptions extends Omit<UsePopperOptions, "id" | "anchor
   /** Whether body scrolling is prevented when open. Defaults to `modal`. */
   preventScroll?: ReactiveValue<boolean>;
 
-  /** Force mount the popover elements regardless of open state. */
-  forceMount?: ReactiveValue<boolean>;
-
   /** Whether to portal the floating content in Tier-1 `Popover`. Defaults to `true` when `portalTarget` is set, otherwise `false`. */
   portal?: boolean;
 
@@ -106,9 +103,6 @@ export interface UsePopoverResult {
   /** Popper coordinator instance. */
   popper: UsePopperResult;
 
-  /** Whether elements should be force mounted. */
-  forceMount: ReactiveValue<boolean>;
-
   /** Target portal element if provided. */
   portalTarget?: HTMLElement;
 
@@ -156,7 +150,6 @@ export interface PopoverContentOptions<T extends keyof SeidrElementTagNameMap = 
   instance?: UsePopoverResult;
   dataComponent?: string;
   role?: "dialog" | "alertdialog";
-  forceMount?: ReactiveValue<boolean>;
   onOpenAutoFocus?: (event: Event) => void;
   onCloseAutoFocus?: (event: Event) => void;
   onEscapeKeyDown?: (event: KeyboardEvent) => void;

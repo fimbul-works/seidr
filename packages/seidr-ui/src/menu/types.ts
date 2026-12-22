@@ -196,8 +196,6 @@ export interface UseMenuOptions {
   modal?: ReactiveValue<boolean>;
   /** Whether body scroll should be prevented when open. Defaults to false. */
   preventScroll?: ReactiveValue<boolean>;
-  /** Force mounting the content in the DOM tree regardless of open state. */
-  forceMount?: ReactiveValue<boolean>;
   /** Whether keyboard navigation loops around boundaries. Defaults to true. */
   loop?: ReactiveValue<boolean>;
   /** Whether an item closes the root menu on activation by default. Defaults to true. */
@@ -263,8 +261,6 @@ export interface UseMenuResult {
   modal: ReactiveValue<boolean>;
   /** Whether body scroll should be prevented when open. */
   preventScroll: ReactiveValue<boolean>;
-  /** Whether forceMount is active. */
-  forceMount: ReactiveValue<boolean>;
   /** Default close-on-select behavior for standard MenuItem activations. */
   closeOnSelect: boolean;
   /** Optional default portal toggle. */
@@ -340,8 +336,6 @@ export type MenuTriggerProps<T extends keyof SeidrElementTagNameMap = "button"> 
   Omit<SeidrElementProps<T>, "disabled" | "type">;
 
 export interface MenuPanelBehaviorOptions {
-  /** Force mounting this panel regardless of open state. */
-  forceMount?: ReactiveValue<boolean>;
   /** Event handler called when focus moves into the menu on mount. */
   onOpenAutoFocus?: (event: Event) => void;
   /** Event handler called when focus moves back on unmount. */
@@ -502,7 +496,6 @@ export type MenuItemDescriptionProps<T extends keyof SeidrElementTagNameMap = "s
 export interface MenuItemIndicatorOptions<T extends keyof SeidrElementTagNameMap = "span"> {
   as?: T;
   dataComponent?: string;
-  forceMount?: ReactiveValue<boolean>;
   checked?: ReactiveValue<boolean | "mixed">;
   instance?: UseMenuResult;
 }

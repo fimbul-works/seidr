@@ -1114,12 +1114,10 @@ describeDualMode("Reactive value", () => {
       expect(() => mergeValues(() => 42, { parents: [] })).toThrow(SeidrError);
       expect(() => mergeValues(() => 42, { parents: [] })).toThrow("Derived Value must have at least one parent");
 
-      expect(() =>
-        mergeValues(() => 42, { parents: ["static", 123, null, undefined, () => 1] }),
-      ).toThrow(SeidrError);
-      expect(() =>
-        mergeValues(() => 42, { parents: ["static", 123, null, undefined, () => 1] }),
-      ).toThrow("Derived Value must have at least one parent");
+      expect(() => mergeValues(() => 42, { parents: ["static", 123, null, undefined, () => 1] })).toThrow(SeidrError);
+      expect(() => mergeValues(() => 42, { parents: ["static", 123, null, undefined, () => 1] })).toThrow(
+        "Derived Value must have at least one parent",
+      );
     });
 
     it("should restore parent tracking stack after throwing zero-parent SeidrError", () => {

@@ -27,7 +27,7 @@ export function TabsContent<T extends keyof SeidrElementTagNameMap = "div">(
     as = "div" as T,
     instance: tabs,
     value,
-    forceMount = false,
+    keepMounted = false,
     id: customId,
     tabIndex = 0,
     dataComponent = DATA_COMPONENT_TABS,
@@ -51,11 +51,11 @@ export function TabsContent<T extends keyof SeidrElementTagNameMap = "div">(
   const contentId = customId ?? tabs.getContentId(value);
   const triggerId = tabs.getTriggerId(value);
 
-  const shouldMount = orReactive(forceMount, isSelected);
+  const shouldMount = orReactive(keepMounted, isSelected);
   const hidden =
-    isValue(forceMount) || forceMount
-      ? combineReactive([forceMount, isSelected], () =>
-          unwrapValue(forceMount) ? !unwrapValue(isSelected) : undefined,
+    isValue(keepMounted) || keepMounted
+      ? combineReactive([keepMounted, isSelected], () =>
+          unwrapValue(keepMounted) ? !unwrapValue(isSelected) : undefined,
         )
       : undefined;
 

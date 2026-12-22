@@ -57,9 +57,6 @@ export interface UseTooltipOptions extends Omit<UsePopperOptions, "anchorRef" | 
   /** Whether to close the tooltip even if the cursor is inside the safe polygon between trigger and content. */
   ignoreSafeArea?: boolean;
 
-  /** Whether to keep the tooltip content mounted when closed. */
-  forceMount?: ReactiveValue<boolean>;
-
   /** Optional target element to portal the tooltip content into (e.g. `getDocument().body`). */
   portalTarget?: HTMLElement;
 }
@@ -95,9 +92,6 @@ export interface UseTooltipResult {
 
   /** Headless Popper coordinator. */
   popper: UsePopperResult;
-
-  /** Whether content should remain mounted when closed. */
-  forceMount: ReactiveValue<boolean>;
 
   /** Optional default target element to portal the tooltip content into. */
   readonly portalTarget?: HTMLElement;
@@ -147,8 +141,6 @@ export interface TooltipContentOptions<T extends keyof SeidrElementTagNameMap = 
   as?: T;
   instance?: UseTooltipResult;
   dataComponent?: string;
-  /** Whether to keep the tooltip content mounted when closed. */
-  forceMount?: ReactiveValue<boolean>;
   /** Event handler called when the Escape key is pressed. Can be prevented via `event.preventDefault()`. */
   onEscapeKeyDown?: (event: KeyboardEvent) => void;
   /** Event handler called when a pointer down event occurs outside the tooltip. */

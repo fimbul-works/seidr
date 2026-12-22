@@ -27,7 +27,6 @@ export function usePopover(options: UsePopoverOptions = {}): UsePopoverResult {
     onOpenChange,
     modal = false,
     preventScroll: userPreventScroll,
-    forceMount: forceMountProp = false,
     portal: _portal,
     portalTarget,
     anchorRef: userAnchorRef,
@@ -60,7 +59,6 @@ export function usePopover(options: UsePopoverOptions = {}): UsePopoverResult {
   const preventScroll: ReactiveValue<boolean> = !isUndef(userPreventScroll)
     ? mapReactive(userPreventScroll, Boolean)
     : isModal;
-  const forceMount: ReactiveValue<boolean> = mapReactive(forceMountProp, Boolean);
 
   const anchorParents: Observable[] = [anchorRef, triggerRef];
   if (isObservable(userAnchorRef)) {
@@ -107,7 +105,6 @@ export function usePopover(options: UsePopoverOptions = {}): UsePopoverResult {
     anchorRef,
     contentRef,
     popper,
-    forceMount,
     portalTarget,
     open: disclosure.open,
     close: disclosure.close,

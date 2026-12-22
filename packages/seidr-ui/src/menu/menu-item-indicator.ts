@@ -10,7 +10,7 @@ import {
   wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_MENU, DATA_PART_ITEM_INDICATOR } from "../constants.js";
-import { mapReactive, orReactive } from "../utils/reactive.js";
+import { mapReactive } from "../utils/reactive.js";
 import type { MenuItemIndicatorProps } from "./types.js";
 
 /**
@@ -21,21 +21,13 @@ export function MenuItemIndicator<T extends keyof SeidrElementTagNameMap = "span
   props: MenuItemIndicatorProps<T> = {} as MenuItemIndicatorProps<T>,
   children?: SeidrChild,
 ): DerivedValue<SeidrElementTagNameMap[T] | null> {
-  const {
-    as = "span" as T,
-    instance: menu,
-    checked,
-    forceMount = false,
-    dataComponent = DATA_COMPONENT_MENU,
-    ...rest
-  } = props;
+  const { as = "span" as T, instance: menu, checked, dataComponent = DATA_COMPONENT_MENU, ...rest } = props;
 
   if (!menu) {
     throw new SeidrError("MenuItemIndicator requires an instance coordinator");
   }
 
   const isChecked = !isUndef(checked) ? mapReactive(checked, (c) => c === true || c === "mixed") : true;
-  const shouldShow = wrapValue(orReactive(forceMount, isChecked));
 
   const renderIndicator = (): SeidrElementTagNameMap[T] =>
     $(
@@ -49,5 +41,5 @@ export function MenuItemIndicator<T extends keyof SeidrElementTagNameMap = "span
       children,
     );
 
-  return Show(shouldShow, renderIndicator) as DerivedValue<SeidrElementTagNameMap[T] | null>;
+  return Show(wrapValue(isChecked), renderIndicator) as DerivedValue<SeidrElementTagNameMap[T] | null>;
 }

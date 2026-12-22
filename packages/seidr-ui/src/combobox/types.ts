@@ -157,9 +157,6 @@ export interface UseComboboxOptions<Option = unknown, _OptGroup = unknown>
   /** Content or text to display when no option is selected. */
   placeholder?: SeidrChild;
 
-  /** Whether to keep the content mounted when closed (e.g. for CSS exit transitions). */
-  forceMount?: ReactiveValue<boolean>;
-
   /**
    * Whether Tier-1 `Combobox` wraps `Content` inside `Portal`.
    * Defaults to `true` when `portalTarget` is provided, otherwise `false`.
@@ -269,9 +266,6 @@ export interface UseComboboxResult<Option = unknown> {
   /** Underlying popper controller. */
   popper: UsePopperResult;
 
-  /** Whether content is force mounted. */
-  forceMount: ReactiveValue<boolean>;
-
   /** Optional target element to portal the dropdown content into. */
   readonly portalTarget?: HTMLElement;
 
@@ -352,8 +346,6 @@ export interface ComboboxContentOptions<T extends keyof SeidrElementTagNameMap =
   as?: T;
   instance?: UseComboboxResult;
   dataComponent?: string;
-  /** Used to force mounting when more control is needed (e.g. CSS exit animations). */
-  forceMount?: ReactiveValue<boolean>;
 }
 
 export type ComboboxPortalProps = OverlayPortalProps;

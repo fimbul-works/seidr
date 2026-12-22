@@ -231,7 +231,6 @@ export type FileFieldDescriptionProps<T extends keyof SeidrElementTagNameMap = "
 export interface FileFieldErrorMessageOptions<T extends keyof SeidrElementTagNameMap = "span"> {
   as?: T;
   instance?: UseFileFieldResult;
-  forceMount?: ReactiveValue<boolean>;
   dataComponent?: string;
   children?: SeidrChild;
 }

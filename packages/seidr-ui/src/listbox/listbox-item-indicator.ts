@@ -9,7 +9,6 @@ import {
   wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_LISTBOX, DATA_PART_ITEM_INDICATOR } from "../constants.js";
-import { orReactive } from "../utils/reactive.js";
 import type { ListboxItemIndicatorProps } from "./types.js";
 
 /**
@@ -19,16 +18,14 @@ export function ListboxItemIndicator<T extends keyof SeidrElementTagNameMap = "d
   props: ListboxItemIndicatorProps<T> = {} as ListboxItemIndicatorProps<T>,
   children?: SeidrChild,
 ): DerivedValue<SeidrElementTagNameMap[T] | null> {
-  const { as = "div" as T, instance: item, forceMount, dataComponent = DATA_COMPONENT_LISTBOX, ...rest } = props;
+  const { as = "div" as T, instance: item, dataComponent = DATA_COMPONENT_LISTBOX, ...rest } = props;
 
   if (!item) {
     throw new SeidrError("ListboxItemIndicator requires an item instance");
   }
 
-  const isVisible = wrapValue(orReactive(forceMount, item.isSelected));
-
   return Show(
-    isVisible,
+    wrapValue(item.isSelected),
     () =>
       $(
         as,

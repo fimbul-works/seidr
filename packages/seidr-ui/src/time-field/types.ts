@@ -197,7 +197,6 @@ export type TimeFieldDescriptionProps<T extends keyof SeidrElementTagNameMap = "
 export interface TimeFieldErrorMessageOptions<T extends keyof SeidrElementTagNameMap = "span"> {
   as?: T;
   instance?: UseTimeFieldResult;
-  forceMount?: ReactiveValue<boolean>;
   dataComponent?: string;
   children?: SeidrChild;
 }

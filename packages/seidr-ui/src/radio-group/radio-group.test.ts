@@ -463,41 +463,6 @@ describeDualMode("RadioGroup", ({ getDocument, isSSR }) => {
     }
   });
 
-  it("should support reactive forceMount on ItemIndicator", () => {
-    let setForceMount!: (val: boolean) => void;
-
-    const root = setup(() => {
-      const forceMount = createValue(false);
-      setForceMount = (val) => forceMount(val);
-
-      const rg = createRadioGroup({ defaultValue: "dogs" });
-      const catsItem = rg.createItem({ value: "cats" });
-
-      return rg.Root({}, [
-        rg.Item({ value: "dogs", label: "Dogs" }),
-        catsItem.Root({}, [
-          catsItem.Input({}),
-          catsItem.Control({}, [catsItem.Indicator({ forceMount, id: "cats-indicator" })]),
-          catsItem.Label({}, "Cats"),
-        ]),
-      ]);
-    });
-
-    // Dogs is selected, Cats is not selected
-    // Initially forceMount is false, so cats-indicator is NOT in DOM
-    expect(root.querySelector("#cats-indicator")).toBeNull();
-
-    if (!isSSR) {
-      // Toggle forceMount to true reactively
-      setForceMount(true);
-      expect(root.querySelector("#cats-indicator")).not.toBeNull();
-
-      // Toggle forceMount back to false
-      setForceMount(false);
-      expect(root.querySelector("#cats-indicator")).toBeNull();
-    }
-  });
-
   it("should support reactive styles and style overrides on ItemInput", () => {
     let setOpacity: (val: number | string | undefined) => void;
 

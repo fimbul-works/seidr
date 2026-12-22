@@ -109,7 +109,6 @@ export function useTooltip(options: UseTooltipOptions = {}): UseTooltipResult {
     closeDelay = 300,
     skipDelayDuration = 300,
     ignoreSafeArea = false,
-    forceMount: forceMountProp,
     portalTarget,
     placement = "top",
     gutter = 8,
@@ -137,7 +136,6 @@ export function useTooltip(options: UseTooltipOptions = {}): UseTooltipResult {
   const triggerOnFocusOnly: ReactiveValue<boolean> = isUndef(triggerOnFocusOnlyProp)
     ? false
     : mapReactive(triggerOnFocusOnlyProp, Boolean);
-  const forceMount: ReactiveValue<boolean> = isUndef(forceMountProp) ? false : mapReactive(forceMountProp, Boolean);
 
   const popper = usePopper({
     id: `${id}-popper`,
@@ -391,7 +389,6 @@ export function useTooltip(options: UseTooltipOptions = {}): UseTooltipResult {
     triggerRef,
     contentRef,
     popper,
-    forceMount,
     portalTarget,
     openTooltip,
     hideTooltip,

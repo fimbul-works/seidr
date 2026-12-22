@@ -1,7 +1,6 @@
 import {
   $,
   type DerivedValue,
-  type ReactiveValue,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -10,7 +9,7 @@ import {
   wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_RADIO_GROUP, DATA_PART_ITEM_INDICATOR } from "../constants.js";
-import { deriveId, orReactive } from "../utils/reactive.js";
+import { deriveId } from "../utils/reactive.js";
 import type { UseRadioGroupItemResult } from "./types.js";
 
 export interface RadioGroupItemIndicatorOptions<T extends keyof SeidrElementTagNameMap = "div"> {
@@ -24,13 +23,6 @@ export interface RadioGroupItemIndicatorOptions<T extends keyof SeidrElementTagN
    * Explicit radio group item instance providing reactive state.
    */
   instance?: UseRadioGroupItemResult;
-
-  /**
-   * Used to force mounting when more control is needed (e.g. for CSS animations).
-   * When true or reactive truthy, the element is always rendered and styled via data-checked.
-   * @default false
-   */
-  forceMount?: ReactiveValue<boolean>;
 
   /**
    * Component identifier override for delegating components.
@@ -56,7 +48,6 @@ export function RadioGroupItemIndicator<T extends keyof SeidrElementTagNameMap =
   const {
     as = "div" as T,
     instance: item,
-    forceMount = false,
     id,
     dataComponent = DATA_COMPONENT_RADIO_GROUP,
     dataPart = DATA_PART_ITEM_INDICATOR,
@@ -75,7 +66,7 @@ export function RadioGroupItemIndicator<T extends keyof SeidrElementTagNameMap =
     ...rest,
   } as SeidrElementProps<T>;
 
-  const isVisible = wrapValue(orReactive(forceMount, item.isSelected));
-
-  return Show(isVisible, () => $(as, elementProps, children)) as DerivedValue<SeidrElementTagNameMap[T] | null>;
+  return Show(wrapValue(item.isSelected), () => $(as, elementProps, children)) as DerivedValue<
+    SeidrElementTagNameMap[T] | null
+  >;
 }

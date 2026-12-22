@@ -62,7 +62,8 @@
     @copy utilities(.ring-focus);
   }
 
-  [data-component="Switch"][data-part="Root"]:hover:not([data-disabled]) [data-component="Switch"][data-part="Control"] {
+  [data-component="Switch"][data-part="Root"]:hover:not([data-disabled])
+    [data-component="Switch"][data-part="Control"] {
     background-color: var(--fegrir-border-hover);
 
     &[data-checked] {

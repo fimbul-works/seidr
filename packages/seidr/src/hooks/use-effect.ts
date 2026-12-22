@@ -51,10 +51,7 @@ export function useEffect(effect: EffectCallback, deps: EffectDependency[] = [])
       return;
     }
 
-    derived =
-      deps.length === 1 && isValue(deps[0])
-        ? deps[0].as((v) => [v])
-        : mergeValues(() => deps.map((d) => d()));
+    derived = deps.length === 1 && isValue(deps[0]) ? deps[0].as((v) => [v]) : mergeValues(() => deps.map((d) => d()));
     unbind = derived.bind(effect);
   });
 

@@ -265,7 +265,6 @@ export type ListboxItemDescriptionProps<T extends keyof SeidrElementTagNameMap =
 export interface ListboxItemIndicatorOptions<T extends keyof SeidrElementTagNameMap = "div"> {
   as?: T;
   instance?: UseListboxItemResult;
-  forceMount?: ReactiveValue<boolean>;
   dataComponent?: string;
 }
 

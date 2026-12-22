@@ -150,12 +150,12 @@ export type TabsTriggerProps<T extends keyof SeidrElementTagNameMap = "button"> 
 
 export type TabsContentProps<T extends keyof SeidrElementTagNameMap = "div"> = Omit<
   SeidrElementProps<T>,
-  "forceMount" | "tabIndex"
+  "keepMounted" | "tabIndex"
 > & {
   as?: T;
   value: string;
-  /** Force mounting the content in DOM regardless of selection (e.g. for CSS transitions). */
-  forceMount?: ReactiveValue<boolean>;
+  /** Keep inactive tab panels mounted in the DOM with `hidden` to preserve form, scroll, or media state across tab switches. */
+  keepMounted?: ReactiveValue<boolean>;
   tabIndex?: ReactiveValue<number>;
   instance?: UseTabsResult;
   dataComponent?: string;

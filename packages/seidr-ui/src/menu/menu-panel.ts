@@ -6,6 +6,7 @@ import {
   type DerivedValue,
   isRef,
   mergeStyleProps,
+  onBeforeUnmount,
   onUnmounted,
   type ReactiveStyleDeclaration,
   type ReactiveValue,
@@ -14,6 +15,7 @@ import {
   type SeidrElementTagNameMap,
   Show,
   unwrapValue,
+  waitForAnimations,
   wrapValue,
 } from "@fimbul-works/seidr";
 import { useEscapeKeyDown } from "../hooks/use-escape-keydown.js";
@@ -25,7 +27,7 @@ import { PopperPositioner } from "../popper/popper-positioner.js";
 import { extractARIAProps } from "../utils/aria.js";
 import { composeEventHandlers } from "../utils/events.js";
 import { focusWithoutScrolling } from "../utils/focus-without-scrolling.js";
-import { combineReactive, deriveId, mapReactive, orReactive } from "../utils/reactive.js";
+import { combineReactive, deriveId, mapReactive } from "../utils/reactive.js";
 import type { MenuPanelBehaviorOptions, UseMenuResult } from "./types.js";
 
 /**
@@ -69,7 +71,6 @@ export function renderMenuPanel<T extends keyof SeidrElementTagNameMap = "div">(
     as = "div" as T,
     dataComponent = defaultDataComponent,
     id: customId,
-    forceMount: contentForceMount,
     onOpenAutoFocus,
     onCloseAutoFocus,
     onEscapeKeyDown,
@@ -83,7 +84,6 @@ export function renderMenuPanel<T extends keyof SeidrElementTagNameMap = "div">(
   } = props;
 
   const [ariaProps, rest] = extractARIAProps(rawRest);
-  const shouldMount = wrapValue(orReactive(contentForceMount, menu.forceMount, menu.isOpen));
 
   const renderContent = (): SeidrChild => {
     const resolvedId = customId ?? deriveId(menu.id, "content");
@@ -208,6 +208,13 @@ export function renderMenuPanel<T extends keyof SeidrElementTagNameMap = "div">(
       },
     });
 
+    onBeforeUnmount((signal) => {
+      const el = internalRef();
+      if (!el) return;
+      el.setAttribute("data-exiting", "");
+      return waitForAnimations(el, { signal });
+    });
+
     onUnmounted(() => {
       unregisterContentId();
       menu.contentRef(null);
@@ -270,5 +277,5 @@ export function renderMenuPanel<T extends keyof SeidrElementTagNameMap = "div">(
     );
   };
 
-  return Show(shouldMount, renderContent) as DerivedValue<SeidrElementTagNameMap[T] | null>;
+  return Show(wrapValue(menu.isOpen), renderContent) as DerivedValue<SeidrElementTagNameMap[T] | null>;
 }

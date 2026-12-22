@@ -398,8 +398,8 @@ describeDualMode("HoverCard", ({ getDocument, isSSR }) => {
         }
       });
 
-      it("supports reactive forceMount, user ref forwarding with cleanup, and camelCase ARIA props", () => {
-        const forceMount = createValue(false);
+      it("supports reactive open, user ref forwarding with cleanup, and camelCase ARIA props", () => {
+        const open = createValue(false);
         const disabled = createValue(false);
         const triggerRef = createRef<HTMLAnchorElement>();
         const contentRef = createRef<HTMLDivElement>();
@@ -407,11 +407,12 @@ describeDualMode("HoverCard", ({ getDocument, isSSR }) => {
         const root = setup(() =>
           HoverCard({
             id: "reactive-hc",
-            forceMount,
+            open,
+            onOpenChange: open,
             disabled,
             href: "https://example.com",
             trigger: "@seidr",
-            content: "Force-mounted preview",
+            content: "Controlled preview",
             triggerProps: {
               ref: triggerRef,
               ariaLabel: "Open Seidr profile preview",
@@ -429,12 +430,12 @@ describeDualMode("HoverCard", ({ getDocument, isSSR }) => {
         expect(root.querySelector("[data-part='Content']")).toBeNull();
         expect(contentRef()).toBeNull();
 
-        // Reactive forceMount -> mounts content while still closed
-        forceMount(true);
+        // Reactive open -> mounts content and assigns contentRef
+        open(true);
         const contentEl = root.querySelector("[data-part='Content']") as HTMLDivElement;
         expect(contentEl).not.toBeNull();
         expect(contentRef()).toBe(contentEl);
-        expect(contentEl.hasAttribute("data-closed")).toBe(true);
+        expect(contentEl.hasAttribute("data-expanded")).toBe(true);
         expect(contentEl.getAttribute("aria-label")).toBe("Seidr profile details");
 
         // Reactive disabled toggles aria-disabled, data-disabled, and href
@@ -443,8 +444,8 @@ describeDualMode("HoverCard", ({ getDocument, isSSR }) => {
         expect(triggerEl.hasAttribute("data-disabled")).toBe(true);
         expect(triggerEl.getAttribute("href")).toBeNull();
 
-        // Reactive forceMount false -> unmounts content and clears contentRef
-        forceMount(false);
+        // Reactive open false -> unmounts content and clears contentRef
+        open(false);
         expect(root.querySelector("[data-part='Content']")).toBeNull();
         expect(contentRef()).toBeNull();
 

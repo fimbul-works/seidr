@@ -682,7 +682,7 @@ describeDualMode("Select", ({ getDocument, isSSR }) => {
     expect(valueEl.hasAttribute("data-placeholder-shown")).toBe(true);
   });
 
-  it("supports Tier 2 Option A Portal without mutating portalTarget, forceMount, and skips empty ItemDescription", () => {
+  it("supports Tier 2 Option A Portal without mutating portalTarget and skips empty ItemDescription", () => {
     if (isSSR) return;
 
     const portalHost = getDocument().createElement("div");
@@ -739,13 +739,13 @@ describeDualMode("Select", ({ getDocument, isSSR }) => {
     }
   });
 
-  it("keeps content mounted when forceMount is true and does not export leaked symbols", () => {
+  it("does not export leaked symbols", () => {
     expect("SelectFactory" in SelectExports).toBe(false);
 
     const root = setup(() => {
       const sel = createSelect({
-        id: "force-mount-select",
-        forceMount: true,
+        id: "no-leak-select",
+        defaultOpen: true,
         options: ["One", "Two"],
       });
 
@@ -762,14 +762,13 @@ describeDualMode("Select", ({ getDocument, isSSR }) => {
 
     const contentEl = root.querySelector("[data-part='Content']") as HTMLElement;
     expect(contentEl).not.toBeNull();
-    expect(contentEl.hasAttribute("data-closed")).toBe(true);
-    expect(contentEl.hasAttribute("data-expanded")).toBe(false);
+    expect(contentEl.hasAttribute("data-expanded")).toBe(true);
+    expect(contentEl.hasAttribute("data-closed")).toBe(false);
 
     if (!isSSR) {
       const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
       triggerEl.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }));
-      expect(contentEl.hasAttribute("data-expanded")).toBe(true);
-      expect(contentEl.hasAttribute("data-closed")).toBe(false);
+      expect(root.querySelector("[data-part='Content']")).toBeNull();
     }
   });
 

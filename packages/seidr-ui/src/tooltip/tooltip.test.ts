@@ -409,34 +409,36 @@ describeDualMode("Tooltip", ({ getDocument, isSSR }) => {
         expect(triggerEl.getAttribute("aria-describedby")).toBeNull();
       });
 
-      it("supports forceMount and only syncs aria-describedby while open, combining user ariaDescribedBy", () => {
+      it("only syncs aria-describedby while open, combining user ariaDescribedBy", () => {
         const root = setup(() =>
           Tooltip({
-            id: "force-tooltip",
-            forceMount: true,
-            trigger: "Force Trigger",
+            id: "desc-tooltip",
+            openDelay: 0,
+            closeDelay: 0,
+            trigger: "Desc Trigger",
             triggerProps: { ariaDescribedBy: "external-help" },
-            contentProps: { id: "custom-force-id" },
-            content: "Always mounted body",
+            contentProps: { id: "custom-desc-id" },
+            content: "Tooltip body",
           }),
         );
 
         const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
-        const contentEl = root.querySelector("[data-part='Content']") as HTMLElement;
 
-        // Content is mounted while closed, but aria-describedby only contains user's external ID
-        expect(contentEl).not.toBeNull();
-        expect(contentEl.id).toBe("custom-force-id");
-        expect(contentEl.hasAttribute("data-closed")).toBe(true);
+        // Closed: content is unmounted and aria-describedby only contains user's external ID
+        expect(root.querySelector("[data-part='Content']")).toBeNull();
         expect(triggerEl.getAttribute("aria-describedby")).toBe("external-help");
 
-        // Opening attaches custom content ID alongside external ID
+        // Opening mounts content and attaches custom content ID alongside external ID
         triggerEl.dispatchEvent(new FocusEvent("focus"));
+        const contentEl = root.querySelector("[data-part='Content']") as HTMLElement;
+        expect(contentEl).not.toBeNull();
+        expect(contentEl.id).toBe("custom-desc-id");
         expect(contentEl.hasAttribute("data-expanded")).toBe(true);
-        expect(triggerEl.getAttribute("aria-describedby")).toBe("custom-force-id external-help");
+        expect(triggerEl.getAttribute("aria-describedby")).toBe("custom-desc-id external-help");
 
-        // Closing removes tooltip content ID while keeping external ID
+        // Closing unmounts content and removes tooltip content ID while keeping external ID
         triggerEl.dispatchEvent(new FocusEvent("blur"));
+        expect(root.querySelector("[data-part='Content']")).toBeNull();
         expect(triggerEl.getAttribute("aria-describedby")).toBe("external-help");
       });
 

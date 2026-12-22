@@ -1,4 +1,4 @@
-import type { DerivedValue, ReactiveValue, SeidrChild, SeidrElementTagNameMap } from "@fimbul-works/seidr";
+import type { DerivedValue, SeidrChild, SeidrElementTagNameMap } from "@fimbul-works/seidr";
 import { SeidrError } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_SEGMENTED_CONTROL, DATA_PART_ITEM_INDICATOR } from "../constants.js";
 import {
@@ -18,18 +18,11 @@ export interface SegmentedControlItemIndicatorOptions<T extends keyof SeidrEleme
    * Explicit segmented control item instance providing reactive state.
    */
   instance?: UseSegmentedControlItemResult;
-
-  /**
-   * Used to force mounting when more control is needed (e.g. for CSS animations).
-   * When true or reactive truthy, the element is always rendered and styled via data-checked.
-   * @default false
-   */
-  forceMount?: ReactiveValue<boolean>;
 }
 
 export type SegmentedControlItemIndicatorProps<T extends keyof SeidrElementTagNameMap = "div"> = Omit<
   RadioGroupItemIndicatorProps<T>,
-  "instance" | "as" | "forceMount"
+  "instance" | "as"
 > &
   SegmentedControlItemIndicatorOptions<T>;
 

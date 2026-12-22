@@ -1,6 +1,6 @@
 import type * as CSS from "csstype";
 import type { SeidrComponent } from "../component/types.js";
-import type { ObservableValue, RefTarget, Value } from "../observable/types.js";
+import type { ObservableValue, RefTarget } from "../observable/types.js";
 import type { ARIAProps } from "./types.aria.js";
 
 // import type { SVGAttributes } from "./types.svg.js";
@@ -79,12 +79,6 @@ type SeidrCommonProps = Flatten<
        * ID attribute.
        */
       id?: ReactiveValue<string>;
-
-      /**
-       * Used to force mounting when more control is needed (e.g. for CSS transitions).
-       * When true or reactive truthy, the element is always rendered.
-       */
-      forceMount?: Value<boolean>;
 
       /**
        * Reactive styles.

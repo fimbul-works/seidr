@@ -1,4 +1,11 @@
-import { createComponent, createValue, isValue, mount, SeidrComponent } from "@fimbul-works/seidr";
+import {
+  createComponent,
+  createValue,
+  isValue,
+  mount,
+  type ObservableValue,
+  type SeidrComponent,
+} from "@fimbul-works/seidr";
 import { $input } from "@fimbul-works/seidr/html";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { axe } from "vi-axe";
@@ -115,24 +122,22 @@ describeDualMode("FormControl", ({ getDocument, isSSR }) => {
     expect(errorEl?.id).toBe("invalid-field-error-message");
   });
 
-  it("should support forceMount keeping error message in DOM with hidden attribute when valid", () => {
+  it("should omit error message from DOM when valid", () => {
     const root = setup(() => {
       const form = createFormControl({
-        id: "force-mount-form",
+        id: "valid-form",
         validationState: createValue<ValidationState | undefined>("valid"),
       });
 
       return form.Root({}, [
         form.Label({}, LABEL_TEXT),
         $input({ ...form.fieldProps }),
-        form.ErrorMessage({ forceMount: createValue(true) }, ERROR_TEXT),
+        form.ErrorMessage({}, ERROR_TEXT),
       ]);
     });
 
     const errorEl = Array.from(root.querySelectorAll("div")).find((el) => el.textContent === ERROR_TEXT);
-    expect(errorEl).toBeDefined();
-    expect(errorEl?.hasAttribute("hidden")).toBe(true);
-    expect(errorEl?.hasAttribute("data-valid")).toBe(true);
+    expect(errorEl).toBeUndefined();
   });
 
   it("should not set htmlFor on Label when as is not label", () => {
@@ -164,11 +169,11 @@ describeDualMode("FormControl", ({ getDocument, isSSR }) => {
     expect(root.querySelector("label")?.id).toBe("base-form-label");
   });
 
-  it("should support static forceMount: true on ErrorMessage without registering errorMessageId while valid", () => {
+  it("should not register errorMessageId while valid", () => {
     let capturedForm: ReturnType<typeof createFormControl> | undefined;
     const root = setup(() => {
       const form = createFormControl({
-        id: "static-force-mount",
+        id: "static-valid-error",
         validationState: "valid",
       });
       capturedForm = form;
@@ -176,13 +181,12 @@ describeDualMode("FormControl", ({ getDocument, isSSR }) => {
       return form.Root({}, [
         form.Label({}, LABEL_TEXT),
         $input({ ...form.fieldProps }),
-        form.ErrorMessage({ forceMount: true }, ERROR_TEXT),
+        form.ErrorMessage({}, ERROR_TEXT),
       ]);
     });
 
     const errorEl = Array.from(root.querySelectorAll("div")).find((el) => el.textContent === ERROR_TEXT);
-    expect(errorEl).toBeDefined();
-    expect(errorEl?.hasAttribute("hidden")).toBe(true);
+    expect(errorEl).toBeUndefined();
     expect(capturedForm?.errorMessageId()).toBeUndefined();
     expect(root.querySelector("input")?.hasAttribute("aria-describedby")).toBe(false);
   });
@@ -228,7 +232,7 @@ describeDualMode("FormControl", ({ getDocument, isSSR }) => {
       expect(input.id).toBe("updated-id-field");
     });
 
-    it("should scope errorMessageId registration to invalid visibility even with forceMount", () => {
+    it("should scope errorMessageId registration to mounted invalid error message", () => {
       const validationState = createValue<ValidationState | undefined>(undefined);
       let capturedForm: ReturnType<typeof createFormControl> | undefined;
 
@@ -239,24 +243,18 @@ describeDualMode("FormControl", ({ getDocument, isSSR }) => {
         });
         capturedForm = form;
 
-        return form.Root({}, [
-          form.Label({}, LABEL_TEXT),
-          $input(form.fieldProps),
-          form.ErrorMessage({ forceMount: true }, ERROR_TEXT),
-        ]);
+        return form.Root({}, [form.Label({}, LABEL_TEXT), $input(form.fieldProps), form.ErrorMessage({}, ERROR_TEXT)]);
       });
 
-      const errorEl = Array.from(root.querySelectorAll("div")).find((el) => el.textContent === ERROR_TEXT)!;
-      expect(errorEl).toBeDefined();
-      expect(errorEl.hasAttribute("hidden")).toBe(true);
+      expect(Array.from(root.querySelectorAll("div")).find((el) => el.textContent === ERROR_TEXT)).toBeUndefined();
       expect(capturedForm?.errorMessageId()).toBeUndefined();
 
       validationState("invalid");
-      expect(errorEl.hasAttribute("hidden")).toBe(false);
+      expect(Array.from(root.querySelectorAll("div")).find((el) => el.textContent === ERROR_TEXT)).toBeDefined();
       expect(capturedForm?.errorMessageId()).toBe("scoped-error-id-error-message");
 
       validationState("valid");
-      expect(errorEl.hasAttribute("hidden")).toBe(true);
+      expect(Array.from(root.querySelectorAll("div")).find((el) => el.textContent === ERROR_TEXT)).toBeUndefined();
       expect(capturedForm?.errorMessageId()).toBeUndefined();
     });
 
@@ -385,7 +383,7 @@ describeDualMode("FormControl", ({ getDocument, isSSR }) => {
 
       form = createFormControl({
         id: idVal,
-        name: nameVal,
+        name: nameVal as ObservableValue<string>,
         fieldId: fieldIdVal,
       });
 

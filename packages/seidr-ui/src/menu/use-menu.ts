@@ -39,9 +39,6 @@ export function useMenu(options: UseMenuOptions = {}): UseMenuResult {
   const preventScroll: ReactiveValue<boolean> = !isUndef(options.preventScroll)
     ? mapReactive(options.preventScroll, Boolean)
     : false;
-  const forceMount: ReactiveValue<boolean> = !isUndef(options.forceMount)
-    ? mapReactive(options.forceMount, Boolean)
-    : false;
   const loop: ReactiveValue<boolean> = !isUndef(options.loop) ? mapReactive(options.loop, Boolean) : true;
   const closeOnSelect = options.closeOnSelect ?? true;
   const parentMenu = options.parentMenu ?? null;
@@ -425,7 +422,6 @@ export function useMenu(options: UseMenuOptions = {}): UseMenuResult {
     },
     modal,
     preventScroll,
-    forceMount,
     closeOnSelect,
     portal: options.portal ?? parentMenu?.portal,
     portalTarget: options.portalTarget ?? parentMenu?.portalTarget,

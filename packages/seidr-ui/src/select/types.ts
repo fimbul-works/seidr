@@ -135,9 +135,6 @@ export interface UseSelectOptions<Option = unknown, OptGroup = unknown>
   /** Content or text to display when no option is selected. */
   placeholder?: SeidrChild;
 
-  /** Whether to keep the content mounted when closed (e.g. for CSS exit transitions). */
-  forceMount?: ReactiveValue<boolean>;
-
   /** Optional target element to portal the dropdown content into (e.g. `getDocument().body`). */
   portalTarget?: HTMLElement;
 }
@@ -235,9 +232,6 @@ export interface UseSelectResult<Option = unknown> {
   /** Headless Popper coordinator. */
   popper: UsePopperResult;
 
-  /** Whether content should be kept mounted when closed. */
-  forceMount?: ReactiveValue<boolean>;
-
   /** Optional default target element to portal the dropdown content into. */
   readonly portalTarget?: HTMLElement;
 
@@ -318,8 +312,6 @@ export interface SelectContentOptions<T extends keyof SeidrElementTagNameMap = "
   as?: T;
   instance?: UseSelectResult;
   dataComponent?: string;
-  /** Keep content mounted in the DOM when closed (e.g. for CSS transitions). */
-  forceMount?: ReactiveValue<boolean>;
 }
 
 export type SelectPortalProps = OverlayPortalProps;

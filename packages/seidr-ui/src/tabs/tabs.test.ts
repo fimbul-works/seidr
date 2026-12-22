@@ -116,13 +116,13 @@ describeDualMode("Tabs", ({ getDocument, isSSR }) => {
     }
   });
 
-  it("should support forceMount on content panels", () => {
+  it("should support keepMounted on content panels", () => {
     const root = setup(() => {
       const tabs = createTabs({ id: "fm-tabs", defaultValue: "tab1" });
       return tabs.Root({}, [
         tabs.List({}, [tabs.Trigger({ value: "tab1" }, "Tab 1"), tabs.Trigger({ value: "tab2" }, "Tab 2")]),
-        tabs.Content({ value: "tab1", forceMount: createValue(true) }, "Content 1"),
-        tabs.Content({ value: "tab2", forceMount: createValue(true) }, "Content 2"),
+        tabs.Content({ value: "tab1", keepMounted: createValue(true) }, "Content 1"),
+        tabs.Content({ value: "tab2", keepMounted: createValue(true) }, "Content 2"),
       ]);
     });
 

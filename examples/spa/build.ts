@@ -42,10 +42,7 @@ const isolateParticlesPlugin = {
     order: "pre" as const,
     handler(html: string) {
       return html
-        .replace(
-          /<script[^>]*src=["']\/particles\.js["'][^>]*><\/script>/g,
-          "<!-- PARTICLES_SCRIPT_PLACEHOLDER -->",
-        )
+        .replace(/<script[^>]*src=["']\/particles\.js["'][^>]*><\/script>/g, "<!-- PARTICLES_SCRIPT_PLACEHOLDER -->")
         .replace(
           /<script[^>]*src=["']\/theme-toggle\.js["'][^>]*><\/script>/g,
           "<!-- THEME_TOGGLE_SCRIPT_PLACEHOLDER -->",
@@ -60,14 +57,8 @@ const restoreParticlesPlugin = {
     order: "post" as const,
     handler(html: string) {
       return html
-        .replace(
-          "<!-- PARTICLES_SCRIPT_PLACEHOLDER -->",
-          '<script type="module" src="/particles.js"></script>',
-        )
-        .replace(
-          "<!-- THEME_TOGGLE_SCRIPT_PLACEHOLDER -->",
-          '<script type="module" src="/theme-toggle.js"></script>',
-        );
+        .replace("<!-- PARTICLES_SCRIPT_PLACEHOLDER -->", '<script type="module" src="/particles.js"></script>')
+        .replace("<!-- THEME_TOGGLE_SCRIPT_PLACEHOLDER -->", '<script type="module" src="/theme-toggle.js"></script>');
     },
   },
 };

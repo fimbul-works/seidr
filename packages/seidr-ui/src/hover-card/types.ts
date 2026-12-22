@@ -40,9 +40,6 @@ export interface UseHoverCardOptions extends Omit<UsePopperOptions, "anchorRef" 
   /** Whether to close the hover card even if the cursor is inside the safe polygon between trigger and content. */
   ignoreSafeArea?: boolean;
 
-  /** Whether to keep the hover card content mounted when closed. */
-  forceMount?: ReactiveValue<boolean>;
-
   /** Optional target element to portal the hover card content into (e.g. `getDocument().body`). */
   portalTarget?: HTMLElement;
 }
@@ -66,9 +63,6 @@ export interface UseHoverCardResult {
 
   /** Headless Popper coordinator. */
   popper: UsePopperResult;
-
-  /** Whether content should remain mounted when closed. */
-  forceMount?: ReactiveValue<boolean>;
 
   /** Optional default target element to portal the hover card content into. */
   readonly portalTarget?: HTMLElement;
@@ -125,8 +119,6 @@ export interface HoverCardContentOptions<T extends keyof SeidrElementTagNameMap 
   as?: T;
   instance?: UseHoverCardResult;
   dataComponent?: string;
-  /** Keep content mounted in the DOM when closed (e.g. for CSS transitions). */
-  forceMount?: ReactiveValue<boolean>;
   /** Event handler called when the Escape key is pressed. Can be prevented via `event.preventDefault()`. */
   onEscapeKeyDown?: (event: KeyboardEvent) => void;
   /** Event handler called when a pointer down event occurs outside the hover card. */

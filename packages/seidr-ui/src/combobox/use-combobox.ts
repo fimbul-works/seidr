@@ -108,7 +108,6 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
   const allowsEmptyCollection = Boolean(options.allowsEmptyCollection);
   const disallowEmptySelection = Boolean(options.disallowEmptySelection);
   const shouldFocusWrap = options.shouldFocusWrap ?? true;
-  const forceMount: ReactiveValue<boolean> = options.forceMount ?? false;
   const placeholder = options.placeholder;
   const onOpenChange = options.onOpenChange;
 
@@ -721,7 +720,6 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
     clear,
     listbox,
     popper,
-    forceMount,
     portalTarget: options.portalTarget,
     activeDescendantId,
     handleInput,

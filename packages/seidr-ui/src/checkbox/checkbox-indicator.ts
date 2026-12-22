@@ -1,7 +1,6 @@
 import {
   $,
   type DerivedValue,
-  type ReactiveValue,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
@@ -26,12 +25,6 @@ export interface CheckboxIndicatorOptions<T extends keyof SeidrElementTagNameMap
   instance?: UseCheckboxResult;
 
   /**
-   * Used to force mounting when more control is needed.
-   * Useful when controlling animation.
-   */
-  forceMount?: ReactiveValue<boolean>;
-
-  /**
    * Component identifier override for delegating components.
    */
   dataComponent?: string;
@@ -43,7 +36,7 @@ export interface CheckboxIndicatorOptions<T extends keyof SeidrElementTagNameMap
 }
 
 export type CheckboxIndicatorProps<T extends keyof SeidrElementTagNameMap = "div"> = CheckboxIndicatorOptions<T> &
-  Omit<SeidrElementProps<T>, "forceMount">;
+  SeidrElementProps<T>;
 
 /**
  * The visual indicator rendered when the checkbox is in a checked or indeterminate state.
@@ -55,7 +48,6 @@ export function CheckboxIndicator<T extends keyof SeidrElementTagNameMap = "div"
   const {
     as = "div" as T,
     instance: cb,
-    forceMount,
     id,
     dataComponent = DATA_COMPONENT_CHECKBOX,
     dataPart = DATA_PART_INDICATOR,
@@ -74,7 +66,7 @@ export function CheckboxIndicator<T extends keyof SeidrElementTagNameMap = "div"
     ...rest,
   } as SeidrElementProps<T>;
 
-  const isVisible = wrapValue(orReactive(forceMount, cb.checked, cb.indeterminate));
+  const isVisible = wrapValue(orReactive(cb.checked, cb.indeterminate));
 
   return Show(isVisible, () => $(as, elementProps, children)) as DerivedValue<SeidrElementTagNameMap[T] | null>;
 }

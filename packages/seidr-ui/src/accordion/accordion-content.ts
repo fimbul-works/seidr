@@ -19,7 +19,7 @@ export interface AccordionContentOptions<T extends keyof SeidrElementTagNameMap 
 }
 
 export type AccordionContentProps<T extends keyof SeidrElementTagNameMap = "div"> = AccordionContentOptions<T> &
-  Omit<SeidrElementProps<T>, "forceMount">;
+  SeidrElementProps<T>;
 
 /**
  * Expandable region containing the content of an accordion item.

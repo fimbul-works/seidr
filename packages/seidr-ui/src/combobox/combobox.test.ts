@@ -645,7 +645,7 @@ describeDualMode("Combobox", ({ getDocument, isSSR }) => {
     }
   });
 
-  it("supports forceMount on Content and forwards user refs cleanly", () => {
+  it("forwards user refs cleanly on Input and Content", () => {
     if (isSSR) return;
 
     const inputRef = createRef<HTMLInputElement>();
@@ -653,8 +653,8 @@ describeDualMode("Combobox", ({ getDocument, isSSR }) => {
 
     const root = setup(() =>
       Combobox({
-        id: "force-cb",
-        forceMount: true,
+        id: "ref-cb",
+        defaultOpen: true,
         inputProps: { ref: inputRef },
         contentProps: { ref: contentRef },
         options: [{ value: "a", label: "Alpha" }],

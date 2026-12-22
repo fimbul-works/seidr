@@ -37,7 +37,7 @@ export interface CollapsibleContentOptions<T extends keyof SeidrElementTagNameMa
 }
 
 export type CollapsibleContentProps<T extends keyof SeidrElementTagNameMap = "div"> = CollapsibleContentOptions<T> &
-  Omit<SeidrElementProps<T>, "forceMount">;
+  SeidrElementProps<T>;
 
 /**
  * Contains the content to be rendered for the collapsible region.

@@ -5,6 +5,7 @@ import {
   type DerivedValue,
   isRef,
   mergeStyleProps,
+  onBeforeUnmount,
   onUnmounted,
   type ReactiveStyleDeclaration,
   type ReactiveValue,
@@ -14,6 +15,7 @@ import {
   SeidrError,
   Show,
   unwrapValue,
+  waitForAnimations,
   wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_HOVER_CARD, DATA_PART_CONTENT } from "../constants.js";
@@ -21,7 +23,7 @@ import { useEscapeKeyDown } from "../hooks/use-escape-keydown.js";
 import { useInteractOutside } from "../hooks/use-interact-outside.js";
 import { PopperPositioner } from "../popper/popper-positioner.js";
 import { composeEventHandlers } from "../utils/events.js";
-import { mapReactive, orReactive } from "../utils/reactive.js";
+import { mapReactive } from "../utils/reactive.js";
 import type { HoverCardContentProps } from "./types.js";
 
 /**
@@ -37,7 +39,6 @@ export function HoverCardContent<T extends keyof SeidrElementTagNameMap = "div">
     as = "div" as T,
     instance: hoverCard,
     dataComponent = DATA_COMPONENT_HOVER_CARD,
-    forceMount: contentForceMount,
     onEscapeKeyDown,
     onPointerDownOutside,
     ref: userRef,
@@ -107,8 +108,6 @@ export function HoverCardContent<T extends keyof SeidrElementTagNameMap = "div">
     handleFocusOut(e as FocusEvent);
   };
 
-  const shouldMount = wrapValue(orReactive(contentForceMount, hoverCard.forceMount, hoverCard.isOpen));
-
   const renderContent = (): SeidrChild => {
     const internalRef = createRef<SeidrElementTagNameMap[T]>();
     const mergedRef = isRef(userRef) ? composeRefs(internalRef, userRef) : internalRef;
@@ -126,6 +125,13 @@ export function HoverCardContent<T extends keyof SeidrElementTagNameMap = "div">
         el.addEventListener("focusout", handleFocusOutEvent);
       }
       hoverCard.contentRef(el);
+    });
+
+    onBeforeUnmount((signal) => {
+      const el = internalRef();
+      if (!el) return;
+      el.setAttribute("data-exiting", "");
+      return waitForAnimations(el, { signal });
     });
 
     onUnmounted(() => {
@@ -164,5 +170,5 @@ export function HoverCardContent<T extends keyof SeidrElementTagNameMap = "div">
     );
   };
 
-  return Show(shouldMount, renderContent) as DerivedValue<SeidrElementTagNameMap[T] | null>;
+  return Show(wrapValue(hoverCard.isOpen), renderContent) as DerivedValue<SeidrElementTagNameMap[T] | null>;
 }

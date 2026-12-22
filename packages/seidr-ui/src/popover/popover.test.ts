@@ -438,33 +438,31 @@ describeDualMode("Popover", ({ getDocument, isSSR }) => {
         expect(getDocument().body.style.overflow).toBe("");
       });
 
-      it("supports forceMount without activating modal/scroll lock while closed", () => {
+      it("does not activate modal scroll lock while closed and unmounts on close", () => {
         const root = setup(() =>
           Popover({
-            id: "force-mount-popover",
-            forceMount: true,
+            id: "modal-lifecycle-popover",
             modal: true,
-            trigger: "Force Mount Trigger",
-            content: "Always Mounted Content",
+            trigger: "Modal Trigger",
+            content: "Modal Content",
           }),
         );
 
         const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
-        const contentEl = root.querySelector("[data-part='Content']") as HTMLElement;
-        expect(contentEl).not.toBeNull();
-        expect(contentEl.hasAttribute("data-closed")).toBe(true);
+        expect(root.querySelector("[data-part='Content']")).toBeNull();
         expect(triggerEl.getAttribute("aria-expanded")).toBe("false");
         expect(getDocument().body.style.overflow).not.toBe("hidden");
 
-        // Opening activates scroll lock and updates data-expanded
+        // Opening mounts content and activates scroll lock
         triggerEl.click();
+        const contentEl = root.querySelector("[data-part='Content']") as HTMLElement;
+        expect(contentEl).not.toBeNull();
         expect(contentEl.hasAttribute("data-expanded")).toBe(true);
         expect(getDocument().body.style.overflow).toBe("hidden");
 
-        // Closing disables scroll lock while keeping content mounted
+        // Closing unmounts content and disables scroll lock
         triggerEl.click();
-        expect(root.querySelector("[data-part='Content']")).not.toBeNull();
-        expect(contentEl.hasAttribute("data-closed")).toBe(true);
+        expect(root.querySelector("[data-part='Content']")).toBeNull();
         expect(getDocument().body.style.overflow).toBe("");
       });
 

@@ -6,6 +6,7 @@ import {
   type DerivedValue,
   isRef,
   mergeStyleProps,
+  onBeforeUnmount,
   onUnmounted,
   type ReactiveStyleDeclaration,
   type ReactiveValue,
@@ -15,6 +16,7 @@ import {
   SeidrError,
   Show,
   unwrapValue,
+  waitForAnimations,
   wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_POPOVER, DATA_PART_CONTENT } from "../constants.js";
@@ -27,7 +29,7 @@ import { PopperPositioner } from "../popper/popper-positioner.js";
 import { extractARIAProps } from "../utils/aria.js";
 import { contains } from "../utils/dom.js";
 import { focusWithoutScrolling } from "../utils/focus-without-scrolling.js";
-import { combineReactive, deriveId, mapReactive, orReactive, toARIABool } from "../utils/reactive.js";
+import { combineReactive, deriveId, mapReactive, toARIABool } from "../utils/reactive.js";
 import type { PopoverContentProps } from "./types.js";
 
 /**
@@ -45,7 +47,6 @@ export function PopoverContent<T extends keyof SeidrElementTagNameMap = "div">(
     dataComponent = DATA_COMPONENT_POPOVER,
     role = "dialog",
     id: customId,
-    forceMount: contentForceMount,
     onOpenAutoFocus,
     onCloseAutoFocus,
     onEscapeKeyDown,
@@ -62,7 +63,6 @@ export function PopoverContent<T extends keyof SeidrElementTagNameMap = "div">(
   }
 
   const [ariaProps, rest] = extractARIAProps(rawRest);
-  const shouldMount = wrapValue(orReactive(contentForceMount, popover.forceMount, popover.isOpen));
 
   const renderContent = (): SeidrChild => {
     const resolvedId = customId ?? deriveId(popover.id, "content");
@@ -174,6 +174,13 @@ export function PopoverContent<T extends keyof SeidrElementTagNameMap = "div">(
       isDisabled: isPreventScrollDisabled,
     });
 
+    onBeforeUnmount((signal) => {
+      const el = internalRef();
+      if (!el) return;
+      el.setAttribute("data-exiting", "");
+      return waitForAnimations(el, { signal });
+    });
+
     onUnmounted(() => {
       unregisterContentId();
       popover.contentRef(null);
@@ -225,5 +232,5 @@ export function PopoverContent<T extends keyof SeidrElementTagNameMap = "div">(
     );
   };
 
-  return Show(shouldMount, renderContent) as DerivedValue<SeidrElementTagNameMap[T] | null>;
+  return Show(wrapValue(popover.isOpen), renderContent) as DerivedValue<SeidrElementTagNameMap[T] | null>;
 }

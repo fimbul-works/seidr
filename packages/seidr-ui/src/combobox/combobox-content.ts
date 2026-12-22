@@ -1,20 +1,22 @@
-import { isUndef } from "@fimbul-works/hvat";
 import {
   $,
   composeRefs,
+  createRef,
   type DerivedValue,
   isRef,
   mergeStyleProps,
+  onBeforeUnmount,
+  onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
   Show,
+  waitForAnimations,
   wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_COMBOBOX, DATA_PART_CONTENT } from "../constants.js";
 import { PopperPositioner } from "../popper/popper-positioner.js";
-import { orReactive } from "../utils/reactive.js";
 import type { ComboboxContentProps } from "./types.js";
 
 /**
@@ -29,7 +31,6 @@ export function ComboboxContent<T extends keyof SeidrElementTagNameMap = "div">(
     as = "div" as T,
     instance: combobox,
     dataComponent = DATA_COMPONENT_COMBOBOX,
-    forceMount,
     ref: userRef,
     style: userStyle,
     ...rest
@@ -40,7 +41,23 @@ export function ComboboxContent<T extends keyof SeidrElementTagNameMap = "div">(
   }
 
   const renderContent = (): SeidrElementTagNameMap[T] => {
-    const mergedRef = isRef(userRef) ? composeRefs(combobox.contentRef, userRef) : combobox.contentRef;
+    const internalRef = createRef<SeidrElementTagNameMap[T]>();
+    const mergedRef = isRef(userRef) ? composeRefs(internalRef, userRef) : internalRef;
+
+    internalRef.bind((el) => {
+      combobox.contentRef(el);
+    });
+
+    onBeforeUnmount((signal) => {
+      const el = internalRef();
+      if (!el) return;
+      el.setAttribute("data-exiting", "");
+      return waitForAnimations(el, { signal });
+    });
+
+    onUnmounted(() => {
+      combobox.contentRef(null);
+    });
 
     const contentEl = $(
       as,
@@ -65,10 +82,5 @@ export function ComboboxContent<T extends keyof SeidrElementTagNameMap = "div">(
     ) as unknown as SeidrElementTagNameMap[T];
   };
 
-  const shouldMountCondition =
-    isUndef(forceMount) && combobox.forceMount === false
-      ? combobox.isOpen
-      : orReactive(forceMount, combobox.forceMount, combobox.isOpen);
-
-  return Show(wrapValue(shouldMountCondition), renderContent) as DerivedValue<SeidrElementTagNameMap[T] | null>;
+  return Show(wrapValue(combobox.isOpen), renderContent) as DerivedValue<SeidrElementTagNameMap[T] | null>;
 }

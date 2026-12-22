@@ -5,6 +5,7 @@ import {
   type DerivedValue,
   isRef,
   mergeStyleProps,
+  onBeforeUnmount,
   onUnmounted,
   type ReactiveStyleDeclaration,
   type SeidrChild,
@@ -12,6 +13,7 @@ import {
   type SeidrElementTagNameMap,
   SeidrError,
   Show,
+  waitForAnimations,
   wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_TOOLTIP, DATA_PART_CONTENT } from "../constants.js";
@@ -19,7 +21,7 @@ import { useEscapeKeyDown } from "../hooks/use-escape-keydown.js";
 import { useInteractOutside } from "../hooks/use-interact-outside.js";
 import { PopperPositioner } from "../popper/popper-positioner.js";
 import { extractARIAProps } from "../utils/aria.js";
-import { deriveId, mapReactive, orReactive } from "../utils/reactive.js";
+import { deriveId, mapReactive } from "../utils/reactive.js";
 import type { TooltipContentProps } from "./types.js";
 
 /**
@@ -35,7 +37,6 @@ export function TooltipContent<T extends keyof SeidrElementTagNameMap = "div">(
     as = "div" as T,
     instance: tooltip,
     dataComponent = DATA_COMPONENT_TOOLTIP,
-    forceMount: contentForceMount,
     onEscapeKeyDown,
     onPointerDownOutside,
     id: customId,
@@ -49,7 +50,6 @@ export function TooltipContent<T extends keyof SeidrElementTagNameMap = "div">(
   }
 
   const [ariaProps, rest] = extractARIAProps(rawRest);
-  const shouldMount = wrapValue(orReactive(contentForceMount, tooltip.forceMount, tooltip.isOpen));
 
   const renderContent = (): SeidrChild => {
     const resolvedId = customId ?? deriveId(tooltip.id, "content");
@@ -83,6 +83,13 @@ export function TooltipContent<T extends keyof SeidrElementTagNameMap = "div">(
           tooltip.hideTooltip(true);
         }
       },
+    });
+
+    onBeforeUnmount((signal) => {
+      const el = internalRef();
+      if (!el) return;
+      el.setAttribute("data-exiting", "");
+      return waitForAnimations(el, { signal });
     });
 
     onUnmounted(() => {
@@ -123,5 +130,5 @@ export function TooltipContent<T extends keyof SeidrElementTagNameMap = "div">(
     );
   };
 
-  return Show(shouldMount, renderContent) as DerivedValue<SeidrElementTagNameMap[T] | null>;
+  return Show(wrapValue(tooltip.isOpen), renderContent) as DerivedValue<SeidrElementTagNameMap[T] | null>;
 }
