@@ -117,3 +117,21 @@ export function getActiveElement(node?: Node | null, activeDescendant = false): 
 
   return activeElement as HTMLElement;
 }
+
+/**
+ * Forces a synchronous browser style and layout recalculation (reflow) for an element.
+ *
+ * Reading a layout-dependent geometric property (`offsetHeight`) flushes pending DOM and style
+ * mutations through the browser's style engine immediately, committing the element's current
+ * computed style as a "before-change style". This is required when orchestrating CSS transitions
+ * or `@starting-style` rules across multiple style mutations in the same JavaScript turn
+ * (for example, committing `display: none` before showing an element, or committing a concrete
+ * pixel height before transitioning to `0`).
+ *
+ * @param element - The target element to flush layout for.
+ */
+export function forceReflow(element: HTMLElement | null | undefined): void {
+  if (element) {
+    void element.offsetHeight;
+  }
+}

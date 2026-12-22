@@ -212,6 +212,79 @@ describeDualMode("Collapsible", ({ getDocument, isSSR }) => {
       expect(content.style.getPropertyValue("--seidr-collapsible-content-width")).toBe("320px");
     });
 
+    it("should flush layout while hidden after measuring before revealing on open", () => {
+      const root = setup(() =>
+        Collapsible({
+          trigger: TRIGGER_TEXT,
+          children: CONTENT_TEXT,
+        }),
+      );
+
+      const trigger = root.querySelector("button")!;
+      const content = root.querySelector('[data-part="Content"]') as HTMLElement;
+
+      const reads: Array<{ hidden: boolean; animating: boolean; expanded: boolean }> = [];
+      Object.defineProperty(content, "offsetHeight", {
+        configurable: true,
+        get() {
+          reads.push({
+            hidden: content.hidden,
+            animating: content.hasAttribute("data-animating"),
+            expanded: content.hasAttribute("data-expanded"),
+          });
+          return 140;
+        },
+      });
+
+      trigger.click();
+
+      expect(reads).toEqual([
+        { hidden: false, animating: false, expanded: true },
+        { hidden: true, animating: false, expanded: true },
+        { hidden: false, animating: true, expanded: true },
+      ]);
+    });
+
+    it("should flush layout at concrete expanded height before applying data-closed on close", () => {
+      const root = setup(() =>
+        Collapsible({
+          defaultOpen: true,
+          trigger: TRIGGER_TEXT,
+          children: CONTENT_TEXT,
+        }),
+      );
+
+      const trigger = root.querySelector("button")!;
+      const content = root.querySelector('[data-part="Content"]') as HTMLElement;
+
+      const reads: Array<{
+        expanded: boolean;
+        closed: boolean;
+        animating: boolean;
+        transitionDuration: string;
+      }> = [];
+      Object.defineProperty(content, "offsetHeight", {
+        configurable: true,
+        get() {
+          reads.push({
+            expanded: content.hasAttribute("data-expanded"),
+            closed: content.hasAttribute("data-closed"),
+            animating: content.hasAttribute("data-animating"),
+            transitionDuration: content.style.transitionDuration,
+          });
+          return 140;
+        },
+      });
+
+      trigger.click();
+
+      expect(reads).toEqual([
+        { expanded: true, closed: false, animating: false, transitionDuration: "0s" },
+        { expanded: true, closed: false, animating: true, transitionDuration: "0s" },
+        { expanded: false, closed: true, animating: true, transitionDuration: "" },
+      ]);
+    });
+
     it("should defer hidden attribute until running Web Animations finish on close", async () => {
       const root = setup(() =>
         Collapsible({

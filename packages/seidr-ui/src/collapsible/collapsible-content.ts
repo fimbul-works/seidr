@@ -5,8 +5,8 @@ import {
   createRef,
   createValue,
   inClient,
-  isValue,
   isRef,
+  isValue,
   mergeStyleProps,
   onMounted,
   onUnmounted,
@@ -19,6 +19,7 @@ import {
   unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_COLLAPSIBLE, DATA_PART_CONTENT } from "../constants.js";
+import { forceReflow } from "../utils/dom.js";
 import { combineReactive, toDataAttr } from "../utils/reactive.js";
 import type { UseCollapsibleResult } from "./types.js";
 
@@ -90,6 +91,20 @@ export function CollapsibleContent<T extends keyof SeidrElementTagNameMap = "div
     let animGen = 0;
     let mountRafId: number | null = null;
 
+    /**
+     * Measures the panel's natural expanded height and width so CSS transitions can target
+     * concrete pixel lengths (`--seidr-collapsible-content-height` / `-width`).
+     *
+     * Temporarily disables animations/transitions, forces `height: auto`, `overflow: visible`,
+     * `hidden = false`, and `data-expanded`, then reads `offsetHeight || scrollHeight` and
+     * `offsetWidth || scrollWidth` to trigger layout calculation before restoring the element's
+     * prior inline styles, data attributes, and `hidden` state.
+     *
+     * Side effect: reading `offsetHeight` while temporarily unhidden commits a visible,
+     * full-height layout box in the browser. When opening from a hidden state, callers must
+     * call `forceReflow(el)` again while `hidden = true` before unhiding so `@starting-style`
+     * still triggers.
+     */
     const measureFull = () => {
       const el = contentRef();
       if (!el) return;
@@ -144,6 +159,9 @@ export function CollapsibleContent<T extends keyof SeidrElementTagNameMap = "div
     };
 
     const watchRunningAnimations = (el: HTMLElement, gen: number) => {
+      // Flush pending DOM/style mutations (`hidden`, `data-expanded`, `data-closed`, `data-animating`)
+      // so newly triggered CSS transitions/animations start immediately and appear in `getAnimations()`.
+      forceReflow(el);
       const anims = isFn(el.getAnimations) ? el.getAnimations() : [];
       if (anims.length === 0) {
         isAnimating(false);
@@ -179,14 +197,14 @@ export function CollapsibleContent<T extends keyof SeidrElementTagNameMap = "div
           if (isOpen) {
             if (!wasAnimating) {
               measureFull();
-              // Flush while hidden=true so display:none establishes before-change style for @starting-style.
-              // void el.offsetHeight;
+              // Flush while hidden=true to commit `display: none` and discard the temporary visible
+              // layout box from `measureFull()`, ensuring `@starting-style` triggers on reveal.
+              forceReflow(el);
               isAnimating(true);
               el.hidden = false;
-              // void el.offsetHeight;
               watchRunningAnimations(el, gen);
             } else {
-              // void el.offsetHeight;
+              // Mid-animation reversal transitions directly from the current interpolated height.
               watchRunningAnimations(el, gen);
             }
           } else {
@@ -194,24 +212,24 @@ export function CollapsibleContent<T extends keyof SeidrElementTagNameMap = "div
               measureFull();
               isAnimating(true);
 
-              // Snap from `height: auto` to concrete pixel height before transitioning to 0.
+              // Snap from `height: auto` to the concrete measured pixel height (active while
+              // `data-animating` suppresses `height: auto`) before transitioning to 0 so closing
+              // animates even in browsers without `interpolate-size: allow-keywords`.
               const prevAnim = el.style.animationName;
               const prevTrans = el.style.transitionDuration;
               el.style.animationName = "none";
               el.style.transitionDuration = "0s";
               el.removeAttribute("data-closed");
               el.setAttribute("data-expanded", "");
-              // void el.offsetHeight;
+              forceReflow(el);
 
               el.style.animationName = prevAnim;
               el.style.transitionDuration = prevTrans;
               el.removeAttribute("data-expanded");
               el.setAttribute("data-closed", "");
 
-              // void el.offsetHeight;
               watchRunningAnimations(el, gen);
             } else {
-              // void el.offsetHeight;
               watchRunningAnimations(el, gen);
             }
           }
