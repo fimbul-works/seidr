@@ -1,5 +1,6 @@
 import {
   $,
+  type CleanupFunction,
   composeRefs,
   createRef,
   type DerivedValue,
@@ -24,6 +25,13 @@ import { usePreventScroll } from "../hooks/use-prevent-scroll.js";
 import { extractARIAProps } from "../utils/aria.js";
 import { contains } from "../utils/dom.js";
 import { focusWithoutScrolling } from "../utils/focus-without-scrolling.js";
+import {
+  isLayerAbove,
+  isLayerEventHandled,
+  isTopMostLayer,
+  markLayerEventHandled,
+  registerLayer,
+} from "../utils/layer-stack.js";
 import { deriveId, mapReactive, toARIABool } from "../utils/reactive.js";
 import type { DialogContentProps } from "./types.js";
 
@@ -67,15 +75,29 @@ export function DialogContent<T extends keyof SeidrElementTagNameMap = "div">(
     const mergedRef = isRef(userRef) ? composeRefs(internalRef, userRef) : internalRef;
 
     let mountedEl: HTMLElement | null = null;
+    let unregisterLayer: CleanupFunction | null = null;
+    const ignoredOutsideEvents = new WeakSet<Event>();
+    const clearLayer = () => {
+      unregisterLayer?.();
+      unregisterLayer = null;
+    };
+
     internalRef.bind((el) => {
       if (el) {
         mountedEl = el;
         dialog.contentRef(el);
+        clearLayer();
+        unregisterLayer = registerLayer(el);
       }
     });
 
     useEscapeKeyDown({
       onEscapeKeyDown: (event) => {
+        const el = internalRef();
+        if (!isTopMostLayer(el) || isLayerEventHandled(event)) {
+          return;
+        }
+        markLayerEventHandled(event);
         onEscapeKeyDown?.(event);
         if (!event.defaultPrevented && unwrapValue(dialog.closeOnEscapeKeyDown)) {
           dialog.close();
@@ -84,20 +106,33 @@ export function DialogContent<T extends keyof SeidrElementTagNameMap = "div">(
     });
 
     useInteractOutside(internalRef, {
-      shouldExcludeElement: (element) => contains(dialog.triggerRef(), element),
+      shouldExcludeElement: (element) =>
+        contains(dialog.triggerRef(), element) || isLayerAbove(internalRef(), element),
       onPointerDownOutside: (event) => {
+        if (!isTopMostLayer(internalRef()) || isLayerEventHandled(event.detail.originalEvent)) {
+          ignoredOutsideEvents.add(event);
+          return;
+        }
+        markLayerEventHandled(event.detail.originalEvent);
         onPointerDownOutside?.(event);
         if (unwrapValue(dialog.isModal) && event.detail.isContextMenu) {
           event.preventDefault();
         }
       },
       onFocusOutside: (event) => {
+        if (!isTopMostLayer(internalRef())) {
+          ignoredOutsideEvents.add(event);
+          return;
+        }
         onFocusOutside?.(event);
         if (unwrapValue(dialog.isModal)) {
           event.preventDefault();
         }
       },
       onInteractOutside: (event) => {
+        if (ignoredOutsideEvents.has(event)) {
+          return;
+        }
         onInteractOutside?.(event);
         if (
           !event.defaultPrevented &&
@@ -134,6 +169,7 @@ export function DialogContent<T extends keyof SeidrElementTagNameMap = "div">(
     });
 
     onBeforeUnmount((signal) => {
+      clearLayer();
       const el = internalRef();
       if (!el) return;
       el.setAttribute("data-exiting", "");
@@ -141,6 +177,7 @@ export function DialogContent<T extends keyof SeidrElementTagNameMap = "div">(
     });
 
     onUnmounted(() => {
+      clearLayer();
       unregisterContentId();
       if (mountedEl && dialog.contentRef() === mountedEl) {
         dialog.contentRef(null);

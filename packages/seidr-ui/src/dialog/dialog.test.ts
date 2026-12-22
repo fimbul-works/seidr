@@ -580,5 +580,162 @@ describeDualMode("Dialog", ({ getDocument, isSSR }) => {
         expect(getDocument().querySelector("[data-component='Dialog'][data-part='Content']")).toBeNull();
       });
     });
+
+    describe("Nested Dialogs", () => {
+      const waitForInteractOutside = () => new Promise((r) => setTimeout(r, 10));
+
+      it("closes only the child dialog first on outside pointerdown, then parent on second click", async () => {
+        const parentOnChange = vi.fn();
+        const childOnChange = vi.fn();
+        const doc = getDocument();
+
+        const root = setup(() =>
+          Dialog({
+            id: "nested-parent-ptr",
+            onOpenChange: parentOnChange,
+            trigger: "Open Parent",
+            triggerProps: { id: "nested-parent-ptr-trigger" },
+            title: "Parent",
+            renderContent: () =>
+              Dialog({
+                id: "nested-child-ptr",
+                onOpenChange: childOnChange,
+                trigger: "Open Child",
+                triggerProps: { id: "nested-child-ptr-trigger" },
+                title: "Child",
+              }),
+          }),
+        );
+
+        const parentTrigger = root.querySelector("#nested-parent-ptr-trigger") as HTMLButtonElement;
+        parentTrigger.click();
+        expect(doc.querySelector("#nested-parent-ptr-content")).not.toBeNull();
+
+        const childTrigger = doc.querySelector("#nested-child-ptr-trigger") as HTMLButtonElement;
+        childTrigger.click();
+        expect(doc.querySelector("#nested-child-ptr-content")).not.toBeNull();
+
+        await waitForInteractOutside();
+
+        // First outside pointerdown closes only the child dialog
+        doc.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true }));
+        expect(doc.querySelector("#nested-child-ptr-content")).toBeNull();
+        expect(doc.querySelector("#nested-parent-ptr-content")).not.toBeNull();
+        expect(childOnChange).toHaveBeenLastCalledWith(false);
+        expect(parentOnChange).toHaveBeenCalledTimes(1);
+        expect(parentOnChange).toHaveBeenLastCalledWith(true);
+
+        // Second outside pointerdown closes the parent dialog
+        doc.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true }));
+        expect(doc.querySelector("#nested-parent-ptr-content")).toBeNull();
+        expect(parentOnChange).toHaveBeenLastCalledWith(false);
+      });
+
+      it("closes only the child dialog first on Escape, then parent on second Escape", () => {
+        const parentOnChange = vi.fn();
+        const childOnChange = vi.fn();
+        const doc = getDocument();
+
+        const root = setup(() =>
+          Dialog({
+            id: "nested-parent-esc",
+            onOpenChange: parentOnChange,
+            trigger: "Open Parent",
+            triggerProps: { id: "nested-parent-esc-trigger" },
+            title: "Parent",
+            renderContent: () =>
+              Dialog({
+                id: "nested-child-esc",
+                onOpenChange: childOnChange,
+                trigger: "Open Child",
+                triggerProps: { id: "nested-child-esc-trigger" },
+                title: "Child",
+              }),
+          }),
+        );
+
+        (root.querySelector("#nested-parent-esc-trigger") as HTMLButtonElement).click();
+        (doc.querySelector("#nested-child-esc-trigger") as HTMLButtonElement).click();
+        expect(doc.querySelector("#nested-parent-esc-content")).not.toBeNull();
+        expect(doc.querySelector("#nested-child-esc-content")).not.toBeNull();
+
+        doc.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+        expect(doc.querySelector("#nested-child-esc-content")).toBeNull();
+        expect(doc.querySelector("#nested-parent-esc-content")).not.toBeNull();
+        expect(childOnChange).toHaveBeenLastCalledWith(false);
+        expect(parentOnChange).toHaveBeenCalledTimes(1);
+
+        doc.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+        expect(doc.querySelector("#nested-parent-esc-content")).toBeNull();
+        expect(parentOnChange).toHaveBeenLastCalledWith(false);
+      });
+
+      it("keeps both dialogs open when clicking inside the child dialog", async () => {
+        const doc = getDocument();
+
+        const root = setup(() =>
+          Dialog({
+            id: "nested-parent-in",
+            trigger: "Open Parent",
+            triggerProps: { id: "nested-parent-in-trigger" },
+            title: "Parent",
+            renderContent: () =>
+              Dialog({
+                id: "nested-child-in",
+                trigger: "Open Child",
+                triggerProps: { id: "nested-child-in-trigger" },
+                title: "Child",
+                renderContent: () => $button({ id: "child-inner-btn", type: "button" }, "Inner Action"),
+              }),
+          }),
+        );
+
+        (root.querySelector("#nested-parent-in-trigger") as HTMLButtonElement).click();
+        (doc.querySelector("#nested-child-in-trigger") as HTMLButtonElement).click();
+        await waitForInteractOutside();
+
+        const innerBtn = doc.querySelector("#child-inner-btn") as HTMLButtonElement;
+        innerBtn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true }));
+
+        expect(doc.querySelector("#nested-child-in-content")).not.toBeNull();
+        expect(doc.querySelector("#nested-parent-in-content")).not.toBeNull();
+      });
+
+      it("keeps both dialogs open when the child prevents Escape or outside pointerdown", async () => {
+        const doc = getDocument();
+
+        const root = setup(() =>
+          Dialog({
+            id: "nested-parent-guard",
+            trigger: "Open Parent",
+            triggerProps: { id: "nested-parent-guard-trigger" },
+            title: "Parent",
+            renderContent: () =>
+              Dialog({
+                id: "nested-child-guard",
+                trigger: "Open Child",
+                triggerProps: { id: "nested-child-guard-trigger" },
+                title: "Child",
+                contentProps: {
+                  onEscapeKeyDown: (e) => e.preventDefault(),
+                  onPointerDownOutside: (e) => e.preventDefault(),
+                },
+              }),
+          }),
+        );
+
+        (root.querySelector("#nested-parent-guard-trigger") as HTMLButtonElement).click();
+        (doc.querySelector("#nested-child-guard-trigger") as HTMLButtonElement).click();
+        await waitForInteractOutside();
+
+        doc.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+        expect(doc.querySelector("#nested-child-guard-content")).not.toBeNull();
+        expect(doc.querySelector("#nested-parent-guard-content")).not.toBeNull();
+
+        doc.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true }));
+        expect(doc.querySelector("#nested-child-guard-content")).not.toBeNull();
+        expect(doc.querySelector("#nested-parent-guard-content")).not.toBeNull();
+      });
+    });
   }
 });
