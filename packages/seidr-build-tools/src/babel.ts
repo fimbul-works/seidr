@@ -40,7 +40,7 @@ export function seidrBabelPlugin(_api: unknown, options: SeidrBabelPluginOptions
         return defaultParser(transformedCode, opts);
       }
 
-      throw new Error("[@fimbul-works/seidr/build/babel] Babel parse function not available in parserOverride.");
+      throw new Error("[@fimbul-works/seidr-build-tools/babel] Babel parse function not available in parserOverride.");
     },
   };
 }

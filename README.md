@@ -24,7 +24,7 @@ Start with the [counter and server rendering examples](packages/seidr/README.md)
 | Directory                                               | Purpose                                                     |
 | ------------------------------------------------------- | ----------------------------------------------------------- |
 | [seidr](packages/seidr)                                 | Reactive values, components, DOM helpers, SSR and hydration |
-| [Seidr build tools](packages/seidr/docs/build-tools.md) | Optional bundler plugins and transforms                     |
+| [Seidr build tools](packages/seidr-build-tools/README.md) | Optional bundler plugins and transforms                     |
 | [seidr-router](packages/seidr-router)                   | Routing                                                     |
 | [seidr-form](packages/seidr-form)                       | Forms                                                       |
 | [seidr-dnd](packages/seidr-dnd)                         | Drag and drop                                               |

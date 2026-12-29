@@ -22,6 +22,7 @@
     "sirv": "^3.0.2"
   },
   "devDependencies": {
+    "@fimbul-works/seidr-build-tools": "workspace:*",
     "@fimbul-works/fegrir": "link:../../../fegrir",
     "@repo/typescript-config": "workspace:*",
     "@types/express": "^5.0.6",

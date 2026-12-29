@@ -46,9 +46,10 @@
     "@floating-ui/dom": "^1.8.0"
   },
   "peerDependencies": {
-    "@fimbul-works/seidr": "^1.0.0-rc1"
+    "@fimbul-works/seidr": "^1.0.0"
   },
   "devDependencies": {
+    "@fimbul-works/seidr-build-tools": "workspace:*",
     "@fimbul-works/seidr": "workspace:*",
     "@repo/biome-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",

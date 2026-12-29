@@ -17,6 +17,7 @@
     "@fimbul-works/seidr-style": "workspace:*"
   },
   "devDependencies": {
+    "@fimbul-works/seidr-build-tools": "workspace:*",
     "@example/particles": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@fimbul-works/fegrir": "link:../../../fegrir",

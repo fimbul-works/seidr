@@ -89,6 +89,10 @@ async function runTest() {
     if (logoRes.status !== 200) {
       throw new Error(`Failed to serve /seidr-logo.svg: status ${logoRes.status}`);
     }
+    const serverBundle = await fetch(`${baseUrl}/server/entry-server.js`);
+    if (serverBundle.status !== 404) {
+      throw new Error("The server bundle must not be served as a public asset");
+    }
     console.log("✓ Public static assets served correctly (/particles.js, /seidr-logo.svg)");
 
     // 2. Check raw SSR HTML output
@@ -104,14 +108,21 @@ async function runTest() {
     if (!rawHtml.includes("__SEIDR_HYDRATION_DATA__")) {
       throw new Error("Raw HTML is missing __SEIDR_HYDRATION_DATA__");
     }
-    if (!rawHtml.includes("/blog.js")) {
-      throw new Error("Raw HTML does not reference compiled production /blog.js bundle");
+    if (!rawHtml.includes("/assets/blog-client.js")) {
+      throw new Error("Raw HTML does not reference compiled production /assets/blog-client.js bundle");
+    }
+    const clientBundle = await fetch(`${baseUrl}/assets/blog-client.js`);
+    if (!clientBundle.ok || !clientBundle.headers.get("content-type")?.includes("javascript")) {
+      throw new Error("Missing compiled client JavaScript");
     }
     if (!rawHtml.includes(".css")) {
       throw new Error("Raw HTML does not reference compiled CSS stylesheet");
     }
     if (!rawHtml.includes('class="post-title"')) {
       throw new Error("Raw HTML does not have SSR posts rendered");
+    }
+    if (!/class="footer-brand"[^>]*>(?:\s|<!--.*?-->)*<svg\b[^>]*>\s*<path\b/.test(rawHtml)) {
+      throw new Error("Missing inline footer logo in server-rendered HTML");
     }
     console.log("✓ SSR raw HTML is correctly populated with markup and hydration state");
 
@@ -146,6 +157,7 @@ async function runTest() {
       await page.goto(`${baseUrl}/`, { waitUntil: "load" });
 
       await page.waitForSelector(".post-card", { timeout: 5000 });
+      await page.waitForSelector(".footer-brand svg path", { timeout: 5000 });
       const postCardCount = await page.$$eval(".post-card", (els) => els.length);
       if (postCardCount === 0) {
         throw new Error("No post cards rendered on home page.");

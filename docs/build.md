@@ -1,8 +1,8 @@
 ![@fimbul-works/seidr](../public/seidr-logo.svg)
 
-# Build Plugins API (`@fimbul-works/seidr/build`)
+# Build Plugins API (`@fimbul-works/seidr-build-tools`)
 
-Seidr components are isomorphic by construction. To ensure optimal production bundle sizes across any build pipeline, `@fimbul-works/seidr/build` uses **[unplugin](https://github.com/unplugin/unplugin)** to provide unified build-time plugins for **Vite**, **Webpack**, **Rollup**, **Rolldown**, **Esbuild**, **Rspack**, and **Babel**.
+Seidr components are isomorphic by construction. To ensure optimal production bundle sizes across any build pipeline, `@fimbul-works/seidr-build-tools` uses **[unplugin](https://github.com/unplugin/unplugin)** to provide unified build-time plugins for **Vite**, **Webpack**, **Rollup**, **Rolldown**, **Esbuild**, **Rspack**, and **Babel**.
 
 The plugins automatically perform:
 - Dead-code elimination of environment-inapplicable branches (`inServer(() => ...)`, `inClient(() => ...)`).
@@ -18,7 +18,7 @@ The plugins automatically perform:
 ```typescript
 // vite.config.ts
 import { defineConfig } from "vite";
-import { seidrVitePlugin } from "@fimbul-works/seidr/build/vite";
+import { seidrVitePlugin } from "@fimbul-works/seidr-build-tools/vite";
 
 export default defineConfig({
   plugins: [
@@ -34,7 +34,7 @@ export default defineConfig({
 
 ```typescript
 // webpack.config.js
-import { seidrWebpackPlugin } from "@fimbul-works/seidr/build/webpack";
+import { seidrWebpackPlugin } from "@fimbul-works/seidr-build-tools/webpack";
 
 export default {
   plugins: [
@@ -49,7 +49,7 @@ export default {
 
 ```typescript
 // rollup.config.js
-import { seidrRollupPlugin } from "@fimbul-works/seidr/build/rollup";
+import { seidrRollupPlugin } from "@fimbul-works/seidr-build-tools/rollup";
 
 export default {
   plugins: [
@@ -65,7 +65,7 @@ export default {
 ```typescript
 // rolldown.config.ts / tsdown.config.ts
 import { defineConfig } from "rolldown";
-import { seidrRolldownPlugin } from "@fimbul-works/seidr/build/rolldown";
+import { seidrRolldownPlugin } from "@fimbul-works/seidr-build-tools/rolldown";
 
 export default defineConfig({
   plugins: [
@@ -82,7 +82,7 @@ export default defineConfig({
 ```typescript
 // build.js
 import esbuild from "esbuild";
-import { seidrEsbuildPlugin } from "@fimbul-works/seidr/build/esbuild";
+import { seidrEsbuildPlugin } from "@fimbul-works/seidr-build-tools/esbuild";
 
 await esbuild.build({
   entryPoints: ["src/entry-client.ts"],
@@ -96,7 +96,7 @@ await esbuild.build({
 
 ```typescript
 // rspack.config.js
-import { seidrRspackPlugin } from "@fimbul-works/seidr/build/rspack";
+import { seidrRspackPlugin } from "@fimbul-works/seidr-build-tools/rspack";
 
 export default {
   plugins: [seidrRspackPlugin({ target: "browser" })],
@@ -107,7 +107,7 @@ export default {
 
 ```json
 {
-  "plugins": [["@fimbul-works/seidr/build/babel", { "target": "browser" }]]
+  "plugins": [["@fimbul-works/seidr-build-tools/babel", { "target": "browser" }]]
 }
 ```
 

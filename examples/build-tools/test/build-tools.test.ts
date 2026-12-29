@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 const rootDir = resolve(import.meta.dirname, "..");
 const distDir = resolve(rootDir, "dist");
 
-describe("@fimbul-works/seidr/build cross-bundler verification", () => {
+describe("@fimbul-works/seidr-build-tools cross-bundler verification", () => {
   const bundlers = ["webpack", "vite", "rollup", "rolldown", "esbuild"] as const;
 
   for (const bundler of bundlers) {

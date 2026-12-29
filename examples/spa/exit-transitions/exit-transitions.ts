@@ -476,6 +476,7 @@ export const ExitTransitionsApp = () => {
   ]);
 };
 
+// In non-test environment, mount the component to the DOM.
 if (!process.env.VITEST) {
   mount(ExitTransitionsApp, document.body);
 }

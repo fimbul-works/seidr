@@ -10,8 +10,9 @@ const isProduction = process.env.NODE_ENV === "production";
 const base = process.env.BASE || "/";
 
 // Cached production assets
+const productionEntry = new URL("../dist/server/entry-server.js", import.meta.url).href;
 const templateHtml = isProduction
-  ? await fs.readFile(path.resolve(import.meta.dirname, "../dist/index.html"), "utf-8")
+  ? await fs.readFile(path.resolve(import.meta.dirname, "../dist/client/index.html"), "utf-8")
   : "";
 
 // Create http server
@@ -35,7 +36,7 @@ if (!isProduction) {
   app.use(vite.middlewares);
 } else {
   const sirv = (await import("sirv")).default;
-  app.use(base, sirv(path.resolve(import.meta.dirname, "../dist"), { extensions: [] }));
+  app.use(base, sirv(path.resolve(import.meta.dirname, "../dist/client"), { extensions: [] }));
 }
 
 app.get(/.*/, async (req, res) => {
@@ -43,8 +44,8 @@ app.get(/.*/, async (req, res) => {
     let url = req.originalUrl.replace(base, "");
     if (!url.startsWith("/")) url = `/${url}`;
 
-    // Ignore weird requests (source maps, devtools, favicon, etc)
-    if (url.match(/\.(json|map|ico|png|svg)$/)) {
+    // Missing static assets should not fall through to the HTML renderer.
+    if (url.match(/\.(json|map|ico|png|svg|js|css)$/)) {
       res.status(404).end();
       return;
     }
@@ -59,7 +60,7 @@ app.get(/.*/, async (req, res) => {
       render = (await vite.ssrLoadModule(path.resolve(import.meta.dirname, "entry-server.ts"))).render;
     } else {
       template = templateHtml;
-      render = (await import("./entry-server.js" as any)).render;
+      render = (await import(productionEntry)).render;
     }
 
     const rendered = await render(url);

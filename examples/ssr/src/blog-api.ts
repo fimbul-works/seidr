@@ -5,7 +5,8 @@ import { marked } from "marked";
 
 import type { BlogPost } from "./types.js";
 
-const contentDir = path.resolve(import.meta.dirname, "../blog-content");
+// Vite bundles the SSR entry in dist/server. Express also imports this file directly from src.
+const contentDir = path.resolve(import.meta.dirname, import.meta.env?.PROD ? "../../blog-content" : "../blog-content");
 
 export async function getPosts(): Promise<BlogPost[]> {
   const files = await fs.readdir(contentDir);

@@ -2,7 +2,7 @@ import { readdir, rm, stat } from "node:fs/promises";
 import { resolve } from "node:path";
 import { mergeConfig } from "@fimbul-works/fegrir/config";
 import fegrir from "@fimbul-works/fegrir/postcss";
-import { seidrVitePlugin } from "@fimbul-works/seidr/build/vite";
+import { seidrVitePlugin } from "@fimbul-works/seidr-build-tools/vite";
 import { build, type UserConfig } from "vite";
 import spaConfig from "./fegrir.config.ts";
 

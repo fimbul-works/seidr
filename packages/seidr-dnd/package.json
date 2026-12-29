@@ -37,7 +37,7 @@
     "@fimbul-works/hvat": "^1.4.0"
   },
   "peerDependencies": {
-    "@fimbul-works/seidr": "^1.0.0-rc1"
+    "@fimbul-works/seidr": "^1.0.0"
   },
   "devDependencies": {
     "@fimbul-works/seidr": "workspace:*",

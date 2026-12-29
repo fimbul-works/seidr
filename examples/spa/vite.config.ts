@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { seidrVitePlugin } from "@fimbul-works/seidr/build/vite";
+import { seidrVitePlugin } from "@fimbul-works/seidr-build-tools/vite";
 import { defineConfig, type UserConfig } from "vite";
 import postcss from "./postcss.config.ts";
 

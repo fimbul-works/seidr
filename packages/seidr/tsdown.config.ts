@@ -1,4 +1,4 @@
-import { seidrRolldownPlugin } from "./dist/build-tools/rolldown.js";
+import { seidrRolldownPlugin } from "@fimbul-works/seidr-build-tools/rolldown";
 import { defineConfig } from "tsdown";
 import { commonConfig } from "../../tsdown.common.js";
 

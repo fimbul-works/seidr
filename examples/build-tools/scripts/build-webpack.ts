@@ -1,6 +1,6 @@
 import { rm } from "node:fs/promises";
 import { resolve } from "node:path";
-import { seidrWebpackPlugin } from "@fimbul-works/seidr/build/webpack";
+import { seidrWebpackPlugin } from "@fimbul-works/seidr-build-tools/webpack";
 import webpack from "webpack";
 
 function runWebpack(config: webpack.Configuration): Promise<webpack.Stats | undefined> {

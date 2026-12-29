@@ -1,6 +1,6 @@
 import { rm } from "node:fs/promises";
 import { resolve } from "node:path";
-import { seidrRollupPlugin } from "@fimbul-works/seidr/build/rollup";
+import { seidrRollupPlugin } from "@fimbul-works/seidr-build-tools/rollup";
 import nodeResolve from "@rollup/plugin-node-resolve";
 import esbuild from "esbuild";
 import { rollup } from "rollup";

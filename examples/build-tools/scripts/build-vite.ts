@@ -1,6 +1,6 @@
 import { rm } from "node:fs/promises";
 import { resolve } from "node:path";
-import { seidrVitePlugin } from "@fimbul-works/seidr/build/vite";
+import { seidrVitePlugin } from "@fimbul-works/seidr-build-tools/vite";
 import { build } from "vite";
 
 const rootDir = resolve(import.meta.dirname, "..");

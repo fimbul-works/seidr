@@ -6,7 +6,9 @@
   "private": true,
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "vite build",
+    "build": "pnpm run build:client && pnpm run build:server",
+    "build:client": "vite build",
+    "build:server": "vite build --ssr src/entry-server.ts",
     "start": "NODE_ENV=production tsx src/server.ts",
     "test": "tsx test/prod.test.ts",
     "check-types": "tsc --noEmit"
@@ -23,6 +25,7 @@
     "sirv": "^3.0.2"
   },
   "devDependencies": {
+    "@fimbul-works/seidr-build-tools": "workspace:*",
     "@example/particles": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@fimbul-works/fegrir": "link:../../../fegrir",

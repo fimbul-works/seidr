@@ -1,6 +1,6 @@
 import { rm } from "node:fs/promises";
 import { resolve } from "node:path";
-import { seidrEsbuildPlugin } from "@fimbul-works/seidr/build/esbuild";
+import { seidrEsbuildPlugin } from "@fimbul-works/seidr-build-tools/esbuild";
 import esbuild from "esbuild";
 
 const rootDir = resolve(import.meta.dirname, "..");

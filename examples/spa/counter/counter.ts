@@ -27,5 +27,7 @@ export const Counter = () => {
   );
 };
 
-// Mount component
-mount(Counter, document.body);
+// In non-test environment, mount the component to the DOM.
+if (!process.env.VITEST) {
+  mount(Counter, document.body);
+}

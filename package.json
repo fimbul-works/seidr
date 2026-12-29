@@ -18,7 +18,7 @@
     "preinstall": "npx only-allow pnpm",
     "test": "npx vitest",
     "build": "NODE_OPTIONS='--max-old-space-size=8192' turbo run build",
-    "build:clean": "turbo run build:clean",
+    "build:clean": "turbo run build:clean && rimraf artifacts",
     "build:all": "pnpm run build:clean && NODE_OPTIONS='--max-old-space-size=8192' turbo run build --force && pnpm run sizes",
     "types": "NODE_OPTIONS='--max-old-space-size=8192' turbo run types",
     "pack:release": "pnpm --filter @fimbul-works/seidr run pack:release",

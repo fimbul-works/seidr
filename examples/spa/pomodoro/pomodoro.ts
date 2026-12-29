@@ -137,5 +137,7 @@ const PomodoroTimer = () => {
   );
 };
 
-// Mount component
-mount(PomodoroTimer, document.body);
+// In non-test environment, mount the component to the DOM.
+if (!process.env.VITEST) {
+  mount(PomodoroTimer, document.body);
+}

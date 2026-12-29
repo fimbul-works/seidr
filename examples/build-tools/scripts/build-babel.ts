@@ -1,7 +1,7 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import babel from "@babel/core";
-import { seidrBabelPlugin } from "@fimbul-works/seidr/build/babel";
+import * as babel from "@babel/core";
+import { seidrBabelPlugin } from "@fimbul-works/seidr-build-tools/babel";
 
 const rootDir = resolve(import.meta.dirname, "..");
 const outDir = resolve(rootDir, "dist/babel");

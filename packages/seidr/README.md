@@ -57,22 +57,22 @@ Import `hydrate` from `@fimbul-works/seidr` on the client. The optional `@fimbul
 
 ## Build plugins
 
-Import a plugin in your build configuration. The main entry point keeps the build tools out of application imports.
+Install the optional plugins with `npm install -D @fimbul-works/seidr-build-tools@rc` and import the adapter in your build configuration.
 
 ```ts
-import { seidrVitePlugin } from "@fimbul-works/seidr/build/vite";
+import { seidrVitePlugin } from "@fimbul-works/seidr-build-tools/vite";
 
 export default { plugins: [seidrVitePlugin()] };
 ```
 
-Use `@fimbul-works/seidr/build` for the shared transform utilities and all adapters. Install your chosen bundler separately.
+Use `@fimbul-works/seidr-build-tools` for all adapters. Install your chosen bundler separately.
 
 ## Further reading
 
 - [Values](https://github.com/fimbul-works/seidr/blob/main/docs/Value.md), [components](https://github.com/fimbul-works/seidr/blob/main/docs/components.md) and [DOM bindings](https://github.com/fimbul-works/seidr/blob/main/docs/DOM.md)
 - [Server rendering and hydration](https://github.com/fimbul-works/seidr/blob/main/docs/SSR.md)
 - [SPA example](https://github.com/fimbul-works/seidr/tree/main/examples/spa) and [SSR example](https://github.com/fimbul-works/seidr/tree/main/examples/ssr)
-- [Optional build plugins](https://github.com/fimbul-works/seidr/blob/main/packages/seidr/docs/build-tools.md)
+- [Optional build plugins](https://github.com/fimbul-works/seidr/blob/main/packages/seidr-build-tools/README.md)
 
 These links follow the main development branch and may describe newer features.
 

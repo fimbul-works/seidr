@@ -1,6 +1,6 @@
 {
   "name": "@example/build-tools",
-  "description": "Cross-bundler example application and verification suite for @fimbul-works/seidr/build",
+  "description": "Cross-bundler example application and verification suite for @fimbul-works/seidr-build-tools",
   "version": "1.0.0",
   "type": "module",
   "private": true,
@@ -20,6 +20,7 @@
     "@fimbul-works/seidr": "workspace:*"
   },
   "devDependencies": {
+    "@fimbul-works/seidr-build-tools": "workspace:*",
     "@babel/core": "^8.1.9",
     "@babel/preset-typescript": "^8.1.8",
     "@repo/typescript-config": "workspace:*",
