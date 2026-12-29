@@ -1,6 +1,7 @@
 import { isArr, isObj } from "@fimbul-works/hvat";
 import type MagicString from "magic-string";
 import { type CallExpression, type Node, parseSync } from "oxc-parser";
+import { cleanId } from "../util.js";
 
 /**
  * Depth-first generator over all CallExpression nodes in an AST.
@@ -29,11 +30,11 @@ function* walkCallExpressions(node: Node, parent?: Node): Generator<{ call: Call
     const child = node[key as keyof typeof node];
     if (isArr(child)) {
       for (const item of child) {
-        if (item && isObj(item) && "type" in item) {
+        if (isObj(item) && "type" in item) {
           yield* walkCallExpressions(item, node);
         }
       }
-    } else if (child && isObj(child) && "type" in child) {
+    } else if (isObj(child) && "type" in child) {
       yield* walkCallExpressions(child, node);
     }
   }
@@ -47,8 +48,8 @@ function* walkCallExpressions(node: Node, parent?: Node): Generator<{ call: Call
  * @param {boolean} isClient - Target environment is client-side
  */
 export function transformInEnvironment(ms: MagicString, id: string, isClient: boolean): void {
-  const cleanId = id.split("?")[0].split("#")[0];
-  const { program, errors } = parseSync(cleanId, ms.toString());
+  const cleanedId = cleanId(id);
+  const { program, errors } = parseSync(cleanedId, ms.toString());
 
   // Let parse failures surface naturally through normal bundler error handling
   if (errors.length > 0) {

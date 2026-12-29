@@ -1,4 +1,9 @@
-# Seidr drag and drop
+# [![Seiðr Drag'n'Drop](./assets/seidr-dnd-logo.svg)](https://github.com/fimbul-works/seidr/packages/seidr-dnd)
+
+[![npm version](https://badge.fury.io/js/%40fimbul-works%2Fseidr-dnd.svg)](https://www.npmjs.com/package/@fimbul-works/seidr-dnd)
+[![TypeScript](https://badges.frapsoft.com/typescript/code/typescript.svg?v=101)](https://github.com/microsoft/TypeScript)
+[![Bundle Size](https://img.shields.io/bundlephobia/minzip/%40fimbul-works%2Fseidr-dnd)](https://bundlephobia.com/package/@fimbul-works/seidr-dnd)
+[![MIT Licence](https://badges.frapsoft.com/os/mit/mit.png?v=103)](https://opensource.org/licenses/mit-license.php)
 
 `@fimbul-works/seidr-dnd` provides pointer gestures, cursor-following overlays, vertical and horizontal reorder projections, and indexed transfers between mounted Seidr Lists.
 
@@ -32,3 +37,11 @@ Use `createVerticalSort(list, rows, from, { overlay: true })` for a single colum
 Commit changes by writing to the reactive values that feed your Lists. Keep stable item IDs in the gesture closure and resolve them against current data when committing. For a reorder, pass the current array and resolved positions to `moveArrayItem`. For cross-list movement, `createListTransfer` can preserve the row's mounted component and local state. Render participating rows with its `slot` helper and call `move(key, source, destination, index)` on drop. Both lists must be mounted, use the same transferable row factory, and have unique keys across the group. The optional destination index defaults to append.
 
 The pointer coordinator manages pointer input. The demos also provide Move and Up/Down buttons so the same data operations are available from the keyboard.
+
+## License
+
+MIT License - See [LICENSE](LICENSE) file for details.
+
+---
+
+Built with 🔮 by [FimbulWorks](https://github.com/fimbul-works)

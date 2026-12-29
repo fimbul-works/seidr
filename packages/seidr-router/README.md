@@ -1,4 +1,9 @@
-# @fimbul-works/seidr-router
+# [![Seiðr Router](./assets/seidr-router-logo.svg)](https://github.com/fimbul-works/seidr/packages/seidr-router)
+
+[![npm version](https://badge.fury.io/js/%40fimbul-works%2Fseidr-router.svg)](https://www.npmjs.com/package/@fimbul-works/seidr-router)
+[![TypeScript](https://badges.frapsoft.com/typescript/code/typescript.svg?v=101)](https://github.com/microsoft/TypeScript)
+[![Bundle Size](https://img.shields.io/bundlephobia/minzip/%40fimbul-works%2Fseidr-router)](https://bundlephobia.com/package/@fimbul-works/seidr-router)
+[![MIT Licence](https://badges.frapsoft.com/os/mit/mit.png?v=103)](https://opensource.org/licenses/mit-license.php)
 
 Declarative, lightweight URL-based routing for Seidr applications, supporting Client-Side Single Page Applications (SPAs) and Server-Side Rendering (SSR) with hydration.
 
@@ -89,4 +94,8 @@ For full API documentation, tutorials, and examples, see:
 
 ## License
 
-MIT © [FimbulWorks](https://github.com/fimbul-works)
+MIT License - See [LICENSE](LICENSE) file for details.
+
+---
+
+Built with 🔮 by [FimbulWorks](https://github.com/fimbul-works)

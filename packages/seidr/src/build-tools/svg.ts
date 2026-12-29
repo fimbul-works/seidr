@@ -9,16 +9,19 @@ import fs from "node:fs";
  */
 export function isSvgComponent(id: string): boolean {
   if (id.startsWith("\0")) return false;
+
   const [filePath, query] = id.split("?");
   if (!filePath.endsWith(".svg")) {
     return false;
   }
+
   if (query) {
     const params = new URLSearchParams(query);
     if (params.has("url") || params.has("raw")) {
       return false;
     }
   }
+
   return true;
 }
 
@@ -29,7 +32,9 @@ export function isSvgComponent(id: string): boolean {
  * @returns {string} Compiled JavaScript module code
  */
 export function compileSvgToSeidr(svgContent: string): string {
-  return `import { createSvgIcon } from "@fimbul-works/seidr";\nexport default createSvgIcon(${JSON.stringify(svgContent)});\n`;
+  return `import { createSvgIcon } from "@fimbul-works/seidr";
+export default createSvgIcon(${JSON.stringify(svgContent)});
+`;
 }
 
 /**
@@ -40,6 +45,7 @@ export function compileSvgToSeidr(svgContent: string): string {
  */
 export function loadSvgFile(id: string): string | null {
   if (!isSvgComponent(id)) return null;
+
   const filePath = id.split("?")[0];
   try {
     const code = fs.readFileSync(filePath, "utf-8");

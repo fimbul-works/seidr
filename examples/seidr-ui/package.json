@@ -13,6 +13,7 @@
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
+    "@fimbul-works/hvat": "^1.4.0",
     "@fimbul-works/seidr": "workspace:*",
     "@fimbul-works/seidr-router": "workspace:*",
     "@fimbul-works/seidr-ui": "workspace:*",
@@ -22,13 +23,12 @@
   },
   "devDependencies": {
     "@fimbul-works/fegrir": "link:../../../fegrir",
-    "@fimbul-works/seidr-build-tools": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@types/express": "^5.0.6",
-    "@types/node": "^26.6.4",
-    "postcss": "^8.5.34",
-    "tsx": "^4.23.15",
+    "@types/node": "^26.6.12",
+    "postcss": "^8.5.35",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.3",
-    "vite": "^8.3.2"
+    "vite": "^8.4.6"
   }
 }

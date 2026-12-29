@@ -1,5 +1,5 @@
 import { isFn } from "@fimbul-works/hvat";
-import { transformSource } from "./transform.js";
+import { transformSource } from "./transform/transform.js";
 import type { SeidrBabelPluginOptions } from "./types.js";
 
 /**
@@ -7,11 +7,11 @@ import type { SeidrBabelPluginOptions } from "./types.js";
  * Transforms Seidr isomorphic code, eliminates dead environment branches,
  * and removes orphaned imports during Babel compilation.
  *
- * @param {any} _api - Babel plugin API
+ * @param _api - Babel plugin API
  * @param {SeidrBabelPluginOptions} [options={}] - Seidr build plugin options
  * @returns {object} Configured Babel plugin
  */
-export function seidrBabelPlugin(_api: any, options: SeidrBabelPluginOptions = {}): object {
+export function seidrBabelPlugin(_api: unknown, options: SeidrBabelPluginOptions = {}): object {
   const { disableSSR = false, target = "browser", baseURL } = options;
 
   return {
@@ -40,7 +40,7 @@ export function seidrBabelPlugin(_api: any, options: SeidrBabelPluginOptions = {
         return defaultParser(transformedCode, opts);
       }
 
-      throw new Error("[@fimbul-works/seidr-build-tools/babel] Babel parse function not available in parserOverride.");
+      throw new Error("[@fimbul-works/seidr/build/babel] Babel parse function not available in parserOverride.");
     },
   };
 }

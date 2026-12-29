@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { seidrBabelPlugin } from "./babel.js";
-import { seidrEsbuildPlugin } from "./esbuild.js";
-import { seidrRolldownPlugin } from "./rolldown.js";
-import { seidrRollupPlugin } from "./rollup.js";
-import { seidrRspackPlugin } from "./rspack.js";
-import { cleanId, transformSource } from "./transform.js";
-import { unplugin } from "./unplugin.js";
-import { seidrVitePlugin } from "./vite.js";
-import { seidrWebpackPlugin } from "./webpack.js";
+import { seidrBabelPlugin } from "../babel.js";
+import { seidrEsbuildPlugin } from "../esbuild.js";
+import { seidrRolldownPlugin } from "../rolldown.js";
+import { seidrRollupPlugin } from "../rollup.js";
+import { seidrRspackPlugin } from "../rspack.js";
+import { unplugin } from "../unplugin.js";
+import { cleanId } from "../util.js";
+import { seidrVitePlugin } from "../vite.js";
+import { seidrWebpackPlugin } from "../webpack.js";
+import { transformSource } from "./transform.js";
 
-describe("seidr-build-tools transformSource", () => {
+describe("Seidr build tools transformSource", () => {
   const sampleCode = `
 import { inClient, inServer, isClient, isServer, SEIDR_BASE_URL } from "@fimbul-works/seidr";
 import { serverSecret } from "./server-secret";

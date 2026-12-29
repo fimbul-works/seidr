@@ -10,6 +10,7 @@ import {
   type TSIndexSignatureName,
   type TSThisParameter,
 } from "oxc-parser";
+import { cleanId } from "../util.js";
 
 type IdentifierNode =
   | IdentifierName
@@ -105,9 +106,9 @@ function removeSpecifierWithComma(
  * @param {string} id - Source identifier
  */
 export function removeOrphanedImports(ms: MagicString, id: string): void {
-  const cleanId = id.split("?")[0].split("#")[0];
+  const cleanedId = cleanId(id);
   const code = ms.toString();
-  const { program, errors } = parseSync(cleanId, code);
+  const { program, errors } = parseSync(cleanedId, code);
 
   // Let parse failures surface naturally through normal bundler error handling
   if (errors.length > 0) {

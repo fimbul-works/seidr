@@ -3,7 +3,18 @@
   "description": "Pointer drag and drop and sortable lists for Seidr",
   "version": "1.0.0",
   "type": "module",
+  "private": false,
   "license": "MIT",
+  "author": "FimbulWorks <contact@fimbul.works>",
+  "homepage": "https://github.com/fimbul-works/seidr#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fimbul-works/seidr.git",
+    "directory": "packages/seidr-dnd"
+  },
+  "bugs": {
+    "url": "https://github.com/fimbul-works/seidr/issues"
+  },
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
@@ -19,10 +30,14 @@
     "build": "tsc",
     "build:clean": "rimraf dist/ tsconfig.tsbuildinfo",
     "check-types": "tsc --noEmit",
-    "prepublishOnly": "pnpm build:clean && pnpm build"
+    "prepublishOnly": "pnpm build:clean && pnpm build",
+    "pack:release": "pnpm run build:clean && turbo run build --cwd=../.. --filter=@fimbul-works/seidr-dnd --force && mkdir -p ../../artifacts && pnpm pack --pack-destination ../../artifacts"
+  },
+  "dependencies": {
+    "@fimbul-works/hvat": "^1.4.0"
   },
   "peerDependencies": {
-    "@fimbul-works/seidr": "^1.0.0"
+    "@fimbul-works/seidr": "^1.0.0-rc1"
   },
   "devDependencies": {
     "@fimbul-works/seidr": "workspace:*",

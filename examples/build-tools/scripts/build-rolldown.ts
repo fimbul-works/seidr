@@ -1,6 +1,6 @@
 import { rm } from "node:fs/promises";
 import { resolve } from "node:path";
-import { seidrRolldownPlugin } from "@fimbul-works/seidr-build-tools/rolldown";
+import { seidrRolldownPlugin } from "@fimbul-works/seidr/build/rolldown";
 import { rolldown } from "rolldown";
 
 const rootDir = resolve(import.meta.dirname, "..");

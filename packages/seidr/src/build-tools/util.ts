@@ -40,3 +40,13 @@ export function replace(ms: MagicString, replacements: Record<string, any> = {})
     ms.replaceAll(search, String(replacement));
   }
 }
+
+/**
+ * Strips query parameters and hashes from a file ID/URL.
+ *
+ * @param {string} id - Module identifier or path
+ * @returns {string} Sanitized path without query parameters or hash
+ */
+export function cleanId(id: string): string {
+  return id.split("?")[0].split("#")[0];
+}

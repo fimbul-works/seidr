@@ -9,7 +9,8 @@
   "homepage": "https://github.com/fimbul-works/seidr#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/fimbul-works/seidr.git"
+    "url": "git+https://github.com/fimbul-works/seidr.git",
+    "directory": "packages/seidr-router"
   },
   "bugs": {
     "url": "https://github.com/fimbul-works/seidr/issues"
@@ -45,14 +46,17 @@
     "build:lib": "tsc",
     "build:bundles": "NODE_ENV=production tsdown --config-loader unrun",
     "test": "vitest run",
-    "prepublishOnly": "pnpm build:clean && pnpm build"
+    "prepublishOnly": "pnpm build:clean && pnpm build",
+    "pack:release": "pnpm run build:clean && turbo run build --cwd=../.. --filter=@fimbul-works/seidr-router --force && mkdir -p ../../artifacts && pnpm pack --pack-destination ../../artifacts"
+  },
+  "dependencies": {
+    "@fimbul-works/hvat": "^1.4.0"
   },
   "peerDependencies": {
-    "@fimbul-works/seidr": "^1.0.0"
+    "@fimbul-works/seidr": "^1.0.0-rc1"
   },
   "devDependencies": {
     "@fimbul-works/seidr": "workspace:*",
-    "@fimbul-works/seidr-build-tools": "workspace:*",
     "@repo/biome-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@repo/vitest-config": "workspace:*"

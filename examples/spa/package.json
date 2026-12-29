@@ -11,18 +11,18 @@
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
+    "@fimbul-works/hvat": "^1.4.0",
     "@fimbul-works/seidr": "workspace:*",
     "@fimbul-works/seidr-dnd": "workspace:*",
     "@fimbul-works/seidr-style": "workspace:*"
   },
   "devDependencies": {
     "@example/particles": "workspace:*",
-    "@fimbul-works/seidr-build-tools": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@fimbul-works/fegrir": "link:../../../fegrir",
-    "postcss": "^8.5.34",
-    "tsx": "^4.23.15",
+    "postcss": "^8.5.35",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.3",
-    "vite": "^8.3.2"
+    "vite": "^8.4.6"
   }
 }

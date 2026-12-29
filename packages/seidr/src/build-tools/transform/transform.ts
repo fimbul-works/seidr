@@ -1,9 +1,9 @@
 import MagicString, { type SourceMap } from "magic-string";
+import type { SeidrBuildTarget } from "../types.js";
+import { cleanId, replace } from "../util.js";
 import { removeOrphanedImports } from "./remove-orphaned-imports.js";
 import { clientOnlyReplacements, clientReplace, serverReplace } from "./replacements.js";
 import { transformInEnvironment } from "./transform-in-environment.js";
-import type { SeidrBuildTarget } from "./types.js";
-import { replace } from "./util.js";
 
 /**
  * Result of the Seidr source code transformation.
@@ -11,16 +11,6 @@ import { replace } from "./util.js";
 export interface SeidrTransformResult {
   code: string;
   map: SourceMap;
-}
-
-/**
- * Strips query parameters and hashes from a file ID/URL.
- *
- * @param {string} id - Module identifier or path
- * @returns {string} Sanitized path without query parameters or hash
- */
-export function cleanId(id: string): string {
-  return id.split("?")[0].split("#")[0];
 }
 
 /**
