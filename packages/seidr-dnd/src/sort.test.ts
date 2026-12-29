@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { layoutElement } from "../test/layout.js";
+import { layoutElement, pixelTranslation } from "../test/layout.js";
 import { createSort } from "./sort.js";
 
 it("uses resting centers after the list moves and accepts the surrounding drop zone", () => {
@@ -14,8 +14,8 @@ it("uses resting centers after the list moves and accepts the surrounding drop z
   expect(sort.target({ x: 100, y: 81 })).toBe(1);
   expect(sort.target({ x: 150, y: 80 })).toBeNull();
   sort.preview(20, 1);
-  expect(items[0].style.translate).toBe("0 5px");
-  expect(items[1].style.translate).toBe("0 -50px");
+  expect(items[0].style.translate).toBe(pixelTranslation(0, 5));
+  expect(items[1].style.translate).toBe(pixelTranslation(0, -50));
 });
 
 it("returns no target for an empty list", () => {

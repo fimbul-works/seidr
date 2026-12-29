@@ -376,15 +376,25 @@ describeDualMode("Toast", ({ getDocument, isSSR }) => {
     const toastEl = root.querySelector("[role='status']") as HTMLElement;
     const closeBtn = root.querySelector("[data-part='CloseButton']") as HTMLButtonElement;
 
+    // Synthetic events do not register an active pointer with jsdom.
+    const simulateCapture = (element: HTMLElement) => {
+      const captured = new Set<number>();
+      element.setPointerCapture = (id) => captured.add(id);
+      element.hasPointerCapture = (id) => captured.has(id);
+      element.releasePointerCapture = (id) => captured.delete(id);
+    };
+    simulateCapture(toastEl);
     const makePointerEvent = (type: string, clientX: number) =>
-      new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX, clientY: 0 });
+      new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, pointerType: "mouse", clientX });
 
     // 1. Swipe past threshold with preventDefault() -> should NOT close
     toastEl.dispatchEvent(makePointerEvent("pointerdown", 0));
     toastEl.dispatchEvent(makePointerEvent("pointermove", 10));
+    expect(toastEl.hasPointerCapture(1)).toBe(true);
     toastEl.dispatchEvent(makePointerEvent("pointermove", 80));
     expect(toastEl.style.getPropertyValue("--seidr-toast-swipe-move-x")).toBe("80px");
     toastEl.dispatchEvent(makePointerEvent("pointerup", 80));
+    expect(toastEl.hasPointerCapture(1)).toBe(false);
 
     expect(root.querySelectorAll("[role='status']").length).toBe(1);
     expect(toastEl.style.getPropertyValue("--seidr-toast-swipe-move-x")).toBe("");
@@ -392,8 +402,10 @@ describeDualMode("Toast", ({ getDocument, isSSR }) => {
     // 2. Swipe below threshold (cancel) without a follow-up ghost click -> next legitimate click must NOT be eaten
     toastEl.dispatchEvent(makePointerEvent("pointerdown", 0));
     toastEl.dispatchEvent(makePointerEvent("pointermove", 10));
+    expect(toastEl.hasPointerCapture(1)).toBe(true);
     toastEl.dispatchEvent(makePointerEvent("pointermove", 25));
     toastEl.dispatchEvent(makePointerEvent("pointerup", 25));
+    expect(toastEl.hasPointerCapture(1)).toBe(false);
     expect(toastEl.getAttribute("data-swipe")).toBe("cancel");
 
     // Advance macrotask timer so the ghost-click suppressor auto-cleans
@@ -408,10 +420,13 @@ describeDualMode("Toast", ({ getDocument, isSSR }) => {
     preventSwipeEnd = false;
     showTestToast({ persistent: true });
     const toastEl2 = root.querySelector("[role='status']") as HTMLElement;
+    simulateCapture(toastEl2);
     toastEl2.dispatchEvent(makePointerEvent("pointerdown", 0));
     toastEl2.dispatchEvent(makePointerEvent("pointermove", 10));
+    expect(toastEl2.hasPointerCapture(1)).toBe(true);
     toastEl2.dispatchEvent(makePointerEvent("pointermove", 80));
     toastEl2.dispatchEvent(makePointerEvent("pointerup", 80));
+    expect(toastEl2.hasPointerCapture(1)).toBe(false);
     expect(root.querySelectorAll("[role='status']").length).toBe(0);
   });
 

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { layoutElement } from "../test/layout.js";
+import { layoutElement, pixelTranslation } from "../test/layout.js";
 import { createHorizontalSort } from "./create-horizontal-sort.js";
 
 it("uses the source width and gap to shift neighbors horizontally", () => {
@@ -9,7 +9,7 @@ it("uses the source width and gap to shift neighbors horizontally", () => {
 
   expect(sort.target({ x: 175, y: 21 })).toBe(2);
   sort.preview(100, 2);
-  expect(items.map((item) => item.style.translate)).toEqual(["", "-55px 0", "-55px 0"]);
+  expect(items.map((item) => item.style.translate)).toEqual(["", pixelTranslation(-55, 0), pixelTranslation(-55, 0)]);
   expect(sort.target({ x: 175, y: 60 })).toBeNull();
   sort.clear();
   expect(items.map((item) => item.style.translate)).toEqual(["", "", ""]);
@@ -23,5 +23,9 @@ it("accounts for scrolling and follows the measured right-to-left order", () => 
 
   expect(sort.target({ x: 100, y: 15 })).toBe(1);
   sort.preview(15, 0);
-  expect(items.map((item) => item.style.translate)).toEqual(["-60px 0", "-60px 0", "-15px 0"]);
+  expect(items.map((item) => item.style.translate)).toEqual([
+    pixelTranslation(-60, 0),
+    pixelTranslation(-60, 0),
+    pixelTranslation(-15, 0),
+  ]);
 });

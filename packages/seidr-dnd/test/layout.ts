@@ -11,3 +11,10 @@ export const layoutElement = (left: number, top: number, width: number, height: 
   element.getBoundingClientRect = () => new DOMRect(left, top, width, height);
   return element;
 };
+
+/** Serialize expected pixel offsets using the test DOM's CSS zero-value conventions. */
+export const pixelTranslation = (x: number, y: number): string => {
+  const { style } = document.createElement("div");
+  style.translate = `${x === 0 ? 0 : `${x}px`} ${y === 0 ? 0 : `${y}px`}`;
+  return style.translate;
+};

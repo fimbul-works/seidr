@@ -332,11 +332,11 @@ describeDualMode("Popper", ({ getDocument, isSSR }) => {
     const positionerEl = root.querySelector("[data-part='Positioner']") as HTMLElement;
 
     await popperInstance.updatePosition();
-    expect(positionerEl.style.transform).toBe("translate3d(150px, 200px, 0)");
+    expect(positionerEl.style.transform).toMatch(/^translate3d\(150px, 200px, 0(?:px)?\)$/);
 
     rect = { x: 260, y: 310, width: 0, height: 0 };
     await popperInstance.updatePosition();
-    expect(positionerEl.style.transform).toBe("translate3d(260px, 310px, 0)");
+    expect(positionerEl.style.transform).toMatch(/^translate3d\(260px, 310px, 0(?:px)?\)$/);
   });
 
   it("watches reactive ObservableValue anchorRef and contentRef changes", async () => {
@@ -393,12 +393,12 @@ describeDualMode("Popper", ({ getDocument, isSSR }) => {
 
     fallbackRef(anchorA);
     await vi.waitFor(() => {
-      expect(positionerEl.style.transform).toBe("translate3d(40px, 100px, 0)");
+      expect(positionerEl.style.transform).toMatch(/^translate3d\(40px, 100px, 0(?:px)?\)$/);
     });
 
     primaryRef(anchorB);
     await vi.waitFor(() => {
-      expect(positionerEl.style.transform).toBe("translate3d(240px, 200px, 0)");
+      expect(positionerEl.style.transform).toMatch(/^translate3d\(240px, 200px, 0(?:px)?\)$/);
     });
 
     reactiveContent(contentEl);
