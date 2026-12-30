@@ -251,6 +251,10 @@ export interface UseMenuResult {
   registerItem: (data: MenuItemRegistration) => CleanupFunction;
   /** Registers a child submenu instance. */
   registerSubmenu: (child: UseMenuResult) => CleanupFunction;
+  /** Reactive list of open nested submenu positioner elements registered on the root menu. */
+  nestedMenuElements: DerivedValue<HTMLElement[]>;
+  /** Registers an open nested submenu positioner element so modal outside-hiding excludes it. */
+  registerNestedMenuElement: (el: HTMLElement) => CleanupFunction;
   /** Event handler for trigger clicks. */
   handleTriggerClick: (e: MouseEvent) => void;
   /** Event handler for trigger keydown events. */

@@ -5,6 +5,7 @@ import {
   type ReactiveValue,
   type SeidrChild,
   type SeidrElementTagNameMap,
+  untrack,
   unwrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_NAVIGATION_MENU } from "../constants.js";
@@ -226,13 +227,15 @@ export function createNavigationMenu(options: UseNavigationMenuOptions = {}): Na
       }
 
       return mapReactive(navMenu.viewportRef, (viewportEl) =>
-        overlayPortal(
-          {
-            target: viewportEl ?? undefined,
-            portal,
-            children: propChildren,
-          },
-          children,
+        untrack(() =>
+          overlayPortal(
+            {
+              target: viewportEl ?? undefined,
+              portal,
+              children: propChildren,
+            },
+            children,
+          ),
         ),
       );
     };

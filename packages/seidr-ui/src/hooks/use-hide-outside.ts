@@ -8,6 +8,7 @@ import {
   isObservable,
   isRef,
   isServer,
+  type ObservableValue,
   type ReactiveValue,
   type Ref,
   unwrapValue,
@@ -15,7 +16,11 @@ import {
 } from "@fimbul-works/seidr";
 import { DATA_TOP_LAYER_ATTR } from "../constants.js";
 
-export type HideOutsideTarget = Element | Ref<Element> | Ref<HTMLElement>;
+export type HideOutsideTarget =
+  | Element
+  | Ref<Element>
+  | Ref<HTMLElement>
+  | ObservableValue<Element | HTMLElement | null | undefined | readonly (Element | HTMLElement | null | undefined)[]>;
 
 export interface UseHideOutsideProps {
   /** The elements or ref(s) that should remain visible (not hidden). */
@@ -202,15 +207,13 @@ export function ariaHideOutside(targets: Element[], root?: Element): CleanupFunc
   };
 }
 
-function extractElements(targets: HideOutsideTarget[]): Element[] {
-  const walk = (item: HideOutsideTarget): Element[] => {
-    if (isRef(item)) {
-      const val = item();
-      if (isArr<HideOutsideTarget>(val)) {
-        return extractElements(val);
-      } else {
-        return walk(val);
-      }
+function extractElements(targets: readonly HideOutsideTarget[]): Element[] {
+  const walk = (item: HideOutsideTarget | readonly (Element | HTMLElement | null | undefined)[] | null | undefined): Element[] => {
+    if (isArr<Element | HTMLElement | null | undefined>(item)) {
+      return item.flatMap((child) => walk(child));
+    }
+    if (isRef(item) || isObservable(item)) {
+      return walk(item());
     }
     return isElementNode(item) ? [item] : [];
   };

@@ -675,4 +675,56 @@ describeDualMode("ContextMenu", ({ getDocument, isSSR }) => {
       }
     }
   });
+
+  it("keeps portaled submenus exposed (not aria-hidden) when parent ContextMenu is modal", () => {
+    if (isSSR) return;
+
+    const outsideEl = getDocument().createElement("div");
+    outsideEl.textContent = "Outside content";
+    const portalContainer = getDocument().createElement("div");
+    getDocument().body.append(outsideEl, portalContainer);
+
+    try {
+      const root = setup(() => {
+        const cm = createContextMenu({ id: "modal-sub-cm", modal: true });
+        const sub = cm.createSub();
+
+        return cm.Root({}, [
+          cm.Trigger({}, "Target"),
+          cm.Portal(
+            { target: portalContainer },
+            cm.Content({}, [
+              cm.Item({ value: "new" }, "New"),
+              cm.Sub({ subInstance: sub }, [
+                cm.SubTrigger({ subInstance: sub, value: "export" }, "Export"),
+                sub.Portal(
+                  { target: portalContainer },
+                  sub.SubContent({}, [sub.Item({ value: "pdf" }, "PDF")]),
+                ),
+              ]),
+            ]),
+          ),
+        ]);
+      });
+
+      const triggerEl = root.querySelector("[data-part='Trigger']") as HTMLElement;
+      triggerEl.dispatchEvent(
+        new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 40, clientY: 40 }),
+      );
+      expect(outsideEl.getAttribute("aria-hidden")).toBe("true");
+
+      const subTrigger = portalContainer.querySelector("[data-part='SubTrigger']") as HTMLElement;
+      subTrigger.focus();
+      subTrigger.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+
+      const subContent = portalContainer.querySelector("[data-part='SubContent']") as HTMLElement;
+      expect(subContent).not.toBeNull();
+      expect(subContent.getAttribute("aria-hidden")).toBeNull();
+      expect(subContent.closest("[aria-hidden='true']")).toBeNull();
+      expect(outsideEl.getAttribute("aria-hidden")).toBe("true");
+    } finally {
+      outsideEl.remove();
+      portalContainer.remove();
+    }
+  });
 });

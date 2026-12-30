@@ -90,6 +90,21 @@ export function useMenu(options: UseMenuOptions = {}): UseMenuResult {
   // Child submenus registry
   const submenus = new Set<UseMenuResult>();
 
+  // Open nested submenu positioner elements (for excluding portaled submenus from modal aria-hidden)
+  const nestedMenuSet = new Set<HTMLElement>();
+  const nestedMenuElementsState: Value<HTMLElement[]> = createValue<HTMLElement[]>([], { hydrate: false });
+  const nestedMenuElements: DerivedValue<HTMLElement[]> = nestedMenuElementsState.as((els) => els);
+
+  const registerNestedMenuElement = (el: HTMLElement): CleanupFunction => {
+    nestedMenuSet.add(el);
+    nestedMenuElementsState(Array.from(nestedMenuSet));
+    return () => {
+      if (nestedMenuSet.delete(el)) {
+        nestedMenuElementsState(Array.from(nestedMenuSet));
+      }
+    };
+  };
+
   // Tracked client timers
   let typeaheadBuffer = "";
   let typeaheadTimeout: ReturnType<typeof setTimeout> | undefined;
@@ -425,6 +440,8 @@ export function useMenu(options: UseMenuOptions = {}): UseMenuResult {
     closeOnSelect,
     portal: options.portal ?? parentMenu?.portal,
     portalTarget: options.portalTarget ?? parentMenu?.portalTarget,
+    nestedMenuElements,
+    registerNestedMenuElement,
     containsNode: (target: Node): boolean => {
       const trigger = triggerRef();
       if (containsComposed(trigger, target)) return true;

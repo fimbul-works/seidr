@@ -867,6 +867,47 @@ describeDualMode("NavigationMenu", ({ getDocument, isSSR }) => {
         expect(viewport.querySelector("[data-part='Content']")).not.toBeNull();
       });
 
+      it("keeps popper.positionerRef intact and does not recreate Viewport Portal when opening a menu", () => {
+        let navInstance!: ReturnType<typeof createNavigationMenu>;
+        let m1!: ReturnType<typeof navInstance.createMenu>;
+
+        const root = setup(() => {
+          navInstance = createNavigationMenu({ id: "viewport-portal-stable-nav" });
+          m1 = navInstance.createMenu("m1");
+          const m2 = navInstance.createMenu("m2");
+
+          return navInstance.Root({}, [
+            navInstance.List({}, [
+              navInstance.Menu({ value: "m1" }, [
+                m1.Trigger({}, "Products"),
+                m1.Portal({}, [m1.Content({}, [m1.Item({ value: "p1" }, "Product 1")])]),
+              ]),
+              navInstance.Menu({ value: "m2" }, [
+                m2.Trigger({}, "Docs"),
+                m2.Portal({}, [m2.Content({}, [m2.Item({ value: "d1" }, "Doc 1")])]),
+              ]),
+            ]),
+            navInstance.Viewport(),
+          ]);
+        });
+
+        const trigger = root.querySelector("[data-part='Trigger']") as HTMLElement;
+        const viewport = root.querySelector("[data-part='Viewport']") as HTMLElement;
+        const initialComments = Array.from(viewport.childNodes)
+          .filter((n) => n.nodeType === 8)
+          .map((n) => n.nodeValue);
+
+        trigger.click();
+        const posEl = viewport.querySelector("[data-part='Positioner']");
+        expect(posEl).not.toBeNull();
+        expect(m1.popper.positionerRef()).toBe(posEl);
+
+        const afterOpenComments = Array.from(viewport.childNodes)
+          .filter((n) => n.nodeType === 8)
+          .map((n) => n.nodeValue);
+        expect(afterOpenComments).toEqual(initialComments);
+      });
+
       it("supports Option A Portal with explicit target without mutating portalTarget and portal: false inline", () => {
         const customContainer = getDocument().createElement("div");
         getDocument().body.appendChild(customContainer);

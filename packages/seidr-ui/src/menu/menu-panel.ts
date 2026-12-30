@@ -1,6 +1,7 @@
 import { isArr, isNullish, isStr, isUndef } from "@fimbul-works/hvat";
 import {
   $,
+  type CleanupFunction,
   composeRefs,
   createRef,
   type DerivedValue,
@@ -158,7 +159,7 @@ export function renderMenuPanel<T extends keyof SeidrElementTagNameMap = "div">(
 
       useHideOutside({
         isDisabled: isHideOutsideDisabled,
-        targets: [positionerTargetRef, menu.triggerRef],
+        targets: [positionerTargetRef, menu.triggerRef, menu.nestedMenuElements],
       });
 
       const isPreventScrollDisabled = combineReactive([menu.isOpen, menu.preventScroll], () => {
@@ -167,6 +168,16 @@ export function renderMenuPanel<T extends keyof SeidrElementTagNameMap = "div">(
 
       usePreventScroll({
         isDisabled: isPreventScrollDisabled,
+      });
+    } else {
+      let unregisterNestedMenu: CleanupFunction | undefined;
+      positionerRef.bind((el) => {
+        unregisterNestedMenu?.();
+        unregisterNestedMenu = el ? menu.rootMenu.registerNestedMenuElement(el) : undefined;
+      });
+      onUnmounted(() => {
+        unregisterNestedMenu?.();
+        unregisterNestedMenu = undefined;
       });
     }
 
