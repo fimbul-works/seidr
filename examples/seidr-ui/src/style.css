@@ -51,6 +51,15 @@
 @layer app {
   :root {
     --nav-width: 250px;
+    --seidr-z-header: 100;
+    --seidr-z-dropdown: 1000;
+    --seidr-z-popover: 1100;
+    --seidr-z-overlay: 1200;
+    --seidr-z-modal: 1210;
+    --seidr-z-alert-overlay: 1300;
+    --seidr-z-alert-modal: 1310;
+    --seidr-z-tooltip: 1400;
+    --seidr-z-toast: 1500;
   }
 
   body {
@@ -79,7 +88,7 @@
     top: 0;
     left: 0;
     right: 0;
-    z-index: 100;
+    z-index: var(--seidr-z-header);
   }
 
   h1,
@@ -157,7 +166,7 @@
 
   /* Showcase Section */
   .section-content {
-    @copy utilities(.flex, .flex-col, .gap-8, .grow, .pt-4);
+    @copy utilities(.flex, .flex-col, .gap-8, .grow, .pt-4, .ml-4);
   }
 
   .card {

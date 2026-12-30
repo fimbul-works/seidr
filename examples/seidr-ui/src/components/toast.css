@@ -18,7 +18,7 @@
   /* Portaled ToastRegion Container */
   [data-component="Toast"][data-part="Region"] {
     @copy utilities(.fixed, .bottom-5, .right-5, .outline-0);
-    z-index: 9999;
+    z-index: var(--seidr-z-toast);
     width: min(380px, calc(100vw - 2.5rem));
 
     &[data-placement="top-right"] {

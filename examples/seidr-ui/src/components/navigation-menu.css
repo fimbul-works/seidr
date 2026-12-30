@@ -56,7 +56,7 @@
     @copy utilities(.flex, .justify-center, .items-center, .border, .border-subtle, .shadow-md, .opacity-0, .pointer-events-none);
     width: var(--seidr-navigation-menu-viewport-width, auto);
     height: var(--seidr-navigation-menu-viewport-height, auto);
-    z-index: 1000;
+    z-index: var(--seidr-z-dropdown);
     @copy utilities(.bg-card);
     overflow-x: clip;
     overflow-y: visible;

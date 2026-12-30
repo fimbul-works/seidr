@@ -54,12 +54,13 @@
 
   [data-component="Tooltip"][data-part="Positioner"] {
     @copy utilities(.pointer-events-none);
-    z-index: 1000;
+    z-index: var(--seidr-z-tooltip);
   }
 
   [data-component="Tooltip"][data-part="Content"] {
     @copy theme(.ui-floating);
     @copy utilities(.py-1\.5, .px-3, .text-xs, .leading-snug, .rounded-md, .shadow-lg);
+    z-index: var(--seidr-z-tooltip);
     transform-origin: var(--seidr-tooltip-content-transform-origin, center);
     animation: tooltip-fade-in 0.15s var(--fegrir-ease-out-expo);
     max-width: 260px;

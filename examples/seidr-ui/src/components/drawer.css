@@ -38,7 +38,7 @@
 
   [data-component="Drawer"][data-part="Overlay"] {
     @copy theme(.ui-overlay);
-    z-index: 1000;
+    z-index: var(--seidr-z-overlay);
     opacity: calc(1 - var(--drawer-swipe-progress, 0) * 0.65);
     @copy utilities(.touch-none, .select-none, .cursor-grab);
     transition: opacity 0.28s cubic-bezier(0.32, 0.72, 0, 1);
@@ -60,7 +60,7 @@
 
   [data-component="Drawer"][data-part="Content"] {
     @copy utilities(.fixed, .flex, .flex-col, .gap-4, .border, .border-control, .pt-5, .px-6, .pb-6, .shadow-xl, .text-sm, .leading-normal, .outline-0, .text-canvas);
-    z-index: 1001;
+    z-index: var(--seidr-z-modal);
     @copy utilities(.bg-card);
     transform: translate3d(var(--drawer-swipe-x, 0px), var(--drawer-swipe-y, 0px), 0);
     transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);

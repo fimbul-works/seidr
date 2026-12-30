@@ -38,7 +38,7 @@
   [data-component="Popover"][data-part="Content"] {
     @copy theme(.ui-floating);
     @copy utilities(.py-4, .px-5, .text-sm, .leading-normal, .w-max, .max-w-xs);
-    z-index: 1000;
+    z-index: var(--seidr-z-popover);
     animation: popover-fade-in 0.15s var(--fegrir-ease-out);
   }
 

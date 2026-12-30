@@ -1,4 +1,4 @@
-import { createComponent, createValue } from "@fimbul-works/seidr";
+import { createComponent, createValue, getDocument } from "@fimbul-works/seidr";
 import { $div, $h2, $h3, $p, $section, $span } from "@fimbul-works/seidr/html";
 import { createMenubar, Menubar } from "@fimbul-works/seidr-ui";
 import { CodeBlock } from "../app-components/code-block.js";
@@ -10,7 +10,11 @@ export const MenubarShowcase = createComponent(() => {
   const zoomLevel = createValue<string>("100");
 
   // Tier 2 Custom Menubar Coordinator
-  const customMb = createMenubar({ id: "fine-grained-mb" });
+  const customMb = createMenubar({
+    id: "fine-grained-mb",
+    portal: true,
+    portalTarget: getDocument().body,
+  });
   const customFile = customMb.createMenu("custom-file");
   const customEdit = customMb.createMenu("custom-edit");
 
@@ -75,6 +79,8 @@ export const MenubarShowcase = createComponent(() => {
           ),
           Menubar({
             id: "all-in-one-demo-mb",
+            portal: true,
+            portalTarget: getDocument().body,
             menus: [
               {
                 value: "file",
@@ -265,38 +271,44 @@ export const MenubarShowcase = createComponent(() => {
           customMb.Root({}, [
             customMb.Menu({ value: "custom-file" }, [
               customFile.Trigger({}, [$span({ style: { marginRight: "0.35rem" } }, "📁"), "Project"]),
-              customFile.Content({}, [
-                customFile.Item({ onSelect: () => lastAction("New Project Created") }, [
-                  customFile.Icon({}, "✨"),
-                  "New Project",
+              customFile.Portal(
+                {},
+                customFile.Content({}, [
+                  customFile.Item({ onSelect: () => lastAction("New Project Created") }, [
+                    customFile.Icon({}, "✨"),
+                    "New Project",
+                  ]),
+                  customFile.Item({ onSelect: () => lastAction("Project Saved") }, [
+                    customFile.Icon({}, "💾"),
+                    "Save Project",
+                  ]),
+                  customFile.Separator(),
+                  customFile.Item({ onSelect: () => lastAction("Project Closed") }, [
+                    customFile.Icon({}, "✖️"),
+                    "Close Project",
+                  ]),
                 ]),
-                customFile.Item({ onSelect: () => lastAction("Project Saved") }, [
-                  customFile.Icon({}, "💾"),
-                  "Save Project",
-                ]),
-                customFile.Separator(),
-                customFile.Item({ onSelect: () => lastAction("Project Closed") }, [
-                  customFile.Icon({}, "✖️"),
-                  "Close Project",
-                ]),
-              ]),
+              ),
             ]),
             customMb.Menu({ value: "custom-edit" }, [
               customEdit.Trigger({}, [$span({ style: { marginRight: "0.35rem" } }, "⚡"), "Actions"]),
-              customEdit.Content({}, [
-                customEdit.Item({ onSelect: () => lastAction("Quick Build Executed") }, [
-                  customEdit.Icon({}, "🚀"),
-                  "Run Build",
+              customEdit.Portal(
+                {},
+                customEdit.Content({}, [
+                  customEdit.Item({ onSelect: () => lastAction("Quick Build Executed") }, [
+                    customEdit.Icon({}, "🚀"),
+                    "Run Build",
+                  ]),
+                  customEdit.Item({ onSelect: () => lastAction("Tests Executed") }, [
+                    customEdit.Icon({}, "🧪"),
+                    "Run Tests",
+                  ]),
+                  customEdit.Item({ onSelect: () => lastAction("Deployment Triggered") }, [
+                    customEdit.Icon({}, "☁️"),
+                    "Deploy to Cloud",
+                  ]),
                 ]),
-                customEdit.Item({ onSelect: () => lastAction("Tests Executed") }, [
-                  customEdit.Icon({}, "🧪"),
-                  "Run Tests",
-                ]),
-                customEdit.Item({ onSelect: () => lastAction("Deployment Triggered") }, [
-                  customEdit.Icon({}, "☁️"),
-                  "Deploy to Cloud",
-                ]),
-              ]),
+              ),
             ]),
           ]),
         ]),

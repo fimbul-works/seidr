@@ -7,7 +7,8 @@
   /* Floating popup / popover / menu panel */
   .ui-floating {
     @copy components(article);
-    @copy utilities(.p-1\.5, .m-0, .rounded-lg, .shadow-lg, .z-50, .outline-0, .box-border);
+    @copy utilities(.p-1\.5, .m-0, .rounded-lg, .shadow-lg, .outline-0, .box-border);
+    z-index: var(--seidr-z-dropdown);
   }
 
   /* Interactive option / menu item row */
@@ -69,7 +70,8 @@
 
   /* Fixed modal backdrop overlay */
   .ui-overlay {
-    @copy utilities(.fixed, .inset-0, .z-40, .backdrop-blur-sm);
+    @copy utilities(.fixed, .inset-0, .backdrop-blur-sm);
+    z-index: var(--seidr-z-overlay);
     background-color: color-mix(in oklab, #000000 60%, transparent);
   }
 

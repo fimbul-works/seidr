@@ -8,13 +8,13 @@
   }
 
   .menubar-section-title {
-    @copy utilities(.text-lg, .font-semibold, .text-canvas, .mb-1, .-z-1);
+    @copy utilities(.text-lg, .font-semibold, .text-canvas, .mb-1);
   }
 
   /* Menubar Root Bar */
   [data-component="Menubar"][data-part="Root"] {
     @copy theme(.ui-surface);
-    @copy utilities(.flex, .items-center, .gap-1, .py-1\.5, .px-2, .shadow-md, .backdrop-blur-sm, .select-none, .w-fit);
+    @copy utilities(.flex, .items-center, .gap-1, .py-1\.5, .px-2, .shadow-md, .select-none, .w-fit);
     @copy utilities(.bg-card);
   }
 
@@ -31,11 +31,6 @@
       @copy utilities(.bg-accent-subtle, .border-accent);
     }
 
-    &[data-expanded][data-part="Item"] {
-      @copy utilities(.relative);
-      z-index: 1001;
-    }
-
     &[data-disabled] {
       @copy utilities(.opacity-45, .cursor-not-allowed, .pointer-events-none);
     }
@@ -47,7 +42,7 @@
     @copy theme(.ui-floating);
     @copy utilities(.flex, .flex-col, .p-1\.5, .shadow-xl, .backdrop-blur-md);
     min-width: 220px;
-    z-index: 2000;
+    z-index: var(--seidr-z-dropdown);
     animation: menubarFadeIn 0.12s var(--fegrir-ease-out);
   }
 

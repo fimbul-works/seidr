@@ -38,13 +38,13 @@
   }
 
   [data-component="HoverCard"][data-part="Positioner"] {
-    @copy utilities(.relative);
-    z-index: 2000;
+    z-index: var(--seidr-z-popover);
   }
 
   [data-component="HoverCard"][data-part="Content"] {
     @copy theme(.ui-floating);
     @copy utilities(.rounded-lg, .p-5, .shadow-xl);
+    z-index: var(--seidr-z-popover);
     transform-origin: var(--seidr-hovercard-content-transform-origin, center);
     animation: hover-card-fade-in 0.15s var(--fegrir-ease-out-expo);
     width: 320px;
