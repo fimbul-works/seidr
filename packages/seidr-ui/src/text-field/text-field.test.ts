@@ -500,4 +500,28 @@ describeDualMode("TextField", ({ getDocument, isSSR }) => {
     expect(isValue(uncontrolledTf.value) && uncontrolledTf.value.isDerived).toBe(true);
     expect(isValue(writableTf.value) && writableTf.value.isDerived).toBe(true);
   });
+
+  it("syncs dirty DOM input.value when setValue() is called programmatically after typing", () => {
+    if (isSSR) return;
+
+    let tf!: ReturnType<typeof createTextField>;
+    const root = setup(() => {
+      tf = createTextField({ id: "dirty-sync-tf", defaultValue: "Initial" });
+      return tf.Root({}, [tf.Label({}, "Name"), tf.Input({})]);
+    });
+
+    const input = root.querySelector("[data-part='Input']") as HTMLInputElement;
+    expect(input.value).toBe("Initial");
+
+    // Simulate user typing which sets the DOM input's dirty value flag
+    input.value = "Typed by user";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(input.value).toBe("Typed by user");
+    expect(tf.getValue()).toBe("Typed by user");
+
+    // Programmatic update must overwrite the dirty DOM property
+    tf.setValue("Reset programmatically!");
+    expect(tf.getValue()).toBe("Reset programmatically!");
+    expect(input.value).toBe("Reset programmatically!");
+  });
 });

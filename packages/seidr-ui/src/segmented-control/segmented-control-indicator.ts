@@ -94,6 +94,7 @@ export function SegmentedControlIndicator<T extends keyof SeidrElementTagNameMap
     let unbindElement: (() => void) | undefined;
     let unbindOrientation: (() => void) | undefined;
     let resizeRafId: number | undefined;
+    let skipInitialResize = false;
 
     const clearResizeFrame = () => {
       if (!isUndef(resizeRafId)) {
@@ -103,6 +104,13 @@ export function SegmentedControlIndicator<T extends keyof SeidrElementTagNameMap
     };
 
     const ro = new ResizeObserver(() => {
+      // ResizeObserver always fires once immediately after .observe(); skip that
+      // initial delivery so selection changes keep their CSS sliding transition.
+      if (skipInitialResize) {
+        skipInitialResize = false;
+        updatePosition(sc.selectedItemElement());
+        return;
+      }
       isResizing(true);
       updatePosition(sc.selectedItemElement());
       clearResizeFrame();
@@ -120,10 +128,12 @@ export function SegmentedControlIndicator<T extends keyof SeidrElementTagNameMap
       updatePosition(el);
       ro.disconnect();
       if (el) {
+        skipInitialResize = true;
         ro.observe(el);
       }
       const root = sc.rootRef();
       if (root) {
+        skipInitialResize = true;
         ro.observe(root);
       }
     });

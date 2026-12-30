@@ -609,4 +609,40 @@ describeDualMode("ToggleGroup", ({ getDocument, isSSR }) => {
     expect(isValue(uncontrolled.value) && uncontrolled.value.isDerived).toBe(true);
     expect(isValue(writable.value) && writable.value.isDerived).toBe(true);
   });
+
+  it("prunes removed active toggles from selection while not firing onChange on full unmount", async () => {
+    if (isSSR) return;
+
+    const items = createValue([
+      { value: "wifi", label: "Wi-Fi" },
+      { value: "bt", label: "Bluetooth" },
+      { value: "airdrop", label: "AirDrop" },
+    ]);
+    const active = createValue<string[]>(["wifi", "airdrop"]);
+    const onChange = vi.fn((vals: string[]) => active(vals));
+
+    setup(() =>
+      ToggleGroup({
+        id: "dynamic-prune-tg",
+        multiple: true,
+        value: active,
+        onChange,
+        items,
+      }),
+    );
+
+    items([
+      { value: "wifi", label: "Wi-Fi" },
+      { value: "bt", label: "Bluetooth" },
+    ]);
+    await Promise.resolve();
+
+    expect(onChange).toHaveBeenCalledWith(["wifi"]);
+    expect(active()).toEqual(["wifi"]);
+
+    onChange.mockClear();
+    unmount();
+    await Promise.resolve();
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

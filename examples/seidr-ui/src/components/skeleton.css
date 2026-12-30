@@ -1,22 +1,20 @@
 @layer app {
   /* Component Styles: Skeleton */
   [data-component="Skeleton"] {
-    @copy utilities(.bg-sunken);
+    background-color: color-mix(in oklab, var(--fegrir-text-base) 14%, transparent);
   }
 
   [data-component="Skeleton"][data-animate] {
-    animation: skeleton-pulse 1s ease-in-out infinite;
+    animation: skeleton-pulse 1.4s ease-in-out infinite;
   }
 
   @keyframes skeleton-pulse {
     0%,
     100% {
-      opacity: 1;
-      background-color: var(--fegrir-surface-sunken);
+      background-color: color-mix(in oklab, var(--fegrir-text-base) 14%, transparent);
     }
     50% {
-      opacity: 0.5;
-      background-color: var(--fegrir-surface-active);
+      background-color: color-mix(in oklab, var(--fegrir-text-base) 26%, transparent);
     }
   }
 }

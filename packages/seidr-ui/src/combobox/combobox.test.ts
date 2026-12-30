@@ -927,4 +927,35 @@ describeDualMode("Combobox", ({ getDocument, isSSR }) => {
     val(null);
     expect(input.value).toBe("search query");
   });
+
+  it("clears selected value and text input when the selected option is removed from reactive options", () => {
+    if (isSSR) return;
+
+    const opts = createValue([
+      { value: "rust", label: "Rust" },
+      { value: "ts", label: "TypeScript" },
+      { value: "zig", label: "Zig" },
+    ]);
+    const onChange = vi.fn();
+
+    const root = setup(() =>
+      Combobox({
+        id: "prune-removed-cb",
+        defaultValue: "zig",
+        onChange,
+        options: opts,
+      }),
+    );
+
+    const input = root.querySelector("[data-part='Input']") as HTMLInputElement;
+    expect(input.value).toBe("Zig");
+
+    opts([
+      { value: "rust", label: "Rust" },
+      { value: "ts", label: "TypeScript" },
+    ]);
+
+    expect(onChange).toHaveBeenCalledWith(null);
+    expect(input.value).toBe("");
+  });
 });

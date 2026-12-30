@@ -1,6 +1,7 @@
 import { isUndef } from "@fimbul-works/hvat";
 import {
   composeRefs,
+  inClient,
   isRef,
   isValue,
   onUnmounted,
@@ -103,6 +104,27 @@ export function buildTextFieldControlProps<
   const internalRef = getRef(tf);
   const composedRef = isRef<E>(userRef) ? composeRefs<E>(internalRef, userRef) : internalRef;
   const effectiveRef = composedRef as unknown as Ref<SeidrElementTagNameMap[T]>;
+
+  if (!isUndef(value) && value !== tf.value) {
+    inClient(() => {
+      if (isValue<string>(value)) {
+        value.watch((next) => {
+          const el = internalRef();
+          if (el && el.value !== next) {
+            el.value = next;
+          }
+        });
+      }
+      internalRef.bind((el) => {
+        if (el) {
+          const current = unwrapValue(value) ?? "";
+          if (el.value !== current) {
+            el.value = current;
+          }
+        }
+      });
+    });
+  }
 
   const handleInternalInput = (e: Event) => {
     const target = e.target as HTMLInputElement | HTMLTextAreaElement | null;

@@ -1,4 +1,12 @@
-import { createRef, type ReactiveValue, type SeidrElementProps, unwrapValue, useId } from "@fimbul-works/seidr";
+import {
+  createRef,
+  inClient,
+  isValue,
+  type ReactiveValue,
+  type SeidrElementProps,
+  unwrapValue,
+  useId,
+} from "@fimbul-works/seidr";
 import { useFormControl } from "../form-control/use-form-control.js";
 import { useFormResetListener } from "../hooks/use-form-reset-listener.js";
 import { createControlledValue } from "../utils/controlled.js";
@@ -36,6 +44,43 @@ export function useTextField(options: UseTextFieldOptions = {}): UseTextFieldRes
   const textAreaRef = createRef<HTMLTextAreaElement>();
   const rootRef = createRef<HTMLElement>();
 
+  const syncDomControlValue = (val: string) => {
+    const inputEl = inputRef();
+    if (inputEl && inputEl.value !== val) {
+      inputEl.value = val;
+    }
+    const textAreaEl = textAreaRef();
+    if (textAreaEl && textAreaEl.value !== val) {
+      textAreaEl.value = val;
+    }
+  };
+
+  inClient(() => {
+    if (isValue(exposedValue)) {
+      exposedValue.watch((next) => {
+        syncDomControlValue(next);
+      });
+    }
+
+    inputRef.bind((el) => {
+      if (el) {
+        const current = controlled.get();
+        if (el.value !== current) {
+          el.value = current;
+        }
+      }
+    });
+
+    textAreaRef.bind((el) => {
+      if (el) {
+        const current = controlled.get();
+        if (el.value !== current) {
+          el.value = current;
+        }
+      }
+    });
+  });
+
   const onInput = (e: Event): void => {
     const target = e.target as HTMLInputElement | HTMLTextAreaElement | null;
     if (!target) return;
@@ -54,6 +99,7 @@ export function useTextField(options: UseTextFieldOptions = {}): UseTextFieldRes
   // Form reset restores initial default value (bypasses disabled/readOnly interaction guards)
   useFormResetListener(rootRef, () => {
     controlled.reset();
+    syncDomControlValue(controlled.get());
   });
 
   const fieldProps: SeidrElementProps<"input"> = {

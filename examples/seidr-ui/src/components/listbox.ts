@@ -148,7 +148,14 @@ export const ListboxShowcase = createComponent(() => {
               {
                 className: "control-btn",
                 onclick: () => {
-                  dynamicItems((prev) => (prev.length > 1 ? prev.slice(0, -1) : prev));
+                  const current = dynamicItems();
+                  if (current.length <= 1) return;
+                  const removed = current[current.length - 1];
+                  const next = current.slice(0, -1);
+                  dynamicItems(next);
+                  if (removed && dynamicSelected() === removed.value) {
+                    dynamicSelected(next[next.length - 1]?.value ?? null);
+                  }
                 },
               },
               "- Remove Item",

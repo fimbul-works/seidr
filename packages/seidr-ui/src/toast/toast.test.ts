@@ -572,4 +572,62 @@ describeDualMode("Toast", ({ getDocument, isSSR }) => {
       expect(reactiveRoot.querySelectorAll("[role='status']").length).toBe(3);
     }
   });
+
+  it("should cleanly update Tier 2 createToast items via toaster.update and toaster.promise without leaking timers", async () => {
+    const root = setup(() => ToastRegion({}));
+
+    const id = toaster.show(({ toastId, region }) => {
+      const t = createToast({ toastId, region, duration: 500 });
+      return t.Root({}, [t.Title({}, "Tier 2 Initial"), t.Description({}, "Initial description")]);
+    });
+    expect(root.querySelector("[data-part='Title']")?.textContent).toBe("Tier 2 Initial");
+
+    toaster.update(id, ({ toastId, region }) => {
+      const t = createToast({ toastId, region, persistent: true });
+      return t.Root({}, [t.Title({}, "Tier 2 Updated"), t.Description({}, "Updated description")]);
+    });
+    expect(root.querySelectorAll("[role='status']").length).toBe(1);
+    expect(root.querySelector("[data-part='Title']")?.textContent).toBe("Tier 2 Updated");
+
+    // Previous timed Tier 2 toast must have cleaned up its timer on update
+    if (!isSSR) {
+      vi.advanceTimersByTime(1000);
+      expect(root.querySelectorAll("[role='status']").length).toBe(1);
+      expect(root.querySelector("[data-part='Title']")?.textContent).toBe("Tier 2 Updated");
+    }
+
+    toaster.clear();
+
+    let resolveTask!: (val: string) => void;
+    const task1 = new Promise<string>((r) => {
+      resolveTask = r;
+    });
+    toaster.promise(task1, ({ toastId, region, state, data }) => {
+      const t = createToast({ toastId, region, persistent: state === "pending" });
+      return t.Root({}, [t.Title({}, `${state}: ${data ?? "waiting"}`)]);
+    });
+
+    expect(root.querySelector("[data-part='Title']")?.textContent).toBe("pending: waiting");
+    resolveTask("ok");
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(root.querySelector("[data-part='Title']")?.textContent).toBe("fulfilled: ok");
+
+    toaster.clear();
+
+    let rejectTask!: (err: Error) => void;
+    const task2 = new Promise<string>((_, rej) => {
+      rejectTask = rej;
+    });
+    toaster.promise<string, Error>(task2, ({ toastId, region, state, error }) => {
+      const t = createToast({ toastId, region, persistent: state === "pending" });
+      return t.Root({}, [t.Title({}, `${state}: ${error?.message ?? "waiting"}`)]);
+    });
+
+    expect(root.querySelector("[data-part='Title']")?.textContent).toBe("pending: waiting");
+    rejectTask(new Error("boom"));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(root.querySelector("[data-part='Title']")?.textContent).toBe("rejected: boom");
+  });
 });

@@ -66,6 +66,7 @@ export const TextFieldShowcase = createComponent(() => {
     id: "showcase-form-username",
     name: "username",
     value: username,
+    onChange: username,
     defaultValue: "",
     required: true,
     disabled: isFieldDisabled,
@@ -78,6 +79,7 @@ export const TextFieldShowcase = createComponent(() => {
     id: "showcase-form-password",
     name: "password",
     value: password,
+    onChange: password,
     defaultValue: "",
     required: true,
     disabled: isFieldDisabled,
@@ -405,9 +407,21 @@ export const LoginForm = createComponent(() => {
     parents: [username, password, isLoading],
   });
 
-  // Recommended: pass controlled Value to createTextField({ value })
-  const usernameField = createTextField({ id: "login-user", value: username, defaultValue: "", required: true });
-  const passwordField = createTextField({ id: "login-pass", value: password, defaultValue: "", required: true });
+  // Recommended: pass controlled Value + onChange to createTextField({ value, onChange })
+  const usernameField = createTextField({
+    id: "login-user",
+    value: username,
+    onChange: username,
+    defaultValue: "",
+    required: true,
+  });
+  const passwordField = createTextField({
+    id: "login-pass",
+    value: password,
+    onChange: password,
+    defaultValue: "",
+    required: true,
+  });
 
   return $form({ onsubmit: (e) => e.preventDefault() }, [
     usernameField.Root({}, [

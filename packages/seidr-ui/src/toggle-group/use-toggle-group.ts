@@ -5,6 +5,7 @@ import {
   inClient,
   isValue,
   type ObservableValue,
+  onUnmounted,
   type ReactiveValue,
   unwrapValue,
   useId,
@@ -35,6 +36,7 @@ export function useToggleGroup(options: UseToggleGroupOptions = {}): UseToggleGr
   let getSelectedList: () => string[];
   let isSelected: (itemValue: string) => ReactiveValue<boolean>;
   let toggleSelected: (itemValue: string) => boolean;
+  let pruneSelectedKeys: (removedKeys: ReadonlySet<string>) => void;
 
   if (options.multiple) {
     const defaultMultiple: string[] = isArr(options.defaultValue)
@@ -67,6 +69,13 @@ export function useToggleGroup(options: UseToggleGroupOptions = {}): UseToggleGr
       }
       return true;
     };
+    pruneSelectedKeys = (removedKeys) => {
+      const current = getSelectedList();
+      const next = current.filter((k) => !removedKeys.has(k));
+      if (next.length !== current.length) {
+        controlled.setValue(next);
+      }
+    };
   } else {
     const controlled = createControlledValue<string | null>({
       value: options.value,
@@ -91,12 +100,50 @@ export function useToggleGroup(options: UseToggleGroupOptions = {}): UseToggleGr
       }
       return true;
     };
+    pruneSelectedKeys = (removedKeys) => {
+      const current = controlled.get();
+      if (!isNull(current) && removedKeys.has(current)) {
+        controlled.setValue(null);
+      }
+    };
   }
 
   const initialSelected = getSelectedList();
   const focusedKey: Value<string | null> = createValue<string | null>(initialSelected[0] ?? null, { hydrate: false });
 
   const items: ItemEntry[] = [];
+  let isUnmounted = false;
+  const pendingRemovedKeys = new Set<string>();
+  let pruneScheduled = false;
+
+  onUnmounted(() => {
+    isUnmounted = true;
+    pendingRemovedKeys.clear();
+  });
+
+  const schedulePrune = (removedKey: string) => {
+    pendingRemovedKeys.add(removedKey);
+    if (pruneScheduled) return;
+    pruneScheduled = true;
+    queueMicrotask(() => {
+      pruneScheduled = false;
+      if (isUnmounted || pendingRemovedKeys.size === 0) {
+        pendingRemovedKeys.clear();
+        return;
+      }
+      const stillPresent = new Set(items.map((item) => item.value));
+      const genuinelyRemoved = new Set<string>();
+      for (const key of pendingRemovedKeys) {
+        if (!stillPresent.has(key)) {
+          genuinelyRemoved.add(key);
+        }
+      }
+      pendingRemovedKeys.clear();
+      if (genuinelyRemoved.size > 0) {
+        pruneSelectedKeys(genuinelyRemoved);
+      }
+    });
+  };
 
   const getItemTabIndex = (
     value: string,
@@ -177,6 +224,9 @@ export function useToggleGroup(options: UseToggleGroupOptions = {}): UseToggleGr
       if (focusedKey() === value) {
         const nextEnabled = items.find((item) => !item.isItemDisabled());
         focusedKey(nextEnabled ? nextEnabled.value : null);
+      }
+      if (!isUnmounted) {
+        schedulePrune(value);
       }
     };
   };

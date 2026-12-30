@@ -61,6 +61,48 @@
     @copy utilities(.absolute, .top-4, .right-4, .text-base);
   }
 
+  .dialog-body-stack {
+    @copy utilities(.flex, .flex-col, .gap-3);
+  }
+
+  .dialog-body-text {
+    @copy utilities(.m-0, .text-canvas);
+  }
+
+  .dialog-body-text-spaced {
+    @copy utilities(.m-0, .mb-4, .text-canvas);
+  }
+
+  .dialog-form {
+    @copy utilities(.flex, .flex-col, .gap-4, .mt-2);
+  }
+
+  .dialog-field {
+    @copy utilities(.flex, .flex-col, .gap-1);
+  }
+
+  .dialog-label {
+    @copy theme(.ui-field-label&);
+    @copy utilities(.text-xs, .font-medium, .text-muted);
+  }
+
+  .dialog-input {
+    @copy theme(.ui-input);
+    @copy utilities(.py-2, .px-3, .text-sm, .rounded-md);
+  }
+
+  .dialog-submit-btn {
+    @copy utilities(.mt-2, .py-2\.5, .px-4, .bg-accent, .text-on-accent, .border-0, .rounded-md, .cursor-pointer, .font-medium, .text-sm);
+
+    &:hover {
+      filter: brightness(1.08);
+    }
+  }
+
+  .dialog-sculpted-content {
+    @copy utilities(.border-accent);
+  }
+
   @keyframes dialog-overlay-fade {
     from {
       opacity: 0;

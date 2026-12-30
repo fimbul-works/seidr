@@ -7,6 +7,7 @@ import {
   isValue,
   mergeValues,
   type ObservableValue,
+  onUnmounted,
   type ReactiveValue,
   unwrapValue,
   useId,
@@ -373,6 +374,29 @@ export function useCombobox<Option = unknown, OptGroup = unknown>(
     const emitVal = resolveEmitValue(nextKeys);
     valueControl.setValue(emitVal);
   };
+
+  let isUnmounted = false;
+  onUnmounted(() => {
+    isUnmounted = true;
+  });
+
+  if (isValue(allOptions)) {
+    allOptions.watch((nextNodes) => {
+      if (isUnmounted) return;
+      const currentSelected = getSelectedValues();
+      if (currentSelected.length === 0) return;
+
+      const availableItems = flattenNodes<ComboboxItemData<Option>, ComboboxSectionData<Option>>(nextNodes ?? []);
+      const availableKeys = new Set(availableItems.map((i) => i.value));
+      const remaining = currentSelected.filter((key) => availableKeys.has(key));
+
+      if (remaining.length !== currentSelected.length) {
+        if (disallowEmptySelection && remaining.length === 0) return;
+        commitSelection(remaining);
+        syncInputToKeys(remaining, Boolean(internalConfig?.skipInputChangeOnSelect));
+      }
+    });
+  }
 
   const listbox = useListbox({
     id: listboxId,

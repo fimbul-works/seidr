@@ -791,4 +791,49 @@ describeDualMode("Listbox", ({ getDocument, isSSR }) => {
     val(null);
     expectSelected(null);
   });
+
+  it("navigates items in DOM order even when registered in reverse order", () => {
+    if (isSSR) return;
+
+    const options = createValue<ListboxNode[]>([
+      { value: "first", label: "First" },
+      { value: "second", label: "Second" },
+      { value: "third", label: "Third" },
+    ]);
+
+    const root = setup(() =>
+      Listbox({
+        id: "dom-order-lb",
+        items: options,
+      }),
+    );
+
+    const listEl = root.querySelector("[role='listbox']") as HTMLElement;
+
+    // Simulate filter clear / batch re-insertion (List.update inserts in reverse order)
+    options([]);
+    options([
+      { value: "first", label: "First" },
+      { value: "second", label: "Second" },
+      { value: "third", label: "Third" },
+    ]);
+
+    const getHighlighted = () =>
+      Array.from(root.querySelectorAll<HTMLElement>("[role='option']"))
+        .find((el) => el.hasAttribute("data-highlighted"))
+        ?.getAttribute("data-key");
+
+    // Navigate to first item (Home) and confirm ArrowDown/ArrowUp follow DOM order
+    listEl.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true }));
+    expect(getHighlighted()).toBe("first");
+
+    listEl.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    expect(getHighlighted()).toBe("second");
+
+    listEl.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    expect(getHighlighted()).toBe("third");
+
+    listEl.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
+    expect(getHighlighted()).toBe("second");
+  });
 });

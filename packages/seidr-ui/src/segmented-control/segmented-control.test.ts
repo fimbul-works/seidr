@@ -718,4 +718,52 @@ describeDualMode("SegmentedControl", ({ getDocument, isSSR }) => {
     expect("ItemLabel" in instance).toBe(false);
     expect("ItemDescription" in instance).toBe(false);
   });
+
+  it("skips initial ResizeObserver delivery after switching segments so transitions are not disabled", () => {
+    if (isSSR) return;
+
+    let roCallback: ResizeObserverCallback | undefined;
+    const origRO = globalThis.ResizeObserver;
+    const origRAF = globalThis.requestAnimationFrame;
+    const origCAF = globalThis.cancelAnimationFrame;
+
+    globalThis.ResizeObserver = class {
+      constructor(cb: ResizeObserverCallback) {
+        roCallback = cb;
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+    globalThis.requestAnimationFrame = () => 1;
+    globalThis.cancelAnimationFrame = () => {};
+
+    try {
+      const root = setup(() =>
+        SegmentedControl({
+          defaultValue: "a",
+          items: [
+            { value: "a", label: "A" },
+            { value: "b", label: "B" },
+          ],
+        }),
+      );
+
+      const indicator = root.querySelector("[data-part='Indicator']") as HTMLElement;
+      const items = root.querySelectorAll<HTMLElement>("[data-part='Item']");
+
+      items[1]!.click();
+      // Initial callback scheduled by ro.observe() must be skipped (no data-resizing)
+      roCallback?.([], {} as ResizeObserver);
+      expect(indicator.hasAttribute("data-resizing")).toBe(false);
+
+      // Subsequent genuine resize callback sets data-resizing
+      roCallback?.([], {} as ResizeObserver);
+      expect(indicator.hasAttribute("data-resizing")).toBe(true);
+    } finally {
+      globalThis.ResizeObserver = origRO;
+      globalThis.requestAnimationFrame = origRAF;
+      globalThis.cancelAnimationFrame = origCAF;
+    }
+  });
 });

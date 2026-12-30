@@ -65,6 +65,20 @@ export function useListbox(options: UseListboxOptions = {}): UseListboxResult {
 
   const items: ListboxItemRegistration[] = [];
 
+  const getOrderedItems = (): ListboxItemRegistration[] => {
+    const ordered = items.slice();
+    ordered.sort((a, b) => {
+      const elA = a.el;
+      const elB = b.el;
+      if (!elA || !elB || elA === elB) return 0;
+      const pos = elA.compareDocumentPosition(elB);
+      if (pos & elA.DOCUMENT_POSITION_FOLLOWING) return -1;
+      if (pos & elA.DOCUMENT_POSITION_PRECEDING) return 1;
+      return 0;
+    });
+    return ordered;
+  };
+
   const activeDescendantId: DerivedValue<string | undefined> = highlightedValue.as((key) => {
     if (isNullish(key)) return undefined;
     const entry = items.find((item) => item.value === key);
@@ -103,7 +117,7 @@ export function useListbox(options: UseListboxOptions = {}): UseListboxResult {
         return selected[0] === value ? 0 : -1;
       }
 
-      const firstEnabled = items.find((item) => !item.isItemDisabled());
+      const firstEnabled = getOrderedItems().find((item) => !item.isItemDisabled());
       if (firstEnabled) {
         return firstEnabled.value === value ? 0 : -1;
       }
@@ -160,7 +174,7 @@ export function useListbox(options: UseListboxOptions = {}): UseListboxResult {
   };
 
   const moveFocus = (direction: "next" | "prev" | "first" | "last") => {
-    const enabled = items.filter((it) => !it.isItemDisabled());
+    const enabled = getOrderedItems().filter((it) => !it.isItemDisabled());
     if (enabled.length === 0) return;
 
     let target: ListboxItemRegistration | undefined;
@@ -225,7 +239,7 @@ export function useListbox(options: UseListboxOptions = {}): UseListboxResult {
       }, 500);
     });
 
-    const enabled = items.filter((it) => !it.isItemDisabled());
+    const enabled = getOrderedItems().filter((it) => !it.isItemDisabled());
     if (enabled.length === 0) return;
 
     const current = highlightedValue();
@@ -291,10 +305,11 @@ export function useListbox(options: UseListboxOptions = {}): UseListboxResult {
     if (targetIsItem) return;
 
     const current = highlightedValue();
+    const ordered = getOrderedItems();
     const targetEntry =
-      items.find((it) => it.value === current && !it.isItemDisabled()) ??
-      items.find((it) => selectedValues().includes(it.value) && !it.isItemDisabled()) ??
-      items.find((it) => !it.isItemDisabled());
+      ordered.find((it) => it.value === current && !it.isItemDisabled()) ??
+      ordered.find((it) => selectedValues().includes(it.value) && !it.isItemDisabled()) ??
+      ordered.find((it) => !it.isItemDisabled());
 
     if (targetEntry) {
       highlightedValue(targetEntry.value);
@@ -323,7 +338,7 @@ export function useListbox(options: UseListboxOptions = {}): UseListboxResult {
         items.splice(idx, 1);
       }
       if (highlightedValue() === entry.value) {
-        const nextEnabled = items.find((item) => !item.isItemDisabled());
+        const nextEnabled = getOrderedItems().find((item) => !item.isItemDisabled());
         highlightedValue(nextEnabled?.value ?? null);
       }
     };

@@ -676,7 +676,7 @@ describeDualMode("ContextMenu", ({ getDocument, isSSR }) => {
     }
   });
 
-  it("keeps portaled submenus exposed (not aria-hidden) when parent ContextMenu is modal", () => {
+  it("keeps portaled submenus exposed (not aria-hidden) when parent ContextMenu is modal", async () => {
     if (isSSR) return;
 
     const outsideEl = getDocument().createElement("div");
@@ -714,8 +714,8 @@ describeDualMode("ContextMenu", ({ getDocument, isSSR }) => {
       expect(outsideEl.getAttribute("aria-hidden")).toBe("true");
 
       const subTrigger = portalContainer.querySelector("[data-part='SubTrigger']") as HTMLElement;
-      subTrigger.focus();
-      subTrigger.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+      subTrigger.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
 
       const subContent = portalContainer.querySelector("[data-part='SubContent']") as HTMLElement;
       expect(subContent).not.toBeNull();

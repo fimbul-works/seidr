@@ -15,6 +15,7 @@ import {
   SeidrError,
   unwrapValue,
   type Value,
+  wrapComponent,
 } from "@fimbul-works/seidr";
 import { DATA_PART_LIST } from "../constants.js";
 import type { ReadableObservableValue } from "../utils/collection.js";
@@ -97,23 +98,18 @@ export function ToastList<T extends keyof SeidrElementTagNameMap = "ol">(
     toListObservable(region.toasts),
     (toast) => toast.id,
     (toastVal) => {
-      const initialCfg = toastVal();
-      const renderedToast = createValue<SeidrChild>(
-        initialCfg.toastComponent({
-          toastId: initialCfg.id,
+      const renderToastItem = (cfg: ToastConfig) =>
+        wrapComponent(cfg.toastComponent, "ToastItem")({
+          toastId: cfg.id,
           region,
-        }),
-        { hydrate: false },
-      );
+        });
+
+      const initialCfg = toastVal();
+      const renderedToast = createValue<SeidrChild>(renderToastItem(initialCfg), { hydrate: false });
 
       toastVal.watch((cfg, prevCfg) => {
         if (cfg.toastComponent !== prevCfg.toastComponent) {
-          renderedToast(
-            cfg.toastComponent({
-              toastId: cfg.id,
-              region,
-            }),
-          );
+          renderedToast(renderToastItem(cfg));
         }
       });
 

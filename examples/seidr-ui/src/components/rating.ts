@@ -14,11 +14,13 @@ export const RatingShowcase = createComponent(() => {
   const flameRating = createRating({
     max: 5,
     value: flameScore,
+    onChange: flameScore,
   });
 
   const heartRating = createRating({
     max: 5,
     value: heartScore,
+    onChange: heartScore,
   });
 
   return $section({ className: "card" }, [
@@ -43,6 +45,7 @@ export const RatingShowcase = createComponent(() => {
               label: "Product Quality",
               description: "Click to select or click current score to clear",
               value: basicScore,
+              onChange: basicScore,
             }),
             $span(
               { className: "rating-score-badge" },
@@ -61,6 +64,7 @@ export const RatingShowcase = createComponent(() => {
               description: "Hover over left or right half of each star",
               allowHalf: true,
               value: halfScore,
+              onChange: halfScore,
             }),
             $span(
               { className: "rating-score-badge" },
@@ -171,6 +175,7 @@ Rating({
   label: "Product Quality",
   description: "Click star to set score, click again to clear",
   value: score,
+  onChange: score,
 });
 
 // 2. Half-Star Precision

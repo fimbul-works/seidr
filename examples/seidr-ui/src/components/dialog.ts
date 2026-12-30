@@ -38,9 +38,9 @@ export const DialogShowcase = createComponent(() => {
               title: "User Profile Overview",
               description: "Review and inspect your account configuration settings.",
               renderContent: () =>
-                $div({ style: "display: flex; flex-direction: column; gap: 0.75rem;" }, [
-                  $p({ style: "margin: 0; color: #cbd5e1;" }, "Account tier: Pro Developer"),
-                  $p({ style: "margin: 0; color: #cbd5e1;" }, "Active sessions: 2 devices connected"),
+                $div({ className: "dialog-body-stack" }, [
+                  $p({ className: "dialog-body-text" }, "Account tier: Pro Developer"),
+                  $p({ className: "dialog-body-text" }, "Active sessions: 2 devices connected"),
                 ]),
             }),
           ]),
@@ -62,42 +62,33 @@ export const DialogShowcase = createComponent(() => {
               renderContent: ({ closeDialog }) =>
                 $form(
                   {
-                    style: "display: flex; flex-direction: column; gap: 1rem; margin-top: 0.5rem;",
+                    className: "dialog-form",
                     onsubmit: (e) => e.preventDefault(),
                   },
                   [
-                    $div({ style: "display: flex; flex-direction: column; gap: 0.25rem;" }, [
-                      $label(
-                        { htmlFor: "dlg-username", style: "font-size: 0.8125rem; font-weight: 500; color: #94a3b8;" },
-                        "Username",
-                      ),
+                    $div({ className: "dialog-field" }, [
+                      $label({ htmlFor: "dlg-username", className: "dialog-label" }, "Username"),
                       $input({
                         id: "dlg-username",
+                        className: "dialog-input",
                         value: usernameVal,
-                        style:
-                          "background: #18181b; border: 1px solid #3f3f46; border-radius: 6px; padding: 0.5rem; color: #f4f4f5;",
                         oninput: (e) => usernameVal((e.target as HTMLInputElement).value),
                       }),
                     ]),
-                    $div({ style: "display: flex; flex-direction: column; gap: 0.25rem;" }, [
-                      $label(
-                        { htmlFor: "dlg-email", style: "font-size: 0.8125rem; font-weight: 500; color: #94a3b8;" },
-                        "Email Address",
-                      ),
+                    $div({ className: "dialog-field" }, [
+                      $label({ htmlFor: "dlg-email", className: "dialog-label" }, "Email Address"),
                       $input({
                         id: "dlg-email",
                         type: "email",
+                        className: "dialog-input",
                         value: emailVal,
-                        style:
-                          "background: #18181b; border: 1px solid #3f3f46; border-radius: 6px; padding: 0.5rem; color: #f4f4f5;",
                         oninput: (e) => emailVal((e.target as HTMLInputElement).value),
                       }),
                     ]),
                     $button(
                       {
                         type: "button",
-                        style:
-                          "margin-top: 0.5rem; padding: 0.625rem; background: var(--accent); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 500;",
+                        className: "dialog-submit-btn",
                         onclick: () => {
                           alert(`Saved: ${usernameVal()} (${emailVal()})`);
                           closeDialog();
@@ -120,14 +111,14 @@ export const DialogShowcase = createComponent(() => {
           ),
           $div({ className: "dialog-row" }, [
             fgDialog.Root({}, [
-              fgDialog.Trigger({ style: "background: #334155;" }, "Custom Sculpted Dialog 🛠️"),
+              fgDialog.Trigger({}, "Custom Sculpted Dialog 🛠️"),
               fgDialog.Portal({}, [
                 fgDialog.Overlay({}),
-                fgDialog.Content({ style: "border-color: #6366f1;" }, [
+                fgDialog.Content({ className: "dialog-sculpted-content" }, [
                   fgDialog.Title({}, "Sculpted Architecture"),
                   fgDialog.Description({}, "Composed using pre-bound compound element factories."),
                   $p(
-                    { style: "margin: 0 0 1rem 0; color: #cbd5e1;" },
+                    { className: "dialog-body-text-spaced" },
                     "Each sub-element maintains full reactive state and strict accessibility semantics.",
                   ),
                   fgDialog.CloseButton({}, "Close"),
