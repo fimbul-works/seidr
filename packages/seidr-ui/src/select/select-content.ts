@@ -10,7 +10,7 @@ import {
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
-  Show,
+  Transition,
   wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_SELECT, DATA_PART_CONTENT } from "../constants.js";
@@ -73,5 +73,5 @@ export function SelectContent<T extends keyof SeidrElementTagNameMap = "div">(
     );
   };
 
-  return Show(wrapValue(select.isOpen), renderContent) as DerivedValue<SeidrElementTagNameMap[T] | null>;
+  return Transition(wrapValue(select.isOpen), renderContent) as DerivedValue<SeidrElementTagNameMap[T] | null>;
 }

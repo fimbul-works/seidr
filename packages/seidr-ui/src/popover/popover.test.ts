@@ -2,6 +2,7 @@ import { createComponent, createRef, createValue, mount, type SeidrChild } from 
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { axe } from "vi-axe";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { mockExitAnimation } from "../test-setup/exit-animation.js";
 import * as PopoverExports from "./index.js";
 import { createPopover, Popover } from "./index.js";
 
@@ -237,6 +238,27 @@ describeDualMode("Popover", ({ getDocument, isSSR }) => {
         expect(root.querySelector("[data-part='Content']")).toBeNull();
         expect(triggerEl.getAttribute("aria-expanded")).toBe("false");
         expect(triggerEl.hasAttribute("aria-controls")).toBe(false);
+      });
+
+      it("exits on the positioner and restores focus before removing the panel", async () => {
+        const onCloseAutoFocus = vi.fn();
+        const root = setup(() =>
+          Popover({ trigger: "Open", content: "Body", isModal: true, contentProps: { onCloseAutoFocus } }),
+        );
+        const trigger = root.querySelector("button")!;
+        trigger.click();
+        const positioner = root.querySelector("[data-part='Positioner']")!;
+        const content = positioner.querySelector<HTMLElement>("[role='dialog']")!;
+        const finish = mockExitAnimation(positioner);
+        content.focus();
+        trigger.click();
+        expect(positioner.matches("[inert][data-exiting]")).toBe(true);
+        expect(trigger.getAttribute("aria-expanded")).toBe("false");
+        expect(getDocument().activeElement).toBe(trigger);
+        expect(onCloseAutoFocus).toHaveBeenCalledTimes(1);
+        await finish();
+        expect(positioner.isConnected).toBe(false);
+        expect(onCloseAutoFocus).toHaveBeenCalledTimes(1);
       });
 
       it("does not unconditionally call preventDefault on trigger pointerdown", () => {

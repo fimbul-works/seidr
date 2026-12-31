@@ -5,39 +5,21 @@ import {
   createValue,
   inClient,
   isRef,
-  isValue,
-  List,
   onUnmounted,
   type Ref,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
+  TransitionList,
   unwrapValue,
-  type Value,
   wrapComponent,
 } from "@fimbul-works/seidr";
 import { DATA_PART_LIST } from "../constants.js";
-import type { ReadableObservableValue } from "../utils/collection.js";
 import { contains, getActiveElement, getOwnerDocument, getOwnerWindow } from "../utils/dom.js";
 import { composeEventHandlers } from "../utils/events.js";
 import { focusWithoutScrolling } from "../utils/focus-without-scrolling.js";
 import type { ToastConfig, ToastListProps } from "./types.js";
-
-/**
- * Adapts a read-only or mutable array observable into a `Value<readonly T[]>` accepted by Seidr Core's `List`
- * without unsafe type assertions.
- */
-function toListObservable<T>(source: ReadableObservableValue<readonly T[]>): Value<readonly T[]> {
-  if (isValue<readonly T[]>(source)) {
-    return source;
-  }
-  const state = createValue<readonly T[]>(source(), { hydrate: false });
-  source.watch((next) => {
-    state(next);
-  });
-  return state;
-}
 
 /**
  * Ordered list (`<ol>`) containing all rendered toasts in a ToastRegion.
@@ -94,12 +76,15 @@ export function ToastList<T extends keyof SeidrElementTagNameMap = "ol">(
     }
   });
 
-  const renderedList = List<ToastConfig, number>(
-    toListObservable(region.toasts),
+  const renderedList = TransitionList<ToastConfig, number>(
+    region.toasts,
     (toast) => toast.id,
     (toastVal) => {
       const renderToastItem = (cfg: ToastConfig) =>
-        wrapComponent(cfg.toastComponent, "ToastItem")({
+        wrapComponent(
+          cfg.toastComponent,
+          "ToastItem",
+        )({
           toastId: cfg.id,
           region,
         });

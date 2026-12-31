@@ -10,7 +10,7 @@ import {
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
-  Show,
+  Transition,
   wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_COMBOBOX, DATA_PART_CONTENT } from "../constants.js";
@@ -73,5 +73,5 @@ export function ComboboxContent<T extends keyof SeidrElementTagNameMap = "div">(
     ) as unknown as SeidrElementTagNameMap[T];
   };
 
-  return Show(wrapValue(combobox.isOpen), renderContent) as DerivedValue<SeidrElementTagNameMap[T] | null>;
+  return Transition(wrapValue(combobox.isOpen), renderContent) as DerivedValue<SeidrElementTagNameMap[T] | null>;
 }

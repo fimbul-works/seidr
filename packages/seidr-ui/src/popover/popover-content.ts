@@ -13,7 +13,7 @@ import {
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
-  Show,
+  Transition,
   unwrapValue,
   wrapValue,
 } from "@fimbul-works/seidr";
@@ -127,19 +127,10 @@ export function PopoverContent<T extends keyof SeidrElementTagNameMap = "div">(
       },
     });
 
-    const shouldTrapFocus = combineReactive([popover.isOpen, popover.isModal], () => {
-      return unwrapValue(popover.isOpen) && unwrapValue(popover.isModal);
-    });
-
     useFocusScope(internalRef, {
-      trapFocus: shouldTrapFocus,
-      onMountAutoFocus: (event) => {
-        if (!unwrapValue(popover.isOpen)) {
-          event.preventDefault();
-          return;
-        }
-        onOpenAutoFocus?.(event);
-      },
+      isDisabled: isClosed,
+      trapFocus: popover.isModal,
+      onMountAutoFocus: onOpenAutoFocus,
       onUnmountAutoFocus: (event) => {
         onCloseAutoFocus?.(event);
         if (!event.defaultPrevented) {
@@ -223,5 +214,5 @@ export function PopoverContent<T extends keyof SeidrElementTagNameMap = "div">(
     );
   };
 
-  return Show(wrapValue(popover.isOpen), renderContent) as DerivedValue<SeidrElementTagNameMap[T] | null>;
+  return Transition(wrapValue(popover.isOpen), renderContent) as DerivedValue<SeidrElementTagNameMap[T] | null>;
 }

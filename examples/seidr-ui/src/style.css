@@ -49,6 +49,19 @@
 @import "./components/tooltip.css";
 
 @layer app {
+  /* Floating panels exit on the positioner so Popper can keep its transform. */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-part="Positioner"],
+    :is([data-component="Dialog"], [data-component="AlertDialog"]):is([data-part="Overlay"], [data-part="Content"]) {
+      transition: opacity 150ms ease;
+
+      &[data-exiting] {
+        animation: none;
+        opacity: 0;
+      }
+    }
+  }
+
   :root {
     --nav-width: 250px;
     --seidr-z-header: 100;

@@ -1,7 +1,6 @@
 import { isArr, isNullish, isStr, isUndef } from "@fimbul-works/hvat";
 import {
   $,
-  type CleanupFunction,
   composeRefs,
   createRef,
   type DerivedValue,
@@ -13,8 +12,9 @@ import {
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
-  Show,
+  Transition,
   unwrapValue,
+  useEffect,
   wrapValue,
 } from "@fimbul-works/seidr";
 import { useEscapeKeyDown } from "../hooks/use-escape-keydown.js";
@@ -83,6 +83,7 @@ export function renderMenuPanel<T extends keyof SeidrElementTagNameMap = "div">(
   } = props;
 
   const [ariaProps, rest] = extractARIAProps(rawRest);
+  const open = wrapValue(menu.isOpen);
 
   const renderContent = (): SeidrChild => {
     const resolvedId = customId ?? deriveId(menu.id, "content");
@@ -101,7 +102,7 @@ export function renderMenuPanel<T extends keyof SeidrElementTagNameMap = "div">(
       positionerTargetRef(el);
     });
 
-    const isClosed = mapReactive(menu.isOpen, (o) => !o);
+    const isClosed = open.as((value) => !value);
 
     let isRightClickOutside = false;
     let hasInteractedOutside = false;
@@ -168,28 +169,16 @@ export function renderMenuPanel<T extends keyof SeidrElementTagNameMap = "div">(
         isDisabled: isPreventScrollDisabled,
       });
     } else {
-      let unregisterNestedMenu: CleanupFunction | undefined;
-      positionerRef.bind((el) => {
-        unregisterNestedMenu?.();
-        unregisterNestedMenu = el ? menu.rootMenu.registerNestedMenuElement(el) : undefined;
-      });
-      onUnmounted(() => {
-        unregisterNestedMenu?.();
-        unregisterNestedMenu = undefined;
-      });
+      useEffect(() => {
+        const el = positionerRef();
+        if (el && !isClosed()) return menu.rootMenu.registerNestedMenuElement(el);
+      }, [positionerRef, isClosed]);
     }
 
-    const shouldTrapFocus = combineReactive([menu.isOpen, menu.modal], () => {
-      return !isSub && unwrapValue(menu.isOpen) && unwrapValue(menu.modal);
-    });
-
     useFocusScope(positionerTargetRef, {
-      trapFocus: shouldTrapFocus,
+      isDisabled: isClosed,
+      trapFocus: !isSub && menu.modal,
       onMountAutoFocus: (event) => {
-        if (!unwrapValue(menu.isOpen)) {
-          event.preventDefault();
-          return;
-        }
         onOpenAutoFocus?.(event);
         if (!event.defaultPrevented) {
           event.preventDefault();
@@ -279,5 +268,5 @@ export function renderMenuPanel<T extends keyof SeidrElementTagNameMap = "div">(
     );
   };
 
-  return Show(wrapValue(menu.isOpen), renderContent) as DerivedValue<SeidrElementTagNameMap[T] | null>;
+  return Transition(open, renderContent) as DerivedValue<SeidrElementTagNameMap[T] | null>;
 }

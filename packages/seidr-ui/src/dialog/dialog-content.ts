@@ -1,6 +1,5 @@
 import {
   $,
-  type CleanupFunction,
   composeRefs,
   createRef,
   type DerivedValue,
@@ -10,8 +9,9 @@ import {
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
-  Show,
+  Transition,
   unwrapValue,
+  useEffect,
   wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_DIALOG, DATA_PART_CONTENT } from "../constants.js";
@@ -30,7 +30,7 @@ import {
   markLayerEventHandled,
   registerLayer,
 } from "../utils/layer-stack.js";
-import { deriveId, mapReactive, toARIABool } from "../utils/reactive.js";
+import { combineReactive, deriveId, mapReactive, toARIABool } from "../utils/reactive.js";
 import type { DialogContentProps } from "./types.js";
 
 /**
@@ -64,6 +64,7 @@ export function DialogContent<T extends keyof SeidrElementTagNameMap = "div">(
   }
 
   const [ariaProps, rest] = extractARIAProps(rawRest);
+  const open = wrapValue(dialog.isOpen);
 
   const renderContent = (): SeidrElementTagNameMap[T] => {
     const resolvedId = customId ?? deriveId(dialog.id, "content");
@@ -73,23 +74,23 @@ export function DialogContent<T extends keyof SeidrElementTagNameMap = "div">(
     const mergedRef = isRef(userRef) ? composeRefs(internalRef, userRef) : internalRef;
 
     let mountedEl: HTMLElement | null = null;
-    let unregisterLayer: CleanupFunction | null = null;
+    const isClosed = open.as((value) => !value);
     const ignoredOutsideEvents = new WeakSet<Event>();
-    const clearLayer = () => {
-      unregisterLayer?.();
-      unregisterLayer = null;
-    };
 
     internalRef.bind((el) => {
       if (el) {
         mountedEl = el;
         dialog.contentRef(el);
-        clearLayer();
-        unregisterLayer = registerLayer(el);
       }
     });
 
+    useEffect(() => {
+      const el = internalRef();
+      if (el && !isClosed()) return registerLayer(el);
+    }, [internalRef, isClosed]);
+
     useEscapeKeyDown({
+      isDisabled: isClosed,
       onEscapeKeyDown: (event) => {
         const el = internalRef();
         if (!isTopMostLayer(el) || isLayerEventHandled(event)) {
@@ -104,6 +105,7 @@ export function DialogContent<T extends keyof SeidrElementTagNameMap = "div">(
     });
 
     useInteractOutside(internalRef, {
+      isDisabled: isClosed,
       shouldExcludeElement: (element) => contains(dialog.triggerRef(), element) || isLayerAbove(internalRef(), element),
       onPointerDownOutside: (event) => {
         if (!isTopMostLayer(internalRef()) || isLayerEventHandled(event.detail.originalEvent)) {
@@ -141,7 +143,13 @@ export function DialogContent<T extends keyof SeidrElementTagNameMap = "div">(
       },
     });
 
+    useHideOutside({
+      isDisabled: combineReactive([isClosed, dialog.isModal], () => isClosed() || !unwrapValue(dialog.isModal)),
+      targets: internalRef,
+    });
+
     useFocusScope(internalRef, {
+      isDisabled: isClosed,
       trapFocus: dialog.isModal,
       onMountAutoFocus: onOpenAutoFocus,
       onUnmountAutoFocus: (event) => {
@@ -156,17 +164,11 @@ export function DialogContent<T extends keyof SeidrElementTagNameMap = "div">(
       },
     });
 
-    useHideOutside({
-      isDisabled: mapReactive(dialog.isModal, (m) => !m),
-      targets: internalRef,
-    });
-
     usePreventScroll({
       isDisabled: mapReactive(dialog.preventScroll, (p) => !p),
     });
 
     onUnmounted(() => {
-      clearLayer();
       unregisterContentId();
       if (mountedEl && dialog.contentRef() === mountedEl) {
         dialog.contentRef(null);
@@ -199,5 +201,5 @@ export function DialogContent<T extends keyof SeidrElementTagNameMap = "div">(
     );
   };
 
-  return Show(wrapValue(dialog.isOpen), renderContent) as DerivedValue<SeidrElementTagNameMap[T] | null>;
+  return Transition(open, renderContent) as DerivedValue<SeidrElementTagNameMap[T] | null>;
 }

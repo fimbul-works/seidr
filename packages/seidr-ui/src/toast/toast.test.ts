@@ -9,6 +9,7 @@ import {
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { axe } from "vi-axe";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { mockExitAnimation } from "../test-setup/exit-animation.js";
 import { createToast, createToastRegion, Toast, ToastRegion, toaster, type UseToastOptions } from "./index.js";
 
 describeDualMode("Toast", ({ getDocument, isSSR }) => {
@@ -164,6 +165,37 @@ describeDualMode("Toast", ({ getDocument, isSSR }) => {
 
     toaster.dismiss(id2);
     expect(root.querySelectorAll("[role='status']").length).toBe(0);
+  });
+
+  it("releases the queue slot immediately while the updated toast finishes exiting", async () => {
+    if (isSSR) return;
+    const root = setup(() => ToastRegion({ limit: 1 }));
+    const id = showTestToast();
+    const cancelEntrance = vi.fn();
+    toaster.update(id, ({ toastId, region }) => {
+      const toast = createToast({ toastId, region });
+      const el = toast.Root({}, toast.Title({}, "Updated"));
+      Object.defineProperty(el, "getAnimations", {
+        configurable: true,
+        value: () => [{ animationName: "enter", cancel: cancelEntrance }],
+      });
+      return el;
+    });
+    const updated = root.querySelector<HTMLElement>("[role='status']")!;
+    expect(cancelEntrance).toHaveBeenCalledTimes(1);
+    expect(updated.style.animation).toBe("");
+    const finish = mockExitAnimation(updated);
+    const next = showTestToast();
+    toaster.dismiss(id);
+
+    expect(toaster.isActive(id)).toBe(false);
+    expect(toaster.isActive(next)).toBe(true);
+    expect(updated.matches("[data-exiting][inert][data-closed]")).toBe(true);
+    expect(root.querySelectorAll("[role='status']")).toHaveLength(2);
+    expect(root.querySelector("[role='status']:not([inert])")?.textContent).toContain("Toast Title");
+    await finish();
+    expect(updated.isConnected).toBe(false);
+    expect(root.querySelectorAll("[role='status']")).toHaveLength(1);
   });
 
   it("should close when pressing Escape key on Toast.Root", () => {

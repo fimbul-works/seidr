@@ -12,7 +12,7 @@ import {
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
-  Show,
+  Transition,
   unwrapValue,
   wrapValue,
 } from "@fimbul-works/seidr";
@@ -161,5 +161,5 @@ export function HoverCardContent<T extends keyof SeidrElementTagNameMap = "div">
     );
   };
 
-  return Show(wrapValue(hoverCard.isOpen), renderContent) as DerivedValue<SeidrElementTagNameMap[T] | null>;
+  return Transition(wrapValue(hoverCard.isOpen), renderContent) as DerivedValue<SeidrElementTagNameMap[T] | null>;
 }

@@ -3,6 +3,7 @@ import { $button } from "@fimbul-works/seidr/html";
 import { describeDualMode } from "@fimbul-works/seidr/testing";
 import { axe } from "vi-axe";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { mockExitAnimation } from "../test-setup/exit-animation.js";
 import * as DialogExports from "./index.js";
 import { createDialog, Dialog } from "./index.js";
 
@@ -213,6 +214,63 @@ describeDualMode("Dialog", ({ getDocument, isSSR }) => {
         expect(contentEl.getAttribute("aria-labelledby")).toBeNull();
         expect(contentEl.getAttribute("aria-describedby")).toBeNull();
       });
+
+      it.each([true, false])(
+        "releases focus and dismissal during reversible exits (defaultOpen=%s)",
+        async (defaultOpen) => {
+          const doc = getDocument();
+          const inertOnOpen: boolean[] = [];
+          const onOpenAutoFocus = (event: Event) => {
+            inertOnOpen.push((event.target as HTMLElement).hasAttribute("inert"));
+          };
+          const onCloseAutoFocus = vi.fn();
+          const onEscapeKeyDown = vi.fn();
+          const root = setup(() =>
+            Dialog({
+              defaultOpen,
+              trigger: "Open",
+              title: "Test",
+              contentProps: { onOpenAutoFocus, onCloseAutoFocus, onEscapeKeyDown },
+            }),
+          );
+          const trigger = root.querySelector("button")!;
+          if (!defaultOpen) trigger.click();
+          const content = doc.querySelector<HTMLElement>("[role='dialog']")!;
+          const overlay = doc.querySelector("[data-part='Overlay']")!;
+          const finishContent = mockExitAnimation(content);
+          const finishOverlay = mockExitAnimation(overlay);
+          const pressEscape = () => doc.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+          content.focus();
+          pressEscape();
+          expect(content.matches("[inert][data-exiting]")).toBe(true);
+          expect(overlay.matches("[inert][data-exiting]")).toBe(true);
+          expect(trigger.getAttribute("aria-expanded")).toBe("false");
+          expect(trigger.hasAttribute("aria-controls")).toBe(false);
+          expect(trigger.closest("[aria-hidden='true']")).toBeNull();
+          expect(doc.activeElement).toBe(trigger);
+          pressEscape();
+          expect(onEscapeKeyDown).toHaveBeenCalledTimes(1);
+          expect(onCloseAutoFocus).toHaveBeenCalledTimes(1);
+
+          await finishOverlay();
+          expect(overlay.isConnected).toBe(false);
+          expect(content.isConnected).toBe(true);
+          trigger.click();
+          expect(inertOnOpen).toEqual([false, false]);
+          await finishContent();
+          expect(doc.querySelector("[role='dialog']")).toBe(content);
+          expect(content.matches("[inert], [data-exiting]")).toBe(false);
+          expect(trigger.getAttribute("aria-expanded")).toBe("true");
+
+          const finishAgain = mockExitAnimation(content);
+          pressEscape();
+          expect(onEscapeKeyDown).toHaveBeenCalledTimes(2);
+          expect(onCloseAutoFocus).toHaveBeenCalledTimes(2);
+          await finishAgain();
+          expect(content.isConnected).toBe(false);
+          expect(onCloseAutoFocus).toHaveBeenCalledTimes(2);
+        },
+      );
 
       it("closes when pressing Escape key and respects closeOnEscapeKeyDown and preventDefault", () => {
         const closeOnEscape = createValue(false);

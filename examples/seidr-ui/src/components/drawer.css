@@ -66,24 +66,28 @@
     }
 
     &[data-direction="bottom"] {
+      --drawer-closed: translate3d(0, 100%, 0);
       @copy utilities(.left-0, .right-0, .bottom-0);
       max-height: calc(100dvh - 4rem);
       border-radius: 14px 14px 0 0;
     }
 
     &[data-direction="top"] {
+      --drawer-closed: translate3d(0, -100%, 0);
       @copy utilities(.left-0, .right-0, .top-0);
       max-height: calc(100dvh - 4rem);
       border-radius: 0 0 14px 14px;
     }
 
     &[data-direction="left"] {
+      --drawer-closed: translate3d(-100%, 0, 0);
       @copy utilities(.top-0, .bottom-0, .left-0);
       width: min(85vw, 380px);
       border-radius: 0 14px 14px 0;
     }
 
     &[data-direction="right"] {
+      --drawer-closed: translate3d(100%, 0, 0);
       @copy utilities(.top-0, .bottom-0, .right-0);
       width: min(85vw, 380px);
       border-radius: 14px 0 0 14px;
@@ -91,17 +95,17 @@
   }
 
   @starting-style {
-    [data-component="Drawer"][data-part="Content"][data-direction="bottom"] {
-      transform: translate3d(0, 100%, 0);
+    [data-component="Drawer"][data-part="Content"] {
+      transform: var(--drawer-closed);
     }
-    [data-component="Drawer"][data-part="Content"][data-direction="top"] {
-      transform: translate3d(0, -100%, 0);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-component="Drawer"][data-part="Overlay"][data-exiting] {
+      opacity: 0;
     }
-    [data-component="Drawer"][data-part="Content"][data-direction="left"] {
-      transform: translate3d(-100%, 0, 0);
-    }
-    [data-component="Drawer"][data-part="Content"][data-direction="right"] {
-      transform: translate3d(100%, 0, 0);
+    [data-component="Drawer"][data-part="Content"][data-exiting] {
+      transform: var(--drawer-closed);
     }
   }
 

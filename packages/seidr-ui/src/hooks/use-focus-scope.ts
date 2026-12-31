@@ -29,6 +29,9 @@ export interface FocusScopeAPI {
 }
 
 export interface UseFocusScopeProps {
+  /** Release the scope while its container remains mounted for an exit. */
+  isDisabled?: ReactiveValue<boolean>;
+
   /**
    * Whether focus cannot escape the focus scope via keyboard,
    * pointer, or a programmatic focus.
@@ -95,7 +98,7 @@ export function useFocusScope<T extends HTMLElement = HTMLElement>(ref: Ref<T>, 
 
   const getDoc = (): Document => getOwnerDocument(ref() ?? lastContainer);
 
-  const getTrapFocus = (): boolean => !!unwrapValue(props.trapFocus);
+  const getTrapFocus = (): boolean => !unwrapValue(props.isDisabled) && !!unwrapValue(props.trapFocus);
 
   const clearMountAutoFocus = () => {
     if (!isUndef(mountAutoFocusTimeoutId)) {
@@ -227,6 +230,7 @@ export function useFocusScope<T extends HTMLElement = HTMLElement>(ref: Ref<T>, 
   };
 
   const setupScope = (container: T) => {
+    paused = false;
     lastContainer = container;
     getFocusScopeStack().add(focusScope);
 
@@ -280,17 +284,14 @@ export function useFocusScope<T extends HTMLElement = HTMLElement>(ref: Ref<T>, 
     getFocusScopeStack().remove(focusScope);
   };
 
-  ref.bind((container) => {
-    if (container) {
-      if (container === lastContainer) return;
-      if (lastContainer) {
-        teardownScope();
-      }
-      setupScope(container);
-    } else if (lastContainer) {
-      teardownScope();
-    }
-  });
+  const syncScope = () => {
+    const container = unwrapValue(props.isDisabled) ? null : ref();
+    if (container === lastContainer) return;
+    if (lastContainer) teardownScope();
+    if (container) setupScope(container);
+  };
+  ref.bind(syncScope);
+  if (isValue(props.isDisabled)) props.isDisabled.watch(syncScope);
 
   if (isValue(props.trapFocus)) {
     props.trapFocus.watch((trap) => {

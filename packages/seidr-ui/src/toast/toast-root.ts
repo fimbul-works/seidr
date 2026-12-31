@@ -6,6 +6,7 @@ import {
   inClient,
   isRef,
   mergeStyleProps,
+  onMounted,
   onUnmounted,
   type ReactiveStyleDeclaration,
   type Ref,
@@ -124,6 +125,15 @@ export function ToastRoot<T extends keyof SeidrElementTagNameMap = "li">(
 
   inClient(() => {
     onUnmounted(clearClickSuppressor);
+
+    // Skip the entrance on a replacement without overriding future CSS exits.
+    if (!toast.isAnimationEnabled()) {
+      onMounted(() => {
+        for (const effect of rootRef()?.getAnimations?.() ?? []) {
+          if ("animationName" in effect) effect.cancel();
+        }
+      });
+    }
   });
 
   const handleKeyDown = composeEventHandlers<KeyboardEvent>(
@@ -245,7 +255,6 @@ export function ToastRoot<T extends keyof SeidrElementTagNameMap = "li">(
   });
 
   const baseStyle: ReactiveStyleDeclaration = {
-    animation: mapReactive(toast.isAnimationEnabled, (enabled) => (enabled ? undefined : "none")),
     userSelect: "none",
     touchAction: "none",
   };

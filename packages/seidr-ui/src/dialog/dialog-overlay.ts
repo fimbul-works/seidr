@@ -9,7 +9,7 @@ import {
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
-  Show,
+  Transition,
   wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_DIALOG, DATA_PART_OVERLAY } from "../constants.js";
@@ -76,5 +76,5 @@ export function DialogOverlay<T extends keyof SeidrElementTagNameMap = "div">(
     );
   };
 
-  return Show(wrapValue(dialog.isOpen), renderOverlay) as DerivedValue<SeidrElementTagNameMap[T] | null>;
+  return Transition(wrapValue(dialog.isOpen), renderOverlay) as DerivedValue<SeidrElementTagNameMap[T] | null>;
 }
