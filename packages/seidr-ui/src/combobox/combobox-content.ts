@@ -5,14 +5,12 @@ import {
   type DerivedValue,
   isRef,
   mergeStyleProps,
-  onBeforeUnmount,
   onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
   type SeidrElementTagNameMap,
   SeidrError,
   Show,
-  waitForAnimations,
   wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_COMBOBOX, DATA_PART_CONTENT } from "../constants.js";
@@ -46,13 +44,6 @@ export function ComboboxContent<T extends keyof SeidrElementTagNameMap = "div">(
 
     internalRef.bind((el) => {
       combobox.contentRef(el);
-    });
-
-    onBeforeUnmount((signal) => {
-      const el = internalRef();
-      if (!el) return;
-      el.setAttribute("data-exiting", "");
-      return waitForAnimations(el, { signal });
     });
 
     onUnmounted(() => {

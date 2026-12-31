@@ -5,7 +5,6 @@ import {
   createRef,
   type DerivedValue,
   isRef,
-  onBeforeUnmount,
   onUnmounted,
   type SeidrChild,
   type SeidrElementProps,
@@ -13,7 +12,6 @@ import {
   SeidrError,
   Show,
   unwrapValue,
-  waitForAnimations,
   wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_DIALOG, DATA_PART_CONTENT } from "../constants.js";
@@ -106,8 +104,7 @@ export function DialogContent<T extends keyof SeidrElementTagNameMap = "div">(
     });
 
     useInteractOutside(internalRef, {
-      shouldExcludeElement: (element) =>
-        contains(dialog.triggerRef(), element) || isLayerAbove(internalRef(), element),
+      shouldExcludeElement: (element) => contains(dialog.triggerRef(), element) || isLayerAbove(internalRef(), element),
       onPointerDownOutside: (event) => {
         if (!isTopMostLayer(internalRef()) || isLayerEventHandled(event.detail.originalEvent)) {
           ignoredOutsideEvents.add(event);
@@ -166,14 +163,6 @@ export function DialogContent<T extends keyof SeidrElementTagNameMap = "div">(
 
     usePreventScroll({
       isDisabled: mapReactive(dialog.preventScroll, (p) => !p),
-    });
-
-    onBeforeUnmount((signal) => {
-      clearLayer();
-      const el = internalRef();
-      if (!el) return;
-      el.setAttribute("data-exiting", "");
-      return waitForAnimations(el, { signal });
     });
 
     onUnmounted(() => {

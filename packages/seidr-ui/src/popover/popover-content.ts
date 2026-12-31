@@ -6,7 +6,6 @@ import {
   type DerivedValue,
   isRef,
   mergeStyleProps,
-  onBeforeUnmount,
   onUnmounted,
   type ReactiveStyleDeclaration,
   type ReactiveValue,
@@ -16,7 +15,6 @@ import {
   SeidrError,
   Show,
   unwrapValue,
-  waitForAnimations,
   wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_POPOVER, DATA_PART_CONTENT } from "../constants.js";
@@ -172,13 +170,6 @@ export function PopoverContent<T extends keyof SeidrElementTagNameMap = "div">(
 
     usePreventScroll({
       isDisabled: isPreventScrollDisabled,
-    });
-
-    onBeforeUnmount((signal) => {
-      const el = internalRef();
-      if (!el) return;
-      el.setAttribute("data-exiting", "");
-      return waitForAnimations(el, { signal });
     });
 
     onUnmounted(() => {

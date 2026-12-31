@@ -176,29 +176,14 @@ export function DrawerOverlay<T extends keyof SeidrElementTagNameMap = "div">(
         clampedDistance >= thresholdPx ||
         (clampedDistance >= FLICK_MIN_DISTANCE_PX && velocity >= drawer.swipeVelocityThreshold);
 
-      if (shouldDismiss) {
-        // Re-enable CSS transition while preserving current swipe offset so exit animates from release position.
-        controller?.finishSwipeForExit();
-        void drawer.contentRef()?.offsetHeight;
-        void overlayEl.offsetHeight;
-
-        controller?.onSwipeEnd?.({
-          dismissed: true,
-          offset: clampedDistance,
-          velocity,
-          direction,
-        });
-        drawer.close();
-        return;
-      }
-
       controller?.resetSwipeState();
       controller?.onSwipeEnd?.({
-        dismissed: false,
+        dismissed: shouldDismiss,
         offset: clampedDistance,
         velocity,
         direction,
       });
+      if (shouldDismiss) drawer.close();
     };
 
     const handlePointerCancel = (cancelEvent: PointerEvent) => {

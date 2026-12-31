@@ -5,7 +5,6 @@ import {
   type DerivedValue,
   isRef,
   mergeStyleProps,
-  onBeforeUnmount,
   onUnmounted,
   type ReactiveStyleDeclaration,
   type ReactiveValue,
@@ -15,7 +14,6 @@ import {
   SeidrError,
   Show,
   unwrapValue,
-  waitForAnimations,
   wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_HOVER_CARD, DATA_PART_CONTENT } from "../constants.js";
@@ -125,13 +123,6 @@ export function HoverCardContent<T extends keyof SeidrElementTagNameMap = "div">
         el.addEventListener("focusout", handleFocusOutEvent);
       }
       hoverCard.contentRef(el);
-    });
-
-    onBeforeUnmount((signal) => {
-      const el = internalRef();
-      if (!el) return;
-      el.setAttribute("data-exiting", "");
-      return waitForAnimations(el, { signal });
     });
 
     onUnmounted(() => {

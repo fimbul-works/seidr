@@ -46,10 +46,6 @@
     &[data-swiping] {
       @copy utilities(.cursor-grabbing, .transition-none);
     }
-
-    &[data-exiting] {
-      @copy utilities(.opacity-0, .pointer-events-none);
-    }
   }
 
   @starting-style {
@@ -73,44 +69,24 @@
       @copy utilities(.left-0, .right-0, .bottom-0);
       max-height: calc(100dvh - 4rem);
       border-radius: 14px 14px 0 0;
-
-      &[data-exiting] {
-        transform: translate3d(0, 100%, 0);
-        @copy utilities(.pointer-events-none);
-      }
     }
 
     &[data-direction="top"] {
       @copy utilities(.left-0, .right-0, .top-0);
       max-height: calc(100dvh - 4rem);
       border-radius: 0 0 14px 14px;
-
-      &[data-exiting] {
-        transform: translate3d(0, -100%, 0);
-        @copy utilities(.pointer-events-none);
-      }
     }
 
     &[data-direction="left"] {
       @copy utilities(.top-0, .bottom-0, .left-0);
       width: min(85vw, 380px);
       border-radius: 0 14px 14px 0;
-
-      &[data-exiting] {
-        transform: translate3d(-100%, 0, 0);
-        @copy utilities(.pointer-events-none);
-      }
     }
 
     &[data-direction="right"] {
       @copy utilities(.top-0, .bottom-0, .right-0);
       width: min(85vw, 380px);
       border-radius: 14px 0 0 14px;
-
-      &[data-exiting] {
-        transform: translate3d(100%, 0, 0);
-        @copy utilities(.pointer-events-none);
-      }
     }
   }
 

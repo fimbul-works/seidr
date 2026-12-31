@@ -5,7 +5,6 @@ import {
   type DerivedValue,
   isRef,
   mergeStyleProps,
-  onBeforeUnmount,
   onUnmounted,
   type ReactiveStyleDeclaration,
   type SeidrChild,
@@ -13,7 +12,6 @@ import {
   type SeidrElementTagNameMap,
   SeidrError,
   Show,
-  waitForAnimations,
   wrapValue,
 } from "@fimbul-works/seidr";
 import { DATA_COMPONENT_TOOLTIP, DATA_PART_CONTENT } from "../constants.js";
@@ -83,13 +81,6 @@ export function TooltipContent<T extends keyof SeidrElementTagNameMap = "div">(
           tooltip.hideTooltip(true);
         }
       },
-    });
-
-    onBeforeUnmount((signal) => {
-      const el = internalRef();
-      if (!el) return;
-      el.setAttribute("data-exiting", "");
-      return waitForAnimations(el, { signal });
     });
 
     onUnmounted(() => {

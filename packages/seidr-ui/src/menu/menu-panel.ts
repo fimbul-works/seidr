@@ -7,7 +7,6 @@ import {
   type DerivedValue,
   isRef,
   mergeStyleProps,
-  onBeforeUnmount,
   onUnmounted,
   type ReactiveStyleDeclaration,
   type ReactiveValue,
@@ -16,7 +15,6 @@ import {
   type SeidrElementTagNameMap,
   Show,
   unwrapValue,
-  waitForAnimations,
   wrapValue,
 } from "@fimbul-works/seidr";
 import { useEscapeKeyDown } from "../hooks/use-escape-keydown.js";
@@ -217,13 +215,6 @@ export function renderMenuPanel<T extends keyof SeidrElementTagNameMap = "div">(
         isRightClickOutside = false;
         hasInteractedOutside = false;
       },
-    });
-
-    onBeforeUnmount((signal) => {
-      const el = internalRef();
-      if (!el) return;
-      el.setAttribute("data-exiting", "");
-      return waitForAnimations(el, { signal });
     });
 
     onUnmounted(() => {
