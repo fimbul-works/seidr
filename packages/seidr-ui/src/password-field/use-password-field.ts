@@ -1,6 +1,7 @@
 import {
   createRef,
   type DerivedValue,
+  inClient,
   isValue,
   type ReactiveValue,
   type SeidrElementProps,
@@ -82,6 +83,30 @@ export function usePasswordField(options: UsePasswordFieldOptions = {}): UsePass
   const controlRef = createRef<HTMLElement>();
   const triggerRef = createRef<HTMLElement>();
 
+  const syncDomControlValue = (val: string) => {
+    const inputEl = inputRef();
+    if (inputEl && inputEl.value !== val) {
+      inputEl.value = val;
+    }
+  };
+
+  inClient(() => {
+    if (isValue(exposedValue)) {
+      exposedValue.watch((next) => {
+        syncDomControlValue(next);
+      });
+    }
+
+    inputRef.bind((el) => {
+      if (el) {
+        const current = valueControlled.get();
+        if (el.value !== current) {
+          el.value = current;
+        }
+      }
+    });
+  });
+
   const onInput = (e: Event): void => {
     const target = e.target as HTMLInputElement | null;
     if (!target) return;
@@ -102,6 +127,7 @@ export function usePasswordField(options: UsePasswordFieldOptions = {}): UsePass
   // Form reset restores initial default value and default visibility (masked when readOnly).
   useFormResetListener(rootRef, () => {
     valueControlled.reset();
+    syncDomControlValue(valueControlled.get());
     visibleControlled.reset(unwrapValue(formControl.isReadOnly) ? false : effectiveDefaultVisible);
   });
 

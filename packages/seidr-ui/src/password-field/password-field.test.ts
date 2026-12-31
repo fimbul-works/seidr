@@ -568,4 +568,64 @@ describeDualMode("PasswordField", ({ getDocument, isSSR }) => {
     expect(isValue(writableInst.value) && writableInst.value.isDerived).toBe(true);
     expect(isValue(writableInst.isVisible) && writableInst.isVisible.isDerived).toBe(true);
   });
+
+  it("should overwrite dirty DOM input.value on controlled updates, setValue, and local value overrides", () => {
+    if (isSSR) return;
+
+    const controlled = createValue("initial");
+    const root1 = setup(() =>
+      PasswordField({
+        label: "Controlled Password",
+        value: controlled.as((v) => v),
+        onChange: (v) => controlled(v),
+      }),
+    );
+
+    const input1 = root1.querySelector("input") as HTMLInputElement;
+    input1.value = "typed";
+    input1.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(input1.value).toBe("typed");
+
+    controlled("NewPass");
+    expect(input1.value).toBe("NewPass");
+
+    controlled("");
+    expect(input1.value).toBe("");
+
+    unmount?.();
+    unmount = undefined;
+    target?.remove();
+
+    let pf!: ReturnType<typeof createPasswordField>;
+    const root2 = setup(() => {
+      pf = createPasswordField({ defaultValue: "seed" });
+      return pf.Root({}, [pf.Label({}, "Uncontrolled"), pf.Input({})]);
+    });
+
+    const input2 = root2.querySelector("input") as HTMLInputElement;
+    input2.value = "dirty";
+    input2.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(input2.value).toBe("dirty");
+
+    pf.setValue("reset-value");
+    expect(input2.value).toBe("reset-value");
+
+    unmount?.();
+    unmount = undefined;
+    target?.remove();
+
+    const localVal = createValue("local-start");
+    const root3 = setup(() => {
+      const localPf = createPasswordField({});
+      return localPf.Root({}, [localPf.Label({}, "Local Override"), localPf.Input({ value: localVal })]);
+    });
+
+    const input3 = root3.querySelector("input") as HTMLInputElement;
+    input3.value = "local-dirty";
+    input3.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(input3.value).toBe("local-dirty");
+
+    localVal("local-updated");
+    expect(input3.value).toBe("local-updated");
+  });
 });
