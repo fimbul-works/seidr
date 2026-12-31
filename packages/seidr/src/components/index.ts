@@ -10,3 +10,5 @@ export { Safe } from "./safe.js";
 export { Show } from "./show.js";
 export { Suspense, type SuspenseState, type SuspenseStatus } from "./suspense.js";
 export { Switch, type SwitchBranches } from "./switch.js";
+export { Transition } from "./transition.js";
+export { TransitionList } from "./transition-list.js";

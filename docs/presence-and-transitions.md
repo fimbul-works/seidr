@@ -2,6 +2,8 @@
 
 # Presence & Animated Transitions
 
+> **Current prototype** — [Transition](./Transition.md) implements the opt-in approach described below as `AnimatedShow`. The core unmount path remains synchronous. The examples below explore alternative designs.
+
 > **Architectural Analysis & Design Document**  
 > Comparing React's unmounting model (and Radix UI's `usePresence`) with Seidr's fine-grained reactive architecture, evaluating technical strategies for reveal and hiding animations.
 

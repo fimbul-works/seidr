@@ -3,11 +3,11 @@ import { createComponent } from "../component";
 import { SEIDR_COMPONENT_END_PREFIX, SEIDR_COMPONENT_START_PREFIX } from "../constants";
 import { mount } from "../dom";
 import { $ } from "../element";
+import { onUnmounted } from "../hooks";
 import { createValue, type Value } from "../observable";
 import { describeDualMode } from "../test-setup";
 import type { CleanupFunction } from "../types";
 import { List } from "./list";
-import { onUnmounted } from "../hooks";
 
 type Item = { id: number; text: string };
 
@@ -151,5 +151,27 @@ describeDualMode("List Component", ({ getDocument }) => {
     // Update with undefined / nullish through any cast
     (items as any)(undefined);
     expect(container.querySelectorAll("span").length).toBe(0);
+  });
+
+  it("replaces initial rows updated before insertion and tears down their scopes", () => {
+    const rows = createValue([1]);
+    const disposed: number[] = [];
+    cleanup = mount(() => {
+      const list = List(
+        rows,
+        (id) => id,
+        (row) => {
+          onUnmounted(() => disposed.push(row()));
+          return $("span", String(row()));
+        },
+      );
+      rows([2, 3]);
+      return list;
+    }, container);
+    expect(container.textContent).toBe("23");
+    expect(disposed).toEqual([1]);
+    rows([3]);
+    expect(container.textContent).toBe("3");
+    expect(disposed).toEqual([1, 2]);
   });
 });

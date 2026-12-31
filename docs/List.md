@@ -4,6 +4,8 @@
 
 The `List` component efficiently renders and reconciles a dynamic collection of items from an array [`Value`](Value.md). It uses key-based diffing to minimize DOM operations, reordering and updating only the elements that change.
 
+For reversible row exits, use [TransitionList](./Transition.md#transitionlist) from `@fimbul-works/seidr`. Ordinary `List` removes rows immediately.
+
 ---
 
 ## `List()`

@@ -1,0 +1,186 @@
+@import "../style.css";
+
+@layer app {
+  #app {
+    width: min(100%, 48rem);
+  }
+
+  .transitions {
+    @copy utilities(.grid, .gap-6, .relative);
+
+    .card {
+      @copy utilities(.p-6, .m-0);
+      min-width: 0;
+    }
+
+    h2, h3, p {
+      @copy utilities(.m-0);
+    }
+
+    h2 {
+      @copy utilities(.text-xl);
+    }
+
+    h3 {
+      @copy utilities(.font-mono, .text-base, .mb-2);
+    }
+
+    p {
+      @copy utilities(.text-base, .my-4);
+      color: var(--seidr-fg-soft);
+    }
+
+    .toolbar, .actions, .speed, .row-body {
+      @copy utilities(.flex, .items-center, .gap-3);
+    }
+
+    .toolbar {
+      @copy utilities(.justify-between, .flex-wrap);
+    }
+
+    button {
+      @copy utilities(.text-sm, .py-2, .px-4);
+    }
+
+    .speed {
+      @copy utilities(.justify-center, .font-semibold, .text-sm);
+
+      input {
+        width: min(32vw, 14rem);
+        accent-color: var(--seidr-accent-bright);
+      }
+
+      output {
+        @copy utilities(.font-mono, .text-right);
+        width: 7ch;
+      }
+    }
+
+    .reduced {
+      display: none;
+    }
+
+    #panels {
+      @copy utilities(.grid, .grid-cols-2, .gap-4);
+    }
+
+    .slot {
+      @copy utilities(.grid, .items-center, .overflow-hidden);
+      background: var(--seidr-surface-inset);
+
+      > * {
+        grid-area: 1 / 1;
+      }
+
+      .empty {
+        @copy utilities(.text-center, .text-sm);
+        color: var(--seidr-fg-subtle);
+      }
+
+      &:has(.panel) .empty {
+        visibility: hidden;
+      }
+    }
+
+    .slot, .panel {
+      min-height: 7rem;
+    }
+
+    .instance, .count {
+      @copy utilities(.font-mono, .text-sm);
+      color: var(--seidr-accent-soft);
+    }
+
+    .panel, .row-body {
+      @copy utilities(.m-0, .p-3);
+      min-width: 0;
+      background: var(--seidr-surface-inset-strong);
+      border: 1px solid var(--seidr-btn-surface-border);
+
+      input {
+        @copy utilities(.w-full, .p-2, .text-base);
+        min-width: 0;
+        color: var(--seidr-fg-control);
+        background: var(--seidr-surface-inset);
+        border: 1px solid var(--seidr-btn-surface-border);
+      }
+    }
+
+    .panel {
+      @copy utilities(.flex, .flex-col, .gap-2, .justify-center);
+    }
+
+    .rows {
+      @copy utilities(.list-none, .p-0, .mb-1, .overflow-hidden);
+    }
+
+    .row {
+      @copy utilities(.grid, .m-0, .overflow-hidden);
+      grid-template-rows: minmax(0, 1fr);
+      transform-origin: top;
+    }
+
+    /* Keep the gap inside the collapsing track, including on the last row. */
+    .row-body {
+      @copy utilities(.mb-2);
+    }
+
+    .row .instance {
+      @copy utilities(.whitespace-nowrap);
+      min-width: 6ch;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .panel {
+      transition: opacity 220ms ease, transform 220ms ease;
+
+      &[data-exiting] {
+        transition-duration: var(--exit-time);
+        opacity: 0;
+        transform: translateY(65%);
+      }
+    }
+
+    .row {
+      transition: translate 220ms ease, opacity 220ms ease, transform 220ms ease, grid-template-rows 220ms ease;
+
+      &[data-exiting] {
+        --slide: calc(var(--exit-time) * 0.65);
+        --shrink: calc(var(--exit-time) - var(--slide));
+        transition:
+          translate var(--slide) ease-in,
+          opacity var(--slide) ease-in,
+          transform var(--shrink) ease-in-out var(--slide),
+          grid-template-rows var(--shrink) ease-in-out var(--slide);
+        translate: 100% 0;
+        opacity: 0;
+        transform: scaleY(0);
+        grid-template-rows: minmax(0, 0fr);
+      }
+    }
+
+    @starting-style {
+      .panel, .row {
+        opacity: 0;
+        transform: translateY(-0.75rem);
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .transitions .speed { display: none; }
+    .transitions .reduced { display: block; }
+  }
+
+  @media (max-width: 600px) {
+    body { @copy utilities(.px-4); }
+
+    .transitions {
+      .card { @copy utilities(.p-4); }
+      .row-body, .actions, .speed { @copy utilities(.gap-2); }
+      .row-body, button { @copy utilities(.p-2); }
+      #panels { @copy utilities(.grid-cols-1); }
+    }
+  }
+}
