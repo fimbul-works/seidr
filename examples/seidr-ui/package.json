@@ -13,23 +13,23 @@
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
-    "@fimbul-works/hvat": "^1.4.0",
+    "@fimbul-works/hvat": "catalog:",
     "@fimbul-works/seidr": "workspace:*",
     "@fimbul-works/seidr-router": "workspace:*",
     "@fimbul-works/seidr-ui": "workspace:*",
-    "express": "^5.2.1",
+    "express": "catalog:",
     "highlight.js": "^11.12.0",
-    "sirv": "^3.0.2"
+    "sirv": "catalog:",
+    "vite": "catalog:"
   },
   "devDependencies": {
     "@fimbul-works/seidr-build-tools": "workspace:*",
     "@fimbul-works/fegrir": "link:../../../fegrir",
     "@repo/typescript-config": "workspace:*",
-    "@types/express": "^5.0.6",
-    "@types/node": "^26.6.12",
-    "postcss": "^8.5.35",
+    "@types/express": "catalog:",
+    "@types/node": "catalog:",
+    "postcss": "catalog:",
     "tsx": "^4.23.16",
-    "typescript": "^6.0.3",
-    "vite": "^8.4.6"
+    "typescript": "catalog:"
   }
 }

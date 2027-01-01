@@ -14,27 +14,27 @@
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
-    "@fimbul-works/hvat": "^1.4.0",
+    "@fimbul-works/hvat": "catalog:",
     "@fimbul-works/seidr": "workspace:*",
     "@fimbul-works/seidr-router": "workspace:*",
     "@fimbul-works/seidr-style": "workspace:*",
     "@fimbul-works/seidr-ui": "workspace:*",
-    "express": "^5.3.0",
+    "express": "catalog:",
     "gray-matter": "^4.0.3",
     "marked": "^18.4.4",
-    "sirv": "^3.0.2"
+    "sirv": "catalog:",
+    "vite": "catalog:"
   },
   "devDependencies": {
     "@fimbul-works/seidr-build-tools": "workspace:*",
     "@example/particles": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@fimbul-works/fegrir": "link:../../../fegrir",
-    "@types/express": "^5.0.6",
-    "@types/node": "^26.6.12",
-    "postcss": "^8.5.35",
+    "@types/express": "catalog:",
+    "@types/node": "catalog:",
+    "postcss": "catalog:",
     "puppeteer-core": "^26.3.0",
     "tsx": "^4.23.16",
-    "typescript": "^6.0.3",
-    "vite": "^8.4.6"
+    "typescript": "catalog:"
   }
 }

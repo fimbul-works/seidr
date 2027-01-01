@@ -76,26 +76,30 @@
     "pack:release": "pnpm run build:clean && turbo run build --cwd=../.. --filter=@fimbul-works/seidr-build-tools --force && mkdir -p ../../artifacts && pnpm pack --pack-destination ../../artifacts"
   },
   "dependencies": {
-    "@fimbul-works/hvat": "^1.4.0",
+    "@fimbul-works/hvat": "catalog:",
     "magic-string": "^1.5.3",
     "oxc-parser": "^0.165.1",
     "unplugin": "^3.8.0"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
-    "@repo/biome-config": "workspace:*"
+    "@repo/biome-config": "workspace:*",
+    "vitest": "catalog:"
   },
   "peerDependencies": {
     "@babel/core": "^7.0.0 || ^8.0.0",
+    "@rspack/core": "^1.0.0 || ^2.0.0",
     "esbuild": "^0.28.0",
     "rolldown": "^1.0.0",
     "rollup": "^2.0.0 || ^3.0.0 || ^4.0.0 || ^5.0.0",
     "vite": "^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0",
-    "webpack": "^5.0.0",
-    "@rspack/core": "^1.0.0 || ^2.0.0"
+    "webpack": "^5.0.0"
   },
   "peerDependenciesMeta": {
     "@babel/core": {
+      "optional": true
+    },
+    "@rspack/core": {
       "optional": true
     },
     "esbuild": {
@@ -112,13 +116,6 @@
     },
     "webpack": {
       "optional": true
-    },
-    "@rspack/core": {
-      "optional": true
     }
-  },
-  "publishConfig": {
-    "access": "public",
-    "tag": "rc"
   }
 }

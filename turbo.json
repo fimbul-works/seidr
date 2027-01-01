@@ -29,6 +29,10 @@
     },
     "transit": {
       "dependsOn": ["^transit"]
+    },
+    "pack:release": {
+      "dependsOn": ["build", "test"],
+      "cache": false
     }
   }
 }

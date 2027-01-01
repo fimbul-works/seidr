@@ -11,7 +11,7 @@
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
-    "@fimbul-works/hvat": "^1.4.0",
+    "@fimbul-works/hvat": "catalog:",
     "@fimbul-works/seidr": "workspace:*",
     "@fimbul-works/seidr-dnd": "workspace:*",
     "@fimbul-works/seidr-style": "workspace:*"
@@ -21,9 +21,9 @@
     "@example/particles": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@fimbul-works/fegrir": "link:../../../fegrir",
-    "postcss": "^8.5.35",
+    "postcss": "catalog:",
     "tsx": "^4.23.16",
-    "typescript": "^6.0.3",
-    "vite": "^8.4.6"
+    "typescript": "catalog:",
+    "vite": "catalog:"
   }
 }

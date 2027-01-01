@@ -55,27 +55,29 @@
     "pack:release": "pnpm run build:clean && turbo run build --cwd=../.. --filter=@fimbul-works/seidr-form --force && mkdir -p ../../artifacts && pnpm pack --pack-destination ../../artifacts"
   },
   "dependencies": {
-    "@fimbul-works/hvat": "^1.4.0"
+    "@fimbul-works/hvat": "catalog:",
+    "@fimbul-works/seidr": "workspace:*"
+  },
+  "devDependencies": {
+    "@repo/biome-config": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@repo/vitest-config": "workspace:*",
+    "arktype": "^3.0.11",
+    "typescript": "catalog:",
+    "valibot": "^1.6.0",
+    "yup": "^1.7.1",
+    "zod": "^4.6.7"
   },
   "peerDependencies": {
-    "@fimbul-works/seidr": "^1.0.0",
-    "@fimbul-works/seidr-ui": "^1.0.0"
+    "@fimbul-works/seidr-ui": "workspace:*",
+    "@fimbul-works/seidr-build-tools": "workspace:*"
   },
   "peerDependenciesMeta": {
     "@fimbul-works/seidr-ui": {
       "optional": true
+    },
+    "@fimbul-works/seidr-build-tools": {
+      "optional": true
     }
-  },
-  "devDependencies": {
-    "@fimbul-works/seidr-build-tools": "workspace:*",
-    "@fimbul-works/seidr": "workspace:*",
-    "@fimbul-works/seidr-ui": "workspace:*",
-    "@repo/biome-config": "workspace:*",
-    "@repo/typescript-config": "workspace:*",
-    "@repo/vitest-config": "workspace:*",
-    "arktype": "^3.0.4",
-    "valibot": "^1.6.0",
-    "yup": "^1.7.1",
-    "zod": "^4.6.7"
   }
 }

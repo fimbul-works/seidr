@@ -15,7 +15,7 @@
   "sideEffects": [
     "**/*.css"
   ],
-  "devDependencies": {
+  "dependencies": {
     "@fimbul-works/fegrir": "link:../../../fegrir"
   }
 }

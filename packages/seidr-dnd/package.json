@@ -23,7 +23,9 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
   "sideEffects": false,
   "scripts": {
@@ -34,13 +36,18 @@
     "pack:release": "pnpm run build:clean && turbo run build --cwd=../.. --filter=@fimbul-works/seidr-dnd --force && mkdir -p ../../artifacts && pnpm pack --pack-destination ../../artifacts"
   },
   "dependencies": {
-    "@fimbul-works/hvat": "^1.4.0"
-  },
-  "peerDependencies": {
-    "@fimbul-works/seidr": "^1.0.0"
+    "@fimbul-works/hvat": "catalog:",
+    "@fimbul-works/seidr": "workspace:*"
   },
   "devDependencies": {
-    "@fimbul-works/seidr": "workspace:*",
     "@repo/typescript-config": "workspace:*"
+  },
+  "peerDependencies": {
+    "@fimbul-works/seidr-build-tools": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@fimbul-works/seidr-build-tools": {
+      "optional": true
+    }
   }
 }

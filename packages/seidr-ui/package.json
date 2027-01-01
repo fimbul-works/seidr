@@ -1,6 +1,6 @@
 {
   "name": "@fimbul-works/seidr-ui",
-  "description": "",
+  "description": "Headless UI components for Seidr",
   "version": "1.0.0",
   "type": "module",
   "private": false,
@@ -42,18 +42,23 @@
     "pack:release": "pnpm run build:clean && turbo run build --cwd=../.. --filter=@fimbul-works/seidr-ui --force && mkdir -p ../../artifacts && pnpm pack --pack-destination ../../artifacts"
   },
   "dependencies": {
-    "@fimbul-works/hvat": "^1.4.0",
+    "@fimbul-works/hvat": "catalog:",
+    "@fimbul-works/seidr": "workspace:*",
     "@floating-ui/dom": "^1.8.0"
   },
-  "peerDependencies": {
-    "@fimbul-works/seidr": "^1.0.0"
-  },
   "devDependencies": {
-    "@fimbul-works/seidr-build-tools": "workspace:*",
-    "@fimbul-works/seidr": "workspace:*",
     "@repo/biome-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@repo/vitest-config": "workspace:*",
-    "vi-axe": "^1.2.1"
+    "vitest": "catalog:",
+    "vi-axe": "catalog:"
+  },
+  "peerDependencies": {
+    "@fimbul-works/seidr-build-tools": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@fimbul-works/seidr-build-tools": {
+      "optional": true
+    }
   }
 }
