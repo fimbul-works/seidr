@@ -16,8 +16,7 @@ import type { TestEnvironmentState } from "./types.js";
  */
 export function enableClientMode(): CleanupFunction {
   const currentState: TestEnvironmentState = {
-    seidrSSR: process.env.SEIDR_TEST_SSR,
-    importMetaEnvSSR: import.meta.env.SSR,
+    seidrSSR: process.env.SEIDR_SSR,
     window: global.window,
   };
   const prevDisableSSR = process.env.SEIDR_DISABLE_SSR;
@@ -25,9 +24,8 @@ export function enableClientMode(): CleanupFunction {
   clearTestAppState();
   getAppState().deleteData(DATA_KEY_IS_SSR);
 
-  delete process.env.SEIDR_TEST_SSR;
+  delete process.env.SEIDR_SSR;
   delete process.env.SEIDR_DISABLE_SSR;
-  import.meta.env.SSR = false;
 
   // Perform necessary registrations
   setRegisterValueForSSR(registerValueForSSR);
@@ -42,11 +40,8 @@ export function enableClientMode(): CleanupFunction {
     if (prevDisableSSR !== undefined) process.env.SEIDR_DISABLE_SSR = prevDisableSSR;
     else delete process.env.SEIDR_DISABLE_SSR;
 
-    if (currentState.seidrSSR !== undefined) process.env.SEIDR_TEST_SSR = currentState.seidrSSR;
-    else delete process.env.SEIDR_TEST_SSR;
-
-    if (currentState.importMetaEnvSSR !== undefined) import.meta.env.SSR = currentState.importMetaEnvSSR;
-    else import.meta.env.SSR = false;
+    if (currentState.seidrSSR !== undefined) process.env.SEIDR_SSR = currentState.seidrSSR;
+    else delete process.env.SEIDR_SSR;
 
     if (currentState.window !== undefined) global.window = currentState.window;
   };

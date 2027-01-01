@@ -26,8 +26,8 @@ export async function renderToString(
   // Keep track of previous SSR state for tests
   let prevSSR: string | undefined;
   if (process.env.VITEST) {
-    prevSSR = process.env.VITEST && process.env.SEIDR_TEST_SSR;
-    process.env.SEIDR_TEST_SSR = "true";
+    prevSSR = process.env.VITEST && process.env.SEIDR_SSR;
+    process.env.SEIDR_SSR = "true";
   }
 
   const prevAppStateProvider = getAppState;
@@ -87,9 +87,9 @@ export async function renderToString(
     // Restore previous SSR state for tests
     if (process.env.VITEST) {
       if (isUndef(prevSSR)) {
-        delete process.env.SEIDR_TEST_SSR;
+        delete process.env.SEIDR_SSR;
       } else {
-        process.env.SEIDR_TEST_SSR = prevSSR;
+        process.env.SEIDR_SSR = prevSSR;
       }
     }
   }

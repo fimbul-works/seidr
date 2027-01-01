@@ -31,13 +31,13 @@ export function clearTestAppState() {
 /**
  * Testing version of getAppState.
  *
- * Prefers AsyncLocalStorage ONLY during renderToString (identified by SEIDR_TEST_SSR)
+ * Prefers AsyncLocalStorage ONLY during renderToString (identified by SEIDR_SSR)
  * to ensure correct state isolation.
  *
  * Falls back to testAppState.
  */
 export function getAppState() {
-  if (process.env.SEIDR_TEST_SSR) {
+  if (process.env.SEIDR_SSR) {
     return contextLocalStorage.getStore() ?? testAppState;
   }
   return testAppState;

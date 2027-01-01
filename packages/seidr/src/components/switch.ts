@@ -11,8 +11,7 @@ import { mergeValues, untrack } from "../observable/value.js";
  * Type of branch map or record for Switch.
  */
 export type SwitchBranches<K extends string | number> =
-  | Record<K, SeidrComponentFactoryOrFunction>
-  | ReadonlyMap<K, SeidrComponentFactoryOrFunction>;
+  Record<K, SeidrComponentFactoryOrFunction> | ReadonlyMap<K, SeidrComponentFactoryOrFunction>;
 
 /**
  * Switches between different component/element branches based on a reactive key Value.

@@ -1429,32 +1429,11 @@ export type ARIAProhibitedTag =
  * [W3C ARIA in HTML](https://www.w3.org/TR/html-aria/#docconformance)
  */
 export type ARIANamingProhibitedTag =
-  | "caption"
-  | "code"
-  | "del"
-  | "em"
-  | "ins"
-  | "mark"
-  | "p"
-  | "strong"
-  | "sub"
-  | "sup";
+  "caption" | "code" | "del" | "em" | "ins" | "mark" | "p" | "strong" | "sub" | "sup";
 
 /** Generic HTML container and phrasing elements without an implicit accessible name role. */
 export type ARIAGenericTag =
-  | "div"
-  | "span"
-  | "b"
-  | "i"
-  | "u"
-  | "small"
-  | "pre"
-  | "q"
-  | "s"
-  | "samp"
-  | "data"
-  | "bdi"
-  | "bdo";
+  "div" | "span" | "b" | "i" | "u" | "small" | "pre" | "q" | "s" | "samp" | "data" | "bdi" | "bdo";
 
 /**
  * Element-scoped ARIA props: prohibits all ARIA attributes and `role` on non-renderable metadata/structural tags.
@@ -1519,10 +1498,7 @@ type ProhibitedTagARIAKeys<KTag extends string, P> = [KTag] extends [ARIAProhibi
   : never;
 
 type InvalidARIAKeys<KTag extends string, P> =
-  | DuplicateARIAKeys<P>
-  | ProhibitedTagARIAKeys<KTag, P>
-  | RoleProhibitedKeys<P>
-  | NamingProhibitedKeys<KTag, P>;
+  DuplicateARIAKeys<P> | ProhibitedTagARIAKeys<KTag, P> | RoleProhibitedKeys<P> | NamingProhibitedKeys<KTag, P>;
 
 type ExactExcessKeys<P, Allowed> = Exclude<keyof P, keyof Allowed>;
 

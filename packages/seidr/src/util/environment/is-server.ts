@@ -25,5 +25,5 @@ export const isServer = (): boolean => {
     return false;
   }
 
-  return (import.meta.env?.SSR ?? typeof window === "undefined") || !!process.env.SEIDR_TEST_SSR;
+  return typeof window === "undefined" || !!process.env.SEIDR_SSR;
 };

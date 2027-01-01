@@ -6,7 +6,7 @@ import { enableSSRMode, resetNextId } from "../test-setup/index.js";
 import { SSRScope, setSSRScope } from "./ssr-scope.js";
 import { unpackHydrationState } from "./util/state-tuple.js";
 
-const originalSSREnv = process.env.SEIDR_TEST_SSR;
+const originalSSREnv = process.env.SEIDR_SSR;
 
 describe("SSRScope", () => {
   let scope: SSRScope;
@@ -14,16 +14,16 @@ describe("SSRScope", () => {
   beforeEach(() => {
     enableSSRMode();
     resetNextId();
-    process.env.SEIDR_TEST_SSR = "true";
+    process.env.SEIDR_SSR = "true";
 
     scope = new SSRScope(getAppState());
   });
 
   afterEach(() => {
     if (originalSSREnv) {
-      process.env.SEIDR_TEST_SSR = originalSSREnv;
+      process.env.SEIDR_SSR = originalSSREnv;
     } else {
-      delete process.env.SEIDR_TEST_SSR;
+      delete process.env.SEIDR_SSR;
     }
 
     setSSRScope(undefined);

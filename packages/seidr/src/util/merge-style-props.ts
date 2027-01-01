@@ -48,9 +48,11 @@ export function mergeStyleProps(
       oldIsVal && newIsVal
         ? mergeValues(() => newProp() ?? oldProp(), { parents: [oldProp, newProp] })
         : newIsVal
-          ? newProp.as((v) => v ?? oldProp)
+          ? // @ts-ignore - TypeScript cannot infer the correct type for the merged value, so we cast to any
+            newProp.as((v) => v ?? oldProp)
           : oldIsVal
-            ? oldProp.as((v) => newProp ?? v)
+            ? // @ts-ignore - TypeScript cannot infer the correct type for the merged value, so we cast to any
+              oldProp.as((v) => newProp ?? v)
             : (newProp ?? oldProp)
     ) as any;
   }

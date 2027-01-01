@@ -127,23 +127,10 @@ export type SeidrNode = SeidrComponent | Element | Text | Comment;
  * Union type representing allowed child nodes for Seidr Components.
  */
 export type SeidrChild =
-  | SeidrNode
-  | ObservableValue
-  | ChildNode
-  | string
-  | number
-  | boolean
-  | null
-  | undefined
-  | SeidrChild[];
+  SeidrNode | ObservableValue | ChildNode | string | number | boolean | null | undefined | SeidrChild[];
 
 /**
  * Name of a property
  */
 export type PropName<K extends keyof SeidrElementTagNameMap = any> =
-  | keyof HTMLElement
-  | keyof SeidrElementTagNameMap[K]
-  | keyof ARIAProps
-  | `data${string}`
-  | "class"
-  | "htmlFor";
+  keyof HTMLElement | keyof SeidrElementTagNameMap[K] | keyof ARIAProps | `data${string}` | "class" | "htmlFor";

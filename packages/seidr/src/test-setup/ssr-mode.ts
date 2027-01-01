@@ -17,13 +17,11 @@ export const clearHydrationData = (): void => {};
  */
 export const enableSSRMode = (): CleanupFunction => {
   const currentState: TestEnvironmentState = {
-    seidrSSR: process.env.SEIDR_TEST_SSR,
-    importMetaEnvSSR: import.meta.env.SSR,
+    seidrSSR: process.env.SEIDR_SSR,
     window: global.window,
   };
 
-  process.env.SEIDR_TEST_SSR = "true";
-  import.meta.env.SSR = true;
+  process.env.SEIDR_SSR = "true";
 
   // Perform necessary registrations
   setAppStateProvider(getAppState);
@@ -35,11 +33,8 @@ export const enableSSRMode = (): CleanupFunction => {
   return () => {
     getAppState().deleteData(DATA_KEY_IS_SSR);
 
-    if (currentState.seidrSSR !== undefined) process.env.SEIDR_TEST_SSR = currentState.seidrSSR;
-    else delete process.env.SEIDR_TEST_SSR;
-
-    if (currentState.importMetaEnvSSR !== undefined) import.meta.env.SSR = currentState.importMetaEnvSSR;
-    else import.meta.env.SSR = false;
+    if (currentState.seidrSSR !== undefined) process.env.SEIDR_SSR = currentState.seidrSSR;
+    else delete process.env.SEIDR_SSR;
 
     if (currentState.window !== undefined) global.window = currentState.window;
   };

@@ -23,27 +23,47 @@
     "functional",
     "typescript"
   ],
-  "types": "./dist/index.d.ts",
+  "types": "./dist/index.d.mts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "default": "./dist/index.js"
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.mjs"
+      }
     },
     "./ssr": {
-      "types": "./dist/index.ssr.d.ts",
-      "import": "./dist/index.ssr.js",
-      "default": "./dist/index.ssr.js"
+      "import": {
+        "types": "./dist/index.ssr.d.mts",
+        "default": "./dist/index.ssr.mjs"
+      },
+      "require": {
+        "types": "./dist/index.ssr.d.cts",
+        "default": "./dist/index.ssr.mjs"
+      }
     },
     "./html": {
-      "types": "./dist/elements/index.d.ts",
-      "import": "./dist/elements/index.js",
-      "require": "./dist/elements/index.js",
-      "default": "./dist/elements/index.js"
+      "import": {
+        "types": "./dist/elements/index.d.mts",
+        "default": "./dist/elements/index.mjs"
+      },
+      "require": {
+        "types": "./dist/elements/index.d.cts",
+        "default": "./dist/elements/index.mjs"
+      }
     },
     "./testing": {
-      "types": "./dist/test-setup/index.d.ts",
-      "import": "./dist/test-setup/index.js"
+      "import": {
+        "types": "./dist/test-setup/index.d.mts",
+        "default": "./dist/test-setup/index.mjs"
+      },
+      "require": {
+        "types": "./dist/test-setup/index.d.cts",
+        "default": "./dist/test-setup/index.mjs"
+      }
     },
     "./client": {
       "types": "./dist/client.d.ts"
@@ -59,13 +79,14 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "pnpm build:lib && pnpm build:bundles",
-    "build:clean": "rimraf dist/ bundles/ tsconfig.tsbuildinfo",
-    "build:lib": "NODE_OPTIONS='--max-old-space-size=8192' tsc && cp src/client.d.ts dist/client.d.ts",
-    "build:bundles": "NODE_ENV=production tsdown --config-loader unrun",
+    "clean": "rimraf dist/ bundles/ tsconfig.tsbuildinfo tsconfig.cjs.tsbuildinfo",
+    "build": "pnpm clean && pnpm build:lib",
+    "build:lib": "tsdown --config-loader unrun && cp src/client.d.ts dist/client.d.ts",
+    "build:bundles": "NODE_ENV=production tsdown --config-loader unrun --config tsdown.bundles.config.ts",
+    "build:all": "pnpm build && pnpm build:bundles",
     "test": "vitest run",
-    "prepublishOnly": "pnpm build:clean && pnpm build",
-    "pack:release": "pnpm run build:clean && turbo run build --cwd=../.. --filter=@fimbul-works/seidr --force && mkdir -p ../../artifacts && pnpm pack --pack-destination ../../artifacts"
+    "prepublishOnly": "pnpm clean && pnpm build",
+    "pack:release": "pnpm run clean && turbo run build --cwd=../.. --filter=@fimbul-works/seidr --force && mkdir -p ../../artifacts && pnpm pack --pack-destination ../../artifacts"
   },
   "dependencies": {
     "@fimbul-works/futhark": "catalog:",
@@ -75,20 +96,13 @@
     "htmlparser2": "catalog:"
   },
   "devDependencies": {
+    "@fimbul-works/seidr-build-tools": "workspace:*",
     "@repo/biome-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@repo/vitest-config": "workspace:*",
     "superjson": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:",
-    "vi-axe": "catalog:"
-  },
-  "peerDependencies": {
-    "@fimbul-works/seidr-build-tools": "workspace:*"
-  },
-  "peerDependenciesMeta": {
-    "@fimbul-works/seidr-build-tools": {
-      "optional": true
-    }
+    "vi-axe": "catalog:",
+    "vitest": "catalog:"
   }
 }
